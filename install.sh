@@ -3218,7 +3218,70 @@ fi
 
 # ---- firewall: ai-firewall (Halcyon's), ufw, or leave it alone
 # Exactly one of the two runs: ai-firewall's service conflicts with ufw's, and each branch switches the other one off.
-# (ufw is set up here; ai-firewall is built by install_ai_firewall in the Security center section below: one installer each.)
+aifw_build() {
+    local src="$AIFW_SRC" tgt="$TARGET_HOME/.cache/halcyon-build/ai-firewall"
+    if [[ -z "$src" ]]; then
+        src="$TARGET_HOME/.local/src/ai-firewall"
+        command -v git >/dev/null 2>&1 || install_pkgs git
+        if [[ -d "$src/.git" ]]; then
+            run_as_user_cmd "ai-firewall: fetching" git -C "$src" fetch --quiet origin || return 1
+        else
+            run_as_user_cmd "ai-firewall: downloading" git clone --quiet "$AIFW_REPO" "$src" || return 1
+        fi
+        if [[ -n "$AIFW_REV" ]]; then
+            run_as_user_cmd "ai-firewall: version ${AIFW_REV:0:7}" git -C "$src" -c advice.detachedHead=false checkout --quiet --force "$AIFW_REV" || return 1
+        else
+            run_as_user_cmd "ai-firewall: newest main" git -C "$src" checkout --quiet -f -B main origin/main || return 1
+        fi
+    fi
+    [[ -f "$src/Cargo.toml" ]] || return 1
+    # the eBPF half needs nightly with rust-src, and bpf-linker
+    if ! run_as_user rustup toolchain list 2>/dev/null | grep -q '^nightly'; then
+        run_as_user bash -c 'command -v rustup' >/dev/null 2>&1 || return 1
+        run_as_user_cmd "ai-firewall: Rust nightly (for the eBPF half)" rustup toolchain install nightly --component rust-src --profile minimal || return 1
+    fi
+    if ! run_as_user bash -c 'PATH="$HOME/.local/bin:$PATH"; command -v bpf-linker' >/dev/null 2>&1; then
+        run_as_user_cmd "ai-firewall: bpf-linker (a few minutes)" cargo install --locked bpf-linker || return 1
+    fi
+    run_as_user_cmd "ai-firewall: building (a few minutes)" env PATH="$TARGET_HOME/.cargo/bin:$TARGET_HOME/.local/bin:$PATH" CARGO_TARGET_DIR="$tgt" \
+        cargo +nightly build --release --locked --manifest-path "$src/Cargo.toml" -p ai-firewall || return 1
+    AIFW_BUILT="$tgt/release/ai-firewall"; AIFW_UNIT="$src/packaging/ai-firewall.service"
+    [[ -x "$AIFW_BUILT" && -f "$AIFW_UNIT" ]]
+}
+aifw_install() {
+    if [[ -x /usr/bin/ai-firewall ]]; then          # installed as a package (packaging/arch/PKGBUILD): pacman keeps it updated
+        if command -v ufw >/dev/null 2>&1; then as_root ufw --force disable >/dev/null 2>&1 || true; fi
+        as_root systemctl disable --now ufw.service firewalld.service >/dev/null 2>&1 || true
+        try run_cmd "ai-firewall (package): starting" as_root systemctl enable --now ai-firewall.service
+        log_success "ai-firewall (installed as a package) is guarding this machine: >firewall in the launcher"
+        return 0
+    fi
+    if ! aifw_build; then
+        if [[ -x /usr/local/bin/ai-firewall ]]; then
+            warn_later "ai-firewall could not be updated (see the log), so the installed version stays in charge. Retry: ./install.sh --firewall ai"
+            as_root systemctl enable --now ai-firewall.service >/dev/null 2>&1 || true
+            return 0
+        fi
+        warn_later "ai-firewall could not be built (it needs rustup with nightly + rust-src, and bpf-linker; see the log). ufw was set up instead. Retry: ./install.sh --firewall ai"
+        ufw_install
+        return 0
+    fi
+    run_cmd "ai-firewall: installing /usr/local/bin/ai-firewall" as_root install -Dm755 -o root -g root "$AIFW_BUILT" /usr/local/bin/ai-firewall || { warn_later "ai-firewall: could not install the program"; return 0; }
+    run_cmd "ai-firewall: installing its service" as_root install -Dm644 "$AIFW_UNIT" /etc/systemd/system/ai-firewall.service || true
+    if [[ "$DRY_RUN" != "true" && ! -f /etc/ai-firewall/config.toml ]]; then
+        /usr/local/bin/ai-firewall default-config | as_root install -Dm644 /dev/stdin /etc/ai-firewall/config.toml || true
+    fi
+    as_root systemctl daemon-reload || true
+    try run_cmd "ai-firewall: starting" as_root systemctl enable --now ai-firewall.service
+    as_root systemctl restart ai-firewall.service >/dev/null 2>&1 || true      # pick up a new build; filtering never stops (pinned links)
+    if [[ "$DRY_RUN" != "true" ]] && ! as_root systemctl is-active --quiet ai-firewall.service; then
+        warn_later "ai-firewall did not start, so ufw / firewalld were left as they were. Check: journalctl -u ai-firewall"
+        return 0
+    fi
+    if command -v ufw >/dev/null 2>&1; then as_root ufw --force disable >/dev/null 2>&1 || true; fi
+    as_root systemctl disable --now ufw.service firewalld.service >/dev/null 2>&1 || true
+    log_success "ai-firewall is guarding this machine: the island page (>firewall in the launcher), Settings > Firewall, or  sudo ai-firewall top"
+}
 ufw_install() {
     [[ "$PACKAGES" == "true" ]] && install_pkgs ufw
     command -v ufw >/dev/null 2>&1 || { warn_later "ufw is not installed, so no firewall was set up"; return 0; }
