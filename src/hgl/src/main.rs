@@ -265,17 +265,6 @@ fn game_json(g: &Game, status: (&str, &str), running: bool, known: &str) -> Stri
     } else {
         ""
     };
-    // Steam games: the tool Steam itself has for the game, and whether the choice made here is not in Steam yet
-    let (steam_tool, steam_pending) = if g.source == "steam" {
-        let now = steam::compat_tool(&g.appid);
-        let pending = !g.proton.is_empty()
-            && proton::resolve(&g.proton, &Conf::load())
-                .map(|r| proton::steam_tool_name(&r) != now)
-                .unwrap_or(false);
-        (now, pending)
-    } else {
-        (String::new(), false)
-    };
     format!(
         "{{\"id\":{},\"name\":{},\"source\":{},\"exe\":{},\"appid\":{},\"proton\":{},\"prefix\":{},\"args\":{},\"wrappers\":[{}],\"gamescope\":{},\"wayland\":{},\"lean\":{},\"fullscreen\":{},\"debug\":{},\"fav\":{},\"umuId\":{},\"env\":{{{}}},\"cover\":{},\"lastPlayed\":{},\"playtime\":{},\"lastExit\":{},\"status\":{},\"statusReason\":{},\"running\":{},\"known\":{},\"steamTool\":{},\"steamPending\":{}}}",
         json_str(&g.id),
@@ -540,92 +529,6 @@ fn cmd_set(rest: &[String]) -> Result<i32, String> {
         g.id,
         if val.is_empty() { "(cleared)" } else { val }
     );
-    if steam_proton {
-        // Steam keeps the choice in its own config: say what happened, last, so a toast shows it
-        println!("{}", steam_apply_message(&g, &Conf::load()));
-    }
-    Ok(0)
-}
-
-/// Set the game's Proton in Steam's config and describe what happened in one line.
-fn steam_apply_message(g: &Game, cfg: &Conf) -> String {
-    let what = if g.proton.is_empty() {
-        "Steam decides again".to_string()
-    } else {
-        format!("Steam uses {}", g.proton)
-    };
-    match proton::apply_steam_game(g, cfg) {
-        Ok(proton::SteamApply::Applied) | Ok(proton::SteamApply::AlreadySet) => {
-            format!("{what} for {}", g.name)
-        }
-        Ok(proton::SteamApply::SteamRunning) => format!(
-            "Saved. Steam is open: close it (or press Close Steam) for {} to use {}",
-            g.name,
-            if g.proton.is_empty() { "its own choice" } else { g.proton.as_str() }
-        ),
-        Err(e) => format!("Saved, but Steam's setting was not changed: {e}"),
-    }
-}
-
-/// hgl steam apply [<id>] [--close]: make Steam use the Proton chosen here for its games.
-fn cmd_steam(rest: &[String]) -> Result<i32, String> {
-    let a = Args::parse(rest, &[]);
-    match a.need(0, "subcommand (apply)")? {
-        "apply" => {
-            let cfg = Conf::load();
-            let games: Vec<Game> = match a.pos.get(1) {
-                Some(id) => vec![Game::load(id)?],
-                None => store::all_games()
-                    .into_iter()
-                    .filter(|g| g.source == "steam" && !g.proton.is_empty())
-                    .collect(),
-            };
-            if games.is_empty() {
-                println!("No Steam game has a Proton chosen here.");
-                return Ok(0);
-            }
-            if a.has("close") && steam::steam_running() {
-                if have("steam") {
-                    run_quiet("steam", &["-shutdown"], 10);
-                }
-                for _ in 0..60 {
-                    if !steam::steam_running() {
-                        break;
-                    }
-                    std::thread::sleep(std::time::Duration::from_millis(500));
-                }
-                if steam::steam_running() {
-                    return Err("Steam did not close in 30 s; close it and try again".into());
-                }
-            }
-            let mut done = 0;
-            let mut failed = String::new();
-            for g in &games {
-                match proton::apply_steam_game(g, &cfg) {
-                    Ok(proton::SteamApply::Applied) => done += 1,
-                    Ok(proton::SteamApply::AlreadySet) => {}
-                    Ok(proton::SteamApply::SteamRunning) => {
-                        return Err("Steam is running: close it first (or use --close)".into())
-                    }
-                    Err(e) => failed = format!("{}: {e}", g.name),
-                }
-            }
-            if !failed.is_empty() {
-                return Err(failed);
-            }
-            println!("Steam's Proton settings are up to date ({done} game(s) changed).");
-            Ok(0)
-        }
-        other => Err(format!("unknown steam subcommand '{other}' (apply)")),
-    }
-}
-
-fn cmd_add_app(rest: &[String]) -> Result<i32, String> {
-    let a = Args::parse(rest, &["name"]);
-    let spec = a.pos.join(" ");
-    let id = native::add(&spec, a.val("name"))?;
-    let g = Game::load(&id)?;
-    println!("Added {} ({id}).", g.name);
     Ok(0)
 }
 
@@ -1014,11 +917,7 @@ fn cmd_proton(rest: &[String]) -> Result<i32, String> {
                     } else {
                         ""
                     };
-                    let o = match r.origin {
-                        proton::Origin::Halcyon => String::new(),
-                        other => format!("  (from {})", other.label()),
-                    };
-                    println!("{}{d}{p}{o}", r.name);
+                    println!("{}{d}{p}", r.name);
                 }
             }
         }
@@ -1069,19 +968,6 @@ fn cmd_proton(rest: &[String]) -> Result<i32, String> {
                 println!(
                     "{n} runtime(s) linked. Restart Steam to see them in its compatibility list."
                 );
-            }
-        }
-        "use-steam" => {
-            if a.has("off") {
-                cfg.set("proton_steam", "0")?;
-                println!("hgl now uses only the Proton it installed itself");
-            } else {
-                cfg.set("proton_steam", "1")?;
-                let n = proton::installed()
-                    .iter()
-                    .filter(|r| r.origin != proton::Origin::Halcyon)
-                    .count();
-                println!("hgl also uses the Proton that Steam has ({n} found)");
             }
         }
         other => return Err(format!("unknown proton subcommand '{other}'")),
