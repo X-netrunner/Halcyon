@@ -296,8 +296,8 @@ Item {
                 color: activeCat ? (root.pal.zen ? root.pal.chosenFill : Qt.alpha(root.pal.accent, 0.20)) : (catMa.containsMouse ? Qt.alpha(root.pal.text, 0.08) : Qt.alpha(root.pal.text, root.pal.zen ? 0.04 : 0.03))
                 border.width: root.pal.bw
                 border.color: activeCat ? Qt.alpha(root.pal.accent, 0.45) : Qt.alpha(root.pal.lineSoft, 0.4)
-                Behavior on color { ColorAnimation { duration: 120; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
-                Behavior on border.color { ColorAnimation { duration: 120; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
+                Behavior on color { ColorAnimation { duration: root.pal.dFast; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
+                Behavior on border.color { ColorAnimation { duration: root.pal.dFast; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
 
                 Text {
                     id: catText
@@ -307,7 +307,7 @@ Item {
                     font.pixelSize: root.pal.zen ? 11 : 10
                     font.weight: activeCat ? Font.Medium : Font.Normal
                     color: activeCat ? (root.pal.zen ? root.pal.chosenText : root.pal.accent) : (catMa.containsMouse ? root.pal.text : root.pal.muted)
-                    Behavior on color { ColorAnimation { duration: 120; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
+                    Behavior on color { ColorAnimation { duration: root.pal.dFast; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
                 }
 
                 MouseArea {
@@ -871,15 +871,13 @@ Item {
         Rectangle {
             id: bar
             Layout.fillWidth: true
-            Layout.preferredHeight: root.searchH
-            radius: root.glass ? root.th.pillR : 12
-            // new: a soft pill, no outline and no glow. Glass search: the theme decides (field = the usual box, clear = a faint wash, none = no box)
-            color: root.glass ? (root.th.pillFill === "field" ? Qt.alpha(root.pal.surface, 0.85)
-                                : root.th.pillFill === "clear" ? Qt.alpha(root.pal.text, root.pal.light ? 0.06 : 0.07) : "transparent")
-                              : (root.pal.zen ? root.pal.field : Qt.alpha(root.pal.surface, 0.85))
-            border.width: root.glass ? (root.th.pillFill === "none" ? 0 : 1) : root.pal.bw
-            border.color: input.activeFocus ? root.pal.lineFocus : (root.glass && root.th.border === "glow" ? Qt.alpha(root.pal.accent, 0.45) : root.pal.line)
-            Behavior on border.color { ColorAnimation { duration: 180; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
+            Layout.preferredHeight: root.pal.zen ? 52 : 46
+            radius: 12
+            // new: a soft pill, no outline and no glow
+            color: root.pal.zen ? root.pal.field : Qt.alpha(root.pal.surface, 0.85)
+            border.width: root.pal.bw
+            border.color: input.activeFocus ? root.pal.lineFocus : root.pal.line
+            Behavior on border.color { ColorAnimation { duration: root.pal.dMed; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
 
             // soft glow while typing
             Rectangle {
@@ -889,8 +887,8 @@ Item {
                 color: "transparent"
                 border.width: 4
                 border.color: root.pal.accent
-                opacity: input.activeFocus && !root.pal.zen && !(root.glass && root.th.pillFill === "none") ? 0.07 : 0
-                Behavior on opacity { NumberAnimation { duration: 320; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
+                opacity: input.activeFocus && !root.pal.zen ? 0.07 : 0
+                Behavior on opacity { NumberAnimation { duration: root.pal.dSlow; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
             }
 
             // a pill without a box (Obsidian, Haze) is told apart from its list by one line
@@ -992,7 +990,7 @@ Item {
                 radius: 12
                 // new: just the word, quietly ("Apps"), as the mode is a fact and not a button
                 color: root.pal.zen ? "transparent" : Qt.alpha(root.pal.accent, 0.14)
-                Behavior on width { NumberAnimation { duration: 240; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.88, 0.34, 1, 1, 1] } }
+                Behavior on width { NumberAnimation { duration: root.pal.dMed; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.88, 0.34, 1, 1, 1] } }
                 Text {
                     id: badgeTxt
                     anchors.centerIn: parent
@@ -1039,7 +1037,105 @@ Item {
             }
         }
 
-        // ---------- apps: one calm list, best match first (`grid` above only holds the selection) ----------
+        // ---------- apps ----------
+        GridView {
+            id: grid
+            visible: root.gridMode && !root.spot && root.results.length > 0
+            Layout.fillWidth: true
+            Layout.fillHeight: true
+            clip: true
+            cellWidth: Math.floor(width / 6)
+            cellHeight: root.pal.zen ? 96 : 92
+            model: root.results
+            boundsBehavior: Flickable.StopAtBounds
+            highlightFollowsCurrentItem: true
+            highlightMoveDuration: 340
+            onCurrentIndexChanged: if (currentIndex >= 0) positionViewAtIndex(currentIndex, GridView.Contain)
+
+            // one pill that slides between apps instead of every cell lighting up on its own
+            highlight: Item {
+                width: grid.cellWidth
+                height: grid.cellHeight
+                Rectangle {
+                    anchors.fill: parent
+                    anchors.margins: 4
+                    radius: root.pal.zen ? 18 : root.pal.calm ? root.pal.rLg : 18
+                    color: root.pal.zen ? Qt.alpha(root.pal.text, 0.07) : Qt.alpha(root.pal.accent, root.pal.calm ? 0.12 : 0.13)
+                    border.width: root.pal.calm ? 0 : 1
+                    border.color: root.pal.calm ? root.pal.line : Qt.alpha(root.pal.accent, 0.28)
+                }
+            }
+
+            delegate: Item {
+                id: cell
+                required property var modelData
+                required property int index
+                readonly property bool cur: GridView.isCurrentItem
+                width: grid.cellWidth
+                height: grid.cellHeight
+
+                // entrance: every app rises and grows into place on a spring, one after the other (left to right, row by row) right after the
+                // launcher opens; later changes (typing, filtering) bring the new results in together, without the wait
+                property real appear: 0
+                opacity: Math.min(1, cell.appear * 1.6)
+                transform: [
+                    Translate { y: (1 - cell.appear) * 22 },
+                    Scale { origin.x: cell.width / 2; origin.y: cell.height / 2; xScale: 0.86 + 0.14 * cell.appear; yScale: 0.86 + 0.14 * cell.appear }
+                ]
+                Component.onCompleted: { if (root.pal && root.pal.motion > 0.05) enterSeq.start(); else cell.appear = 1 }
+                SequentialAnimation {
+                    id: enterSeq
+                    PauseAnimation { duration: root.stagger ? Math.round((60 + Math.min(cell.index, 30) * 14) * root.speedK) : 0 }
+                    NumberAnimation {
+                        target: cell; property: "appear"; to: 1
+                        duration: Math.max(80, Math.round(440 * root.speedK))
+                        easing.type: Easing.BezierSpline
+                        easing.bezierCurve: root.pal ? root.pal.curveSize : [0.34, 0.8, 0.34, 1, 1, 1]
+                    }
+                }
+
+                Column {
+                    anchors.centerIn: parent
+                    spacing: root.pal.zen ? 9 : 7
+                    scale: ma.pressed ? 0.94 : 1
+                    Behavior on scale { NumberAnimation { duration: root.pal.dMed; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
+
+                    Image {
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        width: root.pal.zen ? 44 : 42
+                        height: width
+                        sourceSize: Qt.size(88, 88)
+                        source: root.iconFor(cell.modelData)
+                        asynchronous: true
+                        smooth: true
+                        scale: cell.cur ? 1.08 : (ma.containsMouse ? 1.04 : 1)
+                        Behavior on scale { NumberAnimation { duration: root.pal.dMed; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
+                    }
+                    Text {
+                        width: cell.width - 8
+                        horizontalAlignment: Text.AlignHCenter
+                        elide: Text.ElideRight
+                        text: cell.modelData.name
+                        color: cell.cur ? root.pal.text : Qt.alpha(root.pal.text, root.pal.zen ? 0.8 : 0.78)
+                        font.family: root.pal.uiFont
+                        font.pixelSize: root.pal.zen ? 12 : 11
+                        font.weight: cell.cur && !root.pal.zen ? Font.Medium : Font.Medium
+                        Behavior on color { ColorAnimation { duration: root.pal.dFast; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
+                    }
+                }
+                MouseArea {
+                    id: ma
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    onPositionChanged: m => {
+                        var g = mapToItem(root, m.x, m.y)
+                        if (Math.abs(g.x - root.hx) > 1 || Math.abs(g.y - root.hy) > 1) { root.hx = g.x; root.hy = g.y; grid.currentIndex = cell.index }
+                    }
+                    onClicked: root.launch(cell.index)
+                }
+            }
+        }
+        // ---------- apps, Spotlight style: one calm list, best match first (the grid above only holds the selection here) ----------
         ListView {
             id: slist
             visible: root.gridMode && root.results.length > 0
@@ -1092,15 +1188,9 @@ Item {
                 }
                 Rectangle {
                     anchors.fill: parent
-                    radius: root.glass ? root.th.rowR : 14
-                    color: srow.cur ? (srow.selKind === "tint" ? Qt.alpha(srow.selBase, 0.14)
-                                     : srow.selKind === "soft" ? Qt.alpha(srow.selBase, srow.selNeutral ? 0.10 : 0.18)
-                                     : srow.selKind === "bar" ? Qt.alpha(srow.selBase, 0.07)
-                                     : Qt.alpha(srow.selBase, 0.06))
-                               : (sma.containsMouse ? Qt.alpha(root.pal.text, 0.05) : "transparent")
-                    border.width: srow.cur && srow.selKind === "outline" ? 1 : 0
-                    border.color: Qt.alpha(srow.selBase, 0.65)
-                    Behavior on color { ColorAnimation { duration: 120; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
+                    radius: 14
+                    color: srow.cur ? Qt.alpha(root.pal.accent, 0.14) : (sma.containsMouse ? Qt.alpha(root.pal.text, 0.05) : "transparent")
+                    Behavior on color { ColorAnimation { duration: root.pal.dFast; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
                 }
                 // the keyboard selection gets a second cue beside the tint, so it is findable while scanning the list
                 Rectangle {
@@ -1358,7 +1448,7 @@ Item {
                     color: openNow ? Qt.alpha(root.pal.accent, 0.25) : (infoMa.containsMouse ? Qt.alpha(root.pal.text, 0.10) : "transparent")
                     border.width: root.pal.zen && !openNow ? 0 : 1
                     border.color: openNow ? Qt.alpha(root.pal.accent, 0.55) : Qt.alpha(root.pal.lineSoft, 0.6)
-                    Behavior on color { ColorAnimation { duration: 120; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
+                    Behavior on color { ColorAnimation { duration: root.pal.dFast; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
                     Text {
                         anchors.centerIn: parent
                         text: String.fromCodePoint(0xF02FD)
