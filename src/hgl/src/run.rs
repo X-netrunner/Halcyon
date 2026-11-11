@@ -62,9 +62,28 @@ pub fn gamescope_args(preset: &str) -> Vec<String> {
 }
 
 pub fn build_plan(g: &Game, cfg: &Conf, scope: bool) -> Result<Plan, String> {
-    // a native program (pacman, the AUR, apt ...): its own command in a scope, with the wrappers and environment of the profile
-    if g.source == "native" {
-        return native_plan(g, cfg, scope);
+    // a Flatpak game: its own sandbox and scope, no Proton; the environment goes in through --env
+    if g.source == "flatpak" {
+        if !have("flatpak") {
+            return Err("flatpak is not installed".into());
+        }
+        if !flatpak::valid_app_id(&g.appid) {
+            return Err(format!(
+                "{} has no valid Flatpak app id (run: hgl import flatpak)",
+                g.name
+            ));
+        }
+        let mut argv: Vec<String> = vec!["flatpak".into(), "run".into()];
+        argv.extend(g.env.iter().map(|(k, v)| format!("--env={k}={v}")));
+        argv.push(g.appid.clone());
+        argv.extend(shell_split(&g.args));
+        return Ok(Plan {
+            argv,
+            env: vec![],
+            cwd: None,
+            unit: String::new(),
+            notes: vec![],
+        });
     }
     if g.exe.is_empty() {
         return Err(format!(
@@ -211,65 +230,6 @@ pub fn build_plan(g: &Game, cfg: &Conf, scope: bool) -> Result<Plan, String> {
         argv,
         env,
         cwd: exe.parent().map(|p| p.to_path_buf()),
-        unit,
-        notes,
-    })
-}
-
-fn native_plan(g: &Game, cfg: &Conf, scope: bool) -> Result<Plan, String> {
-    let cmd = shell_split(&g.exe);
-    let Some(prog) = cmd.first() else {
-        return Err(format!("{} has no command (hgl import native)", g.name));
-    };
-    let found = if prog.contains('/') {
-        Path::new(prog).is_file()
-    } else {
-        have(prog)
-    };
-    if !found {
-        return Err(format!(
-            "{} is not installed any more ({prog} not found); hgl import native drops it from the library",
-            g.name
-        ));
-    }
-    let mut notes = Vec::new();
-    let mut env: Vec<(String, String)> = Vec::new();
-    for (k, v) in &g.env {
-        env.push((k.clone(), v.clone()));
-    }
-    let mut argv: Vec<String> = Vec::new();
-    let mut unit = String::new();
-    if scope {
-        unit = format!("hgl-{}-{}", g.id, std::process::id());
-        let weight = cfg.num("game_weight", 800).clamp(1, 10000);
-        for a in ["systemd-run", "--user", "--scope", "--quiet", "--unit"] {
-            argv.push(a.into());
-        }
-        argv.push(unit.clone());
-        argv.push("-p".into());
-        argv.push(format!("CPUWeight={weight}"));
-        argv.push("--".into());
-    }
-    if g.wrapper_on("mangohud") {
-        if have("mangohud") {
-            argv.push("mangohud".into());
-        } else {
-            notes.push("mangohud is not installed: starting without it".into());
-        }
-    }
-    if g.wrapper_on("gamemode") {
-        if have("gamemoderun") {
-            argv.push("gamemoderun".into());
-        } else {
-            notes.push("gamemoderun is not installed: starting without it".into());
-        }
-    }
-    argv.extend(cmd);
-    argv.extend(shell_split(&g.args));
-    Ok(Plan {
-        argv,
-        env,
-        cwd: None,
         unit,
         notes,
     })
@@ -817,7 +777,7 @@ pub fn run(id: &str, o: &RunOpts) -> Result<i32, String> {
     }
 
     if let Some(p) = &plan {
-        if g.source != "native" {
+        if g.source != "flatpak" {
             fs::create_dir_all(g.prefix_path())
                 .map_err(|e| format!("cannot create the prefix folder: {e}"))?;
         }
@@ -838,9 +798,8 @@ pub fn run(id: &str, o: &RunOpts) -> Result<i32, String> {
         } else {
             String::new()
         },
-        // a native entry whose command is `flatpak run <app id>` is stopped with `flatpak kill`
-        flatpak: if g.source == "native" {
-            crate::native::flatpak_app(&g.exe).unwrap_or_default()
+        flatpak: if g.source == "flatpak" {
+            g.appid.clone()
         } else {
             String::new()
         },
@@ -878,7 +837,7 @@ pub fn run(id: &str, o: &RunOpts) -> Result<i32, String> {
     println!("Launching {} ...\nlog: {}", g.name, logpath.display());
     if let Some(n) = plan
         .as_ref()
-        .filter(|_| g.source != "native")
+        .filter(|_| g.source != "flatpak")
         .and_then(|_| first_start_note(&g))
     {
         eprintln!("note: {n}");
