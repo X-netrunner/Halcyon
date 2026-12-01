@@ -72,13 +72,22 @@ Scope {
     function show(t) {
         tab = (t === "runtimes" || t === "doctor" || t === "stores") ? t : "library"
         search = ""; note = ""; protonOpen = false; logOpen = false; confirmRemove = false; pickerOpen = false
+        foldT.stop(); folding = false; foldedClose = false
         open = true
         reloadAll()
         if (tab === "doctor") loadChecks()
         if (tab === "stores") loadStores()
         Qt.callLater(function () { root.focusRequested(root.tab === "library" ? "search" : "panel") })
     }
-    function hide() { open = false; confirmRemove = false; pickerOpen = false; optsOpen = false }
+    property bool folding: false
+    property bool foldedClose: false
+    Timer { id: foldT; interval: root.pal ? root.pal.dFold : 170; onTriggered: { root.folding = false; root.foldedClose = true; root.open = false } }
+    function hide() {
+        confirmRemove = false; pickerOpen = false
+        if (open && optsOpen && tab === "library" && !deskMode) { optsOpen = false; folding = true; foldT.restart(); return }
+        if (folding) return
+        open = false; optsOpen = false
+    }
     function close() { hide() }
     function toggle() { if (open) hide(); else show("library") }
     function toggleTo(t) { if (open && tab === t) hide(); else show(t) }      // the same page's entry pressed again closes the window
@@ -121,10 +130,14 @@ Scope {
         if (d < 86400 * 60) return Math.floor(d / 86400) + " days ago"
         return Math.floor(d / 86400 / 30) + " months ago"
     }
-    function srcLabel(s) { return s === "steam" ? "Steam" : (s === "epic" ? "Epic" : (s === "gog" ? "GOG" : (s === "flatpak" ? "Flatpak" : "Windows"))) }
-    // runs through Proton (a prefix, wrappers, gamescope); Steam and Flatpak games start their own way
-    function isWine(g) { return g !== null && g !== undefined && g.source !== "steam" && g.source !== "flatpak" }
+    function srcLabel(s) { return s === "steam" ? "Steam" : (s === "epic" ? "Epic" : (s === "gog" ? "GOG" : (s === "flatpak" ? "Flatpak" : (s === "native" ? "Native" : "Windows")))) }
+    // runs through Proton (a prefix, wrappers, gamescope); Steam, Flatpak and native games start their own way
+    function isWine(g) { return g !== null && g !== undefined && g.source !== "steam" && g.source !== "flatpak" && g.source !== "native" }
+    function isSteam(g) { return g !== null && g !== undefined && g.source === "steam" }
+    // a program installed with pacman / the AUR / apt: it takes the Gamemode and MangoHud wrappers, nothing Proton
+    function isNative(g) { return g !== null && g !== undefined && g.source === "native" }
     function refreshLibrary() {
+        act([hgl, "import", "native"], "")
         act([hgl, "import", "flatpak"], "")
         act([hgl, "import", "steam"], "Library refreshed")
     }
@@ -193,7 +206,7 @@ Scope {
     readonly property var sources: {
         var seen = []
         for (var i = 0; i < games.length; i++) if (seen.indexOf(games[i].source) < 0) seen.push(games[i].source)
-        return ["steam", "epic", "gog", "flatpak", "exe"].filter(function (s) { return seen.indexOf(s) >= 0 })
+        return ["steam", "epic", "gog", "flatpak", "native", "exe"].filter(function (s) { return seen.indexOf(s) >= 0 })
     }
     onSourcesChanged: if (filter !== "all" && sources.indexOf(filter) < 0) filter = "all"
     readonly property var shown: {
@@ -469,7 +482,8 @@ Scope {
     function addGame() {
         var p = expandPath(addPath)
         if (p === "") { flash("Pick a path first", true); return }
-        var cmd = [hgl, "add", p]
+        // a .exe is a Windows game; anything else (an app name like "sklauncher", a command, a program's path) is an installed app
+        var cmd = [hgl, /\.exe$/i.test(p) ? "add" : "add-app", p]
         if (addName.trim() !== "") cmd = cmd.concat(["--name", addName.trim()])
         act(cmd, "Added to the library")
         addOpen = false; addPath = ""; addName = ""
@@ -686,7 +700,7 @@ Scope {
                 readonly property real target: (ready && root.open) ? 1 : 0
                 property real reveal: 0
                 onTargetChanged: reveal = target
-                Behavior on reveal { NumberAnimation { duration: root.pal.dMed; easing.type: Easing.BezierSpline; easing.bezierCurve: root.pal.curve } }
+                Behavior on reveal { NumberAnimation { duration: (root.foldedClose && !root.open) ? root.pal.dMed - root.pal.dFold : root.pal.dMed; easing.type: Easing.BezierSpline; easing.bezierCurve: root.open ? root.pal.curve : root.pal.curveClose } }
                 Component.onCompleted: {
                     ready = true; argsIn.text = root.argsSeed
                     Qt.callLater(function () { if (root.pickerOpen) root.focusRequested("picker"); else if (root.tab === "library") sin.forceActiveFocus(); else qp.forceActiveFocus() })
@@ -977,7 +991,7 @@ Scope {
                                                 onTextEdited: root.addPath = root.expandPath(text)
                                                 Keys.onEscapePressed: { root.addOpen = false; sin.forceActiveFocus() }
                                                 Keys.onReturnPressed: root.addGame()
-                                                Text { anchors.verticalCenter: parent.verticalCenter; visible: addPathIn.text.length === 0; text: "Path to the .exe"; color: root.pal.muted; font: addPathIn.font }
+                                                Text { anchors.verticalCenter: parent.verticalCenter; visible: addPathIn.text.length === 0; text: "Path to the .exe, or an installed app's name"; color: root.pal.muted; font: addPathIn.font }
                                             }
                                         }
                                         CalmIconBtn { Layout.alignment: Qt.AlignVCenter; pal: root.pal; glyph: 0xF024B; tip: "Browse"; quiet: true; onClicked: root.browseExe() }
@@ -1742,7 +1756,7 @@ Scope {
                     // how far the window slides left: half the card, but never so far that it leaves the screen or the card does
                     readonly property real shiftBy: beside ? Math.max(Math.max(0, cardW + 20 - room), Math.min((cardW + gap) / 2, room - 12)) : 0
                     property real prog: (root.optsOpen && beside && root.tab === "library") ? 1 : 0
-                    Behavior on prog { NumberAnimation { duration: root.pal.dSlow; easing.type: Easing.BezierSpline; easing.bezierCurve: root.pal.curve } }
+                    Behavior on prog { NumberAnimation { duration: root.folding ? root.pal.dFold : root.pal.dSlow; easing.type: Easing.BezierSpline; easing.bezierCurve: root.folding ? root.pal.curveClose : root.pal.curve } }
                 }
                 Item {
                     id: sideHost
@@ -1761,7 +1775,7 @@ Scope {
                         opacity: root.optsOpen ? 1 : 0
                         // beside the window it slides out from under it, to the right; over the window it slides in from the right
                         transform: Translate { x: (optSide.beside ? -1 : 1) * (1 - drawer.opacity) * 36 }
-                        Behavior on opacity { NumberAnimation { duration: root.pal.dMed; easing.type: Easing.BezierSpline; easing.bezierCurve: root.pal.curve } }
+                        Behavior on opacity { NumberAnimation { duration: root.folding ? root.pal.dFold : root.pal.dMed; easing.type: Easing.BezierSpline; easing.bezierCurve: root.folding ? root.pal.curveClose : root.pal.curve } }
                         radius: root.pal.rLg
                         // solid, not glass: the card has to stay readable over the dimmed desktop (pal.box() is see-through in the zen look)
                         color: Qt.alpha(root.pal.surface, 1)
@@ -2247,11 +2261,12 @@ Scope {
                                             }
                                         }
 
-                                        // ---- runs with: Proton and gamescope (Steam sets these itself)
+                                        // ---- runs with: Proton, and gamescope for Windows games. A Steam game gets only the Proton choice:
+                                        // hgl writes it into Steam's own settings for that game (Steam starts the game itself)
                                         Column {
                                             width: parent.width
                                             spacing: 8
-                                            visible: root.isWine(root.sel)
+                                            visible: root.isWine(root.sel) || root.isSteam(root.sel)
                                             SectionTitle { text: "Runs with" }
                                             Rectangle {
                                                 width: parent.width
@@ -2263,7 +2278,7 @@ Scope {
                                                 Text {
                                                     id: protonLbl
                                                     anchors { left: parent.left; verticalCenter: parent.verticalCenter; leftMargin: 12 }
-                                                    text: "Proton"
+                                                    text: root.isSteam(root.sel) ? "Proton in Steam" : "Proton"
                                                     color: root.pal.muted
                                                     font.family: root.pal.uiFont
                                                     font.pixelSize: root.pal.tCap + 1
@@ -2272,7 +2287,7 @@ Scope {
                                                     anchors { left: protonLbl.right; right: chev.left; verticalCenter: parent.verticalCenter; leftMargin: 10; rightMargin: 8 }
                                                     horizontalAlignment: Text.AlignRight
                                                     elide: Text.ElideRight
-                                                    text: !root.sel ? "" : (root.sel.proton !== "" ? root.sel.proton : "Default" + (root.defaultRuntime ? " (" + root.defaultRuntime.name + ")" : " (none installed)"))
+                                                    text: !root.sel ? "" : (root.sel.proton !== "" ? root.sel.proton : (root.isSteam(root.sel) ? (root.sel.steamTool !== "" ? root.sel.steamTool + " (Steam)" : "Steam's own choice") : "Default" + (root.defaultRuntime ? " (" + root.defaultRuntime.name + ")" : " (none installed)")))
                                                     color: root.pal.text
                                                     font.family: root.pal.uiFont
                                                     font.pixelSize: root.pal.tBody - 1
@@ -2292,7 +2307,7 @@ Scope {
                                                 spacing: 2
                                                 visible: root.protonOpen
                                                 Repeater {
-                                                    model: [{ name: "", label: "Default" }].concat(root.runtimes.map(function (r) { return { name: r.name, label: r.name } }))
+                                                    model: [{ name: "", label: root.isSteam(root.sel) ? "Steam's own choice" : "Default" }].concat(root.runtimes.map(function (r) { return { name: r.name, label: r.name } }))
                                                     delegate: Rectangle {
                                                         required property var modelData
                                                         width: parent.width
@@ -2326,8 +2341,24 @@ Scope {
                                                     font.pixelSize: root.pal.tCap + 1
                                                 }
                                             }
-                                            Text { text: "Gamescope"; color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: root.pal.tCap + 1; topPadding: 4 }
+                                            // a Steam game: Steam keeps its own copy of the choice while it runs, so it only takes it once it is closed
+                                            Column {
+                                                width: parent.width
+                                                spacing: 6
+                                                visible: root.isSteam(root.sel) && root.sel.steamPending === true
+                                                Text {
+                                                    width: parent.width
+                                                    wrapMode: Text.Wrap
+                                                    text: "Steam has not taken this yet. Close Steam and press Play here, or let Halcyon close it now."
+                                                    color: root.pal.muted
+                                                    font.family: root.pal.uiFont
+                                                    font.pixelSize: root.pal.tCap
+                                                }
+                                                ActionChip { pal: root.pal; label: "Close Steam and apply"; disabled: root.busy; onClicked: root.act([root.hgl, "steam", "apply", root.sel.id, "--close"], "Steam closed: it will use " + root.sel.proton) }
+                                            }
+                                            Text { visible: root.isWine(root.sel); text: "Gamescope"; color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: root.pal.tCap + 1; topPadding: 4 }
                                             Flow {
+                                                visible: root.isWine(root.sel)
                                                 width: parent.width
                                                 spacing: 6
                                                 Repeater {
@@ -2344,7 +2375,7 @@ Scope {
                                                 }
                                             }
                                             Text {
-                                                visible: root.sel !== null && root.presetValues.indexOf(root.sel.gamescope) < 0
+                                                visible: root.isWine(root.sel) && root.sel !== null && root.presetValues.indexOf(root.sel.gamescope) < 0
                                                 width: parent.width
                                                 wrapMode: Text.Wrap
                                                 text: root.sel ? "Custom options: " + root.sel.gamescope : ""
@@ -2363,8 +2394,8 @@ Scope {
                                                 model: root.toggleDefs
                                                 delegate: RowLayout {
                                                     required property var modelData
-                                                    // Wayland mode and the wrappers apply to games Halcyon starts itself, not to Steam's own launch
-                                                    visible: root.isWine(root.sel) || modelData.k === "lean" || modelData.k === "fullscreen"
+                                                    // Wayland mode applies to Windows games only; the wrappers to games Halcyon starts itself (Windows and native), not to Steam's own launch
+                                                    visible: root.isWine(root.sel) || modelData.k === "lean" || modelData.k === "fullscreen" || (root.isNative(root.sel) && modelData.wrapper === true)
                                                     width: parent.width
                                                     height: visible ? implicitHeight : 0
                                                     spacing: 8

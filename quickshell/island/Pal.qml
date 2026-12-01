@@ -421,6 +421,7 @@ Scope {
     // boxes folding back in: a touch quicker than they came out, and a gentle ease-in-out (starts soft, settles soft) instead of the sharp ease-out they open with
     readonly property int dClose: Math.round(Tok.motion.close * motion)
     readonly property var curveClose: [0.45, 0, 0.3, 1, 1, 1]
+    readonly property int dFold: Math.round(Tok.motion.close * 0.4 * motion)
     readonly property var curveOut: Tok.motion.ease_out.concat([1, 1])
     readonly property var curveIn: Tok.motion.ease_in.concat([1, 1])
 

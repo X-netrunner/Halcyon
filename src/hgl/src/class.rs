@@ -469,6 +469,7 @@ pub fn suggest(g: &Game, m: &Machine) -> Vec<Change> {
         return v; // Steam starts its games: Proton, wrappers, gamescope and the environment are set in Steam
     }
     let flat = g.source == "flatpak"; // its own sandbox: no wrappers or gamescope, the environment still applies
+    let no_proton = flat || g.source == "native"; // a native app takes the wrappers but has no gamescope preset or Proton variables
     let mut wr = g.wrappers.clone();
     if !wr.iter().any(|w| w == "gamemode") {
         wr.insert(0, "gamemode".into());
@@ -492,7 +493,7 @@ pub fn suggest(g: &Game, m: &Machine) -> Vec<Change> {
     } else {
         "the GPU is fast enough to render at full resolution; gamescope would only add a little latency"
     };
-    if !flat
+    if !no_proton
         && !(scope.is_empty()
             && !["", "native", "1080p", "1440p", "fsr1080", "fsr1440"]
                 .contains(&g.gamescope.as_str()))
@@ -531,7 +532,7 @@ pub fn suggest(g: &Game, m: &Machine) -> Vec<Change> {
             why,
         );
     }
-    if !flat
+    if !no_proton
         && nvidia
         && best
             .map(|b| b.name.to_ascii_lowercase().contains("rtx"))
@@ -570,7 +571,7 @@ pub fn proton_tip(
     current: Option<&str>,
     cpu_v3: bool,
 ) -> Option<ProtonTip> {
-    if g.source == "steam" || g.source == "flatpak" {
+    if g.source == "steam" || g.source == "flatpak" || g.source == "native" {
         return None; // Steam picks Proton for its own games (Properties > Compatibility); a Flatpak game is native
     }
     let is_ge = |n: &str| n.to_ascii_lowercase().starts_with("ge-proton");

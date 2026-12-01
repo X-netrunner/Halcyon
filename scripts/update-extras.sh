@@ -203,6 +203,7 @@ do_fm() {
   skip_pinned FM "Halcyon Files" && return 0
   local d now heads rc local_dir st="$STATE/fm-rev" fbin="$HOME/.local/bin/halcyon-fm" lock=()
   local_dir="$(pick "${FM_SRC:-}" Filemanager)"
+  if [ -z "$local_dir" ] && [ -z "$FM_REPO" ]; then ok "Halcyon Files: its repository link is not set yet (FM_REPO=... or FM_SRC=folder), nothing to update"; return 0; fi
   if [ -z "$local_dir" ] && [ "$DRY" != 1 ]; then
     heads="$(gnet ls-remote --heads "$FM_REPO" 2>/dev/null)"; rc=$?
     if [ "$rc" -eq 0 ] && [ -z "$heads" ]; then ok "Halcyon Files: $FM_REPO has no commits yet, nothing to update"; return 0; fi
