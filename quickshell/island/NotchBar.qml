@@ -106,7 +106,7 @@ PanelWindow {
     }
     signal clockClicked()                 // a left click on the time while Settings > Calendar > Clock click is on
     readonly property bool calClock: opt.calOn !== false && opt.calClock !== false
-    readonly property bool dropOn: opt.dropDown === "stack" || opt.dropDown === "side"     // Settings > Bar style > Drag the bar down
+    readonly property bool dropOn: false     // the "drag the bar down" mode (everything inside the bar) was removed: the corner utilities box, the notification centre and the calendar each keep their own activation
     readonly property bool showBg: opt.bgWhere !== "corner"
 
     // ---- size (Bar size and padding)

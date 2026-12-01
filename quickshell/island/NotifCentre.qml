@@ -39,16 +39,21 @@ Item {
 
         Rectangle { Layout.fillWidth: true; Layout.preferredHeight: 1; color: root.pal.lineSoft }
 
-        NotifList {
-            id: list
+        // cut at the bottom with a curved edge, not a straight line
+        RoundClip {
             Layout.fillWidth: true
-            Layout.preferredHeight: Math.min(contentHeight, root.listMax)
+            Layout.preferredHeight: Math.min(list.contentHeight, root.listMax)
             visible: root.items.length > 0
-            pal: root.pal
-            notifs: root.notifs
-            look: root.notifs ? root.notifs.look : "stack"
-            now: root.now
-            onDismissRequested: n => root.notifs.dismiss(n)
+            bottomRadius: root.pal ? root.pal.rMd : 14
+            NotifList {
+                id: list
+                anchors.fill: parent
+                pal: root.pal
+                notifs: root.notifs
+                look: root.notifs ? root.notifs.look : "stack"
+                now: root.now
+                onDismissRequested: n => root.notifs.dismiss(n)
+            }
         }
 
         Item {

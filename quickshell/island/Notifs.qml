@@ -77,6 +77,7 @@ Scope {
     readonly property int topY: 16          // popups and the centre line up with the top of the island
 
     property bool centerOpen: false
+    property bool keyOpen: false            // opened on purpose (click / key / IPC): the centre takes the keyboard so Esc closes it
     property var history: []                // Notification objects, newest first
     property var toasts: []                 // Notification objects, oldest first
     property var openGroups: ({})           // { appName: true } for the popup groups the user opened (ToastGroups.js)
@@ -199,7 +200,7 @@ Scope {
     function toggleCenter() {
         if (!edgeOn) return
         if (centerOpen) { closeT.stop(); centerOpen = false }
-        else { centerOpen = true; if (!clickMode || autoHide) { closeT.interval = 6000; closeT.restart() } }
+        else { keyOpen = true; centerOpen = true; if (!clickMode || autoHide) { closeT.interval = 6000; closeT.restart() } }
     }
     Timer { id: openT; interval: 140; onTriggered: root.centerOpen = true }
     Timer { id: lockT; interval: 600 }
@@ -213,7 +214,7 @@ Scope {
     onUnreadChanged: { if (unread > 0) { breathe = true; breatheT.restart() } else breathe = false }
     Timer { id: breatheT; interval: 12000; onTriggered: root.breathe = false }
 
-    onCenterOpenChanged: { if (centerOpen) { unread = 0; hideToasts() } else { openT.stop(); lockT.restart() } }
+    onCenterOpenChanged: { if (centerOpen) { unread = 0; hideToasts() } else { keyOpen = false; openT.stop(); lockT.restart() } }
     onDndChanged: if (dnd) hideToasts()
     onFsQuietChanged: if (fsQuiet) hideToasts()
     onGameQuietChanged: if (gameQuiet) hideToasts()
@@ -318,6 +319,15 @@ Scope {
         WlrLayershell.namespace: "island-notifs"
         // with the border around the screen the boxes stay UNDER the border (an overlay window would be drawn over it)
         WlrLayershell.layer: (!root.pal.frameOn && (root.toasts.length > 0 || root.centerOpen)) ? WlrLayer.Overlay : WlrLayer.Top
+        // Esc closes the centre. Opened on purpose it takes the keyboard; opened by hovering the edge it only listens once clicked
+        // (it must not steal what you are typing just because the pointer brushed the edge)
+        WlrLayershell.keyboardFocus: !root.centerOpen ? WlrKeyboardFocus.None : (root.keyOpen ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.OnDemand)
+        Item {
+            z: -1
+            anchors.fill: parent
+            focus: root.centerOpen
+            Keys.onEscapePressed: { closeT.stop(); root.centerOpen = false }
+        }
 
         // click mode: the centre stays open until closed, so a click anywhere outside it closes it too
         HyprlandFocusGrab {

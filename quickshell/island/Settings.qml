@@ -1,4 +1,5 @@
 import QtQuick
+import QtQuick.Effects
 import QtQuick.Layouts
 import Quickshell
 import Quickshell.Wayland
@@ -849,7 +850,6 @@ Scope {
             { type: "slider", adv: true, key: "opt:frameR", def: 22, label: "Border inner corners", desc: "How round the screen's corners are inside the border.", min: 0, max: 40, step: 1, unit: " px", when: "opt:frame=true" }
         ] },
         { id: "barbehave", title: "Bar behaviour", section: "Bar & panels", items: [
-            { type: "seg", adv: true, key: "opt:dropDown", label: "Drag the bar down", desc: "Pull the bar down (or use the little handle under the open page) to get the utilities box inside the bar. Swipe pages: the notifications are the next page to the right. Swipe sideways, tap the arrows or the tabs, or press Left / Right (click the box once first). Side by side: the notifications sit next to the utilities box. Drag up, or tap the handle, to go back. While this is on, the corner utilities box and the right-edge notification box are switched off. Off: the boxes stay in their corners.", opts: [o("off", "Off"), o("stack", "Swipe pages"), o("side", "Side by side")] },
             { type: "toggle", key: "autoHide", label: "Auto-hide the bar" },
             { type: "seg", drop: true, key: "hoverAction", label: "When you hover the bar", desc: "Stats: CPU, memory and temperature slide out. Performance / Media: that page opens by itself.", opts: [o("none", "Nothing"), o("stats", "Live stats"), o("perf", "Performance"), o("media", "Media")] },
             { type: "seg", adv: true, key: "barScroll", label: "Scroll / swipe on the bar to change page", opts: [o("low", "Long swipe"), o("medium", "Medium"), o("high", "Sensitive")] },
@@ -969,7 +969,7 @@ Scope {
             { type: "custom", name: "mouseButtons", btn: "mouse back forward side button middle click extra thumb gaming" }
         ] },
         { id: "keyboard", title: "Keyboard & launcher", section: "Input & power", items: [
-            { type: "seg", key: "opt:launcherStyle", label: "Launcher style", desc: "Classic: the grid of app icons (the present look). Spotlight: one calm list under a search pill, best match first; Up / Down move the selection.", opts: [o("classic", "Classic"), o("spotlight", "Spotlight")] },
+            { type: "seg", key: "opt:launcherStyle", label: "Launcher style", desc: "Glass search: only a search pill appears, in its own window with the rest of the screen dimmed and blurred behind it; suggestions show up as you type (Enter opens the first, Up / Down / Tab move, Esc or a click outside closes). Spotlight: one calm list under a search pill in the bar's box, best match first; Up / Down move the selection.", opts: [o("glass", "Glass search"), o("spotlight", "Spotlight")] },
             { type: "toggle", key: "superTap", label: "Tap Super to open the launcher" },
             { type: "seg", adv: true, key: "opt:launchSpeed", label: "Launcher speed", desc: "How fast the launcher grows out of the bar. Tapping Super opens it when the key comes UP: the desktop cannot tell a lone tap from the start of Super+T until then, so opening on the press would make every Super shortcut flash the launcher. What can be cut is the animation after that: Quick is about half the time, Instant is a short snap.", opts: [o("normal", "Normal"), o("quick", "Quick"), o("instant", "Instant")], when: "superTap=true" },
             { type: "slider", adv: true, key: "hy:repeatDelay", def: 600, label: "Key repeat delay", min: 150, max: 800, step: 10, unit: " ms" },
@@ -1054,7 +1054,7 @@ Scope {
             { type: "toggle", adv: true, key: "st:BLUEMAN", label: "Bluetooth tray icon (blueman-applet)", desc: "Off saves roughly 30-50 MB. Already paired devices reconnect without it; you only need it to pair a new device from a window. Starts or stops at once." },
             { type: "toggle", key: "st:CLIPBOARD", label: "Clipboard history", desc: "The two small watchers that remember what you copy (text and pictures) for the clipboard pickers: Super + V and >clipboard in the launcher. A copy that a password manager marks as secret is never saved. Off stops them at once and saves a few MB; the pickers then only show what was saved before. Empty the history from >clipboard (Clear history)." },
             { type: "toggle", adv: true, key: "opt:clipAtCursor", def: true, label: "Clipboard opens at the mouse", desc: "Super + V opens the clipboard panel where the mouse pointer is, like Windows does (it flips to the other side of the pointer near a screen edge). Off: it opens on the side of the screen." },
-            { type: "toggle", adv: true, key: "opt:captureAtCursor", def: true, label: "Screenshot and recording menus open at the mouse", desc: "Super + Shift + S (screenshot) and Super + Shift + R (recording) open their menu where the mouse pointer is, centred on it (kept on the screen near an edge). Off: the screenshot menu opens on the side of the screen and the recording menu at the top." },
+            { type: "toggle", adv: true, key: "opt:captureAtCursor", def: true, label: "Recording menu opens at the mouse", desc: "Super + Shift + R opens the recording menu where the mouse pointer is, centred on it (kept on the screen near an edge). Off: it opens at the top. The screenshot menu (Super + Shift + S) always opens in its corner, with the capture it starts with already armed; change that, and Copy / Save / Both / Text, in the menu itself." },
             { type: "seg", drop: true, key: "st:AUDIO_MODE", label: "One thing plays at a time", desc: "Start a video or another player while music is going. Off: nothing is touched. Pause: the music pauses for it. Pause and resume: it pauses, and carries on by itself when the video stops.", opts: [o("off", "Off"), o("pause", "Pause"), o("resume", "Pause and resume")] },
             { type: "seg", drop: true, adv: true, key: "st:AUDIO_DELAY", when: "st:AUDIO_MODE=resume", label: "Wait before bringing it back", desc: "Seconds of silence first, so a song change or the next video in a playlist does not count as a stop.", opts: [o("1", "1 s"), o("2", "2 s"), o("5", "5 s"), o("10", "10 s")] },
             { type: "seg", adv: true, key: "st:PORTAL", label: "Screen-sharing helper", desc: "At login: it is always ready (Hyprland's own screen-share portal). On demand: it is not started until the first app asks to share or record the screen (browser, OBS), which then takes a moment longer once. Saves its memory until then.", opts: [o("login", "At login"), o("demand", "On demand")] },
@@ -1067,7 +1067,7 @@ Scope {
             { type: "acts", adv: true, label: "Rice", desc: "Edit config: opens the config files. Shortcuts: the shortcut tree. Reload: re-reads the config files and puts the island's own values back on top.", btns: [{ id: "config", btn: "Edit config", done: "", close: true }, { id: "cheatsheet", btn: "Shortcuts", done: "", close: true }, { id: "reload", btn: "Reload Hyprland", done: "Reloading…" }] }
         ] },
         { id: "versions", title: "Version Center", section: "System", items: [
-            { type: "action", id: "versions-open", label: "Version Center", btn: "Open", done: "Opening…", desc: "Update Halcyon, LUNA, ai-antivirus and ai-firewall, or install an older version of any of them by picking a commit. Also  >versions  or  >update  in the launcher." },
+            { type: "action", id: "versions-open", label: "Version Center", btn: "Open", done: "Opening…", desc: "Update Halcyon, LUNA, Halcyon Music, Halcyon Files, ai-antivirus and ai-firewall, or install an older version of any of them by picking a commit. Also  >versions  or  >update  in the launcher." },
             { type: "custom", name: "versionsAuto" }
         ] },
         { id: "backup", title: "Backup", section: "System", items: [
@@ -1748,12 +1748,16 @@ Scope {
                         }
                     }
 
+                    // the page is cut at the bottom with a curved edge, not a straight line (RoundMask.qml)
+                    RoundMask { id: pscrollMask; anchors.fill: pscroll; bottomRadius: root.pal.rMd }
                     Flickable {
                         id: pscroll
                         anchors { left: pagesNav.right; leftMargin: 28; right: parent.right; top: parent.top; bottom: parent.bottom }
                         contentWidth: width
                         contentHeight: pcol.height + 24
                         clip: true
+                        layer.enabled: true
+                        layer.effect: MultiEffect { maskEnabled: true; maskSource: pscrollMask; maskThresholdMin: 0.5; maskSpreadAtMin: 1.0 }
                         boundsBehavior: Flickable.StopAtBounds
                         pixelAligned: true
                         flickDeceleration: 2800

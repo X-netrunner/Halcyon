@@ -4,7 +4,8 @@ Runs scripts/halcyon-versions.py (and, through it, the real update.sh and script
 and fake system programs (cargo, makepkg, pacman, sudo, systemctl, rustup, bpf-linker). No network, nothing outside a temp HOME is touched.
 Covers: status / log / tags / plan, update, a failed build leaving the installed version alone, installing an old version (pins it), pin /
 unpin, Update all skipping pins, rollback, downgrade backups (ai-antivirus database, LUNA files), the admin password (needed / wrong / right),
-a failed health check putting the old version back, Halcyon's own --ref / --unpin, one operation at a time, the daily check, offline.
+a failed health check putting the old version back, Halcyon's own --ref / --unpin, one operation at a time, the daily check, offline,
+and Halcyon Music and Halcyon Files (update, version install, pin, rollback, backup, not-installed-yet, the Music feature fallback).
 """
 import fcntl
 import json
@@ -150,11 +151,18 @@ echo "ai-antivirus $ver" > "ai-antivirus-$ver-1-x86_64.pkg.tar.zst"
 mp=""; pkg=0
 for a in "$@"; do case "$prev" in --manifest-path) mp="$a" ;; esac; prev="$a"; done
 d=$(dirname "$mp")
+echo "$(basename "$d") $*" >> "$FAKE/cargo.log"
 [ -e "$d/BREAK" ] && { echo "error: could not compile" >&2; exit 1; }
 v=$(cat "$d/VERSION")
 mkdir -p "$CARGO_TARGET_DIR/release"
 case "$(basename "$d")" in
   LUNA-AI) printf '#!/bin/sh\necho "luna %s"\n' "$v" > "$CARGO_TARGET_DIR/release/luna"; chmod +x "$CARGO_TARGET_DIR/release/luna" ;;
+  Filemanager) printf '#!/bin/sh\necho "halcyon-fm %s"\n' "$v" > "$CARGO_TARGET_DIR/release/halcyon-fm"; chmod +x "$CARGO_TARGET_DIR/release/halcyon-fm" ;;
+  halcyon-music)
+    case "$*" in *connect*) [ -e "$d/NOCONNECT" ] && { echo "error: the connect feature does not build" >&2; exit 1; } ;; esac
+    printf '#!/bin/sh\ncase "$1" in health) echo "{\\"ok\\": true}" ;; *) echo "halcyon-musicd %s" ;; esac\n' "$v" > "$CARGO_TARGET_DIR/release/halcyon-musicd"
+    printf '#!/bin/sh\necho "halcyon-music %s"\n' "$v" > "$CARGO_TARGET_DIR/release/halcyon-music"
+    chmod +x "$CARGO_TARGET_DIR/release/halcyon-musicd" "$CARGO_TARGET_DIR/release/halcyon-music" ;;
   ai-firewall) printf '#!/bin/sh\ncase "$1" in check) case "%s" in *badcfg*) echo "config rejected" >&2; exit 1 ;; esac ;; esac\necho "ai-firewall %s"\n' "$v" "$v" > "$CARGO_TARGET_DIR/release/ai-firewall"; chmod +x "$CARGO_TARGET_DIR/release/ai-firewall" ;;
 esac
 ''',
@@ -184,8 +192,8 @@ def build_world():
     out["luna"] = make_upstream("LUNA-AI", ["l1", "l2", "l3"])
     out["av"] = make_upstream("ai-antivirus", ["a1", "a2", "a3"], {"a1": {"packaging/arch/PKGBUILD": "x\n"}})
     out["fw"] = make_upstream("ai-firewall", ["f1", "f2", "f3-badcfg"], {"f1": {"packaging/ai-firewall.service": "[Unit]\n"}})
-    for v in ("f2", "f3-badcfg"):
-        pass
+    out["fm"] = make_upstream("Filemanager", ["fm1", "fm2", "fm3"])
+    out["music"] = make_upstream("halcyon-music", ["mu1", "mu2", "mu3"], {"mu1": {"packaging/halcyon-musicd.service": "[Unit]\n", "packaging/halcyon-music.desktop": "[Desktop Entry]\n"}})
     # service file in every fw commit (update-extras installs it)
     wf = out["fw"][0]
     sh(G + ["tag", "v1.0", out["fw"][2][0]], cwd=wf)
@@ -200,7 +208,7 @@ def build_world():
 def env_for(extra=None):
     e = dict(os.environ)
     e.update(HOME=HOME, PATH=BIN + ":" + e["PATH"], FAKE=FAKE, HALCYON_DIR=RICE, AIFW_BIN=AIFW, AIFW_UNIT=os.path.join(T, "usr-local-bin", "ai-firewall.service"), AV_BIN=AVBIN, AV_DB_DIR=AVDB,
-             HALCYON_REPO=W["halcyon"][1], LUNA_REPO=W["luna"][1], AV_REPO=W["av"][1], AIFW_REPO=W["fw"][1],
+             HALCYON_REPO=W["halcyon"][1], LUNA_REPO=W["luna"][1], AV_REPO=W["av"][1], AIFW_REPO=W["fw"][1], FM_REPO=W["fm"][1], MUSIC_REPO=W["music"][1],
              HALCYON_VERSIONS_NET="10", XDG_RUNTIME_DIR=T, GIT_CONFIG_GLOBAL=os.path.join(T, "gitconfig"))
     e.pop("WAYLAND_DISPLAY", None)
     e.pop("SUDO_ASKPASS", None)
@@ -226,12 +234,13 @@ def H(*args, inp=None, env=None):
     return p.returncode, p.stdout + p.stderr, res
 
 
-def install_state(shas):
-    """The machine as install.sh left it: Halcyon at h2, LUNA at l2, ai-antivirus at a2, ai-firewall at f2 (every one is one behind main)."""
+def install_state(shas, with_new=True):
+    """The machine as install.sh left it: Halcyon at h2, LUNA at l2, Halcyon Music at mu2, Halcyon Files at fm2, ai-antivirus at a2, ai-firewall at f2
+    (every one is one behind main). with_new=False: Halcyon Music and Halcyon Files were not chosen and are not installed."""
     shutil.rmtree(RICE, ignore_errors=True)
     sh(["git", "clone", "-q", W["halcyon"][1], RICE], env=env_for())
     sh(["git", "reset", "-q", "--hard", W["halcyon"][2][1]], cwd=RICE)
-    put(os.path.join(ISTATE, "install-choices.env"), 'LUNA="yes"\nANTIVIRUS="yes"\nFIREWALL="ai"\n')
+    put(os.path.join(ISTATE, "install-choices.env"), 'LUNA="yes"\nANTIVIRUS="yes"\nFIREWALL="ai"\n' + ('FM="yes"\nMUSIC="spotify halcyon-music"\n' if with_new else 'FM="no"\nMUSIC="spotify"\n'))
     for f in ("pins.env", "previous-commit", "installed-commit", "versions.log", "versions.busy"):
         try:
             os.remove(os.path.join(HSTATE, f))
@@ -255,6 +264,36 @@ def install_state(shas):
     put(os.path.join(HSTATE, "bin-ai-firewall.sha"), sha256(AIFW) + "\n")
     shutil.rmtree(AVDB, ignore_errors=True)
     put(os.path.join(AVDB, "alerts.db"), "schema 3\n")
+    for d in (os.path.join(HOME, ".config", "halcyon-music"), os.path.join(HOME, ".config", "halcyon-fm"), os.path.join(HOME, ".local", "share", "halcyon-music")):
+        shutil.rmtree(d, ignore_errors=True)
+    if not with_new:
+        for f in (os.path.join(HOME, ".local", "bin", b) for b in ("halcyon-fm", "halcyon-musicd", "halcyon-music")):
+            if os.path.lexists(f):
+                os.remove(f)
+        for f in ("fm-rev", "music-rev"):
+            if os.path.exists(os.path.join(ISTATE, f)):
+                os.remove(os.path.join(ISTATE, f))
+    if with_new:
+        fmbin = os.path.join(HOME, ".local", "bin", "halcyon-fm")
+        put(fmbin, '#!/bin/sh\necho "halcyon-fm fm2"\n', 0o755)
+        put(os.path.join(ISTATE, "fm-rev"), W["fm"][2][1] + "\n")
+        put(os.path.join(HSTATE, "bin-halcyon-fm.sha"), sha256(fmbin) + "\n")
+        mbin = os.path.join(RICE, "bin")
+        put(os.path.join(mbin, "halcyon-musicd"), '#!/bin/sh\ncase "$1" in health) echo "{\\"ok\\": true}" ;; *) echo "halcyon-musicd mu2" ;; esac\n', 0o755)
+        put(os.path.join(mbin, "halcyon-music"), '#!/bin/sh\necho "halcyon-music mu2"\n', 0o755)
+        os.makedirs(os.path.join(HOME, ".local", "bin"), exist_ok=True)
+        for b in ("halcyon-musicd", "halcyon-music"):
+            lnk = os.path.join(HOME, ".local", "bin", b)
+            if os.path.lexists(lnk):
+                os.remove(lnk)
+            os.symlink(os.path.join(mbin, b), lnk)
+        put(os.path.join(ISTATE, "music-rev"), W["music"][2][1] + "-e3b0c44298fc\n")
+        put(os.path.join(HSTATE, "bin-halcyon-music.sha"), sha256(os.path.join(mbin, "halcyon-musicd")) + "\n")
+        put(os.path.join(HOME, ".config", "halcyon-music", "build.conf"), "connect=1\nlocal_model=0\n")
+        put(os.path.join(HOME, ".config", "halcyon-music", "settings.toml"), 'volume = 40\n')
+        put(os.path.join(HOME, ".local", "share", "halcyon-music", "library.json"), '["a song"]\n')
+        put(os.path.join(HOME, ".config", "halcyon-fm", "shortcuts.conf"), "new-folder = ctrl+shift+n\n")
+        put(os.path.join(FAKE, "active", "halcyon-musicd.service"), "")
     put(os.path.join(HOME, ".config", "luna", "luna.toml"), '[memory]\nhistory_path = "%s"\n' % os.path.join(HOME, ".local", "share", "luna", "history.json"))
     put(os.path.join(HOME, ".local", "share", "luna", "history.json"), '["remember me"]\n')
     for u in ("luna-daemon",):
@@ -289,23 +328,25 @@ def main():
     global W
     W = build_world()
     hs, ls, avs, fws = W["halcyon"][2], W["luna"][2], W["av"][2], W["fw"][2]
+    fms, mus = W["fm"][2], W["music"][2]
+    IDS = ["halcyon", "luna", "halcyon-music", "halcyon-fm", "ai-antivirus", "ai-firewall"]
 
     # ================================================================ status / log / tags / plan
     install_state(W)
     rc, out, st = H("status")
-    check("status works with no cache (offline, nothing known about GitHub)", rc == 0 and [c["id"] for c in st["components"]] == ["halcyon", "luna", "ai-antivirus", "ai-firewall"])
-    check("installed versions come from the stamp files", [c["installed"]["short"] for c in st["components"]], [hs[1][:7], ls[1][:7], avs[1][:7], fws[1][:7]])
-    check("no cache: latest unknown, state unknown", [c["state"] for c in st["components"]], ["unknown"] * 4)
+    check("status works with no cache (offline, nothing known about GitHub)", rc == 0 and [c["id"] for c in st["components"]] == IDS)
+    check("installed versions come from the stamp files", [c["installed"]["short"] for c in st["components"]], [hs[1][:7], ls[1][:7], mus[1][:7], fms[1][:7], avs[1][:7], fws[1][:7]])
+    check("no cache: latest unknown, state unknown", [c["state"] for c in st["components"]], ["unknown"] * 6)
     rc, out, st = H("status", "--refresh")
-    check("refresh finds the newest on 'GitHub'", [c["latest"]["short"] for c in st["components"]], [hs[3][:7], ls[2][:7], avs[2][:7], fws[2][:7]])
-    check("N commits behind", [c["behind"] for c in st["components"]], [2, 1, 1, 1])
-    check("states", [c["state"] for c in st["components"]], ["behind"] * 4)
-    check("available count for the island dot", st["available"], 4)
+    check("refresh finds the newest on 'GitHub'", [c["latest"]["short"] for c in st["components"]], [hs[3][:7], ls[2][:7], mus[2][:7], fms[2][:7], avs[2][:7], fws[2][:7]])
+    check("N commits behind", [c["behind"] for c in st["components"]], [2, 1, 1, 1, 1, 1])
+    check("states", [c["state"] for c in st["components"]], ["behind"] * 6)
+    check("available count for the island dot", st["available"], 6)
     # a stamp that GitHub's history does not know is "unreg"; the one at main is "up-to-date"
     put(os.path.join(ISTATE, "luna-rev"), "0123456789abcdef0123456789abcdef01234567\n")
     rc, out, st2 = H("status")
     check("an installed commit GitHub does not know is unreg", [c["state"] for c in st2["components"]][1], "unreg")
-    check("unreg does not count as an update for the island dot", st2["available"], 3)
+    check("unreg does not count as an update for the island dot", st2["available"], 5)
     put(os.path.join(ISTATE, "luna-rev"), W["luna"][2][2] + "\n")
     rc, out, st2 = H("status")
     check("installed == newest on main is up-to-date", [c["state"] for c in st2["components"]][1], "up-to-date")
@@ -379,7 +420,8 @@ def main():
     results = {x["component"]: x for x in r["results"]}
     check("update all: the pinned LUNA is skipped", results["luna"].get("skipped"), "pinned")
     check("update all: LUNA stays at the old version", stamp("luna-rev"), ls[0])
-    check("update all: Halcyon first, then the extras (install.sh order)", [x["component"] for x in r["results"]], ["halcyon", "luna", "ai-firewall", "ai-antivirus"])
+    check("update all: Halcyon first, then the extras (install.sh order)", [x["component"] for x in r["results"]], ["halcyon", "luna", "halcyon-music", "halcyon-fm", "ai-firewall", "ai-antivirus"])
+    check("update all: Halcyon Music and Halcyon Files moved to main", (results["halcyon-music"]["ok"], stamp("music-rev").split("-")[0], results["halcyon-fm"]["ok"], stamp("fm-rev")), (True, mus[2], True, fms[2]))
     check("update all: ai-antivirus moved to main", stamp("ai-antivirus-src").split("-")[0], avs[2])
     check("update all: main of ai-firewall fails its config check, so the old one is put back (and reported)", (results["ai-firewall"]["ok"], results["ai-firewall"]["restored"], stamp("aifw-src").split("-")[0]), (False, True, fws[1]))
     check("update all: one failure does not stop the others (ai-antivirus still updated)", results["ai-antivirus"]["ok"], True)
@@ -466,6 +508,124 @@ def main():
     check("a pinned LUNA moved by an old install.sh is put back at its pin", (rc, stamp("luna-rev"), pins().get("LUNA")), (0, ls[0], ls[0]))
     os.remove(os.path.join(HOME, ".moveluna"))
 
+    # ================================================================ Halcyon Files and Halcyon Music
+    LBIN = os.path.join(HOME, ".local", "bin")
+    MBIN = os.path.join(RICE, "bin")
+    cargo_log = os.path.join(FAKE, "cargo.log")
+    install_state(W)
+    H("status", "--refresh")
+    rc, out, st = H("status")
+    byid = {c["id"]: c for c in st["components"]}
+    check("new cards: both are chosen, present and behind", [(byid[i]["chosen"], byid[i]["present"], byid[i]["state"]) for i in ("halcyon-music", "halcyon-fm")], [(True, True, "behind")] * 2)
+    check("new cards: no admin password needed", [byid[i]["needs_root"] for i in ("halcyon-music", "halcyon-fm")], [False, False])
+    check("new cards: names", [byid[i]["name"] for i in ("halcyon-music", "halcyon-fm")], ["Halcyon Music", "Halcyon Files"])
+    rc, out, lg = H("log", "halcyon-music", "--limit", "2")
+    check("music: the commit list loads", [c["subject"] for c in lg["commits"]], ["version mu3", "version mu2"])
+    rc, out, pl = H("plan", "halcyon-fm", fms[0])
+    check("fm plan: older, warns about the settings folder, no password", (pl["older"], any("settings" in w for w in pl["warnings"]), pl["needs_root"]), (True, True, False))
+    rc, out, pl = H("plan", "halcyon-music", mus[0])
+    check("music plan: older, warns about its settings and the daemon", (pl["older"], any("daemon" in w for w in pl["warnings"])), (True, True))
+
+    # ---- Halcyon Files: update, health, backup
+    rc, out, r = H("update", "halcyon-fm")
+    check("fm update: ok and changed", (rc, r["ok"], r["changed"]), (0, True, True))
+    check("fm update: the stamp is main now", stamp("fm-rev").split("-")[0], fms[2])
+    check("fm update: the new program is installed", "fm3" in rd(os.path.join(LBIN, "halcyon-fm")), True)
+    check("fm update: not pinned by a plain update", pins().get("FM"), None)
+    check("fm update: health = the program and its libraries", sorted(c["name"] for c in r["health"]["checks"]), ["binary", "libraries"])
+    check("fm update: health is ok", r["health"]["ok"], True)
+    check("fm update: the settings folder was copied first", bool(r.get("backup")) and os.path.isfile(os.path.join(r["backup"], "tree-0", "shortcuts.conf")), True)
+    rc, out, r = H("update", "halcyon-fm")
+    check("fm update again: up to date, nothing changed", (rc, r["ok"], r["changed"]), (0, True, False))
+    # ---- Halcyon Files: an old version pins, restore-backup, rollback
+    rc, out, r = H("install-version", "halcyon-fm", fms[0])
+    check("fm install-version (old): ok, older, pinned", (rc, r["ok"], r["older"], pins().get("FM")), (0, True, True, fms[0]))
+    check("fm install-version: the old program is installed", "fm1" in rd(os.path.join(LBIN, "halcyon-fm")), True)
+    put(os.path.join(HOME, ".config", "halcyon-fm", "shortcuts.conf"), "new-folder = broken\n")
+    rc, out, r = H("restore-backup", "halcyon-fm")
+    check("fm restore-backup puts the settings back", (rc, rd(os.path.join(HOME, ".config", "halcyon-fm", "shortcuts.conf"))), (0, "new-folder = ctrl+shift+n"))
+    rc, out, r = H("rollback", "halcyon-fm")
+    check("fm rollback: the version before is back and pinned there", (rc, r["ok"], stamp("fm-rev").split("-")[0], pins().get("FM"), "fm3" in rd(os.path.join(LBIN, "halcyon-fm"))), (0, True, fms[2], fms[2], True))
+    rc, out, r = H("unpin", "halcyon-fm", "--no-update")
+    check("fm unpin --no-update drops only the pin", (r["ok"], pins().get("FM")), (True, None))
+
+    # ---- Halcyon Music: update (features from build.conf, daemon restarted, unit refreshed, links kept)
+    install_state(W)
+    H("status", "--refresh")
+    rc, out, r = H("update", "halcyon-music")
+    check("music update: ok and changed", (rc, r["ok"], r["changed"]), (0, True, True))
+    check("music update: the stamp is main now", stamp("music-rev").split("-")[0], mus[2])
+    check("music update: both programs are the new build", ("mu3" in rd(os.path.join(MBIN, "halcyon-musicd")), "mu3" in rd(os.path.join(MBIN, "halcyon-music"))), (True, True))
+    check("music update: ~/.local/bin still links to them", [os.path.islink(os.path.join(LBIN, b)) for b in ("halcyon-musicd", "halcyon-music")], [True, True])
+    check("music update: built with the connect feature from build.conf", any(l.startswith("halcyon-music ") and "--features halcyon-musicd/connect" in l for l in rd(cargo_log).splitlines()), True)
+    check("music update: the running daemon was restarted", "restart halcyon-musicd.service" in rd(os.path.join(FAKE, "systemctl.log")), True)
+    check("music update: unit and desktop entry refreshed from packaging/", (os.path.isfile(os.path.join(HOME, ".config", "systemd", "user", "halcyon-musicd.service")), os.path.isfile(os.path.join(HOME, ".local", "share", "applications", "halcyon-music.desktop"))), (True, True))
+    check("music update: build.conf stays as install.sh saved it", rd(os.path.join(HOME, ".config", "halcyon-music", "build.conf")), "connect=1\nlocal_model=0")
+    check("music update: not pinned by a plain update", pins().get("MUSIC"), None)
+    check("music update: health = program, player, service, health report", sorted(c["name"] for c in r["health"]["checks"]), ["binary", "halcyon-musicd", "health", "player"])
+    check("music update: health is ok", r["health"]["ok"], True)
+    bk = r.get("backup")
+    check("music update: settings and the small data files were copied first", bool(bk) and os.path.isfile(os.path.join(bk, "tree-0", "settings.toml")) and os.path.isfile(os.path.join(bk, "tree-1", "library.json")), True)
+    rc, out, r = H("update", "halcyon-music")
+    check("music update again: up to date, nothing changed", (rc, r["ok"], r["changed"]), (0, True, False))
+    # the connect feature does not build on a new version: the plain player is built, never no player
+    work, bare, _ = W["music"]
+    commit(work, {"VERSION": "mu4\n", "NOCONNECT": "x\n"}, "version mu4 (connect does not build)")
+    push(work, bare)
+    H("status", "--refresh")
+    rc, out, r = H("update", "halcyon-music")
+    cl = [l for l in rd(cargo_log).splitlines() if l.startswith("halcyon-music ")]
+    check("music: when an extra does not build the plain player is built", (rc, r["ok"], "mu4" in rd(os.path.join(MBIN, "halcyon-musicd")), "--features" in cl[-2], "--features" in cl[-1]), (0, True, True, True, False))
+    sh(["git", "reset", "-q", "--hard", mus[2]], cwd=work)
+    sh(["git", "push", "-q", "--force", bare, "main"], cwd=work)
+    # a version that does not build at all leaves the installed one alone
+    install_state(W)
+    commit(work, {"VERSION": "mu4\n", "BREAK": "x\n"}, "version mu4 (broken)")
+    push(work, bare)
+    H("status", "--refresh")
+    before_music = (rd(os.path.join(MBIN, "halcyon-musicd")), rd(os.path.join(MBIN, "halcyon-music")), stamp("music-rev"))
+    rc, out, r = H("update", "halcyon-music")
+    check("music: a failed build is not ok", (rc, r["ok"]), (1, False))
+    check("music: a failed build leaves the programs and the stamp alone", (rd(os.path.join(MBIN, "halcyon-musicd")), rd(os.path.join(MBIN, "halcyon-music")), stamp("music-rev")), before_music)
+    check("music: a failed build leaves no build folder", os.path.exists(os.path.join(HOME, ".cache", "halcyon-build", "music")), False)
+    sh(["git", "reset", "-q", "--hard", mus[2]], cwd=work)
+    sh(["git", "push", "-q", "--force", bare, "main"], cwd=work)
+    # ---- Halcyon Music: an old version pins, update all skips it, restore-backup, rollback
+    install_state(W)
+    H("status", "--refresh")
+    rc, out, r = H("install-version", "halcyon-music", mus[0])
+    check("music install-version (old): ok, older, pinned", (rc, r["ok"], r["older"], pins().get("MUSIC")), (0, True, True, mus[0]))
+    check("music install-version: the old build is installed", ("mu1" in rd(os.path.join(MBIN, "halcyon-musicd")), stamp("music-rev").split("-")[0]), (True, mus[0]))
+    put(os.path.join(HOME, ".config", "halcyon-music", "settings.toml"), "volume = 99\n")
+    rc, out, rb = H("restore-backup", "halcyon-music")
+    check("music restore-backup puts the settings back", (rc, rd(os.path.join(HOME, ".config", "halcyon-music", "settings.toml"))), (0, "volume = 40"))
+    rc, out, r = H("update", "all", env=env_for({"FAKE_SUDO_OPEN": "1"}))
+    res = {x["component"]: x for x in r["results"]}
+    check("update all: the pinned Halcyon Music is skipped, Halcyon Files is not", (res["halcyon-music"].get("skipped"), stamp("music-rev").split("-")[0], res["halcyon-fm"]["ok"]), ("pinned", mus[0], True))
+    rc, out, r = H("rollback", "halcyon-music")
+    check("music rollback: the version before is back (no rebuild) and pinned there", (rc, r["ok"], stamp("music-rev").split("-")[0], pins().get("MUSIC"), "mu2" in rd(os.path.join(MBIN, "halcyon-musicd"))), (0, True, mus[1], mus[1], True))
+    rc, out, r = H("unpin", "halcyon-music")
+    check("music unpin goes back to main", (r["ok"], stamp("music-rev").split("-")[0], pins().get("MUSIC")), (True, mus[2], None))
+    # ---- installed before the stamp existed: the version is not recorded, one Update records it
+    install_state(W)
+    os.remove(os.path.join(ISTATE, "music-rev"))
+    H("status", "--refresh")
+    rc, out, st = H("status")
+    check("music with no stamp: state 'unrecorded' (not 'built from a local folder')", {c["id"]: c["state"] for c in st["components"]}["halcyon-music"], "unrecorded")
+    rc, out, r = H("update", "halcyon-music")
+    check("music with no stamp: an update records the version", (rc, r["ok"], stamp("music-rev").split("-")[0]), (0, True, mus[2]))
+    # ---- not chosen at install: greyed, and Install runs install.sh for that one
+    install_state(W, with_new=False)
+    H("status", "--refresh")
+    rc, out, st = H("status")
+    byid = {c["id"]: c for c in st["components"]}
+    check("not chosen: state not-chosen, not present", [(byid[i]["state"], byid[i]["chosen"], byid[i]["present"]) for i in ("halcyon-music", "halcyon-fm")], [("not-chosen", False, False)] * 2)
+    H("update", "halcyon-fm")
+    H("update", "halcyon-music")
+    runs = rd(os.path.join(HOME, "install-runs.log"))
+    check("not chosen: Install runs install.sh --halcyon-fm", "install.sh --yes --halcyon-fm" in runs, True)
+    check("not chosen: Install keeps the players already chosen and adds Halcyon Music", "install.sh --yes --music spotify,halcyon-music" in runs, True)
+
     # ================================================================ one at a time, daily check, offline
     install_state(W)
     lockfd = os.open(os.path.join(HSTATE, "versions.lock"), os.O_RDWR | os.O_CREAT, 0o600)
@@ -479,7 +639,7 @@ def main():
     before = stamp("luna-rev")
     rc, out, r = H("autocheck", "run", "--force")
     check("autocheck run: only looks, installs nothing", (rc, stamp("luna-rev")), (0, before))
-    check("autocheck run: remembers what is behind (for the dot)", sorted(json.loads(rd(os.path.join(HOME, ".cache", "halcyon-versions", "available.json")))["behind"]), ["ai-antivirus", "ai-firewall", "halcyon", "luna"])
+    check("autocheck run: remembers what is behind (for the dot)", sorted(json.loads(rd(os.path.join(HOME, ".cache", "halcyon-versions", "available.json")))["behind"]), ["ai-antivirus", "ai-firewall", "halcyon", "halcyon-fm", "halcyon-music", "luna"])
     rc, out, r = H("autocheck", "run")
     check("autocheck run: at most once a day", r.get("skipped") is not None, True)
     rc, out, st = H("status", "--refresh", env=env_for({"LUNA_REPO": os.path.join(T, "no-such-repo.git"), "HALCYON_REPO": os.path.join(T, "no-such.git"), "AV_REPO": os.path.join(T, "x.git"), "AIFW_REPO": os.path.join(T, "y.git")}))

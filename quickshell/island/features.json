@@ -92,7 +92,7 @@
     { "id": "clipboardpanel", "rev": 2, "quick": true, "title": "Clipboard history",
       "body": "Type >clipboard in the launcher: what you copied lately, with search. Click a line or press Enter and it is on the clipboard again. Super + V opens it. Pictures show a preview, colours a swatch and links their site; Tab filters text, links or pictures. Copies from password managers are never kept, and Clear history empties it. The history is the one that was already there (Settings > Startup & background), no extra process." },
     { "id": "screenshotpanel", "try": { "check": "screenshot", "say": "Open the screenshot panel: Super + Shift + S." }, "keys": ["SUPER", "SHIFT", "S"], "title": "Screenshot panel",
-      "body": "A small panel: Region, Window or Full screen, then Copy, Save or Both. Also >screenshot. SUPER + SHIFT + S still drags a region at once, as before." },
+      "body": "A small panel in a corner with your default capture already armed: drag a region at once, or click Window / Full screen in the panel to take that instead. Set what it starts with in the panel (Start with). Also >screenshot." },
 
     { "id": "musicpanel", "target": "media", "demo": "media", "title": "Lyrics and queue",
       "body": "On the music page (hover the music in the bar) there are two new chips next to the artist: Lyrics and Queue. They open a panel with the lyrics of what plays and what plays next. Lyrics need nothing installed: Halcyon asks a free lyrics site (lrclib.net, then lyrics.ovh) or reads a .lrc file next to a local song, and uses spotify_player too when you have it (choose the source with halcyon-music.py source). The queue is Spotify's and needs spotify_player. Also >lyrics and >queue. The queue is read-only." },

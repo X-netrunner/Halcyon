@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
 """halcyon-versions.py: the backend of the Version Center (>versions in the launcher, Settings > Version Center).
 
-Halcyon and its three companions (LUNA, ai-antivirus, ai-firewall): which version is installed, what is newest on GitHub, the commit
-list, and the actions that move between versions. It builds nothing itself: every install goes through the scripts that already
-do it (update.sh for Halcyon, scripts/update-extras.sh for the three, install.sh for a component not installed yet), so the window
-and the command line always do the same thing and the same stamp files (~/.local/state/island/luna-rev, ai-antivirus-src, aifw-src,
-install-choices.env) say what is installed.
+Halcyon and its five companions (LUNA, Halcyon Music, Halcyon Files, ai-antivirus, ai-firewall): which version is installed, what is
+newest on GitHub, the commit list, and the actions that move between versions. It builds nothing itself: every install goes through
+the scripts that already do it (update.sh for Halcyon, scripts/update-extras.sh for the five, install.sh for a component not installed
+yet), so the window and the command line always do the same thing and the same stamp files (~/.local/state/island/luna-rev, music-rev,
+fm-rev, ai-antivirus-src, aifw-src, install-choices.env) say what is installed.
 
-  status [--refresh]                  all four components as JSON: installed, latest, behind, pinned, chosen (--refresh asks GitHub first)
+  status [--refresh]                  all six components as JSON: installed, latest, behind, pinned, chosen (--refresh asks GitHub first)
   log <component> [--from N] [--limit 30]   commits, newest first, paged (from the cached history; no network)
   tags <component>                    the tags, newest first
   plan <component> <ref>              what installing <ref> would do: diff stat, older-than-installed, backups, warnings (for the confirm dialog)
@@ -15,7 +15,7 @@ install-choices.env) say what is installed.
   install-version <component> <ref>   exactly that commit or tag; the component is pinned to it
   rollback <component>                the version before the last change (kept copy, or the recorded commit); pins it
   pin <component> / unpin <component> [--no-update]   unpin returns to main (and updates to it)
-  health <component>                  service active, binary matches the build, ai-firewall check, ai-antivirus status, island log
+  health <component>                  service active, binary matches the build, libraries found (Halcyon Files), ai-firewall check, ai-antivirus status, island log
   backups <component> / restore-backup <component> [dir]   the copies made before a change (ai-antivirus: /var/lib/ai-antivirus)
   autocheck on|off|status|run         the optional daily look (a systemd user timer, off by default); `run` only checks, never installs
 
@@ -24,7 +24,7 @@ install-choices.env) say what is installed.
 Output: JSON on stdout. update / install-version / rollback / unpin stream the build output line by line, then one last line
 `##result {json}`; `##step <text>` lines mark the stages. Everything is also appended to ~/.local/state/halcyon/versions.log.
 One operation at a time (flock). Exit code: 0 ok, 1 failed, 2 usage, 41 the admin password is needed, 42 the password was wrong, 43 busy.
-Environment (tests, forks): HALCYON_DIR, HALCYON_REPO / LUNA_REPO / AV_REPO / AIFW_REPO, AIFW_BIN, AV_BIN, AV_DB_DIR, HALCYON_VERSIONS_NET.
+Environment (tests, forks): HALCYON_DIR, HALCYON_REPO / LUNA_REPO / MUSIC_REPO / FM_REPO / AV_REPO / AIFW_REPO, AIFW_BIN, AV_BIN, AV_DB_DIR, HALCYON_VERSIONS_NET.
 """
 import argparse
 import fcntl
@@ -62,10 +62,25 @@ COMPONENTS = {
     "luna": dict(name="LUNA", key="LUNA", env="LUNA_REPO", repo="https://github.com/X-netrunner/LUNA-AI.git", stamp="luna-rev", root=False),
     "ai-antivirus": dict(name="ai-antivirus", key="ANTIVIRUS", env="AV_REPO", repo="https://github.com/X-netrunner/ai-antivirus", stamp="ai-antivirus-src", root=True),
     "ai-firewall": dict(name="ai-firewall", key="FIREWALL", env="AIFW_REPO", repo="https://github.com/X-netrunner/ai-firewall.git", stamp="aifw-src", root=True),
+    "halcyon-music": dict(name="Halcyon Music", key="MUSIC", env="MUSIC_REPO", repo="https://github.com/X-netrunner/halcyon-music.git", stamp="music-rev", root=False),
+    "halcyon-fm": dict(name="Halcyon Files", key="FM", env="FM_REPO", repo="https://github.com/X-netrunner/Filemanager.git", stamp="fm-rev", root=False),
 }
-DISPLAY_ORDER = ["halcyon", "luna", "ai-antivirus", "ai-firewall"]
-UPDATE_ORDER = ["halcyon", "luna", "ai-firewall", "ai-antivirus"]
-INSTALL_FLAG = {"luna": ["--luna"], "ai-antivirus": ["--antivirus"], "ai-firewall": ["--firewall", "ai"]}
+DISPLAY_ORDER = ["halcyon", "luna", "halcyon-music", "halcyon-fm", "ai-antivirus", "ai-firewall"]
+# install.sh's order for the ones that need no password first, then the two that do (Halcyon, then LUNA, Halcyon Music, Halcyon Files, ai-firewall, ai-antivirus)
+UPDATE_ORDER = ["halcyon", "luna", "halcyon-music", "halcyon-fm", "ai-firewall", "ai-antivirus"]
+INSTALL_FLAG = {"luna": ["--luna"], "ai-antivirus": ["--antivirus"], "ai-firewall": ["--firewall", "ai"], "halcyon-fm": ["--halcyon-fm"]}
+EXTRAS = [c for c in DISPLAY_ORDER if c != "halcyon"]
+COMPANIONS_TEXT = "halcyon, luna, halcyon-music, halcyon-fm, ai-antivirus, ai-firewall"
+HAL_BIN = os.path.join(RICE, "bin")                             # where install.sh puts halcyon-music / halcyon-musicd (~/.local/bin links to them)
+FM_CONFIG_DIRS = ["halcyon-fm", "halcyon-files", "Filemanager"]   # under ~/.config: whichever exists is copied before a change
+
+
+def install_flags(c):
+    """The install.sh options that install one component. Halcyon Music keeps the players already chosen (the first one is SUPER+M)."""
+    if c == "halcyon-music":
+        have = [x for x in re.split(r"[\s,]+", choices().get("MUSIC", "")) if x and x not in ("none", "keep", "halcyon-music")]
+        return ["--music", ",".join(have + ["halcyon-music"])]
+    return INSTALL_FLAG[c]
 
 
 class Fail(Exception):
@@ -190,6 +205,10 @@ def installed(c):
         out["dirty"] = stamp.split("-", 1)[1] != EMPTY_STATUS_HASH
     if c == "luna":
         out["present"] = os.access(os.path.join(BUILD_BIN, "luna"), os.X_OK)
+    elif c == "halcyon-fm":
+        out["present"] = os.access(os.path.join(BUILD_BIN, "halcyon-fm"), os.X_OK)
+    elif c == "halcyon-music":
+        out["present"] = any(os.access(os.path.join(d, "halcyon-musicd"), os.X_OK) and os.access(os.path.join(d, "halcyon-music"), os.X_OK) for d in (HAL_BIN, BUILD_BIN))
     elif c == "ai-antivirus":
         out["present"] = have_pacman_pkg("ai-antivirus")
     else:
@@ -206,6 +225,10 @@ def chosen(c):
         return True
     if c == "luna":
         return ch.get("LUNA") == "yes"
+    if c == "halcyon-fm":
+        return ch.get("FM") == "yes"
+    if c == "halcyon-music":
+        return "halcyon-music" in re.split(r"[\s,]+", ch.get("MUSIC", ""))
     if c == "ai-antivirus":
         return ch.get("ANTIVIRUS") == "yes" or (not ch.get("ANTIVIRUS") and ch.get("SYNAPSE") == "yes")
     return ch.get("FIREWALL") == "ai"
@@ -414,6 +437,8 @@ def component_status(c, tmap=None):
         state = "missing"
     elif inst["managed"] == "pacman":
         state = "pacman"
+    elif not inst["sha"] and inst["source"] == "unknown":
+        state = "unrecorded"            # installed, but nothing says which commit (made before the stamp existed): one Update records it
     elif not inst["sha"]:
         state = "local"
     elif st["installed"] and st["installed"].get("unknown") and have_cache(c) and not st["offline"]:
@@ -488,7 +513,7 @@ def cmd_tags(a):
 
 def need_comp(name):
     if name not in COMPONENTS:
-        raise Fail("unknown component: %s (halcyon, luna, ai-antivirus, ai-firewall)" % name, 2)
+        raise Fail("unknown component: %s (%s)" % (name, COMPANIONS_TEXT), 2)
     return name
 
 
@@ -500,6 +525,10 @@ def backup_list(c):
         return ["/etc/ai-firewall (the config)"]
     if c == "luna":
         return ["~/.config/luna/luna.toml", "her memory file (history.json) and conversations"]
+    if c == "halcyon-music":
+        return ["~/.config/halcyon-music (settings, sign-in) and the small files in ~/.local/share/halcyon-music (not the art and audio cache)"]
+    if c == "halcyon-fm":
+        return ["the Halcyon Files settings folder in ~/.config (shortcuts, layout choices)"]
     return ["~/.config/Halcyon-backups keeps the copy install.sh makes; hypr-user.lua, scheme/current.lua and your other own files stay"]
 
 
@@ -532,6 +561,10 @@ def cmd_plan(a):
             warns.append("Its config and BPF pins may differ between versions. `ai-firewall check` runs afterwards; if it fails, the version you have now is put back automatically.")
         elif c == "luna":
             warns.append("luna.toml and her memory file are copied first. An older LUNA may not read a newer memory file.")
+        elif c == "halcyon-music":
+            warns.append("Its settings and small data files are copied first. An older Halcyon Music may not read what a newer one saved; the daemon is restarted so the old build is not left running.")
+        elif c == "halcyon-fm":
+            warns.append("Its settings folder is copied first. An older Halcyon Files may not read settings a newer one saved (shortcuts, layout).")
         else:
             warns.append("Settings written by the newer Halcyon may not be understood by the older one. install.sh keeps your copy in ~/.config/Halcyon-backups.")
     if c == "halcyon" and have_cache(c) and not git(cache_repo(c), "ls-tree", "--name-only", sha, "scripts/halcyon-versions.py")[1].strip():
@@ -786,6 +819,29 @@ def health(c, was_active=None, island_from=None):
         checks.append(dict(name="runs", ok=(rc == 0), detail="answers --version" if rc == 0 else "does not start (exit %s)" % rc))
         for u in (was_active or []):
             checks.append(dict(name=u, ok=unit_active(u + ".service", True), detail="active" if unit_active(u + ".service", True) else "not running"))
+    elif c == "halcyon-fm":
+        p = os.path.join(BUILD_BIN, "halcyon-fm")
+        checks.append(binary_check(c, p))
+        # a window program is not started here: only that every library it needs is found
+        rc, o = run(["ldd", p], timeout=15) if shutil.which("ldd") else (127, "")
+        missing = [l.split()[0] for l in o.splitlines() if "not found" in l]
+        if rc == 127:
+            checks.append(dict(name="libraries", ok=True, detail="not checked (ldd is not here)"))
+        else:
+            checks.append(dict(name="libraries", ok=not missing, detail="all found" if not missing else "missing: " + ", ".join(missing[:3])))
+    elif c == "halcyon-music":
+        musicd = next((os.path.join(d, "halcyon-musicd") for d in (HAL_BIN, BUILD_BIN) if os.access(os.path.join(d, "halcyon-musicd"), os.X_OK)), os.path.join(BUILD_BIN, "halcyon-musicd"))
+        player = os.path.join(os.path.dirname(musicd), "halcyon-music")
+        checks.append(binary_check(c, musicd))
+        checks.append(dict(name="player", ok=os.access(player, os.X_OK), detail="halcyon-music is installed" if os.access(player, os.X_OK) else "halcyon-music is missing"))
+        for u in (was_active or []):
+            checks.append(dict(name=u, ok=unit_active(u + ".service", True), detail="active" if unit_active(u + ".service", True) else "not running"))
+        rc, o = run([musicd, "health", "--json"], timeout=10)
+        try:
+            json.loads(o) if rc == 0 else None
+            checks.append(dict(name="health", ok=True, detail="halcyon-musicd health answers" if rc == 0 else "this version has no health report (older, or not signed in yet)"))
+        except ValueError:
+            checks.append(dict(name="health", ok=True, detail="halcyon-musicd health printed no JSON"))
     elif c == "ai-antivirus":
         checks.append(binary_check(c, AV_BIN))
         for s in (was_active if was_active is not None else ["engined", "sensord"]):
@@ -843,6 +899,40 @@ def prune_backups(c, keep=3):
             shutil.rmtree(os.path.join(d, old), ignore_errors=True)
 
 
+def backup_tree(dest, src, n, max_file=None, top_level_only=False):
+    """Copies a folder (or its small top-level files) into dest as tree-N/, remembering where it came from (tree-N.path). True when something was copied."""
+    if not os.path.isdir(src):
+        return False
+    target = os.path.join(dest, "tree-%d" % n)
+    if top_level_only:
+        os.makedirs(target, mode=0o700, exist_ok=True)
+        for f in sorted(os.listdir(src)):
+            fp = os.path.join(src, f)
+            if os.path.isfile(fp) and not os.path.islink(fp) and (max_file is None or os.path.getsize(fp) <= max_file):
+                shutil.copy2(fp, os.path.join(target, f))
+    else:
+        shutil.copytree(src, target, symlinks=True, dirs_exist_ok=True)      # two changes in the same second share a folder
+    os.chmod(target, 0o700)
+    write(os.path.join(dest, "tree-%d.path" % n), src)
+    return True
+
+
+def restore_trees(folder):
+    """Puts every tree-N back where it came from (files the backup does not have are left alone). Returns how many folders."""
+    n = 0
+    for f in sorted(os.listdir(folder)):
+        m = re.fullmatch(r"(tree-\d+)\.path", f)
+        if not m:
+            continue
+        target = read(os.path.join(folder, f))
+        srcd = os.path.join(folder, m.group(1))
+        if target and os.path.isdir(srcd):
+            os.makedirs(target, exist_ok=True)
+            shutil.copytree(srcd, target, symlinks=True, dirs_exist_ok=True)
+            n += 1
+    return n
+
+
 def make_backup(c):
     """Copies what an older version might not read. Returns the folder (or None for Halcyon: install.sh makes its own backup)."""
     if c == "halcyon":
@@ -864,6 +954,16 @@ def make_backup(c):
                 write(os.path.join(dest, "%d-%s.path" % (n, os.path.basename(f))), f)
                 n += 1
         say("LUNA: %d file(s) copied to %s" % (n, dest))
+    elif c == "halcyon-music":
+        n = 0
+        n += backup_tree(dest, os.path.join(HOME, ".config", "halcyon-music"), n)
+        n += backup_tree(dest, os.path.join(HOME, ".local", "share", "halcyon-music"), n, max_file=20 << 20, top_level_only=True)
+        say("Halcyon Music: %d folder(s) copied to %s" % (n, dest))
+    elif c == "halcyon-fm":
+        n = 0
+        for name in FM_CONFIG_DIRS:
+            n += backup_tree(dest, os.path.join(HOME, ".config", name), n)
+        say("Halcyon Files: %d settings folder(s) copied to %s" % (n, dest))
     elif c == "ai-antivirus":
         active = [s for s in AV_UNITS if unit_active("ai-antivirus-%s.service" % s)]
         if active:
@@ -918,6 +1018,11 @@ def restore_backup(c, folder=None):
                     shutil.copy2(srcf, target)
                     n += 1
         say("LUNA: %d file(s) put back" % n)
+    elif c in ("halcyon-music", "halcyon-fm"):
+        n = restore_trees(folder)
+        if n == 0:
+            raise Fail("The backup folder has nothing to put back.")
+        say("%s: %d folder(s) put back" % (COMPONENTS[c]["name"], n))
     elif c == "ai-antivirus":
         tarp = os.path.join(folder, "db.tar")
         if not os.path.isfile(tarp):
@@ -1021,6 +1126,8 @@ def release_busy():
 def active_units(c):
     if c == "luna":
         return [u for u in ("luna-daemon", "luna-wake") if unit_active(u + ".service", True)]
+    if c == "halcyon-music":
+        return ["halcyon-musicd"] if unit_active("halcyon-musicd.service", True) else []
     if c == "ai-antivirus":
         return [s for s in AV_UNITS if unit_active("ai-antivirus-%s.service" % s)]
     if c == "ai-firewall":
@@ -1064,7 +1171,7 @@ def op_one(c, kind, ref=None, a=None, quiet_result=False):
         # a component not installed yet: the installer does it (the same ./install.sh --luna ... a terminal would run), then the version asked for
         if kind == "install-version" or kind == "update":
             step("Installing %s (install.sh)" % d["name"])
-            rc = stream(["bash", script("install.sh"), "--yes"] + INSTALL_FLAG[c])
+            rc = stream(["bash", script("install.sh"), "--yes"] + install_flags(c))
             res["ok"] = rc == 0 and installed(c)["present"]
             res["error"] = None if res["ok"] else "install.sh did not finish %s (see the log)" % d["name"]
             res["changed"] = res["ok"]
@@ -1174,7 +1281,7 @@ def previous_version(c):
 
 def enforce_pins_after_halcyon(snapshot, a):
     """An older install.sh does not know about pins and may have moved a pinned extra to main: put it back."""
-    for c in ("luna", "ai-firewall", "ai-antivirus"):
+    for c in ("luna", "halcyon-music", "halcyon-fm", "ai-firewall", "ai-antivirus"):
         pin = pins().get(COMPONENTS[c]["key"])
         if pin and snapshot.get(c) and installed(c)["sha"] != pin and installed(c)["sha"] != snapshot[c]:
             step("%s was moved by the Halcyon setup: putting it back at %s" % (COMPONENTS[c]["name"], short(pin)))

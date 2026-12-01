@@ -34,13 +34,13 @@ ok('the password goes to stdin once, then is cleared', /write\(root\.opPw \+ "\\
 ok('the password is never put on a command line or in a file', !/command:[^\n]*dlgPw/.test(vc) && !/dlgPw[^\n]*(execDetached|writeFile)/.test(vc))
 ok('a confirm dialog comes before anything runs (plan first)', /"plan", id, ref/.test(vc) && /function confirmDialog/.test(vc))
 ok('the dialog warns about an older version and backups', /OLDER/.test(vc) && /Kept safe first/.test(vc))
-ok('Update all is Halcyon first, same order as install.sh', /\["halcyon", "luna", "ai-firewall", "ai-antivirus"\]/.test(vc))
+ok('Update all is Halcyon first, same order as install.sh (and it includes Halcyon Music and Halcyon Files)', /updateOrder: \["halcyon", "luna", "halcyon-music", "halcyon-fm", "ai-firewall", "ai-antivirus"\]/.test(vc) && (vc.match(/var order = root\.updateOrder/g) || []).length === 2)
 ok('components not chosen are greyed with an Install button', /greyed/.test(vc) && /askInstallNew/.test(vc))
 ok('no emoji in the window or its Settings leaf', !/[\u{1F300}-\u{1FAFF}\u{2600}-\u{26FF}\u{2700}-\u{27BF}]/u.test(vc + auto))
 ok('slow, calm animations come from the palette (dMed / dSlow), no fixed fast ones', /pal\.dSlow/.test(vc) && !/duration: [0-9]{1,2}\b/.test(vc))
 
 // ---- the two-column layout with the star corner menu
-ok('Halcyon has its own big card (Hero) and the companions are LUNA, ai-antivirus, ai-firewall in that order', /delegate: VersionHero/.test(vc) && /model: root\.loaded \? \["luna", "ai-antivirus", "ai-firewall"\]/.test(vc))
+ok('Halcyon has its own big card (Hero) and the companions are LUNA, Halcyon Music, Halcyon Files, ai-antivirus, ai-firewall in that order', /delegate: VersionHero/.test(vc) && /companionIds: \["luna", "halcyon-music", "halcyon-fm", "ai-antivirus", "ai-firewall"\]/.test(vc) && /model: root\.loaded \? root\.companionIds/.test(vc))
 ok('the actions are one button that expands into a pill row (ActionPill), on both card kinds', /ActionPill \{/.test(rd('quickshell/island/VersionActions.qml')) && (vc.match(/VersionActions \{/g) || []).length >= 2)
 ok('the actions pill holds Update, Roll back, Pin, Commits and closes on Esc or an outside click', (() => { const a = rd('quickshell/island/VersionActions.qml'), p = rd('quickshell/island/ActionPill.qml'); return /label: "Roll back"/.test(a) && /"Unpin" : "Pin"/.test(a) && /Qt\.Key_Escape/.test(p) && /if \(!inBtn && !inTray\) ap\.close\(\)/.test(p) })())
 ok('the Halcyon card shows installed, latest, behind by, pin and the distance bar', ['"Installed"', '"Latest on main"', '"Behind by"', '"Pin"', 'lagPos'].every(x => vc.includes(x)))
@@ -71,8 +71,8 @@ ok('every id used by the QML processes is declared once', ['statusProc', 'logPro
 // ---- the scripts and the docs
 const upd = rd('update.sh'), ext = rd('scripts/update-extras.sh'), inst = rd('install.sh')
 ok('update.sh documents --ref and --unpin', /--ref <commit\|tag>/.test(upd) && /--unpin/.test(upd))
-ok('update-extras.sh documents --only, --ref, --unpin, --restore', /--only luna\|ai-antivirus\|ai-firewall/.test(ext) && /--ref <commit\|tag>/.test(ext) && /--unpin/.test(ext) && /--restore/.test(ext))
-ok('install.sh documents pins and leaves a pinned extra alone', /pins\.env/.test(inst) && (inst.match(/pinned at \$\{pin:0:7\}, left as it is/g) || []).length === 4)   // LUNA, ai-firewall, ai-antivirus, Halcyon Files
+ok('update-extras.sh documents --only, --ref, --unpin, --restore', /--only luna\|ai-antivirus\|ai-firewall\|halcyon-fm\|halcyon-music/.test(ext) && /--ref <commit\|tag>/.test(ext) && /--unpin/.test(ext) && /--restore/.test(ext))
+ok('install.sh documents pins and leaves a pinned extra alone', /pins\.env/.test(inst) && (inst.match(/pinned at \$\{pin:0:7\}, left as it is/g) || []).length === 5)   // LUNA, ai-firewall, ai-antivirus, Halcyon Files, Halcyon Music
 ok('install.sh installs the daily-check units', /halcyon-versions-check\.timer/.test(inst))
 ok('systemd units exist, timer is not enabled by default', fs.existsSync(path.join(root, 'systemd/halcyon-versions-check.timer')) && !/enable[^\n]*halcyon-versions-check/.test(inst))
 ok('docs/versions.md exists', fs.existsSync(path.join(root, 'docs/versions.md')))
@@ -84,7 +84,7 @@ if (process.getuid && process.getuid() !== 0) {
   const env = Object.assign({}, process.env, { HOME: home, HALCYON_DIR: path.join(home, 'nothing') })
   const st = cp.spawnSync('python3', [path.join(root, 'scripts/halcyon-versions.py'), 'status'], { env, encoding: 'utf8' })
   let j = null; try { j = JSON.parse(st.stdout) } catch (e) {}
-  ok('helper: status prints JSON for the four components, in the window\'s order', !!j && j.components.map(c => c.id).join() === 'halcyon,luna,ai-antivirus,ai-firewall')
+  ok('helper: status prints JSON for the six components, in the window\'s order', !!j && j.components.map(c => c.id).join() === 'halcyon,luna,halcyon-music,halcyon-fm,ai-antivirus,ai-firewall')
   ok('helper: with nothing chosen the extras are "not-chosen"', !!j && j.components.slice(1).every(c => c.state === 'not-chosen'))
   const bd = cp.spawnSync('python3', [path.join(root, 'scripts/halcyon-versions.py'), 'log', 'nonsense'], { env, encoding: 'utf8' })
   ok('helper: an unknown component is exit 2', bd.status === 2)

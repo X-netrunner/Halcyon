@@ -6,7 +6,7 @@ import Quickshell.Wayland
 
 // Version Center.   >versions in the launcher (also >update, the IPC call `versions`, Settings > System > Version Center).
 // Halcyon has the big card on the left (what is installed, what is newest on GitHub, how far behind, the pin, and a bar showing the distance);
-// LUNA, ai-antivirus and ai-firewall are the smaller cards on the right. Every card has a commit list loaded on demand (30 at a time),
+// LUNA, Halcyon Music, Halcyon Files, ai-antivirus and ai-firewall are the smaller cards on the right. Every card has a commit list loaded on demand (30 at a time),
 // and Update / Install this version / Roll back / Pin. Those actions sit behind the Halcyon star in the card's top right corner (the same
 // star button the other centres have): it turns, and a pill with the actions slides open under it. A component you did not choose at install is
 // greyed with an Install button and is never updated behind your back.
@@ -75,6 +75,7 @@ Scope {
         if (c.state === "missing") return "not found here"
         if (c.state === "pacman") return "managed by pacman"
         if (c.state === "local") return "built from a local folder"
+        if (c.state === "unrecorded") return "version not recorded yet"
         if (c.state === "behind") return c.behind + (c.behind === 1 ? " commit to catch up" : " commits to catch up")
         if (c.state === "ahead") return "ahead of main"
         if (c.state === "dev") return c.edits_vs_latest ? "dev build: " + c.edits_vs_latest + (c.edits_vs_latest === 1 ? " file differs from main" : " files differ from main") : "dev build"
@@ -125,9 +126,12 @@ Scope {
         if (!c || c.state !== "behind" || !c.behind) return 1
         return 1 - Math.min(c.behind, 20) / 20 * 0.9
     }
+    // the smaller cards, top to bottom; what Update all walks through (Halcyon first, then these in install.sh's order, password ones last)
+    readonly property var companionIds: ["luna", "halcyon-music", "halcyon-fm", "ai-antivirus", "ai-firewall"]
+    readonly property var updateOrder: ["halcyon", "luna", "halcyon-music", "halcyon-fm", "ai-firewall", "ai-antivirus"]
     // "1 of 3 up to date" for the companions that are installed
     readonly property string upToDateText: {
-        var ids = ["luna", "ai-antivirus", "ai-firewall"], n = 0, ok = 0
+        var ids = root.companionIds, n = 0, ok = 0
         for (var i = 0; i < ids.length; i++) {
             var c = byId(ids[i])
             if (c && c.chosen && c.present) { n++; if (c.state === "up-to-date") ok++ }
@@ -233,7 +237,7 @@ Scope {
     }
     // anything Update all would act on: it is the window's main action only then (otherwise a quiet button)
     readonly property bool anyBehind: {
-        var order = ["halcyon", "luna", "ai-firewall", "ai-antivirus"]
+        var order = root.updateOrder
         for (var i = 0; i < order.length; i++) {
             var c = byId(order[i])
             if (c && c.chosen && c.present && !c.pinned && c.state === "behind") return true
@@ -242,7 +246,7 @@ Scope {
     }
     function askAll() {
         var t = []
-        var order = ["halcyon", "luna", "ai-firewall", "ai-antivirus"]
+        var order = root.updateOrder
         for (var i = 0; i < order.length; i++) {
             var c = byId(order[i])
             if (c && c.chosen && c.present && !c.pinned && c.state === "behind") t.push(c)
@@ -615,7 +619,7 @@ Scope {
                                         topMargin: 12
                                         bottomMargin: 18
                                         boundsBehavior: Flickable.StopAtBounds
-                                        model: root.loaded ? ["luna", "ai-antivirus", "ai-firewall"] : []
+                                        model: root.loaded ? root.companionIds : []
                                         delegate: Item {
                                             id: slot
                                             required property var modelData
@@ -739,7 +743,7 @@ Scope {
                                     Layout.fillWidth: true
                                     wrapMode: Text.WordWrap
                                     lineHeight: 1.2
-                                    text: "Halcyon goes first, then LUNA, ai-firewall and ai-antivirus (the order install.sh uses). Pinned ones are left just as they are."
+                                    text: "Halcyon goes first, then LUNA, Halcyon Music, Halcyon Files, ai-firewall and ai-antivirus (the order install.sh uses). Pinned ones are left just as they are."
                                     color: root.pal.muted
                                     font.family: root.pal.uiFont
                                     font.pixelSize: root.pal.tCap + 1

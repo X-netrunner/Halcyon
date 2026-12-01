@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
-# Updates Halcyon's companion programs to the newest main: LUNA, ai-antivirus, ai-firewall, Halcyon Files (halcyon-fm).
+# Updates Halcyon's companion programs to the newest main: LUNA, ai-antivirus, ai-firewall, Halcyon Files (halcyon-fm), Halcyon Music (halcyon-music).
 # update.sh runs this when Halcyon itself is already current (when Halcyon has a new version, install.sh does the same work).
-# It only touches what you chose at install time (~/.local/state/island/install-choices.env: LUNA, ANTIVIRUS, FIREWALL=ai, FM),
+# It only touches what you chose at install time (~/.local/state/island/install-choices.env: LUNA, ANTIVIRUS, FIREWALL=ai, FM, MUSIC=...halcyon-music...),
 # and only rebuilds one when its source changed. The old build output is deleted first.
 #
 #   update-extras.sh            update what is installed and chosen
 #   update-extras.sh --force    rebuild even when nothing changed
 #   update-extras.sh --dry-run  say what would happen
-#   update-extras.sh --only luna|ai-antivirus|ai-firewall|halcyon-fm    only that one (repeat the option for two)
+#   update-extras.sh --only luna|ai-antivirus|ai-firewall|halcyon-fm|halcyon-music    only that one (repeat the option for two)
 #   update-extras.sh --only luna --ref <commit|tag>          install exactly that version of that one (needs --only, one component).
 #                                                            The managed clone is checked out at it, built like an update, the stamp written;
 #                                                            the component is pinned (~/.local/state/halcyon/pins.env) so later updates leave it alone.
@@ -17,8 +17,8 @@
 #
 # A pinned component (pins.env) is skipped by every plain run. The Version Center (>versions) calls this script for all of it.
 # Sources: GitHub main, in ~/.local/src/<name>. Override with LUNA_SRC / AV_SRC / AIFW_SRC (a local folder is built as it is,
-# no git), or by putting ai-antivirus/ ai-firewall/ LUNA-AI/ Filemanager/ folders next to the Halcyon folder (a bundle). With --ref the managed
-# clone is always used (a local folder has no history to pick from). Other repositories: LUNA_REPO / AV_REPO / AIFW_REPO / FM_REPO.
+# no git), or by putting ai-antivirus/ ai-firewall/ LUNA-AI/ Filemanager/ halcyon-music/ folders next to the Halcyon folder (a bundle). With --ref the managed
+# clone is always used (a local folder has no history to pick from). Other repositories: LUNA_REPO / AV_REPO / AIFW_REPO / FM_REPO / MUSIC_REPO.
 set -uo pipefail
 
 FORCE=0 DRY=0 REF="" IGNORE_PINS=0 ONLY=() UNPIN=() RESTORE=""
@@ -28,8 +28,8 @@ while [ $# -gt 0 ]; do
     --dry-run) DRY=1 ;;
     --ignore-pins) IGNORE_PINS=1 ;;
     -y|--yes|-q) ;;
-    --only) [ $# -ge 2 ] || { echo "--only needs luna, ai-antivirus, ai-firewall or halcyon-fm" >&2; exit 2; }
-            case "$2" in luna|ai-antivirus|ai-firewall|halcyon-fm) ONLY+=("$2") ;; *) echo "unknown component: $2" >&2; exit 2 ;; esac; shift ;;
+    --only) [ $# -ge 2 ] || { echo "--only needs luna, ai-antivirus, ai-firewall, halcyon-fm or halcyon-music" >&2; exit 2; }
+            case "$2" in luna|ai-antivirus|ai-firewall|halcyon-fm|halcyon-music) ONLY+=("$2") ;; *) echo "unknown component: $2" >&2; exit 2 ;; esac; shift ;;
     --ref)  [ $# -ge 2 ] && [[ "$2" != -* ]] || { echo "--ref needs a commit or a tag" >&2; exit 2; }; REF="$2"; shift ;;
     --restore) [ $# -ge 2 ] || { echo "--restore needs a component" >&2; exit 2; }; RESTORE="$2"; shift ;;
     --unpin) [ $# -ge 2 ] || { echo "--unpin needs a component" >&2; exit 2; }; UNPIN+=("$2"); shift ;;
@@ -56,6 +56,8 @@ LUNA_REPO="${LUNA_REPO:-https://github.com/X-netrunner/LUNA-AI.git}"
 AV_REPO="${AV_REPO:-https://github.com/X-netrunner/ai-antivirus}"
 AIFW_REPO="${AIFW_REPO:-https://github.com/X-netrunner/ai-firewall.git}"
 FM_REPO="${FM_REPO:-https://github.com/X-netrunner/Filemanager.git}"
+MUSIC_REPO="${MUSIC_REPO:-https://github.com/X-netrunner/halcyon-music.git}"
+BINDIR="${HALCYON_BIN_DIR:-$HERE/bin}"          # where install.sh puts halcyon-music and halcyon-musicd (BIN_DIR there); ~/.local/bin links to them
 choice() { [ -f "$CH" ] && sed -n "s/^$1=\"\(.*\)\"\$/\1/p" "$CH" | tail -n1 || true; }
 
 say()  { printf '   == %s\n' "$*"; }
@@ -64,7 +66,7 @@ warn() { printf '   ! %s\n' "$*" >&2; }
 run()  { printf '     $ %s\n' "$*"; [ "$DRY" = 1 ] || "$@"; }
 gnet() { timeout "$NET" git "$@"; }
 
-# ---- pins: one line per component, KEY="full commit"  (KEY = LUNA | ANTIVIRUS | FIREWALL | FM, the names install-choices.env uses)
+# ---- pins: one line per component, KEY="full commit"  (KEY = LUNA | ANTIVIRUS | FIREWALL | FM | MUSIC, the names install-choices.env uses)
 pin_get() { [ -f "$PINS" ] && sed -n "s/^$1=\"\(.*\)\"\$/\1/p" "$PINS" | tail -n1 || true; }
 pin_del() { [ -f "$PINS" ] || return 0; local t; t="$(mktemp)"; grep -v "^$1=" "$PINS" > "$t"; cat "$t" > "$PINS"; rm -f "$t"; }
 pin_set() { mkdir -p "$HSTATE"; pin_del "$1"; printf '%s="%s"\n' "$1" "$2" >> "$PINS"; }
@@ -132,10 +134,38 @@ FAILED=0
 
 # ---------------------------------------------------------------- --unpin / --restore (no build)
 for c in ${UNPIN[@]+"${UNPIN[@]}"}; do
-  case "$c" in luna) pin_del LUNA ;; ai-antivirus) pin_del ANTIVIRUS ;; ai-firewall) pin_del FIREWALL ;; halcyon-fm) pin_del FM ;; *) echo "unknown component: $c" >&2; exit 2 ;; esac
+  case "$c" in luna) pin_del LUNA ;; ai-antivirus) pin_del ANTIVIRUS ;; ai-firewall) pin_del FIREWALL ;; halcyon-fm) pin_del FM ;; halcyon-music) pin_del MUSIC ;; *) echo "unknown component: $c" >&2; exit 2 ;; esac
   ok "$c: unpinned (the next update follows main)"
 done
 if [ "${#UNPIN[@]}" -gt 0 ] && [ "${#ONLY[@]}" -eq 0 ]; then exit 0; fi
+
+# ---------------------------------------------------------------- Halcyon Music helpers (used by the restore and by do_music)
+# install.sh keeps the two programs in the Halcyon folder's bin/ and links them from ~/.local/bin when that is another folder
+music_links() {
+  [ "$DRY" = 1 ] && return 0
+  [ "$BINDIR" = "$HOME/.local/bin" ] && return 0
+  mkdir -p "$HOME/.local/bin"
+  ln -sf "$BINDIR/halcyon-musicd" "$HOME/.local/bin/halcyon-musicd"
+  ln -sf "$BINDIR/halcyon-music" "$HOME/.local/bin/halcyon-music"
+}
+# the daemon that is running keeps the old build until it is replaced: a managed unit is restarted, an unmanaged one is asked to stop
+# (Halcyon Music starts it again the next time it is opened), the same as install.sh does. Nothing is started that was not running.
+music_restart() {
+  [ "$DRY" = 1 ] && return 0
+  if systemctl --user is-active --quiet halcyon-musicd.service 2>/dev/null; then
+    run systemctl --user restart halcyon-musicd.service
+  elif pgrep -u "$(id -u)" -x halcyon-musicd >/dev/null 2>&1; then
+    run pkill -TERM -u "$(id -u)" -x halcyon-musicd
+  fi
+  return 0
+}
+# the extras the build was made with: what install.sh saved in ~/.config/halcyon-music/build.conf (connect is on by default, the built-in model is off)
+music_flag() { # music_flag KEY DEFAULT -> 1 or 0
+  local conf="$HOME/.config/halcyon-music/build.conf" v=""
+  [ -r "$conf" ] && v="$(sed -n "s/^$1=//p" "$conf" | tail -n1)"
+  [ -n "$v" ] || v="$2"
+  [ "$v" = 1 ] && echo 1 || echo 0
+}
 
 # ---------------------------------------------------------------- --restore: what keep_prev saved before the last install
 do_restore() {
@@ -151,6 +181,13 @@ do_restore() {
       [ -f "$p/halcyon-fm" ] || return 3
       run install -Dm755 "$p/halcyon-fm" "$HOME/.local/bin/halcyon-fm" || return 1
       [ "$DRY" = 1 ] || { cp -a "$p/stamp" "$STATE/fm-rev"; record_bin halcyon-fm "$HOME/.local/bin/halcyon-fm"; } ;;
+    halcyon-music)
+      [ -f "$p/halcyon-musicd" ] && [ -f "$p/halcyon-music" ] || return 3
+      run install -Dm755 "$p/halcyon-musicd" "$BINDIR/halcyon-musicd" || return 1
+      run install -Dm755 "$p/halcyon-music" "$BINDIR/halcyon-music" || return 1
+      music_links
+      [ "$DRY" = 1 ] || { cp -a "$p/stamp" "$STATE/music-rev"; record_bin halcyon-music "$BINDIR/halcyon-musicd"; }
+      music_restart ;;
     ai-firewall)
       [ -f "$p/$(basename "$AIFW_BIN")" ] || return 3
       run sudo install -Dm755 "$p/$(basename "$AIFW_BIN")" "$AIFW_BIN" || return 1
@@ -223,6 +260,64 @@ do_fm() {
     settle FM "$now"
     ok "Halcyon Files updated to ${now:0:7}"
   else warn "Halcyon Files did not build (or made no program called halcyon-fm): the installed version stays"; FAILED=1; fi
+}
+
+# ---------------------------------------------------------------- Halcyon Music (a Cargo workspace: halcyon-music + halcyon-musicd)
+# Built like install.sh builds it (the same features from build.conf, the plain player when an extra does not build), installed to the
+# Halcyon folder's bin/, the unit and the desktop entry refreshed from packaging/, the running daemon replaced. Chosen = halcyon-music is in MUSIC.
+music_chosen() { case " $(choice MUSIC | tr ',' ' ') " in *" halcyon-music "*) return 0 ;; esac; return 1; }
+do_music() {
+  music_chosen || return 0
+  say "Halcyon Music"
+  skip_pinned MUSIC "Halcyon Music" && return 0
+  local d now st="$STATE/music-rev" local_dir feats=() fa=() wc wl built=0 mt="$BUILD/music"
+  local_dir="$(pick "${MUSIC_SRC:-}" halcyon-music)"
+  if [ -z "$local_dir" ] && [ -z "$MUSIC_REPO" ]; then ok "Halcyon Music: its repository link is not set yet (MUSIC_REPO=... or MUSIC_SRC=folder), nothing to update"; return 0; fi
+  d="$(sync_main halcyon-music "$local_dir" "$MUSIC_REPO")" || { warn "Halcyon Music: could not fetch ${REF:-main}"; FAILED=1; return 0; }
+  [ -f "$d/Cargo.toml" ] || { warn "Halcyon Music: no Cargo.toml in $d (it has to be a Cargo workspace)"; return 0; }
+  now="$(stamp_of "$d" full)"
+  if [ "$FORCE" = 0 ] && [ -x "$BINDIR/halcyon-musicd" ] && [ "$(cat "$st" 2>/dev/null)" = "$now" ]; then settle MUSIC "$now"; ok "Halcyon Music is up to date (${now:0:7})"; return 0; fi
+  if ! command -v cargo >/dev/null 2>&1; then warn "Halcyon Music: cargo is missing"; FAILED=1; return 0; fi
+  [ -n "$(git -C "$d" rev-parse HEAD 2>/dev/null)" ] && [ -z "$local_dir" ] && run git -C "$d" clean -fdxq
+  wc="$(music_flag connect 1)"; wl="$(music_flag local_model 0)"
+  [ "$wc" = 1 ] && feats+=("halcyon-musicd/connect")
+  # the built-in model needs cmake, a C++ compiler and libclang: without them it is left out, as install.sh does
+  if [ "$wl" = 1 ]; then
+    if command -v cmake >/dev/null 2>&1 && { command -v c++ >/dev/null 2>&1 || command -v g++ >/dev/null 2>&1 || command -v clang++ >/dev/null 2>&1; } \
+       && { command -v llvm-config >/dev/null 2>&1 || ldconfig -p 2>/dev/null | grep -q libclang; }; then feats+=("halcyon-musicd/local-llm")
+    else warn "Halcyon Music: the built-in model engine needs cmake, a C++ compiler and libclang: built without it"; wl=0; fi
+  fi
+  [ "${#feats[@]}" -gt 0 ] && fa=(--features "$(IFS=,; echo "${feats[*]}")")
+  rm -rf "$mt"
+  keep_prev halcyon-music "$st" "$BINDIR/halcyon-musicd" "$BINDIR/halcyon-music"
+  if run env CARGO_TARGET_DIR="$mt" cargo build --release --manifest-path "$d/Cargo.toml" ${fa[@]+"${fa[@]}"}; then built=1
+  elif [ "${#feats[@]}" -gt 0 ]; then
+    warn "Halcyon Music did not build with ${feats[*]}: building the plain player"
+    run env CARGO_TARGET_DIR="$mt" cargo build --release --manifest-path "$d/Cargo.toml" && built=1
+  fi
+  if [ "$built" = 1 ] && [ "$DRY" != 1 ] && { [ ! -f "$mt/release/halcyon-musicd" ] || [ ! -f "$mt/release/halcyon-music" ]; }; then
+    warn "Halcyon Music: the build made no halcyon-music / halcyon-musicd"; built=0
+  fi
+  if [ "$built" = 1 ]; then
+    # each program is replaced by a rename, so a running one is never half-written
+    run bash -c 'install -Dm755 "$1" "$2.new" && mv -f "$2.new" "$2"' _ "$mt/release/halcyon-musicd" "$BINDIR/halcyon-musicd" || built=0
+    [ "$built" = 1 ] && { run bash -c 'install -Dm755 "$1" "$2.new" && mv -f "$2.new" "$2"' _ "$mt/release/halcyon-music" "$BINDIR/halcyon-music" || built=0; }
+    # the daemon and the player belong together: when the second one could not be installed, the first goes back too
+    [ "$built" = 0 ] && [ "$DRY" != 1 ] && [ -f "$PREV/halcyon-music/halcyon-musicd" ] && install -Dm755 "$PREV/halcyon-music/halcyon-musicd" "$BINDIR/halcyon-musicd"
+  fi
+  if [ "$built" = 1 ]; then
+    music_links
+    if [ -f "$d/packaging/halcyon-musicd.service" ]; then
+      run install -Dm644 "$d/packaging/halcyon-musicd.service" "$HOME/.config/systemd/user/halcyon-musicd.service"
+      run systemctl --user daemon-reload
+    fi
+    [ -f "$d/packaging/halcyon-music.desktop" ] && run install -Dm644 "$d/packaging/halcyon-music.desktop" "$HOME/.local/share/applications/halcyon-music.desktop"
+    # build.conf (connect / built-in model) stays as install.sh saved it: this only reads it
+    [ "$DRY" = 1 ] || { mkdir -p "$STATE"; printf '%s\n' "$now" > "$st"; record_bin halcyon-music "$BINDIR/halcyon-musicd"; rm -rf "$mt"; }
+    music_restart
+    settle MUSIC "$now"
+    ok "Halcyon Music updated to ${now:0:7}"
+  else warn "Halcyon Music did not build: the installed version stays"; rm -rf "$mt"; FAILED=1; fi
 }
 
 # ---------------------------------------------------------------- ai-antivirus (pacman package)
@@ -304,5 +399,6 @@ wanted luna && do_luna
 wanted ai-antivirus && do_av
 wanted ai-firewall && do_fw
 wanted halcyon-fm && do_fm
+wanted halcyon-music && do_music
 
 [ "$FAILED" = 0 ]

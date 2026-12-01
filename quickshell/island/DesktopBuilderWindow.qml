@@ -724,9 +724,11 @@ Item {
                             ChipRow {
  drop: true
                                 Layout.fillWidth: true
-                                pal: root.pal; label: "Console shows"
-                                options: [["terminal", "Terminal"], ["chat", "AI Chatbox only"]]
-                                current: (root.opt && (root.opt.consoleMode === "chat" || root.opt.consoleMode === "luna" || root.opt.consoleLuna === true)) ? "chat" : "terminal"
+                                pal: root.pal; label: "Top-left corner"
+                                options: [["terminal", "Terminal"], ["chat", "AI chat"], ["music", "Music"], ["off", "Nothing"]]
+                                current: (root.opt && root.opt.consoleMode === "off") ? "off"
+                                       : (root.opt && root.opt.consoleMode === "music") ? "music"
+                                       : (root.opt && (root.opt.consoleMode === "chat" || root.opt.consoleMode === "luna" || root.opt.consoleLuna === true)) ? "chat" : "terminal"
                                 onPicked: id => {
                                     root.put("consoleMode", id)
                                     root.put("consoleLuna", false)
@@ -735,7 +737,7 @@ Item {
                             Hint {
                                 pal: root.pal
                                 Layout.fillWidth: true
-                                text: "AI Chatbox only: the console corner and key open the AI chatbox and never the terminal. Pick Luna, Ollama or any API from the dropdown at its top right."
+                                text: "What the console corner (and its key) opens. Terminal: the console. AI chat: the chatbox only (pick Luna, Ollama or any API from its dropdown). Music: the now-playing card with the controls, Lyrics and Queue. Nothing: the corner and the key do nothing at all (commands that need the console, like a Settings action, still open it). It follows the corner you gave the console under Where the boxes open."
                                 color: root.pal.muted; fontFamily: root.pal.uiFont; pixelSize: 10
                             }
                             ChipRow {

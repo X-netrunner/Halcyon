@@ -104,7 +104,7 @@ Scope {
     // ---------- open / close ----------
     readonly property bool typing: input.text !== ""
     readonly property bool mayAutoClose: !askPass && input.text === "" && (autoHide || (!clickMode && !pinned))
-    // Desktop builder > Console shows "AI Chatbox only": the corner and the console key open the AI chatbox instead of the terminal
+    // Desktop builder > Top-left corner > AI chat: the corner and the console key open the AI chatbox instead of the terminal
     property bool chatMode: false
     signal chatRequested(bool toggle, bool fromCorner)      // toggle = false: the pointer is on the corner (open it, never close it); fromCorner: a click on the corner (opens unpinned), not the key
     Timer { id: chatCool; interval: 1500 }

@@ -1,5 +1,5 @@
 //! Native apps: programs installed with pacman, the AUR, apt ... whose desktop entry says Categories=...Game... (SKLauncher,
-//! Minecraft launchers, 0 A.D., SuperTuxKart ...). Flatpak has its own import (flatpak.rs), Steam, Epic and GOG theirs.
+//! Minecraft launchers, 0 A.D., SuperTuxKart ...). Flatpak apps are found here too (their exports folders are scanned); Steam, Epic and GOG have their own imports.
 //!
 //! `hgl import native` reads the desktop entries of the system (`/usr/share/applications` and the other XDG data directories)
 //! and of the user (`~/.local/share/applications`), adds the ones in the Game category (id `native-<desktop id>`, source `native`,
@@ -45,7 +45,38 @@ pub fn app_dirs() -> Vec<PathBuf> {
             v.push(p);
         }
     }
+    // Flatpak apps (Sober, PrismLauncher ...) export their desktop entries here; found like any other app, no special import
+    for p in [
+        data_home().join("flatpak/exports/share/applications"),
+        PathBuf::from("/var/lib/flatpak/exports/share/applications"),
+    ] {
+        if !v.contains(&p) {
+            v.push(p);
+        }
+    }
     v
+}
+
+/// A Flatpak app id: reverse-DNS, letters, digits, dots, dashes and underscores only (it goes on a command line).
+pub fn valid_flatpak_id(s: &str) -> bool {
+    s.contains('.')
+        && !s.starts_with('.')
+        && s.chars()
+            .all(|c| c.is_ascii_alphanumeric() || matches!(c, '.' | '-' | '_'))
+}
+
+/// The Flatpak app id when an Exec line is `flatpak run [options] <app id> ...`, else None (stop uses `flatpak kill` then).
+pub fn flatpak_app(exec: &str) -> Option<String> {
+    let argv = shell_split(exec);
+    let prog = argv.first()?.rsplit('/').next().unwrap_or("").to_string();
+    if prog != "flatpak" || argv.get(1).map(String::as_str) != Some("run") {
+        return None;
+    }
+    argv.iter()
+        .skip(2)
+        .find(|a| !a.starts_with('-'))
+        .filter(|a| valid_flatpak_id(a))
+        .cloned()
 }
 
 /// "foo %U --bar=%f" -> ["foo", "--bar="]: the program and its fixed arguments, without the placeholders a file manager fills in.
@@ -170,9 +201,22 @@ fn is_foreign(e: &Entry) -> bool {
     let l = e.exec.to_ascii_lowercase();
     let prog = shell_split(&e.exec).into_iter().next().unwrap_or_default();
     let base = prog.rsplit('/').next().unwrap_or("").to_ascii_lowercase();
+    // Proton / Wine managers carry the Game category but are tools: ProtonUp-Qt, ProtonPlus, protontricks, winetricks
+    const TOOLS: [&str; 7] = [
+        "protonup",
+        "pupgui2",
+        "protonplus",
+        "protontricks",
+        "winetricks",
+        "winecfg",
+        "steamtinkerlaunch",
+    ];
+    let tool = |s: &str| TOOLS.iter().any(|t| s.contains(t));
     l.contains("steam://")
         || matches!(base.as_str(), "steam" | "steam-runtime" | "steam-native" | "hgl" | "wine" | "wine64")
         || (l.contains("wine start") && l.contains("/unix"))
+        || tool(&l)
+        || tool(&e.id.to_ascii_lowercase())
 }
 
 pub fn is_game(e: &Entry) -> bool {
@@ -358,6 +402,13 @@ pub fn import() -> Result<(usize, usize, usize), String> {
                 }
             }
             Some(_) => {}
+        }
+    }
+    // the Flatpak-only importer is gone: its entries (Sober twice, ...) are replaced by the native ones added above
+    for g in crate::store::all_games() {
+        if g.source == "flatpak" {
+            Game::remove(&g.id)?;
+            removed += 1;
         }
     }
     Ok((added, updated, removed))

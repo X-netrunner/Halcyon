@@ -1,11 +1,11 @@
 # Version Center
 
-One window to update Halcyon and its three companions (LUNA, ai-antivirus, ai-firewall), and to install an **older** version of any of them by picking a commit or a tag.
+One window to update Halcyon and its five companions (LUNA, Halcyon Music, Halcyon Files, ai-antivirus, ai-firewall), and to install an **older** version of any of them by picking a commit or a tag.
 
 Open it with `>versions` (also `>update`) in the launcher, **Settings > System > Version Center**, or `qs ipc call ... versions`. It is an ordinary island window like the Security center: same frame, same slow animations, nothing running while it is closed.
 
 ## What it shows
-One card per component, in one column: **Halcyon, LUNA, ai-antivirus, ai-firewall**.
+One card per component: **Halcyon** (the big card), then **LUNA, Halcyon Music, Halcyon Files, ai-antivirus, ai-firewall**.
 
 - The installed version (short commit, date, tag if any) and the newest on GitHub `main`, with *N commits behind* or *on the latest*.
 - **unreg**: the installed commit is not in the repository's history on GitHub (a build from a commit that was never pushed, or one that was rewritten away). It is never counted as an update; **Update to main** and **Roll back** still work on it.
@@ -32,6 +32,8 @@ Nothing runs until you accept a dialog that shows: the installed and the chosen 
 | ai-antivirus | `/var/lib/ai-antivirus` (its database is upgraded on the first start of a newer engine, schema 4; an older engine may not read it). The services stop for a moment and start again | health check | the previous package is installed again (`pacman -U` of the kept file, or a rebuild) and the database copy is put back. **Restore the database copy** is offered on the card. If an older engine is left running against the schema-4 database, the Security center says so and offers **Repair history**: `scripts/antivirus-db-repair.sh` keeps a copy in `/var/lib/ai-antivirus/backups` and lets the installed engine create a fresh database (the old alerts stay in the copy) |
 | ai-firewall | `/etc/ai-firewall` | `ai-firewall check` | the previous binary and unit are put back |
 | LUNA | `~/.config/luna/luna.toml`, her memory file (`history.json`) and conversations | binary runs, daemon active again | the previous binary is put back |
+| Halcyon Music | `~/.config/halcyon-music` and the small files in `~/.local/share/halcyon-music` (not the art/audio cache) | both programs are there, daemon active again if it ran, `halcyon-musicd health` | the previous two programs are put back |
+| Halcyon Files | its settings folder in `~/.config` (shortcuts, layout) | binary matches, all libraries found | the previous binary is put back |
 | Halcyon | install.sh's own copy in `~/.config/Halcyon-backups`; your own files (`hypr-user.lua`, `scheme/current.lua` ...) stay | no QML errors in the island log | the version you had is installed again by the same steps |
 
 Backups of the three companions go to `~/.local/state/halcyon/backups/<name>/<time>/` (the last three are kept).
@@ -45,12 +47,12 @@ The window is thin. `scripts/halcyon-versions.py` (Python, like the other `scrip
 |---|---|
 | update Halcyon | `update.sh --yes --no-extras` |
 | install a Halcyon version | `update.sh --yes --no-extras --ref <commit\|tag>` (checkout of it, then `install.sh --yes` with your saved choices) |
-| update / install a version of LUNA, ai-antivirus, ai-firewall | `scripts/update-extras.sh --only <name> [--ref <commit\|tag>]`: fetch, compare with the stamp, delete the old build output, build, install, write the stamp, restart what was running. A failed build leaves the installed version untouched |
-| a component not installed yet | `install.sh --yes --luna` / `--antivirus` / `--firewall ai` |
+| update / install a version of LUNA, Halcyon Music, Halcyon Files, ai-antivirus, ai-firewall | `scripts/update-extras.sh --only <name> [--ref <commit\|tag>]`: fetch, compare with the stamp, delete the old build output, build, install, write the stamp, restart what was running. A failed build leaves the installed version untouched |
+| a component not installed yet | `install.sh --yes --luna` / `--halcyon-fm` / `--music <chosen players>,halcyon-music` / `--antivirus` / `--firewall ai` |
 | roll back | `update-extras.sh --only <name> --restore <name>` (the copy kept before the last install, no rebuild), else the recorded commit again |
-| Update all | Halcyon, then LUNA, ai-firewall, ai-antivirus (install.sh's order); pinned and not-chosen ones are skipped |
+| Update all | Halcyon, then LUNA, Halcyon Music, Halcyon Files, ai-firewall, ai-antivirus; pinned and not-chosen ones are skipped |
 
-Stamps (`~/.local/state/island/luna-rev`, `ai-antivirus-src`, `aifw-src`) and `install-choices.env` are the ones `install.sh` writes, so the two never disagree.
+Stamps (`~/.local/state/island/luna-rev`, `music-rev`, `fm-rev`, `ai-antivirus-src`, `aifw-src`) and `install-choices.env` are the ones `install.sh` writes, so the two never disagree.
 
 ### Command line
 ```
@@ -68,7 +70,7 @@ scripts/halcyon-versions.py backups <component>
 scripts/halcyon-versions.py restore-backup <component> [folder]
 scripts/halcyon-versions.py autocheck on|off|status|run
 ```
-Components: `halcyon luna ai-antivirus ai-firewall`. Steps that need root take `--password-stdin` (first line of stdin). Exit codes: 0 ok, 1 failed, 2 usage, 41 the admin password is needed, 42 wrong password, 43 another operation is running.
+Components: `halcyon luna halcyon-music halcyon-fm ai-antivirus ai-firewall`. Steps that need root take `--password-stdin` (first line of stdin). Exit codes: 0 ok, 1 failed, 2 usage, 41 the admin password is needed, 42 wrong password, 43 another operation is running.
 
 Without the helper, the same things by hand:
 ```
@@ -88,10 +90,11 @@ The last lines of the build are shown in the card; the full log is `~/.local/sta
 `systemd/halcyon-versions-check.timer` (a user timer, installed by `install.sh`, **not** enabled). Switch it on in the Version Center top bar or in Settings. At most once a day it runs `autocheck run`: it only asks GitHub which versions are newest, writes `~/.cache/halcyon-versions/available.json`, and the notch bar shows a dot (click opens the window). It never installs anything. Switching it off removes the file and the dot.
 
 ## Good to know
+- Halcyon Music and Halcyon Files built before the stamps existed show **version not recorded yet**; one Update records it. Pin keys are `MUSIC` and `FM`. Halcyon Music's `build.conf` (Connect, built-in model) is only read, never rewritten, by an update.
 - Installing a Halcyon version **older than this feature** removes the Version Center with it (like any older checkout). The dialog warns, and the way back is `cd ~/.config/Halcyon && git switch main && ./update.sh`.
 - An `install.sh` from before pins existed does not know about them and may move a pinned companion to `main` while setting up an old Halcyon. The helper notices after a Halcyon change and puts such a companion back.
 - A companion built from a bundle folder next to the Halcyon folder (`../ai-antivirus` ...) or from `LUNA_SRC` / `AV_SRC` / `AIFW_SRC` is "built from a local folder": there is no history to compare. Choosing a version always uses the managed clone in `~/.local/src/<name>`.
-- Environment for forks and tests: `HALCYON_DIR`, `HALCYON_REPO`, `LUNA_REPO`, `AV_REPO`, `AIFW_REPO`, `AIFW_BIN`, `AV_BIN`, `AV_DB_DIR`.
+- Environment for forks and tests: `HALCYON_DIR`, `HALCYON_REPO`, `LUNA_REPO`, `MUSIC_REPO`, `FM_REPO`, `AV_REPO`, `AIFW_REPO`, `AIFW_BIN`, `AV_BIN`, `AV_DB_DIR`.
 
 ## Tests
 - `python3 tests/test_halcyon_versions.py` runs the helper, and through it the real `update.sh` and `update-extras.sh`, against local throw-away git repos with fake `cargo`, `makepkg`, `pacman`, `sudo` and `systemctl`. No network, nothing outside a temp HOME. It must run as a normal user (the scripts refuse root).

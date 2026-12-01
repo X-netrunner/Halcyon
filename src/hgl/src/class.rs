@@ -468,8 +468,7 @@ pub fn suggest(g: &Game, m: &Machine) -> Vec<Change> {
     if g.source == "steam" {
         return v; // Steam starts its games: Proton, wrappers, gamescope and the environment are set in Steam
     }
-    let flat = g.source == "flatpak"; // its own sandbox: no wrappers or gamescope, the environment still applies
-    let no_proton = flat || g.source == "native"; // a native app takes the wrappers but has no gamescope preset or Proton variables
+    let no_proton = g.source == "native"; // a native app takes the wrappers but has no gamescope preset or Proton variables
     let mut wr = g.wrappers.clone();
     if !wr.iter().any(|w| w == "gamemode") {
         wr.insert(0, "gamemode".into());
@@ -478,14 +477,12 @@ pub fn suggest(g: &Game, m: &Machine) -> Vec<Change> {
     if m.class == 'D' {
         wr.retain(|w| w != "mangohud");
     }
-    if !flat {
-        want(
-            "wrappers",
-            &wr.join(","),
-            &g.wrappers.join(","),
-            "gamemode asks the CPU and GPU for their performance mode",
-        );
-    }
+    want(
+        "wrappers",
+        &wr.join(","),
+        &g.wrappers.join(","),
+        "gamemode asks the CPU and GPU for their performance mode",
+    );
     // gamescope: render at 720p and upscale with FSR only where the GPU needs it; elsewhere it only adds latency
     let scope = if m.class == 'D' { "fsr1080" } else { "" };
     let scope_why = if m.class == 'D' {
@@ -571,8 +568,8 @@ pub fn proton_tip(
     current: Option<&str>,
     cpu_v3: bool,
 ) -> Option<ProtonTip> {
-    if g.source == "steam" || g.source == "flatpak" || g.source == "native" {
-        return None; // Steam picks Proton for its own games (Properties > Compatibility); a Flatpak game is native
+    if g.source == "steam" || g.source == "native" {
+        return None; // Steam picks Proton for its own games (Properties > Compatibility)
     }
     let is_ge = |n: &str| n.to_ascii_lowercase().starts_with("ge-proton");
     let is_cachy = |n: &str| n.to_ascii_lowercase().starts_with("proton-cachyos");

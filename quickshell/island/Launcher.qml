@@ -2,6 +2,7 @@ import QtQuick
 import QtQuick.Layouts
 import Quickshell
 import Quickshell.Io
+import "GlassThemes.js" as GT
 
 // One bar for everything:
 //   <text>   search apps (clutter like qv4l2 / avahi / Qt tools is hidden)
@@ -15,14 +16,17 @@ Item {
     id: root
     property var pal
     property bool active: false
-    property string style: "classic"     // classic | spotlight (shell.qml opt.launcherStyle; Settings > Keyboard & launcher > Launcher style)
-    readonly property bool spot: style === "spotlight"
-    function moveSel(d) {                  // Up / Down in the apps view: Spotlight is a plain list, the classic look is a grid
+    property string style: "glass"       // spotlight | glass (shell.qml opt.launcherStyle; Settings > Keyboard & launcher > Launcher style)
+    // glass = Spotlight's list, but drawn in its own window over a blurred screen (SpotlightHost.qml): at the start there is ONLY the search
+    // pill (no list, no hints); the suggestions appear as you type. Its look (Haze) is in GlassThemes.js.
+    readonly property bool glass: style === "glass"
+    readonly property var th: GT.get()
+    // the chosen result (Up / Down, Tab, the mouse); the list below draws it and Enter opens it
+    QtObject { id: grid; property int currentIndex: 0 }
+    function moveSel(d) {                  // Up / Down in the apps view: a plain list
         var n = results.length
         if (n === 0) return
-        if (spot) grid.currentIndex = Math.max(0, Math.min(n - 1, Math.max(0, grid.currentIndex) + d))
-        else if (d > 0) grid.moveCurrentIndexDown()
-        else grid.moveCurrentIndexUp()
+        grid.currentIndex = Math.max(0, Math.min(n - 1, Math.max(0, grid.currentIndex) + d))
     }
     signal closeRequested()
     signal commandRequested(string cmdId)
@@ -203,7 +207,7 @@ Item {
         { id: "theme", name: "Light / dark theme", desc: "Switch the whole desktop between the dark and the light theme (toggle)", glyph: 0xF0594, kw: "dark light mode appearance colours day night", cat: "desktop" },
         { id: "settings", name: "Settings", desc: "Theme, wallpaper, scrolling, default apps, transparency, motion, gaming", glyph: 0xF0493, kw: "rice options look theme gear config", cat: "system" },
         { id: "extradim", name: "Extra dim display", desc: "Dim screen backlight to minimum (Super + Alt + D)", glyph: 0xF058F, kw: "dim brightness backlight dark night minimum screen", cat: "tools" },
-        { id: "versions", name: "Version Center", desc: "Update Halcyon, LUNA, ai-antivirus and ai-firewall, or install an older version of any of them by picking a commit. Pin, roll back, and see what changed first", glyph: 0xF06B0, kw: "versions version update updates upgrade downgrade rollback roll back pin commit install old halcyon luna ai-antivirus ai-firewall antivirus firewall", cat: "system" },
+        { id: "versions", name: "Version Center", desc: "Update Halcyon, LUNA, Halcyon Music, Halcyon Files, ai-antivirus and ai-firewall, or install an older version of any of them by picking a commit. Pin, roll back, and see what changed first", glyph: 0xF06B0, kw: "versions version update updates upgrade downgrade rollback roll back pin commit install old halcyon luna music halcyon-music files file manager halcyon-fm fm ai-antivirus ai-firewall antivirus firewall", cat: "system" },
         { id: "security", name: "Security Center", desc: "", glyph: 0xF0565, kw: "security firewall antivirus ai-antivirus virus malware scan ban bans shield protect", cat: "security" },
         { id: "exceptions", name: "Antivirus exceptions", desc: "", glyph: 0xF0780, kw: "exceptions exclusions exclude allow allowlist whitelist ignore trusted antivirus claude agy", cat: "security" },
         { id: "luna", name: "Luna", desc: "Chat with Luna, the local assistant. Every chat is saved: open an old one and carry on where it stopped", glyph: 0xF0594, kw: "luna assistant chat ai talk conversation sessions history agent", cat: "tools" },
@@ -251,19 +255,21 @@ Item {
     readonly property var calcOut: evalCalc(q0.charAt(0) === "=" ? q0.substring(1) : q0)
 
     // ---- size the bar should grow to (the island follows these)
-    readonly property int rows: mode === "all" ? Math.max(1, Math.min(4, Math.ceil(results.length / 6)))
-                              : (query.trim() === "" ? 2 : Math.max(1, Math.min(3, Math.ceil(results.length / 6))))
-    readonly property real wantedWidth: gridMode ? (spot ? 580 : 680) : 540
-    readonly property int searchH: pal.zen ? 52 : 46
+    readonly property real wantedWidth: glass ? th.width : (gridMode ? 580 : 540)
+    readonly property int searchH: glass ? th.pillH : (pal.zen ? 52 : 46)
     readonly property int footH: pal.zen && mode === "cmd" ? 22 : 16          // the new style puts the command groups down there
+    // Glass search: its card is the content + 2 * th.pad (it was + 44 when the pad was 22), so the modes below that are not the plain
+    // search line keep the same inner height they always had
+    readonly property real glassTrim: glass ? 44 - 2 * th.pad : 0
     readonly property real wantedHeight: {
         // margins 36 + search + header 14 + footer + 4 gaps of 12 = base + content
         var base = 36 + searchH + 14 + footH + 48
-        if (mode === "calc") return 36 + searchH + 12 + 64
-        if (aiMode) return 36 + searchH + 12 + Math.max(64, aiBox.implicitHeight) + 12 + 16
-        if (mode === "cmd") return base + Math.max(1, Math.min(7, cmdResults.length)) * 46 + (infoIdx >= 0 && cmdResults[infoIdx] ? infoBox.height + 12 : 0)
-        if (spot && gridMode) return base + (results.length === 0 ? 40 : Math.min(6, results.length) * 52 + 4)
-        return base + (results.length === 0 ? 40 : rows * (pal.zen ? 96 : 92))
+        if (mode === "calc") return 36 + searchH + 12 + 64 - glassTrim
+        if (aiMode) return 36 + searchH + 12 + Math.max(64, aiBox.implicitHeight) + 12 + 16 - glassTrim
+        if (mode === "cmd") return base + Math.max(1, Math.min(7, cmdResults.length)) * 46 + (infoIdx >= 0 && cmdResults[infoIdx] ? infoBox.height + 12 : 0) - glassTrim
+        // glass: the card is the padding (th.pad) on both sides + the search pill, and nothing under it until something is typed
+        if (glass && gridMode) return 2 * th.pad + searchH + (query.trim() === "" ? 0 : 12 + (results.length === 0 ? 40 : Math.min(6, results.length) * (th.rowH + th.rowGap) + 4))
+        return base + (results.length === 0 ? 40 : Math.min(6, results.length) * 52 + 4)
     }
 
     // the command groups (All / Desktop / System ...): beside "Commands" in the earlier styles, under the list in the new one
@@ -679,6 +685,7 @@ Item {
             }
             out = used
         }
+        if (glass && !showAll && q === "") out = []         // nothing typed: nothing listed (and Enter has nothing to open)
         var nres = out.map(function (o) { return o.e })
         if (!sameList(nres, results)) {
             prevApps = lastListMode === "apps" ? results : []
@@ -864,12 +871,14 @@ Item {
         Rectangle {
             id: bar
             Layout.fillWidth: true
-            Layout.preferredHeight: root.pal.zen ? 52 : 46
-            radius: 12
-            // new: a soft pill, no outline and no glow
-            color: root.pal.zen ? root.pal.field : Qt.alpha(root.pal.surface, 0.85)
-            border.width: root.pal.bw
-            border.color: input.activeFocus ? root.pal.lineFocus : root.pal.line
+            Layout.preferredHeight: root.searchH
+            radius: root.glass ? root.th.pillR : 12
+            // new: a soft pill, no outline and no glow. Glass search: the theme decides (field = the usual box, clear = a faint wash, none = no box)
+            color: root.glass ? (root.th.pillFill === "field" ? Qt.alpha(root.pal.surface, 0.85)
+                                : root.th.pillFill === "clear" ? Qt.alpha(root.pal.text, root.pal.light ? 0.06 : 0.07) : "transparent")
+                              : (root.pal.zen ? root.pal.field : Qt.alpha(root.pal.surface, 0.85))
+            border.width: root.glass ? (root.th.pillFill === "none" ? 0 : 1) : root.pal.bw
+            border.color: input.activeFocus ? root.pal.lineFocus : (root.glass && root.th.border === "glow" ? Qt.alpha(root.pal.accent, 0.45) : root.pal.line)
             Behavior on border.color { ColorAnimation { duration: 180; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
 
             // soft glow while typing
@@ -880,18 +889,26 @@ Item {
                 color: "transparent"
                 border.width: 4
                 border.color: root.pal.accent
-                opacity: input.activeFocus && !root.pal.zen ? 0.07 : 0
+                opacity: input.activeFocus && !root.pal.zen && !(root.glass && root.th.pillFill === "none") ? 0.07 : 0
                 Behavior on opacity { NumberAnimation { duration: 320; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
+            }
+
+            // a pill without a box (Obsidian, Haze) is told apart from its list by one line
+            Rectangle {
+                visible: root.glass && root.th.pillFill === "none" && root.query.trim() !== ""
+                anchors { left: parent.left; right: parent.right; bottom: parent.bottom; bottomMargin: -7; leftMargin: 4; rightMargin: 4 }
+                height: 1
+                color: root.pal.line
             }
 
             Text {
                 id: mag
                 x: root.pal.zen ? 22 : 18
                 anchors.verticalCenter: parent.verticalCenter
-                color: root.pal.zen ? root.pal.muted : root.pal.accent
+                color: root.glass ? (root.th.mag === "accent" ? root.pal.accent : root.pal.muted) : (root.pal.zen ? root.pal.muted : root.pal.accent)
                 text: String.fromCodePoint(root.aiMode ? (root.mode === "do" ? 0xF06A9 : 0xF0B79) : (root.mode === "cmd" ? 0xF0493 : (root.mode === "calc" ? 0xF00EB : (root.mode === "all" ? 0xF003B : 0xF0349))))
                 font.family: root.pal.font
-                font.pixelSize: 18
+                font.pixelSize: root.glass ? Math.round(root.th.pillPx * 1.1) : 18
             }
             Text {
                 visible: input.text === ""
@@ -900,7 +917,7 @@ Item {
                 text: root.pal.zen ? "Search apps, commands, files" : "Search apps"
                 color: root.pal.muted
                 font.family: root.pal.uiFont
-                font.pixelSize: root.pal.zen ? 16 : 15
+                font.pixelSize: root.glass ? root.th.pillPx : (root.pal.zen ? 16 : 15)
             }
             TextInput {
                 id: input
@@ -913,7 +930,7 @@ Item {
                 selectionColor: root.pal.accent
                 selectedTextColor: root.pal.bg
                 font.family: root.pal.uiFont
-                font.pixelSize: root.pal.zen ? 16 : 15
+                font.pixelSize: root.glass ? root.th.pillPx : (root.pal.zen ? 16 : 15)
                 clip: true
                 onTextChanged: { root.query = text; root.pendingConfirm = ""; if (!root.histBusy) root.histIdx = -1; root.refresh() }
 
@@ -946,8 +963,6 @@ Item {
                         e.accepted = true
                     }
                     else if (cmd && ctrl && e.key === Qt.Key_F) { root.toggleFav(cmdList.currentIndex); e.accepted = true }
-                    else if (nav && plain && !root.spot && e.key === Qt.Key_Right) { grid.moveCurrentIndexRight(); e.accepted = true }
-                    else if (nav && plain && !root.spot && e.key === Qt.Key_Left) { grid.moveCurrentIndexLeft(); e.accepted = true }
                     else if (e.key === Qt.Key_Tab || (ctrl && e.key === Qt.Key_N)) {
                         if (cmd) { cmdList.incrementCurrentIndex(); root.pendingConfirm = "" } else if (!calc) root.stepResult(1)
                         e.accepted = true
@@ -994,7 +1009,7 @@ Item {
 
         // ---------- section label & category tabs ----------
         RowLayout {
-            visible: root.mode !== "calc" && !root.aiMode
+            visible: root.mode !== "calc" && !root.aiMode && !(root.glass && root.gridMode)
             Layout.fillWidth: true
             Layout.leftMargin: 10
             Layout.rightMargin: 10
@@ -1024,113 +1039,15 @@ Item {
             }
         }
 
-        // ---------- apps ----------
-        GridView {
-            id: grid
-            visible: root.gridMode && !root.spot && root.results.length > 0
-            Layout.fillWidth: true
-            Layout.fillHeight: true
-            clip: true
-            cellWidth: Math.floor(width / 6)
-            cellHeight: root.pal.zen ? 96 : 92
-            model: root.results
-            boundsBehavior: Flickable.StopAtBounds
-            highlightFollowsCurrentItem: true
-            highlightMoveDuration: 340
-            onCurrentIndexChanged: if (currentIndex >= 0) positionViewAtIndex(currentIndex, GridView.Contain)
-
-            // one pill that slides between apps instead of every cell lighting up on its own
-            highlight: Item {
-                width: grid.cellWidth
-                height: grid.cellHeight
-                Rectangle {
-                    anchors.fill: parent
-                    anchors.margins: 4
-                    radius: root.pal.zen ? 18 : root.pal.calm ? root.pal.rLg : 18
-                    color: root.pal.zen ? Qt.alpha(root.pal.text, 0.07) : Qt.alpha(root.pal.accent, root.pal.calm ? 0.12 : 0.13)
-                    border.width: root.pal.calm ? 0 : 1
-                    border.color: root.pal.calm ? root.pal.line : Qt.alpha(root.pal.accent, 0.28)
-                }
-            }
-
-            delegate: Item {
-                id: cell
-                required property var modelData
-                required property int index
-                readonly property bool cur: GridView.isCurrentItem
-                width: grid.cellWidth
-                height: grid.cellHeight
-
-                // entrance: every app rises and grows into place on a spring, one after the other (left to right, row by row) right after the
-                // launcher opens; later changes (typing, filtering) bring the new results in together, without the wait
-                property real appear: 0
-                opacity: Math.min(1, cell.appear * 1.6)
-                transform: [
-                    Translate { y: (1 - cell.appear) * 22 },
-                    Scale { origin.x: cell.width / 2; origin.y: cell.height / 2; xScale: 0.86 + 0.14 * cell.appear; yScale: 0.86 + 0.14 * cell.appear }
-                ]
-                Component.onCompleted: { if (root.pal && root.pal.motion > 0.05 && !root.wasShown(root.prevApps, cell.modelData.id)) enterSeq.start(); else cell.appear = 1 }
-                SequentialAnimation {
-                    id: enterSeq
-                    PauseAnimation { duration: root.stagger ? Math.round((60 + Math.min(cell.index, 30) * 14) * root.speedK) : 0 }
-                    NumberAnimation {
-                        target: cell; property: "appear"; to: 1
-                        duration: Math.max(80, Math.round(440 * root.speedK))
-                        easing.type: Easing.BezierSpline
-                        easing.bezierCurve: root.pal ? root.pal.curveSize : [0.34, 0.8, 0.34, 1, 1, 1]
-                    }
-                }
-
-                Column {
-                    anchors.centerIn: parent
-                    spacing: root.pal.zen ? 9 : 7
-                    scale: ma.pressed ? 0.94 : 1
-                    Behavior on scale { NumberAnimation { duration: 170; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
-
-                    Image {
-                        anchors.horizontalCenter: parent.horizontalCenter
-                        width: root.pal.zen ? 44 : 42
-                        height: width
-                        sourceSize: Qt.size(88, 88)
-                        source: root.iconFor(cell.modelData)
-                        asynchronous: true
-                        smooth: true
-                        scale: cell.cur ? 1.08 : (ma.containsMouse ? 1.04 : 1)
-                        Behavior on scale { NumberAnimation { duration: 200; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
-                    }
-                    Text {
-                        width: cell.width - 8
-                        horizontalAlignment: Text.AlignHCenter
-                        elide: Text.ElideRight
-                        text: cell.modelData.name
-                        color: cell.cur ? root.pal.text : Qt.alpha(root.pal.text, root.pal.zen ? 0.8 : 0.78)
-                        font.family: root.pal.uiFont
-                        font.pixelSize: root.pal.zen ? 12 : 11
-                        font.weight: cell.cur && !root.pal.zen ? Font.Medium : Font.Medium
-                        Behavior on color { ColorAnimation { duration: 140; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
-                    }
-                }
-                MouseArea {
-                    id: ma
-                    anchors.fill: parent
-                    hoverEnabled: true
-                    onPositionChanged: m => {
-                        var g = mapToItem(root, m.x, m.y)
-                        if (Math.abs(g.x - root.hx) > 1 || Math.abs(g.y - root.hy) > 1) { root.hx = g.x; root.hy = g.y; grid.currentIndex = cell.index }
-                    }
-                    onClicked: root.launch(cell.index)
-                }
-            }
-        }
-        // ---------- apps, Spotlight style: one calm list, best match first (the grid above only holds the selection here) ----------
+        // ---------- apps: one calm list, best match first (`grid` above only holds the selection) ----------
         ListView {
             id: slist
-            visible: root.gridMode && root.spot && root.results.length > 0
+            visible: root.gridMode && root.results.length > 0
             Layout.fillWidth: true
             Layout.fillHeight: true
             clip: true
-            spacing: 2
-            model: root.spot ? root.results : []
+            spacing: root.glass ? root.th.rowGap : 2
+            model: root.results
             currentIndex: grid.currentIndex
             boundsBehavior: Flickable.StopAtBounds
             onCurrentIndexChanged: if (currentIndex >= 0) positionViewAtIndex(currentIndex, ListView.Contain)
@@ -1153,7 +1070,12 @@ Item {
                     : querying && index === 0 ? (sub !== "" ? "Best match  ·  " + sub : "Best match")
                     : sub
                 width: slist.width
-                height: 50
+                height: root.glass ? root.th.rowH : 50
+                // how the chosen row shows (Glass search: the theme; else the tint + bar)
+                readonly property string selKind: root.glass ? root.th.sel : "tint"
+                readonly property bool selNeutral: root.glass && root.th.selTone === "neutral"
+                readonly property color selBase: selNeutral ? root.pal.text : root.pal.accent
+                readonly property bool showSub: srow.subLine !== "" && (!root.glass || root.th.sub)
                 property real appear: 0
                 opacity: Math.min(1, srow.appear * 1.6)
                 transform: Translate { y: (1 - srow.appear) * 16 }
@@ -1170,13 +1092,19 @@ Item {
                 }
                 Rectangle {
                     anchors.fill: parent
-                    radius: 14
-                    color: srow.cur ? Qt.alpha(root.pal.accent, 0.14) : (sma.containsMouse ? Qt.alpha(root.pal.text, 0.05) : "transparent")
+                    radius: root.glass ? root.th.rowR : 14
+                    color: srow.cur ? (srow.selKind === "tint" ? Qt.alpha(srow.selBase, 0.14)
+                                     : srow.selKind === "soft" ? Qt.alpha(srow.selBase, srow.selNeutral ? 0.10 : 0.18)
+                                     : srow.selKind === "bar" ? Qt.alpha(srow.selBase, 0.07)
+                                     : Qt.alpha(srow.selBase, 0.06))
+                               : (sma.containsMouse ? Qt.alpha(root.pal.text, 0.05) : "transparent")
+                    border.width: srow.cur && srow.selKind === "outline" ? 1 : 0
+                    border.color: Qt.alpha(srow.selBase, 0.65)
                     Behavior on color { ColorAnimation { duration: 120; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
                 }
                 // the keyboard selection gets a second cue beside the tint, so it is findable while scanning the list
                 Rectangle {
-                    visible: srow.cur
+                    visible: srow.cur && (srow.selKind === "tint" || srow.selKind === "bar")
                     anchors { left: parent.left; leftMargin: 2; top: parent.top; bottom: parent.bottom; topMargin: 11; bottomMargin: 11 }
                     width: 3
                     radius: 1.5
@@ -1185,16 +1113,31 @@ Item {
                 Row {
                     anchors { left: parent.left; leftMargin: 14; right: parent.right; rightMargin: 54; verticalCenter: parent.verticalCenter }
                     spacing: 12
-                    Image {
-                        width: 30; height: 30
-                        sourceSize: Qt.size(60, 60)
-                        source: root.iconFor(srow.modelData)
-                        asynchronous: true
-                        smooth: true
+                    Item {
+                        id: ico
+                        anchors.verticalCenter: parent.verticalCenter
+                        width: root.glass ? Math.max(root.th.iconPx, root.th.tile) : 30
+                        height: width
+                        // Glass themes may set the icon on a rounded tile
+                        Rectangle {
+                            visible: root.glass && root.th.tile > 0
+                            anchors.fill: parent
+                            radius: root.th.tileR
+                            color: Qt.alpha(root.pal.text, 0.08)
+                        }
+                        Image {
+                            anchors.centerIn: parent
+                            width: root.glass ? root.th.iconPx : 30
+                            height: width
+                            sourceSize: Qt.size(width * 2, width * 2)
+                            source: root.iconFor(srow.modelData)
+                            asynchronous: true
+                            smooth: true
+                        }
                     }
                     Column {
                         anchors.verticalCenter: parent.verticalCenter
-                        width: parent.width - 42
+                        width: parent.width - ico.width - parent.spacing
                         spacing: 1
                         Text {
                             width: parent.width
@@ -1202,11 +1145,11 @@ Item {
                             text: srow.modelData.name
                             color: root.pal.text
                             font.family: root.pal.uiFont
-                            font.pixelSize: 14
+                            font.pixelSize: root.glass ? Math.max(13, Math.round(root.th.rowH * 0.27)) : 14
                             font.weight: Font.Medium
                         }
                         Text {
-                            visible: srow.subLine !== ""
+                            visible: srow.showSub
                             width: parent.width
                             elide: Text.ElideRight
                             text: srow.subLine
@@ -1217,10 +1160,10 @@ Item {
                     }
                 }
                 Text {
-                    visible: srow.cur
+                    visible: srow.cur && (!root.glass || root.th.enter)
                     anchors { right: parent.right; rightMargin: 14; verticalCenter: parent.verticalCenter }
                     text: "Enter"
-                    color: root.pal.muted
+                    color: root.glass && root.th.border === "glow" ? root.pal.accent : root.pal.muted
                     font.family: root.pal.uiFont
                     font.pixelSize: 11
                 }
@@ -1237,7 +1180,7 @@ Item {
             }
         }
         Text {
-            visible: root.gridMode && root.results.length === 0
+            visible: root.gridMode && root.results.length === 0 && !(root.glass && root.query.trim() === "")
             text: root.mode === "all" ? "No app matches that" : "No apps found — type  .  to see every app,  >  for commands"
             color: root.pal.muted
             font.family: root.pal.uiFont
@@ -1550,7 +1493,7 @@ Item {
         }
         // the new style: one quiet line, as in the prototype
         Text {
-            visible: root.pal.zen && root.mode !== "calc" && root.mode !== "cmd" && !root.aiMode
+            visible: root.pal.zen && root.mode !== "calc" && root.mode !== "cmd" && !root.aiMode && !(root.glass && root.gridMode)
             Layout.alignment: Qt.AlignHCenter
             Layout.preferredHeight: 16
             text: "Enter to open   ·   > commands   ·   = calculate   ·   . all apps"
@@ -1559,7 +1502,7 @@ Item {
             font.pixelSize: 11
         }
         Row {
-            visible: !root.pal.zen && root.mode !== "calc" && !root.aiMode
+            visible: !root.pal.zen && root.mode !== "calc" && !root.aiMode && !(root.glass && root.gridMode)
             Layout.alignment: Qt.AlignHCenter
             Layout.preferredHeight: 16
             spacing: 20

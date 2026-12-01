@@ -69,6 +69,8 @@ local glass = {
     ["island-clipboard"] = 0.25,
     ["island-music"] = 0.25,
     ["island-shot"] = 0.25,
+    -- Glass search (SpotlightHost.qml): a full-screen layer with a ~0.46 dim, so the whole screen behind it is frosted
+    ["island-spotlight"] = 0.25,
     ["island-games"] = 0.25,
     ["island-security"] = 0.25,
     ["island-luna"] = 0.25,
