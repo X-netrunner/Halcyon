@@ -91,7 +91,7 @@ var groups = [
         { id: "clipboard", label: "Clipboard history", keys: "SUPER + V" },
         { id: "emoji", label: "Emoji picker", keys: "SUPER + period" },
         { id: "shot", label: "Screenshot (full)", keys: "Print" },
-        { id: "shotpanel", label: "Screenshot menu (region, window, full screen; copy, save, both)", keys: "SUPER + SHIFT + S" },
+        { id: "shotpanel", label: "Screenshot menu (your default capture is armed at once; switch to region, window or full screen in it)", keys: "SUPER + SHIFT + S" },
         { id: "recmenu", label: "Recording menu (region, window, screen, audio only; sound)", keys: "SUPER + SHIFT + R" },
         { id: "shotplain", label: "Screenshot area (save only)", keys: "SUPER + SHIFT + Print" },
         { id: "lock", label: "Lock screen", keys: "SUPER + L" },

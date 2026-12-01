@@ -6,7 +6,7 @@ import Quickshell.Hyprland
 import Quickshell.Wayland
 import "DeskSpots.js" as DS
 
-// The AI chatbox: what the console corner opens when Desktop builder > Console shows "AI Chatbox".
+// The AI chatbox: what the console corner opens when Desktop builder > Top-left corner > AI chat.
 // It is drawn like the console (same glass box, constellation, mono type, `❯` prompt) and talks to one provider at a time:
 //
 //   Luna        the local assistant. Used by default whenever she is installed ("auto"); her chat is the same session as the >luna window

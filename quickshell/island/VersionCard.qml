@@ -1,7 +1,7 @@
 import QtQuick
 import QtQuick.Layouts
 
-// A companion card in the Version Center (LUNA, ai-antivirus, ai-firewall).
+// A companion card in the Version Center (LUNA, Halcyon Music, Halcyon Files, ai-antivirus, ai-firewall).
 Rectangle {
     property var vc
     id: card

@@ -31,12 +31,12 @@ Known limits (honest list):
 
 ## Surface 2: the launcher (app menu)
 
-Two styles, **Settings > Keyboard & launcher > Launcher style** (`opt.launcherStyle`, default `classic`).
+Two styles, **Settings > Keyboard & launcher > Launcher style** (`opt.launcherStyle`, default `glass`). The Classic grid was removed on 2026-11-30.
 
 | Style | What it is | Status | Files |
 |---|---|---|---|
-| Classic | The present grid of app icons. | unchanged | `Launcher.qml` |
-| Spotlight | One list under the search pill, "Best match" on the first row, Up / Down and Enter, up to six rows. | untested | `Launcher.qml`, `shell.qml`, `Settings.qml` |
+| Glass search | One search pill in its own window over a dimmed, blurred screen; suggestions appear as you type. Drawn as "Haze" (box-less search line, compact: 540 px card, 48 px line; it was 720 / 64 on the first draft), see `GlassThemes.js`. | untested | `SpotlightHost.qml`, `Launcher.qml`, `GlassThemes.js` |
+| Spotlight | One list under the search pill in the bar's box, "Best match" on the first row, Up / Down and Enter, up to six rows. | untested | `Launcher.qml`, `shell.qml`, `Settings.qml` |
 
 Console and background apps: kept as they are (decided; the mock-ups are not built).
 

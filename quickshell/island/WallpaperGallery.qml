@@ -473,63 +473,81 @@ Item {
                                     shadowScale: 0.96
                                 }
 
-                                // the picture, cut to the rounded shape with a soft (anti-aliased) mask
-                                Image {
-                                    id: img
-                                    anchors.fill: parent
-                                    source: cd.file !== null ? "file://" + cd.file.path : ""
-                                    sourceSize.width: 720
-                                    sourceSize.height: 450
-                                    fillMode: Image.PreserveAspectCrop
-                                    asynchronous: true
-                                    cache: false
-                                    mipmap: true
-                                    smooth: true
-                                    visible: false
-                                }
+                                // the picture, its edge line and the badge live in their own layer that is 4 px bigger than the card on every side.
+                                // A card is tilted and shrunk, and the straight sides of a plain card ARE the edge of the texture the scene draws
+                                // tilted: those sides came out as rough stairs. With a transparent margin around the card the edge is inside the
+                                // texture and the smooth sampling softens it. (The shadow stays outside the layer so it is not cut off.)
                                 Item {
-                                    id: maskItem
+                                    id: skin
                                     anchors.fill: parent
-                                    visible: false
+                                    anchors.margins: -4
                                     layer.enabled: true
-                                    Rectangle { anchors.fill: parent; radius: cascade.cardR; color: "black"; antialiasing: true }
-                                }
-                                MultiEffect {
-                                    anchors.fill: img
-                                    source: img
-                                    maskEnabled: true
-                                    maskSource: maskItem
-                                    maskThresholdMin: 0.5
-                                    maskSpreadAtMin: 1.0
-                                    opacity: img.status === Image.Ready ? 1 : 0
-                                    Behavior on opacity { NumberAnimation { duration: 260; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
-                                }
-
-                                // edge: a fine light line, the wallpaper's own accent when it is the one in use
-                                Rectangle {
-                                    anchors.fill: parent
-                                    radius: cascade.cardR
-                                    color: "transparent"
-                                    antialiasing: true
-                                    border.width: cd.isCurrent ? 2 : 1
-                                    border.color: cd.isCurrent ? (cd.cols.length > 0 ? cd.cols[0] : (root.pal ? root.pal.accent : "#8aadf4"))
-                                                  : Qt.alpha(root.pal ? root.pal.text : "#ffffff", cd.isFront ? 0.30 : 0.12)
-                                    Behavior on border.color { ColorAnimation { duration: 200; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
-                                }
-
-                                // "in use" badge
-                                Rectangle {
-                                    visible: cd.isCurrent
-                                    anchors { right: parent.right; top: parent.top; margins: 12 }
-                                    width: 26; height: 26; radius: 13
-                                    antialiasing: true
-                                    color: cd.cols.length > 0 ? cd.cols[0] : (root.pal ? root.pal.accent : "#8aadf4")
-                                    Text {
-                                        anchors.centerIn: parent
-                                        text: "\u2713"
-                                        color: root.pal ? root.pal.bg : "#000"
-                                        font.pixelSize: 14
-                                        font.weight: Font.DemiBold
+                                    layer.smooth: true
+                                    layer.mipmap: true
+                                    Item {
+                                        id: face
+                                        anchors.fill: parent
+                                        anchors.margins: 4
+                                // the picture, cut to the rounded shape with a soft (anti-aliased) mask
+                                        Image {
+                                            id: img
+                                            anchors.fill: parent
+                                            source: cd.file !== null ? "file://" + cd.file.path : ""
+                                            sourceSize.width: 720
+                                            sourceSize.height: 450
+                                            fillMode: Image.PreserveAspectCrop
+                                            asynchronous: true
+                                            cache: false
+                                            mipmap: true
+                                            smooth: true
+                                            visible: false
+                                        }
+                                        Item {
+                                            id: maskItem
+                                            anchors.fill: parent
+                                            visible: false
+                                            layer.enabled: true
+                                            Rectangle { anchors.fill: parent; radius: cascade.cardR; color: "black"; antialiasing: true }
+                                        }
+                                        MultiEffect {
+                                            anchors.fill: img
+                                            source: img
+                                            maskEnabled: true
+                                            maskSource: maskItem
+                                            maskThresholdMin: 0.5
+                                            maskSpreadAtMin: 1.0
+                                            opacity: img.status === Image.Ready ? 1 : 0
+                                            Behavior on opacity { NumberAnimation { duration: 260; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
+                                        }
+        
+                                        // edge: a fine light line, the wallpaper's own accent when it is the one in use
+                                        Rectangle {
+                                            anchors.fill: parent
+                                            radius: cascade.cardR
+                                            color: "transparent"
+                                            antialiasing: true
+                                            border.width: cd.isCurrent ? 2 : 1
+                                            border.color: cd.isCurrent ? (cd.cols.length > 0 ? cd.cols[0] : (root.pal ? root.pal.accent : "#8aadf4"))
+                                                          : Qt.alpha(root.pal ? root.pal.text : "#ffffff", cd.isFront ? 0.30 : 0.12)
+                                            Behavior on border.color { ColorAnimation { duration: 200; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
+                                        }
+        
+                                        // "in use" badge
+                                        Rectangle {
+                                            visible: cd.isCurrent
+                                            anchors { right: parent.right; top: parent.top; margins: 12 }
+                                            width: 26; height: 26; radius: 13
+                                            antialiasing: true
+                                            color: cd.cols.length > 0 ? cd.cols[0] : (root.pal ? root.pal.accent : "#8aadf4")
+                                            Text {
+                                                anchors.centerIn: parent
+                                                text: "\u2713"
+                                                color: root.pal ? root.pal.bg : "#000"
+                                                font.pixelSize: 14
+                                                font.weight: Font.DemiBold
+                                            }
+                                        }
+        
                                     }
                                 }
 

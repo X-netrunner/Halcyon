@@ -1,7 +1,11 @@
 #!/usr/bin/env python3
 """halcyon-shot.py: the screenshot panel's engine (Super + Shift + S, >screenshot in the launcher, `halcyon screenshot`).
 
-  halcyon-shot.py panel               what Super + Shift + S runs: freeze the screen (wayfreeze), then open the panel
+  halcyon-shot.py panel               what Super + Shift + S runs: freeze the screen (wayfreeze), then open the panel; the panel arms the
+                                      default capture at once (Region unless you changed it) and picks the area itself (ShotMenu.qml)
+  halcyon-shot.py grab ACTION -g "x,y WxH" | -o OUTPUT
+                                      take a picture of that rectangle (or that whole screen) now; the panel calls this once it has the area
+  halcyon-shot.py boxes               the windows you can see now as JSON, topmost first, for the panel's Window mode
   halcyon-shot.py window-geom         click a window, print its rectangle (for scripts/screen-record.sh window)
   halcyon-shot.py freeze | unfreeze   freeze the screen / let it go (the panel lets it go when it closes without a capture)
   halcyon-shot.py region [ACTION]     drag a rectangle (the screen freezes first when wayfreeze is installed)
@@ -9,6 +13,8 @@
   halcyon-shot.py full   [ACTION]     the whole screen the pointer / focus is on
   halcyon-shot.py conf                one line of JSON for the panel: {"action", "dir", "has": {...}}
   halcyon-shot.py set action ACTION   remember the choice the panel opens with
+  halcyon-shot.py set start START     which capture the panel has armed when Super + Shift + S opens it: region | window | full
+                                      (set from the panel itself, "Start with"; "panel" is an old value and means region)
 
 ACTION is  copy  (clipboard only, no file)  |  save  (file only)  |  both  (file and clipboard, the panel's first choice)
         |  text  (read the words in the picture with tesseract, offline, and put the TEXT on the clipboard; no picture is kept).
@@ -26,6 +32,7 @@ Exit status: 0 done or cancelled, 1 a tool is missing or the capture failed, 2 u
 """
 import json
 import os
+import re
 import shutil
 import signal
 import subprocess
@@ -38,6 +45,7 @@ CONF = os.path.join(STATE, "shot.json")
 OUT_DIR = os.environ.get("HALCYON_SHOT_DIR") or os.path.join(HOME, "Pictures", "Screenshots")
 ACTIONS = ("copy", "save", "both", "text")
 MODES = ("region", "window", "full")
+STARTS = MODES
 HINT = "string:x-canonical-private-synchronous:screenshot"
 
 
@@ -57,6 +65,11 @@ def read_conf():
 def saved_action():
     a = read_conf().get("action")
     return a if a in ACTIONS else "both"
+
+
+def saved_start():
+    a = read_conf().get("start")
+    return a if a in STARTS else "region"           # an old "panel" (the menu was the default) is Region now
 
 
 def write_conf(d):
@@ -209,7 +222,8 @@ def stop_freeze():
 
 
 def open_panel():
-    """Super + Shift + S: freeze first, then the panel (a second press closes it, and the panel lets the freeze go)."""
+    """Super + Shift + S: freeze first, then the panel, which has the default capture armed at once (a second press closes it, and the
+    panel lets the freeze go). With no panel running (the island is down) the default capture is done the old way, with slurp."""
     was = frozen_pid() is not None
     if not was:
         start_freeze()
@@ -218,11 +232,14 @@ def open_panel():
         ok = subprocess.run(ipc, timeout=10, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode == 0
     except (OSError, subprocess.SubprocessError):
         ok = False
-    if not ok:
-        stop_freeze()                                    # no panel to let it go: never leave the screen frozen
-        notify("The screenshot panel is not running")
-        return 1
-    return 0
+    if ok:
+        return 0
+    start = saved_start()
+    if have("grim") and (start == "full" or have("slurp")):
+        return shoot(start, saved_action())              # no panel to pick with: the same default, picked with slurp
+    stop_freeze()                                        # nothing to pick with: never leave the screen frozen
+    notify("The screenshot panel is not running")
+    return 1
 
 
 def new_path():
@@ -313,52 +330,126 @@ def _shoot(mode, action):
             if out:
                 grim += ["-o", out]
 
-        path = None
-        if action in ("save", "both"):
-            try:
-                path = new_path()
-            except OSError:
-                notify("Cannot write to " + OUT_DIR.replace(HOME, "~"))
-                print("halcyon-shot: cannot write to " + OUT_DIR, file=sys.stderr)
-                return 1
-        try:
-            r = subprocess.run(grim + [path if path else "-"], capture_output=True, timeout=30)
-        except (OSError, subprocess.SubprocessError):
-            r = None
-        if r is None or r.returncode != 0:
-            if path and os.path.exists(path) and os.path.getsize(path) == 0:
-                os.remove(path)                            # no empty file left behind
-            notify("The capture failed")
-            return 1
-        stop_freeze()
-
-        if action == "text":
-            return ocr_to_clipboard(r.stdout)
-
-        if path:
-            try:
-                with open(path, "rb") as f:
-                    data = f.read()
-            except OSError:
-                data = b""
-        else:
-            data = r.stdout
-        copied = False
-        if action != "save":
-            try:
-                copied = bool(data) and to_clipboard(data)
-            except (OSError, subprocess.SubprocessError):
-                copied = False
-        if action == "save":
-            notify("Saved to " + path.replace(HOME, "~"), path)
-        elif action == "copy":
-            notify("Copied" if copied else "Could not copy it", None)
-            return 0 if copied else 1
-        else:
-            notify("Saved and copied" if copied else "Saved (could not copy)", path)
-        return 0
+        return take(grim, action)
     finally:
         stop_freeze()
+
+
+def take(grim, action):
+    """grim (with its -g / -o already in the list) -> file and / or clipboard and / or text, then a notification. The freeze is let go
+    as soon as the picture exists."""
+    path = None
+    if action in ("save", "both"):
+        try:
+            path = new_path()
+        except OSError:
+            notify("Cannot write to " + OUT_DIR.replace(HOME, "~"))
+            print("halcyon-shot: cannot write to " + OUT_DIR, file=sys.stderr)
+            return 1
+    try:
+        r = subprocess.run(grim + [path if path else "-"], capture_output=True, timeout=30)
+    except (OSError, subprocess.SubprocessError):
+        r = None
+    if r is None or r.returncode != 0:
+        if path and os.path.exists(path) and os.path.getsize(path) == 0:
+            os.remove(path)                            # no empty file left behind
+        notify("The capture failed")
+        return 1
+    stop_freeze()
+
+    if action == "text":
+        return ocr_to_clipboard(r.stdout)
+
+    if path:
+        try:
+            with open(path, "rb") as f:
+                data = f.read()
+        except OSError:
+            data = b""
+    else:
+        data = r.stdout
+    copied = False
+    if action != "save":
+        try:
+            copied = bool(data) and to_clipboard(data)
+        except (OSError, subprocess.SubprocessError):
+            copied = False
+    if action == "save":
+        notify("Saved to " + path.replace(HOME, "~"), path)
+    elif action == "copy":
+        notify("Copied" if copied else "Could not copy it", None)
+        return 0 if copied else 1
+    else:
+        notify("Saved and copied" if copied else "Saved (could not copy)", path)
+    return 0
+
+
+GEOM_RE = re.compile(r"^-?\d+,-?\d+ \d+x\d+$")
+OUT_RE = re.compile(r"^[A-Za-z0-9_.:+-]{1,40}$")
+
+
+def grab(action, args):
+    """The panel picked the area itself: take it now. args is  -g "x,y WxH"  or  -o OUTPUT  (checked, nothing else gets to grim).
+    However it ends, the freeze is let go."""
+    try:
+        if action not in ACTIONS:
+            print("halcyon-shot: action must be copy, save, both or text", file=sys.stderr)
+            return 2
+        if len(args) != 2 or (args[0] == "-g" and not GEOM_RE.match(args[1])) or (args[0] == "-o" and not OUT_RE.match(args[1])) or args[0] not in ("-g", "-o"):
+            print('halcyon-shot: grab ACTION -g "x,y WxH" | -o OUTPUT', file=sys.stderr)
+            return 2
+        missing = [c for c in (["grim"] + (["wl-copy"] if action != "save" else []) + (["tesseract"] if action == "text" else [])) if not have(c)]
+        if missing:
+            msg = "needs " + ", ".join(missing)
+            print("halcyon-shot: " + msg, file=sys.stderr)
+            notify("Cannot capture: " + msg)
+            return 1
+        if args[0] == "-g":
+            w, h = (int(v) for v in args[1].split(" ")[1].split("x"))
+            if w < 1 or h < 1:
+                return 0
+        return take(["grim"] + list(args), action)
+    finally:
+        stop_freeze()
+
+
+def boxes_json():
+    """The windows you can see now, topmost first, for the panel's Window mode: [{x, y, w, h, label}] in the layout's own numbers
+    (the ones grim -g takes). Floating windows are above tiled ones, and a window you used more recently is above an older one."""
+    clients = hypr_json("clients")
+    mons = hypr_json("monitors") or []
+    if not isinstance(clients, list):
+        return []
+    visible = set()
+    for m in mons if isinstance(mons, list) else []:
+        for key in ("activeWorkspace", "specialWorkspace"):
+            try:
+                i = int((m.get(key) or {}).get("id") or 0)
+            except (TypeError, ValueError):
+                i = 0
+            if i:
+                visible.add(i)
+    out = []
+    for c in clients:
+        try:
+            if c.get("mapped") is False or c.get("hidden"):
+                continue
+            if visible and int((c.get("workspace") or {}).get("id")) not in visible:
+                continue
+            x, y = (int(v) for v in c["at"])
+            w, h = (int(v) for v in c["size"])
+        except (KeyError, TypeError, ValueError):
+            continue
+        if w <= 0 or h <= 0:
+            continue
+        try:
+            focus = int(c.get("focusHistoryID"))
+        except (TypeError, ValueError):
+            focus = 999
+        label = " ".join(((c.get("class") or "") + " " + (c.get("title") or "")).split())[:60]
+        out.append((0 if c.get("floating") else 1, focus, {"x": x, "y": y, "w": w, "h": h, "label": label}))
+    out.sort(key=lambda t: (t[0], t[1]))
+    return [t[2] for t in out]
 
 
 def window_geom():
@@ -390,19 +481,28 @@ def main(argv):
     if c == "conf":
         print(json.dumps({
             "action": saved_action(),
+            "start": saved_start(),
             "dir": OUT_DIR,
             "has": {t: have(t) for t in ("grim", "slurp", "wl-copy", "wayfreeze", "hyprctl", "tesseract")},
         }))
         return 0
     if c == "set":
-        if len(a) == 3 and a[1] == "action" and a[2] in ACTIONS:
+        if len(a) == 3 and a[1] in ("action", "start") and a[2] in (ACTIONS if a[1] == "action" else STARTS):
             d = read_conf()
-            d["action"] = a[2]
+            d[a[1]] = a[2]
             return 0 if write_conf(d) else 1
-        print("usage: halcyon-shot.py set action copy|save|both|text", file=sys.stderr)
+        print("usage: halcyon-shot.py set action copy|save|both|text | set start region|window|full", file=sys.stderr)
         return 2
     if c == "window-geom":
         return window_geom()
+    if c == "grab":
+        if len(a) < 3:
+            print('usage: halcyon-shot.py grab ACTION -g "x,y WxH" | -o OUTPUT', file=sys.stderr)
+            return 2
+        return grab(a[1], a[2:])
+    if c == "boxes":
+        print(json.dumps(boxes_json()))
+        return 0
     if c == "panel":
         return open_panel()
     if c == "freeze":
@@ -412,7 +512,7 @@ def main(argv):
         return 0
     if c in MODES:
         return shoot(c, a[1] if len(a) > 1 else saved_action())
-    print("usage: halcyon-shot.py panel | window-geom | freeze | unfreeze | region|window|full [copy|save|both|text] | conf | set action copy|save|both|text", file=sys.stderr)
+    print("usage: halcyon-shot.py panel | grab ACTION -g GEOM | boxes | window-geom | freeze | unfreeze | region|window|full [copy|save|both|text] | conf | set action copy|save|both|text | set start region|window|full", file=sys.stderr)
     return 2
 
 

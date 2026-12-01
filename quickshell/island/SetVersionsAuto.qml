@@ -59,7 +59,7 @@ ColumnLayout {
             Text { text: "Look for new versions once a day"; color: root.pal.text; font.family: root.pal.uiFont; font.pixelSize: root.pal.tBody; font.weight: Font.Medium }
             Text {
                 Layout.fillWidth: true
-                text: "A systemd user timer asks GitHub at most once a day which versions of Halcyon, LUNA, ai-antivirus and ai-firewall are newest, and shows a dot on the Version Center when something is behind. It never installs anything. Off by default; nothing runs in the background while it is off."
+                text: "A systemd user timer asks GitHub at most once a day which versions of Halcyon, LUNA, Halcyon Music, Halcyon Files, ai-antivirus and ai-firewall are newest, and shows a dot on the Version Center when something is behind. It never installs anything. Off by default; nothing runs in the background while it is off."
                 color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: 11; lineHeight: 1.3; wrapMode: Text.WordWrap
             }
         }

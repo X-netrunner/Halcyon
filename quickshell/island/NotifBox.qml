@@ -117,17 +117,22 @@ Item {
         ColumnLayout {
             width: parent ? parent.width : 0
             spacing: 0
-            NotifList {
-                id: list
+            // the list is cut at the bottom with a curved edge (concentric with the box's own corner), not a straight line
+            RoundClip {
                 Layout.fillWidth: true
-                Layout.preferredHeight: Math.min(contentHeight, box.listMax)
+                Layout.preferredHeight: Math.min(list.contentHeight, box.listMax)
                 visible: box.history.length > 0
-                pal: box.pal
-                notifs: box.src
-                look: box.look
-                rowGap: box.cfg.rowGap
-                now: box.now
-                onDismissRequested: n => box.dismissRequested(n)
+                bottomRadius: Math.max(10, box.cfg.radius - box.cfg.pad)
+                NotifList {
+                    id: list
+                    anchors.fill: parent
+                    pal: box.pal
+                    notifs: box.src
+                    look: box.look
+                    rowGap: box.cfg.rowGap
+                    now: box.now
+                    onDismissRequested: n => box.dismissRequested(n)
+                }
             }
 
             // empty: one small tile in the accent colour (the same look as a notification's symbol), and two short lines

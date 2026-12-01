@@ -54,7 +54,7 @@
 #                          (both are asked once on a first install, and again with --choose; Settings > Login screen / Lock screen change them later)
 #   --no-apps              do not install foot / Discord / a music player (and no file manager unless you ask for one)
 #   --browser ID           firefox | zen | librewolf | floorp | chromium | brave | vivaldi | chrome | qutebrowser | keep
-#   --files ID[,ID]        thunar | yazi | dolphin | nautilus | nemo | pcmanfm | none   (the first one opens folders: SUPER+E)
+#   --files ID[,ID]        halcyon-fm | thunar | yazi | dolphin | nautilus | nemo | pcmanfm | none   (the first one opens folders: SUPER+E; halcyon-fm = Halcyon Files, see --halcyon-fm)
 #   --editor ID[,ID]       codium | zeditor | neovim | none                              (the first one is SUPER+C)
 #   --music ID[,ID]        halcyon-music | spotify | spotify-player | ncspot | none              (the first one is SUPER+M; several are fine)
 #                          Halcyon Music extras (environment variables, remembered in ~/.config/halcyon-music/build.conf):
@@ -101,9 +101,9 @@
 #                          kokoro-onnx GitHub release, a small Python environment, her [voice] config). Asked after the LUNA question, default no.
 #   --halcyon-fm / --no-halcyon-fm  the extra: Halcyon Files, the file manager (https://github.com/X-netrunner/Filemanager), built from the
 #                          newest main (or FM_SRC=folder) into ~/.local/bin/halcyon-fm, and rebuilt on every install / update when main moved.
-#                          Asked on the first install and with --choose (default no), then remembered. It must be a Cargo project that builds
-#                          a program called halcyon-fm; once installed, the app picker offers it first as your file manager.
-#   --firewall ID          ai | ufw | none (default ufw). ai = ai-firewall (eBPF, replaces ufw, page in the Security center), built
+#                          Not a separate question: it is one of the choices in the file-manager menu (also --files halcyon-fm), then remembered.
+#                          It must be a Cargo project that builds a program called halcyon-fm; once installed, the app picker offers it first.
+#   --firewall ID          ai | ufw | none (default: none, or the ai-firewall that is already installed; asked once). ai = ai-firewall (eBPF, replaces ufw, page in the Security center), built
 #                          from AIFW_SRC (default ~/.local/src/ai-firewall) or AIFW_REPO at AIFW_REV; needs nightly Rust + bpf-linker.
 #                          If it cannot be built, ufw stays and an installed copy is kept. Switching away from ai removes it.
 #                          Asked on the first install and with --choose, then remembered.
@@ -168,7 +168,7 @@ INSTALL_PLYMOUTH=""; PLYMOUTH_ASKED=false      # the boot splash (see choose_ply
 INSTALL_LUNA=false; LUNA_ASKED=false           # the LUNA extra (see choose_extras)
 INSTALL_FM=false; FM_ASKED=false               # the Halcyon Files extra (see choose_extras, install_halcyon_fm)
 INSTALL_LUNA_VOICE=false; LUNA_VOICE_ASKED=false   # her voice: Kokoro model (~330 MB) and a Python environment (scripts/luna-voice-setup.sh)
-PICK_FIREWALL=""                               # ai | ufw | none (see choose_apps); "" = not decided yet
+PICK_FIREWALL=""                               # the answer, copied from FIREWALL once choose_security is done (the firewall is asked in ONE place: choose_security)
 # ai-firewall source: a local checkout wins (AIFW_SRC), else this repository at AIFW_REV ("" = its default branch)
 AIFW_REPO="${AIFW_REPO:-https://github.com/X-netrunner/ai-firewall.git}"
 AIFW_REV="${AIFW_REV:-}"
@@ -180,9 +180,9 @@ LUNA_SRC="${LUNA_SRC:-}"
 FM_REPO="${FM_REPO:-https://github.com/X-netrunner/Filemanager.git}"
 FM_SRC="${FM_SRC:-}"
 # Halcyon Music lives in its own repository too, built the same way (a Cargo workspace with halcyon-music and halcyon-musicd, and
-# packaging/halcyon-musicd.service + halcyon-music.desktop). Its link is blank until the repository exists: set
-# MUSIC_REPO=https://.../halcyon-music.git (or MUSIC_SRC=folder); without either, Halcyon Music is skipped.
-MUSIC_REPO="${MUSIC_REPO:-}"
+# packaging/halcyon-musicd.service + halcyon-music.desktop). Cloned from GitHub unless you give a folder: MUSIC_SRC=~/Projects/halcyon-music
+# (a halcyon-music/ folder next to Halcyon/ counts too), or another repository: MUSIC_REPO=https://.../halcyon-music.git
+MUSIC_REPO="${MUSIC_REPO:-https://github.com/X-netrunner/halcyon-music.git}"
 MUSIC_SRC="${MUSIC_SRC:-}"
 # the Security center's two modules (see choose_security): each one on or off on its own
 FIREWALL=ufw; FIREWALL_ASKED=false             # ai | ufw | none
@@ -199,7 +199,7 @@ BUNDLE_DIR="$(dirname "$RICE_SOURCE")"
 [[ -n "$LUNA_SRC" || ! -f "$BUNDLE_DIR/LUNA-AI/Cargo.toml" ]] || LUNA_SRC="$BUNDLE_DIR/LUNA-AI"
 [[ -n "$FM_SRC" || ! -f "$BUNDLE_DIR/Filemanager/Cargo.toml" ]] || FM_SRC="$BUNDLE_DIR/Filemanager"
 [[ -n "$MUSIC_SRC" || ! -f "$BUNDLE_DIR/halcyon-music/Cargo.toml" ]] || MUSIC_SRC="$BUNDLE_DIR/halcyon-music"
-[[ -z "$AV_SRC" ]] || AV_REPO=""; [[ -z "$AIFW_SRC" ]] || AIFW_REPO=""
+[[ -z "$AV_SRC" ]] || AV_REPO=""; [[ -z "$AIFW_SRC" ]] || AIFW_REPO=""; [[ -z "$MUSIC_SRC" ]] || MUSIC_REPO=""
 SECURITY_MODEL="${SECURITY_MODEL:-}"   # the assistants' local model: empty = the one that fits this laptop (security_model_for_hardware), asked on a first install
 RES_MODE=""; RES_OFFSET=""; RES_PRESET=""; RES_LIMMODE=manual; RES_LIM_RAM=""; RES_LIM_CPU=""; RES_APPLY=false      # resource use (see choose_resources)
 PICK_BROWSER=""; PICK_FILES=""; PICK_EDITOR=""; PICK_MUSIC=""; CHOOSE=false; APPLY_PICKS=()      # your app choices (see choose_apps)
@@ -303,16 +303,14 @@ while [[ $# -gt 0 ]]; do
         --renderer=*)       PICK_RENDERER="${1#--renderer=}"; [[ "$PICK_RENDERER" =~ ^(auto|opengl|vulkan)$ ]] || die "--renderer needs auto, opengl or vulkan" ;;
         --plymouth)         INSTALL_PLYMOUTH=true; PLYMOUTH_ASKED=true ;;
         --no-plymouth)      INSTALL_PLYMOUTH=false; PLYMOUTH_ASKED=true ;;
-        --firewall)         shift; PICK_FIREWALL="${1:-}"; [[ "$PICK_FIREWALL" =~ ^(ai|ufw|none)$ ]] || die "--firewall needs ai, ufw or none (see --help)" ;;
-        --firewall=*)       PICK_FIREWALL="${1#--firewall=}"; [[ "$PICK_FIREWALL" =~ ^(ai|ufw|none)$ ]] || die "--firewall needs ai, ufw or none (see --help)" ;;
+        --firewall)         shift; FIREWALL="${1:-}"; FIREWALL_ASKED=true; [[ "$FIREWALL" =~ ^(ai|ufw|none)$ ]] || die "--firewall needs ai, ufw or none (see --help)" ;;
+        --firewall=*)       FIREWALL="${1#--firewall=}"; FIREWALL_ASKED=true; [[ "$FIREWALL" =~ ^(ai|ufw|none)$ ]] || die "--firewall needs ai, ufw or none (see --help)" ;;
         --luna)             INSTALL_LUNA=true; LUNA_ASKED=true; AI_ASKED_NOW=true ;;
         --no-luna)          INSTALL_LUNA=false; LUNA_ASKED=true ;;
         --luna-voice)       INSTALL_LUNA_VOICE=true; LUNA_VOICE_ASKED=true ;;
         --no-luna-voice)    INSTALL_LUNA_VOICE=false; LUNA_VOICE_ASKED=true ;;
         --halcyon-fm)       INSTALL_FM=true; FM_ASKED=true ;;
         --no-halcyon-fm)    INSTALL_FM=false; FM_ASKED=true ;;
-        --firewall)         shift; FIREWALL="${1:-}"; FIREWALL_ASKED=true; [[ "$FIREWALL" =~ ^(ai|ufw|none)$ ]] || die "--firewall needs ai, ufw or none" ;;
-        --firewall=*)       FIREWALL="${1#--firewall=}"; FIREWALL_ASKED=true; [[ "$FIREWALL" =~ ^(ai|ufw|none)$ ]] || die "--firewall needs ai, ufw or none" ;;
         --antivirus|--synapse)       INSTALL_AV=true; AV_ASKED=true ;;
         --no-antivirus|--no-synapse) INSTALL_AV=false; AV_ASKED=true ;;
         --no-av-exception)  AV_EXCEPTION=false ;;
@@ -640,7 +638,7 @@ CHOICES_FILE="$TARGET_HOME/.local/state/island/install-choices.env"
 AI_OFF=false
 [[ -e "$TARGET_HOME/.local/state/island/ai-off" && "$AI_ASKED_NOW" != "true" ]] && AI_OFF=true
 PINS_FILE="$TARGET_HOME/.local/state/halcyon/pins.env"
-# pin_of KEY -> the commit LUNA / ANTIVIRUS / FIREWALL is pinned at (empty = follows main); written by the Version Center / update-extras.sh --ref
+# pin_of KEY -> the commit LUNA / ANTIVIRUS / FIREWALL / FM / MUSIC is pinned at (empty = follows main); written by the Version Center / update-extras.sh --ref
 pin_of() { [[ -f "$PINS_FILE" ]] && sed -n "s/^$1=\"\(.*\)\"\$/\1/p" "$PINS_FILE" | tail -n1 || true; }
 saved_choice() { [[ -f "$CHOICES_FILE" ]] && sed -n "s/^$1=\"\(.*\)\"\$/\1/p" "$CHOICES_FILE" | tail -n1 || true; }
 # what the summary should say for a yes/no extra: yes | no | ask (the menu below decides)
@@ -656,7 +654,7 @@ planned_choice() {    # $1 = value now, $2 = decided on the command line, $3 = s
 if [[ "$DRY_RUN" != "true" ]]; then
     plan_sysmode=$(planned_choice "$SYSMODE" "$SYSMODE_ASKED" SYSMODE)
     plan_safety=$(planned_choice "$SAFETY" "$SAFETY_ASKED" SAFETY_CHECK)
-    plan_firewall="$PICK_FIREWALL"
+    plan_firewall=""; [[ "$FIREWALL_ASKED" == "true" ]] && plan_firewall="$FIREWALL"
     [[ -z "$plan_firewall" && "$CHOOSE" != "true" && "$PACKAGES" == "true" ]] && plan_firewall=$(saved_choice FIREWALL)
     [[ -z "$plan_firewall" && "$PACKAGES" == "true" && "$AUTO_CONFIRM" != "true" && -t 0 ]] && plan_firewall=ask
     echo
@@ -676,8 +674,8 @@ if [[ "$DRY_RUN" != "true" ]]; then
     case "$plan_firewall" in
         ufw)  echo "  - set up ufw as the firewall (deny incoming, allow outgoing)" ;;
         ask)  echo "  - ask which firewall to use (ai-firewall, ufw or none)" ;;
-        none) ;;
-        *)    echo "  - build and start ai-firewall (Halcyon's firewall) and add it to the island and Settings > Firewall" ;;
+        ai)   echo "  - build and start ai-firewall (Halcyon's firewall) and add it to the island and Settings > Firewall" ;;
+        *)    ;;      # none, or nothing chosen and nothing saved: no firewall is installed
     esac
     confirm "Go ahead?" || { echo "Nothing was changed."; exit 0; }
 fi
@@ -1497,7 +1495,7 @@ choice_bin()   { case "$1:$2" in
                   browser:zen) echo zen-browser ;; browser:chrome) echo google-chrome-stable ;; browser:vivaldi) echo vivaldi-stable ;;
                   files:pcmanfm) echo pcmanfm ;; editor:neovim) echo nvim ;; music:halcyon-music) echo halcyon-music ;; music:spotify-player) echo spotify_player ;; music:spotify) echo spotify-launcher ;; *) echo "$2" ;; esac; }
 choice_valid() { local kind=$1 id=$2 fn; case "$kind" in browser) fn=browser_pkgs ;; files) fn=files_pkgs ;; editor) fn=editor_pkgs ;; music) fn=music_pkgs ;; esac
-                 [[ "$id" == keep || "$id" == none || "$id" == halcyon-music || -n "$($fn "$id")" ]]; }
+                 [[ "$id" == keep || "$id" == none || "$id" == halcyon-music || "$id" == halcyon-fm || -n "$($fn "$id")" ]]; }
 apps_id()      { [[ "$1:$2" == editor:neovim ]] && echo nvim || echo "$2"; }      # the id Settings > Default apps (apps.sh) uses
 
 detect_hardware_tier() {
@@ -1550,22 +1548,19 @@ detect_hardware_tier() {
 }
 
 choose_apps() {
-    local interactive=false have_b have_e s_b s_f s_e s_m s_s s_c s_l s_lm s_w s_wm s_v s_vm s_fw ask_b=false ask_f=false ask_e=false ask_m=false ask_s=false ask_c=false ask_l=false ask_w=false ask_v=false ask_fw=false id kind
+    local interactive=false have_b have_e s_b s_f s_e s_m s_s s_c s_l s_lm s_w s_wm s_v s_vm ask_b=false ask_f=false ask_e=false ask_m=false ask_s=false ask_c=false ask_l=false ask_w=false ask_v=false id kind
     local flag_b="$PICK_BROWSER" flag_f="$PICK_FILES" flag_e="$PICK_EDITOR" flag_m="$PICK_MUSIC"      # given on the command line
     [[ "$AUTO_CONFIRM" != "true" && -t 0 ]] && interactive=true
     s_b=$(saved_choice BROWSER); s_f=$(saved_choice FILES); s_e=$(saved_choice EDITOR); s_m=$(saved_choice MUSIC); s_s=$(saved_choice SYSMODE); s_c=$(saved_choice SAFETY_CHECK)
     s_l=$(saved_choice LLM); s_lm=$(saved_choice LLM_MODEL)
     s_w=$(saved_choice WHISPER); s_wm=$(saved_choice WHISPER_MODEL)
     s_v=$(saved_choice VLM); s_vm=$(saved_choice VLM_MODEL)
-    s_fw=$(saved_choice FIREWALL)
     have_any firefox chromium google-chrome-stable brave vivaldi-stable zen-browser librewolf floorp qutebrowser && have_b=true || have_b=false
     have_any codium code code-oss cursor zeditor zed subl kate nvim && have_e=true || have_e=false
     # saved sysmode answer (only when nothing on the command line decided it)
     [[ "$SYSMODE_ASKED" != "true" && "$CHOOSE" != "true" && -n "$s_s" ]] && { [[ "$s_s" == yes ]] && SYSMODE=true || SYSMODE=false; SYSMODE_ASKED=true; }
     # saved safety-check answer (same rule: the command line wins, --choose asks again)
     [[ "$SAFETY_ASKED" != "true" && "$CHOOSE" != "true" && -n "$s_c" ]] && { [[ "$s_c" == yes ]] && SAFETY=true || SAFETY=false; SAFETY_ASKED=true; }
-    # saved firewall answer (the command line wins, --choose asks again)
-    [[ -z "$PICK_FIREWALL" && "$CHOOSE" != "true" && -n "$s_fw" ]] && PICK_FIREWALL="$s_fw"
     # saved LLM answer
     [[ "$LLM_ASKED" != "true" && "$CHOOSE" != "true" && -n "$s_l" ]] && { [[ "$s_l" == yes ]] && INSTALL_LLM=true || INSTALL_LLM=false; PICK_LLM_MODEL="${s_lm:-$(detect_hardware_tier | cut -d'|' -f6)}"; LLM_ASKED=true; }
 
@@ -1581,11 +1576,10 @@ choose_apps() {
         [[ -z "$PICK_MUSIC"   && ( "$CHOOSE" == "true" || -z "$s_m" ) && "$INSTALL_APPS" == "true" ]] && ask_m=true
         [[ "$SYSMODE_ASKED" != "true" ]] && ask_s=true
         [[ "$SAFETY_ASKED" != "true" ]] && ask_c=true
-        [[ -z "$PICK_FIREWALL" ]] && ask_fw=true
         [[ "$LLM_ASKED" != "true" ]] && ask_l=true
         [[ "$WHISPER_ASKED" != "true" ]] && ask_w=true
         [[ "$VLM_ASKED" != "true" ]] && ask_v=true
-        if [[ "$ask_b$ask_f$ask_e$ask_m$ask_s$ask_c$ask_fw$ask_l$ask_w$ask_v" == *true* ]]; then
+        if [[ "$ask_b$ask_f$ask_e$ask_m$ask_s$ask_c$ask_l$ask_w$ask_v" == *true* ]]; then
             echo -e "\n${BOLD}Make it yours${RESET} ${DIM}(Enter takes the marked choice; ./install.sh --choose asks again later)${RESET}"
         fi
     fi
@@ -1599,7 +1593,10 @@ choose_apps() {
     elif [[ -z "$PICK_BROWSER" ]]; then PICK_BROWSER="${s_b:-$([[ "$have_b" == true ]] && echo keep || echo firefox)}"; fi
     # ---- file manager
     if [[ "$ask_f" == "true" ]]; then
-        menu_pick PICK_FILES "File manager" "thunar" 1 "thunar|Thunar|GUI, light, themed by Halcyon" "yazi|Yazi|terminal, very fast, image previews" \
+        # Halcyon Files is one of the choices (built from main in step 12, like Halcyon Music in the music menu), not a separate question
+        local fopts=()
+        [[ -n "$FM_REPO$FM_SRC" ]] && fopts+=("halcyon-fm|Halcyon Files|the Halcyon file manager, built from the newest main (Rust, GTK4); updates follow main")
+        menu_pick PICK_FILES "File manager" "thunar" 1 ${fopts[@]+"${fopts[@]}"} "thunar|Thunar|GUI, light, themed by Halcyon" "yazi|Yazi|terminal, very fast, image previews" \
             "dolphin|Dolphin|KDE's, feature-rich" "nautilus|Files (Nautilus)|GNOME's" "nemo|Nemo|Cinnamon's" "pcmanfm|PCManFM|tiny and quick" "none|None|I have one / skip"
     elif [[ -z "$PICK_FILES" ]]; then PICK_FILES="${s_f:-$([[ "$INSTALL_APPS" == true ]] && echo thunar || echo none)}"; fi
     # ---- code editor
@@ -1629,13 +1626,6 @@ choose_apps() {
         if confirm "  Add the safety check?"; then SAFETY=true; else SAFETY=false; fi
         SAFETY_ASKED=true
     fi
-    # ---- firewall (default: Halcyon's ai-firewall; say none and Settings > Firewall stays greyed out)
-    if [[ "$ask_fw" == "true" ]]; then
-        menu_pick PICK_FIREWALL "Firewall" "ai" 0 \
-            "ai|ai-firewall|Halcyon's: self-healing, bans scanners by itself, island page + dashboard (builds a few minutes)" \
-            "ufw|ufw|the classic: deny incoming, allow outgoing" \
-            "none|None|leave the firewall alone"
-    elif [[ -z "$PICK_FIREWALL" ]]; then PICK_FIREWALL="${s_fw:-ai}"; fi
     # ---- local AI advisor (Ollama)
     if [[ "$ask_l" == "true" ]]; then
         local hw_data IFS='|'
@@ -1716,6 +1706,11 @@ choose_apps() {
         case "$kind" in browser) PICK_BROWSER="$lst" ;; files) PICK_FILES="$lst" ;; editor) PICK_EDITOR="$lst" ;; music) PICK_MUSIC="$lst" ;; esac
     done
     PICK_BROWSER="${PICK_BROWSER%% *}"                                  # one browser
+    # Halcyon Files: picked in the file-manager menu (or --files halcyon-fm) = install it; a --halcyon-fm / --no-halcyon-fm flag wins over the menu
+    if [[ "$FM_ASKED" != "true" && ( "$ask_f" == "true" || -n "$flag_f" ) ]]; then
+        case " $PICK_FILES " in *" halcyon-fm "*) INSTALL_FM=true ;; *) INSTALL_FM=false ;; esac
+        FM_ASKED=true
+    fi
     [[ "$PICK_BROWSER" == keep && "$have_b" != "true" ]] && PICK_BROWSER=firefox   # "keep" with nothing installed: never leave the desktop without one
     # what is new this run (command line or menu) becomes the system default; a saved choice does not override a later change in Settings
     # (only an explicit pick: a default or a saved one must never override what you chose later in Settings > Default apps)
@@ -1725,7 +1720,7 @@ choose_apps() {
     # SUPER+M opens the first music player you picked; spotify itself is left to the automatic choice (spotify or spotify-launcher, whichever got installed)
     [[ ( -n "$flag_m" || "$ask_m" == true ) && ( "${PICK_MUSIC%% *}" == halcyon-music || "${PICK_MUSIC%% *}" == spotify-player || "${PICK_MUSIC%% *}" == ncspot ) ]] && APPLY_PICKS+=("music=${PICK_MUSIC%% *}")
     id="${PICK_EDITOR%% *}"; [[ ( -n "$flag_e" || "$ask_e" == true ) && -n "$id" && "$id" != none ]] && APPLY_PICKS+=("editor=$(apps_id editor "$id")")
-    log_info "Your choices: browser=${PICK_BROWSER:-keep}  files=${PICK_FILES:-none}  editor=${PICK_EDITOR:-none}  music=${PICK_MUSIC:-none}  sysmode=$([[ "$SYSMODE" == true ]] && echo yes || echo no)  safety-check=$([[ "$SAFETY" == true ]] && echo yes || echo no)  firewall=${PICK_FIREWALL:-ai}  ai-advisor=$([[ "$INSTALL_LLM" == true ]] && echo "$PICK_LLM_MODEL" || echo no)  whisper=$([[ "$INSTALL_WHISPER" == true ]] && echo "$PICK_WHISPER_MODEL" || echo no)  vision-model=$([[ "$INSTALL_VLM" == true ]] && echo "$PICK_VLM_MODEL" || echo no)"
+    log_info "Your choices: browser=${PICK_BROWSER:-keep}  files=${PICK_FILES:-none}  editor=${PICK_EDITOR:-none}  music=${PICK_MUSIC:-none}  sysmode=$([[ "$SYSMODE" == true ]] && echo yes || echo no)  safety-check=$([[ "$SAFETY" == true ]] && echo yes || echo no)  ai-advisor=$([[ "$INSTALL_LLM" == true ]] && echo "$PICK_LLM_MODEL" || echo no)  whisper=$([[ "$INSTALL_WHISPER" == true ]] && echo "$PICK_WHISPER_MODEL" || echo no)  vision-model=$([[ "$INSTALL_VLM" == true ]] && echo "$PICK_VLM_MODEL" || echo no)"
 }
 if [[ "$PACKAGES" == "true" && "$REMOVE_LOGIN" != "true" ]]; then choose_apps
 else PICK_BROWSER="${PICK_BROWSER:-keep}"; PICK_FILES="${PICK_FILES:-none}"; PICK_EDITOR="${PICK_EDITOR:-none}"; PICK_MUSIC="${PICK_MUSIC:-none}"; INSTALL_LLM="${INSTALL_LLM:-false}"; PICK_LLM_MODEL="${PICK_LLM_MODEL:-none}"; [[ "$INSTALL_WHISPER" == "true" && -z "$PICK_WHISPER_MODEL" ]] && PICK_WHISPER_MODEL=base; [[ "$INSTALL_VLM" == "true" && -z "$PICK_VLM_MODEL" ]] && PICK_VLM_MODEL="$VLM_DEFAULT_MODEL"; fi
@@ -1944,15 +1939,18 @@ choose_extras() {
     if [[ "$FM_ASKED" != "true" ]]; then
         s_f=$(saved_choice FM)
         if [[ -z "$FM_REPO$FM_SRC" ]]; then
-            : # no link or folder for Halcyon Files yet: nothing to ask (--halcyon-fm still says why it is skipped)
-        elif [[ "$AUTO_CONFIRM" != "true" && -t 0 && ( "$CHOOSE" == "true" || -z "$s_f" ) ]]; then
-            echo -e "\n  ${CYAN}${BOLD}Extra: Halcyon Files${RESET}  ${DIM}the Halcyon file manager${RESET}"
-            echo -e "   ${DIM}builds the newest main into ~/.local/bin/halcyon-fm and offers it first when you pick your file manager; updates follow main.${RESET}"
-            if confirm_no "  Install Halcyon Files?"; then INSTALL_FM=true; else INSTALL_FM=false; fi
+            : # no link or folder for Halcyon Files yet (--halcyon-fm still says why it is skipped)
         elif [[ -n "$s_f" ]]; then
             [[ "$s_f" == yes ]] && INSTALL_FM=true || INSTALL_FM=false
         fi
         FM_ASKED=true
+    fi
+    # the saved file-manager list names Halcyon Files exactly when it is installed (the Version Center installs it with --halcyon-fm alone)
+    PICK_FILES="${PICK_FILES//,/ }"
+    if [[ "$INSTALL_FM" == "true" ]]; then
+        case " $PICK_FILES " in *" halcyon-fm "*) ;; *) PICK_FILES="$(echo "${PICK_FILES/#none/} halcyon-fm")"; PICK_FILES="${PICK_FILES# }" ;; esac
+    else
+        PICK_FILES="$(echo " $PICK_FILES " | sed 's/ halcyon-fm / /g;s/^ *//;s/ *$//')"; [[ -n "$PICK_FILES" ]] || PICK_FILES=none
     fi
     log_info "Extras: LUNA $([[ "$INSTALL_LUNA" == true ]] && echo "yes (built in step 12)" || echo no), Halcyon Files $([[ "$INSTALL_FM" == true ]] && echo "yes (built in step 12)" || echo no)"
 }
@@ -1974,19 +1972,19 @@ SECURITY_MODEL_PICKED=false   # true when you chose it now (then it also replace
 # ---- the Security center: which firewall, and ai-antivirus. Same rules as the other choices: the command line wins,
 # --choose asks again, otherwise the saved answer is used. Each module is independent of the other.
 choose_security() {
-    local s_f s_s interactive=false have_fw=ufw have_syn=false
+    local s_f s_s interactive=false have_fw=none have_syn=false
     s_f=$(saved_choice FIREWALL); s_s=$(saved_choice ANTIVIRUS); [[ -n "$s_s" ]] || s_s=$(saved_choice SYNAPSE)   # SYNAPSE: the old name
     [[ "$AUTO_CONFIRM" != "true" && -t 0 ]] && interactive=true
     # nothing saved yet: what is already on the machine is the default, so an install made by hand is never removed
     [[ -e /usr/local/bin/ai-firewall ]] || pacman -Q ai-firewall >/dev/null 2>&1 && have_fw=ai
     pacman -Q ai-antivirus >/dev/null 2>&1 || pacman -Q synapse-edr >/dev/null 2>&1 && have_syn=true
     if [[ "$FIREWALL_ASKED" != "true" && -z "$s_f" && ( "$interactive" != "true" ) ]]; then
-        FIREWALL=$have_fw          # not asked: nothing gets removed (FIREWALL_ASKED stays false)
+        FIREWALL=$have_fw          # not asked, nothing saved: only an ai-firewall that is already there is kept; nothing new is installed
     elif [[ "$FIREWALL_ASKED" != "true" ]]; then
         if [[ "$interactive" == "true" && ( "$CHOOSE" == "true" || -z "$s_f" ) ]]; then
-            menu_pick FIREWALL "Firewall" "${s_f:-$have_fw}" 0 "ufw|ufw|the classic, what Halcyon used so far" \
+            menu_pick FIREWALL "Firewall" "${s_f:-$have_fw}" 0 "ufw|ufw|the classic: deny incoming, allow outgoing" \
                 "ai|ai-firewall|eBPF firewall with auto-bans, live tests and a local assistant (built from source: nightly Rust + bpf-linker)" \
-                "none|None|Halcyon sets no firewall up"
+                "none|None|Halcyon sets no firewall up and leaves yours alone"
         elif [[ -n "$s_f" ]]; then
             FIREWALL="$s_f"
         fi
@@ -2006,6 +2004,7 @@ choose_security() {
         fi
         AV_ASKED=true
     fi
+    PICK_FIREWALL="$FIREWALL"      # one answer for every later step
     log_info "Security: firewall $FIREWALL, antivirus $([[ "$INSTALL_AV" == true ]] && echo "yes (built in step 12)" || echo no)"
     # the assistants' model: SECURITY_MODEL wins, then the saved one, else what fits this laptop (a menu on a first install or --choose)
     if [[ "$FIREWALL" == ai || "$INSTALL_AV" == "true" ]] && [[ "$SECURITY_MODEL" != none ]]; then
@@ -2025,6 +2024,14 @@ choose_security() {
     fi
 }
 [[ "$REMOVE_LOGIN" != "true" ]] && choose_security
+
+# Remember every answer the moment all the questions are done (not at the very end): when an install stops half way, or a build
+# fails, the next run does not ask the same questions again. update.sh and the next install.sh read them from install-choices.env.
+save_install_choices() {
+    user_setup save-choices "RESOURCE_MODE=$RES_MODE" "RESOURCE_OFFSET=$RES_OFFSET" "BROWSER=$PICK_BROWSER" "FILES=$PICK_FILES" "EDITOR=$PICK_EDITOR" "MUSIC=$PICK_MUSIC" "SYSMODE=$([[ "$SYSMODE" == true ]] && echo yes || echo no)" "SAFETY_CHECK=$([[ "$SAFETY" == true ]] && echo yes || echo no)" "LLM=$([[ "$INSTALL_LLM" == true ]] && echo yes || echo no)" "LLM_MODEL=$PICK_LLM_MODEL" "WHISPER=$([[ "$INSTALL_WHISPER" == true ]] && echo yes || echo no)" "WHISPER_MODEL=$PICK_WHISPER_MODEL" "VLM=$([[ "$INSTALL_VLM" == true ]] && echo yes || echo no)" "VLM_MODEL=$PICK_VLM_MODEL" "PROMPT=$PICK_PROMPT" "RENDERER=$PICK_RENDERER" "PLYMOUTH=$([[ "$INSTALL_PLYMOUTH" == true ]] && echo yes || echo no)" "LUNA=$([[ "$INSTALL_LUNA" == true ]] && echo yes || echo no)" "LUNA_VOICE=$([[ "$INSTALL_LUNA_VOICE" == true ]] && echo yes || echo no)" "FM=$([[ "$INSTALL_FM" == true ]] && echo yes || echo no)" "FIREWALL=$FIREWALL" "ANTIVIRUS=$([[ "$INSTALL_AV" == true ]] && echo yes || echo no)" "SECURITY_MODEL=$SECURITY_MODEL" || true
+}
+[[ "$PACKAGES" == "true" && "$REMOVE_LOGIN" != "true" ]] && save_install_choices
+
 
 # ---------------------------------------------------------------------------------------------- step 5
 log_step "Step 5: Hyprland and the desktop"
@@ -2405,6 +2412,21 @@ music_build_flag() {   # music_build_flag <key in build.conf> <env var> <default
     [[ -n "$v" ]] || v="${3:-0}"
     [[ "$v" == 1 ]] && echo 1 || echo 0
 }
+# The stamp the Version Center and update-extras.sh compare (~/.local/state/island/music-rev): the commit of the source that was built, plus a
+# hash of uncommitted changes; for a folder that is not a git checkout, the newest file time. The same shape as the other extras' stamps.
+# (src_stamp / save_stamp further down are defined too late for this step, hence the copy.)
+music_stamp_of() {
+    local dir=$1
+    if git -C "$dir" rev-parse HEAD >/dev/null 2>&1; then
+        echo "$(git -C "$dir" rev-parse HEAD)-$(git -C "$dir" status --porcelain 2>/dev/null | sha256sum | cut -c1-12)"
+    else
+        find "$dir" -path "$dir/target" -prune -o -type f -printf '%T@\n' 2>/dev/null | sort -n | tail -1
+    fi
+}
+music_stamp_save() {
+    [[ "$DRY_RUN" == "true" ]] && return 0
+    run_as_user bash -c 'mkdir -p "$(dirname "$1")" && printf "%s\n" "$2" > "$1"' _ "$TARGET_HOME/.local/state/island/music-rev" "$1" || true
+}
 # The engine behind the built-in model is llama.cpp, built from source by the llama-cpp-2 crate.
 local_llm_toolchain_ok() {
     command -v cmake >/dev/null 2>&1 || return 1
@@ -2449,6 +2471,7 @@ music_source_sync() {
 }
 music_bg_start() {
     [[ "$DRY_RUN" == "true" ]] && return 0
+    [[ -z "$(pin_of MUSIC)" ]] || return 0              # pinned in the Version Center: left as it is (setup_halcyon_music says so)
     local ram_mb wc wl
     music_source_sync
     local src="$MUSIC_SRC_DIR"
@@ -2591,6 +2614,13 @@ restart_halcyon_musicd() {
 
 # Halcyon Music: native Rust client & daemon
 setup_halcyon_music() {
+    local pin; pin=$(pin_of MUSIC)
+    if [[ -n "$pin" ]]; then
+        # a pinned Halcyon Music is neither fetched nor rebuilt; the Version Center moves it
+        if [[ -x "$BIN_DIR/halcyon-musicd" || -x "$TARGET_HOME/.local/bin/halcyon-musicd" ]]; then
+            log_success "Halcyon Music: pinned at ${pin:0:7}, left as it is (unpin it in the Version Center to follow main)"; return 0
+        fi
+    fi
     music_source_sync
     local src="$MUSIC_SRC_DIR"
     if [[ -z "$src" || ! -f "$src/Cargo.toml" ]]; then
@@ -2665,6 +2695,7 @@ setup_halcyon_music() {
                     run_as_user ln -sf "$BIN_DIR/halcyon-music" "$TARGET_HOME/.local/bin/halcyon-music"
                 fi
                 log_success "Installed halcyon-music and halcyon-musicd"
+                music_stamp_save "$(music_stamp_of "$src")"
             fi
 
             # Systemd user unit
@@ -3187,89 +3218,7 @@ fi
 
 # ---- firewall: ai-firewall (Halcyon's), ufw, or leave it alone
 # Exactly one of the two runs: ai-firewall's service conflicts with ufw's, and each branch switches the other one off.
-aifw_build() {
-    local src="$AIFW_SRC" tgt="$TARGET_HOME/.cache/halcyon-build/ai-firewall"
-    if [[ -z "$src" ]]; then
-        src="$TARGET_HOME/.local/src/ai-firewall"
-        command -v git >/dev/null 2>&1 || install_pkgs git
-        if [[ -d "$src/.git" ]]; then
-            run_as_user_cmd "ai-firewall: fetching" git -C "$src" fetch --quiet origin || return 1
-        else
-            run_as_user_cmd "ai-firewall: downloading" git clone --quiet "$AIFW_REPO" "$src" || return 1
-        fi
-        if [[ -n "$AIFW_REV" ]]; then
-            run_as_user_cmd "ai-firewall: version ${AIFW_REV:0:7}" git -C "$src" -c advice.detachedHead=false checkout --quiet --force "$AIFW_REV" || return 1
-        else
-            run_as_user_cmd "ai-firewall: newest main" git -C "$src" checkout --quiet -f -B main origin/main || return 1
-        fi
-    fi
-    [[ -f "$src/Cargo.toml" ]] || return 1
-    # the eBPF half needs nightly with rust-src, and bpf-linker
-    if ! run_as_user rustup toolchain list 2>/dev/null | grep -q '^nightly'; then
-        run_as_user bash -c 'command -v rustup' >/dev/null 2>&1 || return 1
-        run_as_user_cmd "ai-firewall: Rust nightly (for the eBPF half)" rustup toolchain install nightly --component rust-src --profile minimal || return 1
-    fi
-    if ! run_as_user bash -c 'PATH="$HOME/.local/bin:$PATH"; command -v bpf-linker' >/dev/null 2>&1; then
-        run_as_user_cmd "ai-firewall: bpf-linker (a few minutes)" cargo install --locked bpf-linker || return 1
-    fi
-    run_as_user_cmd "ai-firewall: building (a few minutes)" env PATH="$TARGET_HOME/.cargo/bin:$TARGET_HOME/.local/bin:$PATH" CARGO_TARGET_DIR="$tgt" \
-        cargo +nightly build --release --locked --manifest-path "$src/Cargo.toml" -p ai-firewall || return 1
-    AIFW_BUILT="$tgt/release/ai-firewall"; AIFW_UNIT="$src/packaging/ai-firewall.service"
-    [[ -x "$AIFW_BUILT" && -f "$AIFW_UNIT" ]]
-}
-aifw_take_over() {
-    if [[ "$DRY_RUN" == "true" ]]; then
-        log_task "[DRY-RUN] would turn off ufw / firewalld once ai-firewall stays active"
-        return 0
-    fi
-    local before after steady=0 i
-    before=$(as_root systemctl show -p NRestarts --value ai-firewall.service 2>/dev/null)
-    for i in 1 2 3 4 5; do
-        sleep 1
-        if as_root systemctl is-active --quiet ai-firewall.service; then steady=$((steady + 1)); else steady=0; fi
-    done
-    after=$(as_root systemctl show -p NRestarts --value ai-firewall.service 2>/dev/null)
-    if [[ $steady -lt 3 || "$before" != "$after" ]]; then
-        as_root systemctl disable --now ai-firewall.service >/dev/null 2>&1 || true
-        local fallback
-        for fallback in ufw.service firewalld.service; do
-            if as_root systemctl is-enabled --quiet "$fallback"; then as_root systemctl start "$fallback" >/dev/null 2>&1 || true; fi
-        done
-        warn_later "ai-firewall did not stay running, so it was stopped and ufw / firewalld were started again. Check: journalctl -u ai-firewall"
-        return 1
-    fi
-    if command -v ufw >/dev/null 2>&1; then as_root ufw --force disable >/dev/null 2>&1 || true; fi
-    as_root systemctl disable --now ufw.service firewalld.service >/dev/null 2>&1 || true
-    return 0
-}
-aifw_install() {
-    if [[ -x /usr/bin/ai-firewall ]]; then          # installed as a package (packaging/arch/PKGBUILD): pacman keeps it updated
-        try run_cmd "ai-firewall (package): starting" as_root systemctl enable --now ai-firewall.service
-        aifw_take_over || return 0
-        log_success "ai-firewall (installed as a package) is guarding this machine: >firewall in the launcher"
-        return 0
-    fi
-    if ! aifw_build; then
-        if [[ -x /usr/local/bin/ai-firewall ]]; then
-            warn_later "ai-firewall could not be updated (see the log), so the installed version stays in charge. Retry: ./install.sh --firewall ai"
-            as_root systemctl enable --now ai-firewall.service >/dev/null 2>&1 || true
-            return 0
-        fi
-        warn_later "ai-firewall could not be built (it needs rustup with nightly + rust-src, and bpf-linker; see the log). ufw was set up instead. Retry: ./install.sh --firewall ai"
-        ufw_install
-        return 0
-    fi
-    run_cmd "ai-firewall: installing /usr/local/bin/ai-firewall" as_root install -Dm755 -o root -g root "$AIFW_BUILT" /usr/local/bin/ai-firewall || { warn_later "ai-firewall: could not install the program"; return 0; }
-    run_cmd "ai-firewall: installing its service" as_root install -Dm644 "$AIFW_UNIT" /etc/systemd/system/ai-firewall.service || true
-    if [[ "$DRY_RUN" != "true" && ! -f /etc/ai-firewall/config.toml ]]; then
-        /usr/local/bin/ai-firewall default-config | as_root install -Dm644 /dev/stdin /etc/ai-firewall/config.toml || true
-    fi
-    as_root systemctl daemon-reload || true
-    try run_cmd "ai-firewall: starting" as_root systemctl enable --now ai-firewall.service
-    as_root systemctl restart ai-firewall.service >/dev/null 2>&1 || true      # pick up a new build; filtering never stops (pinned links)
-    aifw_take_over || return 0
-    log_success "ai-firewall is guarding this machine: the island page (>firewall in the launcher), Settings > Firewall, or  sudo ai-firewall top"
-}
+# (ufw is set up here; ai-firewall is built by install_ai_firewall in the Security center section below: one installer each.)
 ufw_install() {
     [[ "$PACKAGES" == "true" ]] && install_pkgs ufw
     command -v ufw >/dev/null 2>&1 || { warn_later "ufw is not installed, so no firewall was set up"; return 0; }
@@ -3284,10 +3233,10 @@ ufw_install() {
     log_success "ufw is the firewall (deny incoming, allow outgoing)"
 }
 if [[ "$DRY_RUN" == "true" ]]; then
-    log_info "Firewall: ${PICK_FIREWALL:-ai} (dry run: nothing changed)"
+    log_info "Firewall: $FIREWALL (dry run: nothing changed)"
 else
-    case "${PICK_FIREWALL:-ai}" in
-        ai)   aifw_install ;;
+    case "$FIREWALL" in
+        ai)   : ;;     # ai-firewall is built and started with the other Security center modules, further down (install_ai_firewall)
         ufw)  ufw_install ;;
         none) log_info "Firewall: left alone (Settings > Firewall stays greyed out; add one later: ./install.sh --firewall ai)" ;;
     esac
@@ -3320,7 +3269,7 @@ if [[ "$PACKAGES" == "true" ]]; then
     if [[ "$INSTALL_APPS" == "true" || ${#APPLY_PICKS[@]} -gt 0 ]]; then user_setup default-apps ${APPLY_PICKS[@]+"${APPLY_PICKS[@]}"} || true; fi
     # remember what you chose, so update.sh (and the next install.sh) install the same things without asking
     [[ "$RES_APPLY" == "true" && -n "$RES_PRESET" ]] && { user_setup resource-seed "$RES_PRESET" "$RES_LIMMODE" "$RES_LIM_RAM" "$RES_LIM_CPU" || true; }
-    user_setup save-choices "RESOURCE_MODE=$RES_MODE" "RESOURCE_OFFSET=$RES_OFFSET" "BROWSER=$PICK_BROWSER" "FILES=$PICK_FILES" "EDITOR=$PICK_EDITOR" "MUSIC=$PICK_MUSIC" "SYSMODE=$([[ "$SYSMODE" == true ]] && echo yes || echo no)" "SAFETY_CHECK=$([[ "$SAFETY" == true ]] && echo yes || echo no)" "LLM=$([[ "$INSTALL_LLM" == true ]] && echo yes || echo no)" "LLM_MODEL=$PICK_LLM_MODEL" "WHISPER=$([[ "$INSTALL_WHISPER" == true ]] && echo yes || echo no)" "WHISPER_MODEL=$PICK_WHISPER_MODEL" "VLM=$([[ "$INSTALL_VLM" == true ]] && echo yes || echo no)" "VLM_MODEL=$PICK_VLM_MODEL" "PROMPT=$PICK_PROMPT" "RENDERER=$PICK_RENDERER" "PLYMOUTH=$([[ "$INSTALL_PLYMOUTH" == true ]] && echo yes || echo no)" "LUNA=$([[ "$INSTALL_LUNA" == true ]] && echo yes || echo no)" "LUNA_VOICE=$([[ "$INSTALL_LUNA_VOICE" == true ]] && echo yes || echo no)" "FM=$([[ "$INSTALL_FM" == true ]] && echo yes || echo no)" "FIREWALL=$FIREWALL" "ANTIVIRUS=$([[ "$INSTALL_AV" == true ]] && echo yes || echo no)" "SECURITY_MODEL=$SECURITY_MODEL" || true
+    save_install_choices
 elif [[ -n "$PICK_PROMPT" ]]; then
     user_setup save-choices "PROMPT=$PICK_PROMPT" ${PICK_RENDERER:+"RENDERER=$PICK_RENDERER"} ${LOCK_LOGIN_SAVE:+"LOCK_LOGIN=$LOCK_LOGIN_SAVE"} || true
 elif [[ -n "$PICK_RENDERER" ]]; then
@@ -3865,7 +3814,7 @@ echo -e "  ${MAGENTA}Super + Q${RESET}         Close window      ${MAGENTA}Super
 echo -e "  ${MAGENTA}Super + /${RESET}         All shortcuts     ${MAGENTA}Super + L${RESET}         Lock screen"
 echo -e "  ${MAGENTA}Super + Ctrl + ←/→${RESET}  Previous / next workspace (a new one after the last)"
 [[ "$SAFETY" == "true" ]] && echo -e "  ${MAGENTA}Settings > Security${RESET} Safety check (update, malware / rootkit scan, firewall, backup)"
-command -v ai-firewall >/dev/null 2>&1 && [[ "${PICK_FIREWALL:-ai}" == "ai" ]] && echo -e "  ${MAGENTA}>firewall${RESET}           ai-firewall: the Security center's Firewall page (launcher), or in a terminal:  sudo ai-firewall top"
+command -v ai-firewall >/dev/null 2>&1 && [[ "$FIREWALL" == "ai" ]] && echo -e "  ${MAGENTA}>firewall${RESET}           ai-firewall: the Security center's Firewall page (launcher), or in a terminal:  sudo ai-firewall top"
 echo
 echo -e "${DIM}Update later: ~/.config/Halcyon/update.sh     ·     Settings: from the island     ·     Log of this run: ${LOG_FILE}${RESET}"
 echo

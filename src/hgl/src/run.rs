@@ -5,7 +5,6 @@
 //! (`hgl __watch`) restores it when the game is gone even if this process was killed.
 
 use crate::epic;
-use crate::flatpak;
 use crate::proton;
 use crate::steam;
 use crate::store::{Conf, Game};
@@ -63,29 +62,6 @@ pub fn gamescope_args(preset: &str) -> Vec<String> {
 }
 
 pub fn build_plan(g: &Game, cfg: &Conf, scope: bool) -> Result<Plan, String> {
-    // a Flatpak game: its own sandbox and scope, no Proton; the environment goes in through --env
-    if g.source == "flatpak" {
-        if !have("flatpak") {
-            return Err("flatpak is not installed".into());
-        }
-        if !flatpak::valid_app_id(&g.appid) {
-            return Err(format!(
-                "{} has no valid Flatpak app id (run: hgl import flatpak)",
-                g.name
-            ));
-        }
-        let mut argv: Vec<String> = vec!["flatpak".into(), "run".into()];
-        argv.extend(g.env.iter().map(|(k, v)| format!("--env={k}={v}")));
-        argv.push(g.appid.clone());
-        argv.extend(shell_split(&g.args));
-        return Ok(Plan {
-            argv,
-            env: vec![],
-            cwd: None,
-            unit: String::new(),
-            notes: vec![],
-        });
-    }
     // a native program (pacman, the AUR, apt ...): its own command in a scope, with the wrappers and environment of the profile
     if g.source == "native" {
         return native_plan(g, cfg, scope);
@@ -402,7 +378,7 @@ impl Session {
                     }
                 }
                 "flatpak" => {
-                    if flatpak::valid_app_id(&v) {
+                    if crate::native::valid_flatpak_id(&v) {
                         s.flatpak = v
                     }
                 }
@@ -841,7 +817,7 @@ pub fn run(id: &str, o: &RunOpts) -> Result<i32, String> {
     }
 
     if let Some(p) = &plan {
-        if g.source != "flatpak" && g.source != "native" {
+        if g.source != "native" {
             fs::create_dir_all(g.prefix_path())
                 .map_err(|e| format!("cannot create the prefix folder: {e}"))?;
         }
@@ -862,8 +838,9 @@ pub fn run(id: &str, o: &RunOpts) -> Result<i32, String> {
         } else {
             String::new()
         },
-        flatpak: if g.source == "flatpak" {
-            g.appid.clone()
+        // a native entry whose command is `flatpak run <app id>` is stopped with `flatpak kill`
+        flatpak: if g.source == "native" {
+            crate::native::flatpak_app(&g.exe).unwrap_or_default()
         } else {
             String::new()
         },
@@ -901,7 +878,7 @@ pub fn run(id: &str, o: &RunOpts) -> Result<i32, String> {
     println!("Launching {} ...\nlog: {}", g.name, logpath.display());
     if let Some(n) = plan
         .as_ref()
-        .filter(|_| g.source != "flatpak" && g.source != "native")
+        .filter(|_| g.source != "native")
         .and_then(|_| first_start_note(&g))
     {
         eprintln!("note: {n}");

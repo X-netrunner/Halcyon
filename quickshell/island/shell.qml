@@ -53,7 +53,7 @@ ShellRoot {
     // ---- the rest of the Settings tree. Settings.qml reads / writes these by key ("opt:<key>" and "hy:<key>"), they are saved in
     // settings.json (under "opt" / "hy") and applied below (setOpt / applyHypr)
     property var opt: ({
-        launcherStyle: "classic", // classic | spotlight : the look of the app menu (Settings > Keyboard & launcher > Launcher style)
+        launcherStyle: "glass",   // glass | spotlight : the look of the app menu (glass = only a search pill over a blurred screen, SpotlightHost.qml; the old "classic" grid is gone and is read as glass) (Settings > Keyboard & launcher > Launcher style)
         launchSpeed: "normal",     // normal | quick | instant : how fast the launcher grows out of the bar (root.launchK)
         accentMode: "fixed",       // fixed | cycle : the accent is the wallpaper's main colour, or drifts through all of its colours
         cycleSecs: 30,             // seconds from one wallpaper colour to the next
@@ -89,7 +89,7 @@ ShellRoot {
         clockNudge: 0,             // extra px to push the clock right (negative = left), on top of clockAlign
         accentBorder: true,        // the focused window's border takes the wallpaper accent (off = neutral white hairline)
         surface: "tint",           // tint | match | matte | black : the box background (Settings > Look > Box background); matte / black are solid and need the dark theme
-        dropDown: "side",          // off | stack | side : drag the bar down for the utilities box (stack: drag again for the notifications; side: notifications beside it)
+        dropDown: "off",           // no longer used: the joined "drag the bar down" island was removed (dropMode in shell.qml is fixed to off)
         osdHold: 1700,             // ms the volume / brightness bar stays
         keysStyle: "pages",        // tree | pages : the layout of the Shortcuts cheatsheet (the chip in its header, or Settings > Look > Shortcuts layout)
         settingsStyle: "pages",    // tree | pages : the layout of the Settings window (both stay; Settings > Look > Settings layout)
@@ -137,7 +137,7 @@ ShellRoot {
         todOn: false,              // time-of-day wallpaper: a soft colour grade over the wallpaper that follows the sun (TimeOfDay.js, Wallpaper.qml); Settings > Splash, sky & time of day
         todStrength: 60,           // 0 .. 100 : how strong that grade is (100 = full dusk orange / deep night blue)
         splash: true,              // the login splash (Splash.qml: moving stars + the Halcyon sparkle) plays on the lock screen when it is also the login screen; Settings > Power & lock
-        captureAtCursor: true,     // ON by default. Super + Shift + S (screenshot) and Super + Shift + R (recording) open their menu at the mouse pointer; off = the old spot
+        captureAtCursor: true,     // ON by default. Super + Shift + R (the recording menu) opens at the mouse pointer; off = the top. The screenshot menu has its own corner
         clipAtCursor: true,        // ON by default. Super + V opens the clipboard panel at the mouse pointer (like Windows); off = on the side of the screen
         lockPower: true,           // ON by default. The lock screen's power button (bottom right): Sleep / Restart / Shut down
         lockSwitch: false,         // OFF by default. On = the lock screen has a "Switch user" button (other logged-in users, or a login screen for someone else)
@@ -187,7 +187,7 @@ ShellRoot {
         lazyLoad: true,            // unload closed heavy dialog trees when hidden
         memRuthless: false,        // No-mercy memory freeing: the local model goes 10 s after its last answer, the antivirus analyzer 30 s after its last alert, a closed dialog is freed at once and the idle trim runs every 20 s (Settings > Performance)
         boxShadow: true,           // the soft shadow around every Glass box (Settings > Look; Glass.qml)
-        consoleMode: "terminal",   // terminal | chat : what the console corner opens (Desktop builder > Console). Old "luna" / consoleLuna settings count as chat: Luna is a provider in the chatbox now
+        consoleMode: "terminal",   // terminal | chat | music | off : what the console corner opens (Desktop builder > Console). Old "luna" / consoleLuna settings count as chat: Luna is a provider in the chatbox now
         windowMode: "overlay",     // overlay | desktop : centres float above everything, or open as ordinary windows on the workspace (Host.qml)
         floatAll: false,           // every window floats, no tiling (scripts/floating-mode.sh, hyprland/rules.lua)
         uiStyle: "new",            // new | legacy | classic : the quiet redesign, the first calm look, the original (Settings > Look > Interface; Pal.zen / Pal.calm)
@@ -456,7 +456,7 @@ ShellRoot {
     Process { running: true; command: ["sh", "-c", "command -v ai-antivirus >/dev/null"]; onExited: code => root.avInstalled = code === 0 }
 
     // ---- Settings > Bar style > Drag the bar down: the utilities box (and the notifications) hang from the bar as two more pages, "util" and "notif"
-    readonly property string dropMode: (opt.dropDown === "stack" || opt.dropDown === "side") ? opt.dropDown : "off"
+    readonly property string dropMode: "off"       // fixed: the joined "drag the bar down" island was removed (a saved dropDown value is ignored)
     readonly property bool dropOn: dropMode !== "off"
     readonly property bool dropSide: dropMode === "side"
     readonly property bool dropStack: dropMode === "stack"      // "Swipe pages": utilities <-> notifications, with a header, arrows and swipe
@@ -501,7 +501,10 @@ ShellRoot {
     }
     // looking at the notifications here counts as reading them (and the popups get out of the way)
     function markSeen() { if (page === "notif" || (page === "util" && dropSide)) { notifs.unread = 0; notifs.hideToasts() } }
+    // Glass search is not a page of the island: whatever asks for the "launcher" page (Super, a gesture, the rail ...) opens its own window instead
+    readonly property bool glassLauncher: opt.launcherStyle !== "spotlight"      // a saved "classic" (removed) counts as glass
     onPageChanged: {
+        if (page === "launcher" && glassLauncher) { page = "home"; if (!spotHost.open) spotHost.show(""); return }
         markSeen(); if (page === "home") scrollOpened = false
         // the launcher's grow / shrink speed (Settings > Mouse, touchpad & keyboard > Launcher speed) applies to the way in AND the way out
         leavingLauncher = (lastPage === "launcher" && page !== "launcher")
@@ -565,8 +568,10 @@ ShellRoot {
     readonly property bool utilClick: DS.trig(opt, "util", clickMode)
     readonly property bool appsClick: DS.trig(opt, "apps", clickMode)
     readonly property bool termClick: DS.trig(opt, "term", clickMode)
-    // Desktop builder > Console shows: the corner opens the AI chatbox (Luna, Ollama and the API providers live in its dropdown) instead of the terminal
+    // Desktop builder > Top-left corner: the corner opens the AI chatbox (Luna, Ollama and the API providers live in its dropdown) instead of the terminal
     readonly property bool chatOnly: opt.consoleMode === "chat" || opt.consoleMode === "luna" || opt.consoleLuna === true
+    // what the console corner (Desktop builder > "Top-left corner shows") opens: terminal | chat | music | off
+    readonly property string cornerMode: opt.consoleMode === "off" ? "off" : (opt.consoleMode === "music" ? "music" : (chatOnly ? "chat" : "terminal"))
     readonly property string sysmode: stats.sysmode || ""
     // Settings window (all remembered): look + motion + behaviour
     property real glassShift: 0
@@ -1240,9 +1245,9 @@ ShellRoot {
         onTapped: appsWin.hovering = !appsWin.hovering
     }
     ActivationZone {
-        pal: pal; zone: root.boxZones.term; clickMode: root.termClick; blocked: root.fsQuiet
-        onHoverChanged: on => quickTerm.setHover(on)
-        onTapped: quickTerm.cornerTap()
+        pal: pal; zone: root.boxZones.term; clickMode: root.termClick; blocked: root.fsQuiet || root.cornerMode === "off"
+        onHoverChanged: on => { if (root.cornerMode === "music") quickMusic.setHover(on); else quickTerm.setHover(on) }
+        onTapped: { if (root.cornerMode === "music") quickMusic.cornerTap(); else quickTerm.cornerTap() }
     }
     ActivationZone {
         pal: pal; zone: root.boxZones.notif; clickMode: root.notifClick; blocked: root.fsQuiet || root.dropOn
@@ -1312,6 +1317,26 @@ ShellRoot {
         starData: root.starData
         profileStars: root.profileStars
         fsActive: root.fsQuiet
+    }
+
+    // the console key: what the top-left corner is set to. Terminal and AI chat decide for themselves (QuickTerm sends chat on to the
+    // chatbox); Music opens the music box; Nothing does nothing (the corner is switched off, so is its key)
+    function consoleKey() {
+        if (cornerMode === "off") return
+        if (cornerMode === "music") quickMusic.toggle()
+        else quickTerm.toggle()
+    }
+
+    // the music box: the now-playing card in the console corner (Desktop builder > Top-left corner shows > Music)
+    QuickMusic {
+        id: quickMusic
+        pal: pal
+        player: root.player
+        clickMode: root.termClick
+        spot: root.boxSpots.term
+        origin: DS.originOf(root.opt, "term", root.boxSpots.term)
+        fsActive: root.fsQuiet
+        onOpenMusic: tab => { clipMenu.hide(); shotMenu.hide(); musicMenu.show(tab) }
     }
 
     // Pop-out AI Chatbox (independent quick assistant supporting Ollama, custom API, and Luna)
@@ -1446,11 +1471,22 @@ ShellRoot {
         onLoadFailed: root.versionsBehind = 0
     }
 
-    // >versions (also >update), Settings > System > Version Center: update Halcyon, LUNA, ai-antivirus and ai-firewall, or install an older commit of any
+    // >versions (also >update), Settings > System > Version Center: update Halcyon, LUNA, Halcyon Music, Halcyon Files, ai-antivirus and ai-firewall, or install an older commit of any
     // of them (VersionCenter.qml, scripts/halcyon-versions.py). Nothing runs while it is closed.
     VersionCenter {
         id: versionCenter
         pal: pal
+    }
+
+    // Launcher style "Glass search": one search pill over a blurred screen (SpotlightHost.qml); opened by whatever opens the launcher page
+    SpotlightHost {
+        id: spotHost
+        pal: pal
+        speedK: root.launchK
+        runningGame: root.gameId
+        firewallInstalled: root.fwInstalled
+        antivirusInstalled: root.avInstalled
+        onCommandRequested: c => root.runCommand(c)
     }
 
     // SUPER + SHIFT + S, >screenshot: Region / Window / Full screen, then Copy, Save or Both (ShotMenu.qml, scripts/halcyon-shot.py)
@@ -1592,6 +1628,7 @@ ShellRoot {
     function tourReplay() { if (tourCur) tourBegin(tourPlan("fresh")) }
     function tourBegin(plan) {
         overviewOpen = false
+        spotHost.hide()
         if (page === "launcher") page = "home"
         tour.start(plan.mode, plan.steps)
     }
@@ -1762,6 +1799,9 @@ ShellRoot {
         return true
     }
     function closeOverlay() {
+        if (wifiQr.open) { wifiQr.hide(); return true }
+        if (focusStreak.open) { focusStreak.hide(); return true }
+        if (weeklySky.open) { weeklySky.hide(); return true }
         if (displayPicker.open) { displayPicker.hide(); return true }
         if (tour.open) { tour.end(false); return true }
         if (powerMenu.open) { powerMenu.hide(); return true }
@@ -1786,7 +1826,9 @@ ShellRoot {
         if (settingsWin.open) { settingsWin.hide(); return true }
         if (cheat.open) { if (cheat.editId !== "") cheat.cancelEdit(); else cheat.hide(); return true }
         if (overviewOpen) { overviewOpen = false; return true }
+        if (spotHost.open) { spotHost.hide(); return true }
         if (cmdTree.open) { cmdTree.hide(); return true }
+        if (quickMusic.open && quickMusic.pinned) { quickMusic.close(); return true }
         if (quickChat.open && (quickChat.pinned || quickChat.focused)) { quickChat.close(); return true }
         if (quickTerm.open && (quickTerm.pinned || quickTerm.focused)) { quickTerm.close(); return true }
         if (notifs.centerOpen) { notifs.toggleCenter(); return true }
@@ -1795,9 +1837,11 @@ ShellRoot {
     }
     function toggleLauncher() {
         overviewOpen = false
+        if (glassLauncher) { spotHost.toggle(); return }
         page = (page === "launcher") ? "home" : "launcher"
     }
     function toggleOverview() {
+        if (!overviewOpen) spotHost.hide()
         if (!overviewOpen && page === "launcher") page = "home"
         overviewOpen = !overviewOpen
     }
@@ -2413,10 +2457,10 @@ ShellRoot {
         case "autohide": setAutoHide(!autoHide); break
         case "barstyle": setOpt("barStyle", notchStyle ? "island" : "notch"); break
         case "notifications": notifs.toggleCenter(); break
-        case "quickterm": quickTerm.toggle(); break
+        case "quickterm": root.consoleKey(); break
         case "quickchat": quickChat.toggle(); break
         // game launcher (hgl): `>games` is the quick list in the launcher, the rest opens the Game Center (GameCenter.qml)
-        case "games": launcher.openGames(); if (page !== "launcher") { overviewOpen = false; page = "launcher" } break
+        case "games": if (glassLauncher) { overviewOpen = false; spotHost.show(">game ") } else { launcher.openGames(); if (page !== "launcher") { overviewOpen = false; page = "launcher" } } break
         case "versions": clipMenu.hide(); shotMenu.hide(); musicMenu.hide(); versionCenter.toggle(); break
         case "gamecenter": clipMenu.hide(); shotMenu.hide(); musicMenu.hide(); gameCenter.toggle(); break
         case "study": clipMenu.hide(); shotMenu.hide(); musicMenu.hide(); if (gameCenter.open && !gameCenter.asWindow) gameCenter.hide(); if (lunaCenter.open && !lunaCenter.asWindow) lunaCenter.hide(); studyCenter.toggle(); break
@@ -2496,6 +2540,7 @@ ShellRoot {
                         var oo = {}
                         for (var ox in root.opt) oo[ox] = root.opt[ox]
                         for (var oy in s.opt) if (oy !== "notchCenter") oo[oy] = s.opt[oy]      // notchCenter is gone: the notch clock is always centred
+                        if (oo.launcherStyle !== "spotlight") oo.launcherStyle = "glass"       // the Classic grid is gone: a saved "classic" becomes Glass search
                         if (oo.lockCleanV2 !== true) {   // one-time: the lock screen is clean by default now (battery / Wi-Fi / media / Switch user are opt-in in Settings > Power & lock)
                             oo.lockWidgets = false; oo.lockSwitch = false; oo.lockCleanV2 = true
                         }
@@ -2834,7 +2879,7 @@ ShellRoot {
         case "night": Quickshell.execDetached(["bash", Quickshell.env("HOME") + "/.config/Halcyon/scripts/toggle_nightlight.sh"]); break
         case "lock": lockScreen.lock(); break
         case "power": powerMenu.toggle(); break
-        case "console": quickTerm.toggle(); break
+        case "console": root.consoleKey(); break
         case "notes": notesMenu.toggle(); break
         case "mute": Quickshell.execDetached(["wpctl", "set-mute", "@DEFAULT_AUDIO_SINK@", "toggle"]); muted = !muted; break
         case "ws-up": Quickshell.execDetached(["bash", Quickshell.env("HOME") + "/.config/Halcyon/scripts/ws-nav.sh", "wheel-up"]); break
@@ -3182,7 +3227,7 @@ ShellRoot {
         // so the script closes the focused window instead
         function closeTop(): string { return root.closeOverlay() ? "closed" : "none" }
         function theme(): void { root.toggleTheme() }
-        function quickterm(): void { quickTerm.toggle() }
+        function quickterm(): void { root.consoleKey() }
         function quickchat(): void { quickChat.toggle() }
         function reloadPalette(): void { pal.reloadFromFile() }
         function cmdlist(): void { cmdTree.toggle() }                // SUPER+ALT+/ (does nothing without sysmode)
@@ -3959,7 +4004,7 @@ ShellRoot {
                 width: launcher.wantedWidth - 44
                 height: launcher.wantedHeight - 44
                 pal: pal
-                style: root.opt.launcherStyle || "classic"
+                style: "spotlight"          // the island only draws the Spotlight list now; Glass search has its own window (spotHost)
                 runningGame: root.gameId
                 firewallInstalled: root.fwInstalled
                 antivirusInstalled: root.avInstalled

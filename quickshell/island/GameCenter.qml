@@ -130,15 +130,14 @@ Scope {
         if (d < 86400 * 60) return Math.floor(d / 86400) + " days ago"
         return Math.floor(d / 86400 / 30) + " months ago"
     }
-    function srcLabel(s) { return s === "steam" ? "Steam" : (s === "epic" ? "Epic" : (s === "gog" ? "GOG" : (s === "flatpak" ? "Flatpak" : (s === "native" ? "Native" : "Windows")))) }
-    // runs through Proton (a prefix, wrappers, gamescope); Steam, Flatpak and native games start their own way
-    function isWine(g) { return g !== null && g !== undefined && g.source !== "steam" && g.source !== "flatpak" && g.source !== "native" }
+    function srcLabel(s) { return s === "steam" ? "Steam" : (s === "epic" ? "Epic" : (s === "gog" ? "GOG" : (s === "native" ? "Native" : "Windows"))) }
+    // runs through Proton (a prefix, wrappers, gamescope); Steam and native games (Flatpak apps too) start their own way
+    function isWine(g) { return g !== null && g !== undefined && g.source !== "steam" && g.source !== "native" }
     function isSteam(g) { return g !== null && g !== undefined && g.source === "steam" }
     // a program installed with pacman / the AUR / apt: it takes the Gamemode and MangoHud wrappers, nothing Proton
     function isNative(g) { return g !== null && g !== undefined && g.source === "native" }
     function refreshLibrary() {
         act([hgl, "import", "native"], "")
-        act([hgl, "import", "flatpak"], "")
         act([hgl, "import", "steam"], "Library refreshed")
     }
     function lastLine(t) {
@@ -206,7 +205,7 @@ Scope {
     readonly property var sources: {
         var seen = []
         for (var i = 0; i < games.length; i++) if (seen.indexOf(games[i].source) < 0) seen.push(games[i].source)
-        return ["steam", "epic", "gog", "flatpak", "native", "exe"].filter(function (s) { return seen.indexOf(s) >= 0 })
+        return ["steam", "epic", "gog", "native", "exe"].filter(function (s) { return seen.indexOf(s) >= 0 })
     }
     onSourcesChanged: if (filter !== "all" && sources.indexOf(filter) < 0) filter = "all"
     readonly property var shown: {
@@ -1362,7 +1361,7 @@ Scope {
                                             width: parent.width
                                             horizontalAlignment: Text.AlignHCenter
                                             wrapMode: Text.Wrap
-                                            text: "Add a game, or import Steam and Flatpak."
+                                            text: "Add a game, or import Steam."
                                             color: root.pal.muted
                                             font.family: root.pal.uiFont
                                             font.pixelSize: root.pal.tBody

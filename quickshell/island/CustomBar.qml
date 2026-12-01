@@ -110,7 +110,7 @@ PanelWindow {
     readonly property bool showBatPct: opt.notchBatPct === true
     signal clockClicked()                 // a left click on the time while Settings > Calendar > Clock click is on
     readonly property bool calClock: opt.calOn !== false && opt.calClock !== false
-    readonly property bool dropOn: opt.dropDown === "stack" || opt.dropDown === "side"
+    readonly property bool dropOn: false          // the "drag the bar down" mode (utilities and notifications inside the bar) was removed: the corner utilities box, the notification centre and the calendar each keep their own activation
 
     // ---- size (Bar size and padding): the same numbers as the Notch
     readonly property var sizeSet: ({ low: { h: 26, gap: 3 }, normal: { h: 32, gap: 8 }, high: { h: 40, gap: 12 } })[barPadding] || ({ h: 32, gap: 8 })
