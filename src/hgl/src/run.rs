@@ -86,6 +86,10 @@ pub fn build_plan(g: &Game, cfg: &Conf, scope: bool) -> Result<Plan, String> {
             notes: vec![],
         });
     }
+    // a native program (pacman, the AUR, apt ...): its own command in a scope, with the wrappers and environment of the profile
+    if g.source == "native" {
+        return native_plan(g, cfg, scope);
+    }
     if g.exe.is_empty() {
         return Err(format!(
             "{} has no .exe set (hgl set {} exe /path/to/game.exe)",
@@ -231,6 +235,65 @@ pub fn build_plan(g: &Game, cfg: &Conf, scope: bool) -> Result<Plan, String> {
         argv,
         env,
         cwd: exe.parent().map(|p| p.to_path_buf()),
+        unit,
+        notes,
+    })
+}
+
+fn native_plan(g: &Game, cfg: &Conf, scope: bool) -> Result<Plan, String> {
+    let cmd = shell_split(&g.exe);
+    let Some(prog) = cmd.first() else {
+        return Err(format!("{} has no command (hgl import native)", g.name));
+    };
+    let found = if prog.contains('/') {
+        Path::new(prog).is_file()
+    } else {
+        have(prog)
+    };
+    if !found {
+        return Err(format!(
+            "{} is not installed any more ({prog} not found); hgl import native drops it from the library",
+            g.name
+        ));
+    }
+    let mut notes = Vec::new();
+    let mut env: Vec<(String, String)> = Vec::new();
+    for (k, v) in &g.env {
+        env.push((k.clone(), v.clone()));
+    }
+    let mut argv: Vec<String> = Vec::new();
+    let mut unit = String::new();
+    if scope {
+        unit = format!("hgl-{}-{}", g.id, std::process::id());
+        let weight = cfg.num("game_weight", 800).clamp(1, 10000);
+        for a in ["systemd-run", "--user", "--scope", "--quiet", "--unit"] {
+            argv.push(a.into());
+        }
+        argv.push(unit.clone());
+        argv.push("-p".into());
+        argv.push(format!("CPUWeight={weight}"));
+        argv.push("--".into());
+    }
+    if g.wrapper_on("mangohud") {
+        if have("mangohud") {
+            argv.push("mangohud".into());
+        } else {
+            notes.push("mangohud is not installed: starting without it".into());
+        }
+    }
+    if g.wrapper_on("gamemode") {
+        if have("gamemoderun") {
+            argv.push("gamemoderun".into());
+        } else {
+            notes.push("gamemoderun is not installed: starting without it".into());
+        }
+    }
+    argv.extend(cmd);
+    argv.extend(shell_split(&g.args));
+    Ok(Plan {
+        argv,
+        env,
+        cwd: None,
         unit,
         notes,
     })
@@ -731,6 +794,20 @@ pub fn run(id: &str, o: &RunOpts) -> Result<i32, String> {
         if !have("steam") {
             return Err("steam is not installed".into());
         }
+        // the Proton chosen for this game in the Game Center: Steam has to know it before it starts the game
+        if !g.proton.is_empty() && !o.dry {
+            match proton::apply_steam_game(&g, &cfg) {
+                Ok(proton::SteamApply::Applied) => {
+                    eprintln!("note: Steam will run {} with {}", g.name, g.proton)
+                }
+                Ok(proton::SteamApply::AlreadySet) => {}
+                Ok(proton::SteamApply::SteamRunning) => eprintln!(
+                    "note: Steam is already open with another Proton for {}; close Steam and play again to use {}",
+                    g.name, g.proton
+                ),
+                Err(e) => eprintln!("note: could not set Steam's Proton for {}: {e}", g.name),
+            }
+        }
         None
     } else {
         let scope = !o.no_scope
@@ -764,7 +841,7 @@ pub fn run(id: &str, o: &RunOpts) -> Result<i32, String> {
     }
 
     if let Some(p) = &plan {
-        if g.source != "flatpak" {
+        if g.source != "flatpak" && g.source != "native" {
             fs::create_dir_all(g.prefix_path())
                 .map_err(|e| format!("cannot create the prefix folder: {e}"))?;
         }
@@ -824,7 +901,7 @@ pub fn run(id: &str, o: &RunOpts) -> Result<i32, String> {
     println!("Launching {} ...\nlog: {}", g.name, logpath.display());
     if let Some(n) = plan
         .as_ref()
-        .filter(|_| g.source != "flatpak")
+        .filter(|_| g.source != "flatpak" && g.source != "native")
         .and_then(|_| first_start_note(&g))
     {
         eprintln!("note: {n}");

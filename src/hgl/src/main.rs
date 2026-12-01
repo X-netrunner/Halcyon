@@ -9,6 +9,7 @@ mod doctor;
 mod epic;
 mod fixes;
 mod flatpak;
+mod native;
 mod gog;
 mod json;
 mod proton;
@@ -38,6 +39,8 @@ Library
   hgl import epic                         add the games legendary has installed
   hgl import gog [<folder> ...]           add the GOG games found in the install folders (and any folder you name)
   hgl import flatpak                      add the installed Flatpak apps that are games (Sober ...)
+  hgl import native                       add the apps installed with pacman / the AUR / apt that are games (SKLauncher ...)
+  hgl add-app <desktop id|name|command> [--name N]   add any other installed program to the library
   hgl art [<id>] [--force]                fetch cover art (Steam CDN, Epic, GOG; SteamGridDB with your key)
   hgl fixes <id> [--apply]                known notes and fixes for a game (see fixes.db)
 
@@ -62,6 +65,7 @@ Runtimes
   hgl proton default <name>               hgl proton rollback
   hgl proton prune                        keep the newest 3 per family (never a pinned or default one)
   hgl proton link-steam [--off]           also show them in Steam's compatibility tool list
+  hgl steam apply [<id>] [--close]        make Steam use the Proton chosen for its games (needs Steam closed; --close closes it)
   hgl proton use-steam [--off]            also use Proton that Steam already has (on by default; hgl never removes those)
 
 Machine
@@ -139,6 +143,8 @@ fn main() {
         "set" => cmd_set(rest),
         "remove" | "rm" => cmd_remove(rest),
         "import" => cmd_import(rest),
+        "add-app" => cmd_add_app(rest),
+        "steam" => cmd_steam(rest),
         "run" | "launch" => cmd_run(rest),
         "stop" => cmd_stop(rest),
         "status" => {
@@ -212,6 +218,28 @@ fn game_status(g: &Game, cfg: &Conf, have_umu: bool, have_runtime: bool) -> (&'s
         }
         return ("ready", String::new());
     }
+    if g.source == "native" {
+        let prog = shell_split(&g.exe).into_iter().next().unwrap_or_default();
+        let found = if prog.contains('/') {
+            Path::new(&prog).is_file()
+        } else {
+            !prog.is_empty() && have(&prog)
+        };
+        if !found {
+            return ("attention", "the program is not installed any more".into());
+        }
+        if run::looks_crashed(g.last_exit, g.last_run_secs) {
+            return (
+                "attention",
+                format!(
+                    "last run ended with code {} after {}s",
+                    g.last_exit.unwrap_or(-1),
+                    g.last_run_secs
+                ),
+            );
+        }
+        return ("ready", String::new());
+    }
     if g.source == "epic" && !have("legendary") {
         return ("attention", "legendary is not installed (Doctor)".into());
     }
@@ -255,8 +283,19 @@ fn game_json(g: &Game, status: (&str, &str), running: bool, known: &str) -> Stri
     } else {
         ""
     };
+    // Steam games: the tool Steam itself has for the game, and whether the choice made here is not in Steam yet
+    let (steam_tool, steam_pending) = if g.source == "steam" {
+        let now = steam::compat_tool(&g.appid);
+        let pending = !g.proton.is_empty()
+            && proton::resolve(&g.proton, &Conf::load())
+                .map(|r| proton::steam_tool_name(&r) != now)
+                .unwrap_or(false);
+        (now, pending)
+    } else {
+        (String::new(), false)
+    };
     format!(
-        "{{\"id\":{},\"name\":{},\"source\":{},\"exe\":{},\"appid\":{},\"proton\":{},\"prefix\":{},\"args\":{},\"wrappers\":[{}],\"gamescope\":{},\"wayland\":{},\"lean\":{},\"fullscreen\":{},\"debug\":{},\"fav\":{},\"umuId\":{},\"env\":{{{}}},\"cover\":{},\"lastPlayed\":{},\"playtime\":{},\"lastExit\":{},\"status\":{},\"statusReason\":{},\"running\":{},\"known\":{}}}",
+        "{{\"id\":{},\"name\":{},\"source\":{},\"exe\":{},\"appid\":{},\"proton\":{},\"prefix\":{},\"args\":{},\"wrappers\":[{}],\"gamescope\":{},\"wayland\":{},\"lean\":{},\"fullscreen\":{},\"debug\":{},\"fav\":{},\"umuId\":{},\"env\":{{{}}},\"cover\":{},\"lastPlayed\":{},\"playtime\":{},\"lastExit\":{},\"status\":{},\"statusReason\":{},\"running\":{},\"known\":{},\"steamTool\":{},\"steamPending\":{}}}",
         json_str(&g.id),
         json_str(&g.name),
         json_str(&g.source),
@@ -281,7 +320,9 @@ fn game_json(g: &Game, status: (&str, &str), running: bool, known: &str) -> Stri
         json_str(status.0),
         json_str(status.1),
         running,
-        json_str(known)
+        json_str(known),
+        json_str(&steam_tool),
+        steam_pending
     )
 }
 
@@ -506,6 +547,10 @@ fn cmd_set(rest: &[String]) -> Result<i32, String> {
     let mut g = Game::load(a.need(0, "game id")?)?;
     let key = a.need(1, "key")?;
     let val = a.pos.get(2).map(|s| s.as_str()).unwrap_or("");
+    let steam_proton = g.source == "steam" && key == "proton";
+    if steam_proton && !val.is_empty() && proton::resolve(val, &Conf::load()).is_none() {
+        return Err(format!("{val} is not installed (see: hgl proton list)"));
+    }
     g.set(key, val)?;
     g.save()?;
     println!(
@@ -513,6 +558,92 @@ fn cmd_set(rest: &[String]) -> Result<i32, String> {
         g.id,
         if val.is_empty() { "(cleared)" } else { val }
     );
+    if steam_proton {
+        // Steam keeps the choice in its own config: say what happened, last, so a toast shows it
+        println!("{}", steam_apply_message(&g, &Conf::load()));
+    }
+    Ok(0)
+}
+
+/// Set the game's Proton in Steam's config and describe what happened in one line.
+fn steam_apply_message(g: &Game, cfg: &Conf) -> String {
+    let what = if g.proton.is_empty() {
+        "Steam decides again".to_string()
+    } else {
+        format!("Steam uses {}", g.proton)
+    };
+    match proton::apply_steam_game(g, cfg) {
+        Ok(proton::SteamApply::Applied) | Ok(proton::SteamApply::AlreadySet) => {
+            format!("{what} for {}", g.name)
+        }
+        Ok(proton::SteamApply::SteamRunning) => format!(
+            "Saved. Steam is open: close it (or press Close Steam) for {} to use {}",
+            g.name,
+            if g.proton.is_empty() { "its own choice" } else { g.proton.as_str() }
+        ),
+        Err(e) => format!("Saved, but Steam's setting was not changed: {e}"),
+    }
+}
+
+/// hgl steam apply [<id>] [--close]: make Steam use the Proton chosen here for its games.
+fn cmd_steam(rest: &[String]) -> Result<i32, String> {
+    let a = Args::parse(rest, &[]);
+    match a.need(0, "subcommand (apply)")? {
+        "apply" => {
+            let cfg = Conf::load();
+            let games: Vec<Game> = match a.pos.get(1) {
+                Some(id) => vec![Game::load(id)?],
+                None => store::all_games()
+                    .into_iter()
+                    .filter(|g| g.source == "steam" && !g.proton.is_empty())
+                    .collect(),
+            };
+            if games.is_empty() {
+                println!("No Steam game has a Proton chosen here.");
+                return Ok(0);
+            }
+            if a.has("close") && steam::steam_running() {
+                if have("steam") {
+                    run_quiet("steam", &["-shutdown"], 10);
+                }
+                for _ in 0..60 {
+                    if !steam::steam_running() {
+                        break;
+                    }
+                    std::thread::sleep(std::time::Duration::from_millis(500));
+                }
+                if steam::steam_running() {
+                    return Err("Steam did not close in 30 s; close it and try again".into());
+                }
+            }
+            let mut done = 0;
+            let mut failed = String::new();
+            for g in &games {
+                match proton::apply_steam_game(g, &cfg) {
+                    Ok(proton::SteamApply::Applied) => done += 1,
+                    Ok(proton::SteamApply::AlreadySet) => {}
+                    Ok(proton::SteamApply::SteamRunning) => {
+                        return Err("Steam is running: close it first (or use --close)".into())
+                    }
+                    Err(e) => failed = format!("{}: {e}", g.name),
+                }
+            }
+            if !failed.is_empty() {
+                return Err(failed);
+            }
+            println!("Steam's Proton settings are up to date ({done} game(s) changed).");
+            Ok(0)
+        }
+        other => Err(format!("unknown steam subcommand '{other}' (apply)")),
+    }
+}
+
+fn cmd_add_app(rest: &[String]) -> Result<i32, String> {
+    let a = Args::parse(rest, &["name"]);
+    let spec = a.pos.join(" ");
+    let id = native::add(&spec, a.val("name"))?;
+    let g = Game::load(&id)?;
+    println!("Added {} ({id}).", g.name);
     Ok(0)
 }
 
@@ -523,6 +654,7 @@ fn cmd_remove(rest: &[String]) -> Result<i32, String> {
     if run::running_id().as_deref() == Some(id) {
         return Err("it is running: hgl stop first".into());
     }
+    native::remember_removed(&g);
     Game::remove(id)?;
     if a.has("prefix") && g.prefix.is_empty() {
         // only the prefix hgl created itself; a custom prefix path is never deleted
@@ -552,12 +684,17 @@ fn cmd_import(rest: &[String]) -> Result<i32, String> {
             println!("Flatpak: {added} added, {updated} updated, {removed} no longer installed (removed from the library)");
             Ok(0)
         }
+        "native" => {
+            let (added, updated, removed) = native::import()?;
+            println!("Apps: {added} added, {updated} updated, {removed} no longer installed (removed from the library)");
+            Ok(0)
+        }
         "gog" => {
             let extra: Vec<String> = a.pos.iter().skip(1).cloned().collect();
             let r = gog::import(&extra)?;
             finish_import("GOG", &r)
         }
-        other => Err(format!("cannot import '{other}' (steam, epic or gog; Heroic and Lutris libraries are not read yet)")),
+        other => Err(format!("cannot import '{other}' (steam, epic, gog, flatpak or native; Heroic and Lutris libraries are not read yet)")),
     }
 }
 

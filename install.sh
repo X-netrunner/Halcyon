@@ -158,6 +158,7 @@ PREBUILT=true                                  # use the helper binaries from th
 PACKAGES=true; SKIP_DRIVERS=false; SKIP_AUR=false; UPGRADE=auto; SKIP_TUNE=false
 SYSMODE=true; SYSMODE_ASKED=false; [[ "${SKIP_SYSMODE:-0}" = 1 ]] && { SYSMODE=false; SYSMODE_ASKED=true; }
 SAFETY=true; SAFETY_ASKED=false             # the safety check is on by default (answer n, or --no-safety-check, to skip it)
+AI_ASKED_NOW=false
 INSTALL_LLM=false; PICK_LLM_MODEL=""; LLM_ASKED=false # local AI performance advisor with Ollama
 INSTALL_WHISPER=false; PICK_WHISPER_MODEL=""; WHISPER_ASKED=false   # speech-to-text for voice notes (whisper.cpp + a ggml model)
 INSTALL_VLM=false; PICK_VLM_MODEL=""; VLM_ASKED=false                # picture descriptions for Notes (a vision model in Ollama)
@@ -178,6 +179,11 @@ LUNA_SRC="${LUNA_SRC:-}"
 # Halcyon Files (the file manager) follows the newest commit on main the same way, or a local folder: FM_SRC=~/Projects/Filemanager
 FM_REPO="${FM_REPO:-https://github.com/X-netrunner/Filemanager.git}"
 FM_SRC="${FM_SRC:-}"
+# Halcyon Music lives in its own repository too, built the same way (a Cargo workspace with halcyon-music and halcyon-musicd, and
+# packaging/halcyon-musicd.service + halcyon-music.desktop). Its link is blank until the repository exists: set
+# MUSIC_REPO=https://.../halcyon-music.git (or MUSIC_SRC=folder); without either, Halcyon Music is skipped.
+MUSIC_REPO="${MUSIC_REPO:-}"
+MUSIC_SRC="${MUSIC_SRC:-}"
 # the Security center's two modules (see choose_security): each one on or off on its own
 FIREWALL=ufw; FIREWALL_ASKED=false             # ai | ufw | none
 INSTALL_AV=false; AV_ASKED=false                # the ai-antivirus extra
@@ -185,13 +191,14 @@ AV_EXCEPTION=true                               # ai-antivirus: except this inst
 AIFW_SRC="${AIFW_SRC:-}"; AIFW_REPO="${AIFW_REPO:-}"; AIFW_REV="${AIFW_REV:-}"                  # where ai-firewall is built from
 AV_SRC="${AV_SRC:-${SYNAPSE_SRC:-}}"; AV_REPO="${AV_REPO:-${SYNAPSE_REPO:-}}"; AV_REV="${AV_REV:-${SYNAPSE_REV:-}}" # where ai-antivirus is built from
 [[ -n "$AV_SRC" || -n "$AV_REPO" ]] || AV_REPO="https://github.com/X-netrunner/ai-antivirus"   # nothing given: clone it into ~/.local/src/ai-antivirus
-# A bundle: ai-antivirus/, ai-firewall/, LUNA-AI/ and Filemanager/ folders next to Halcyon/ are used instead of GitHub (nothing needs uploading).
-# Anything you set yourself (AV_SRC, AIFW_SRC, LUNA_SRC, FM_SRC) wins. A local folder is never combined with a repository to clone.
+# A bundle: ai-antivirus/, ai-firewall/, LUNA-AI/, Filemanager/ and halcyon-music/ folders next to Halcyon/ are used instead of GitHub (nothing needs uploading).
+# Anything you set yourself (AV_SRC, AIFW_SRC, LUNA_SRC, FM_SRC, MUSIC_SRC) wins. A local folder is never combined with a repository to clone.
 BUNDLE_DIR="$(dirname "$RICE_SOURCE")"
 [[ -n "$AV_SRC" || ! -f "$BUNDLE_DIR/ai-antivirus/Cargo.toml" ]] || AV_SRC="$BUNDLE_DIR/ai-antivirus"
 [[ -n "$AIFW_SRC" || ! -f "$BUNDLE_DIR/ai-firewall/Cargo.toml" ]] || AIFW_SRC="$BUNDLE_DIR/ai-firewall"
 [[ -n "$LUNA_SRC" || ! -f "$BUNDLE_DIR/LUNA-AI/Cargo.toml" ]] || LUNA_SRC="$BUNDLE_DIR/LUNA-AI"
 [[ -n "$FM_SRC" || ! -f "$BUNDLE_DIR/Filemanager/Cargo.toml" ]] || FM_SRC="$BUNDLE_DIR/Filemanager"
+[[ -n "$MUSIC_SRC" || ! -f "$BUNDLE_DIR/halcyon-music/Cargo.toml" ]] || MUSIC_SRC="$BUNDLE_DIR/halcyon-music"
 [[ -z "$AV_SRC" ]] || AV_REPO=""; [[ -z "$AIFW_SRC" ]] || AIFW_REPO=""
 SECURITY_MODEL="${SECURITY_MODEL:-}"   # the assistants' local model: empty = the one that fits this laptop (security_model_for_hardware), asked on a first install
 RES_MODE=""; RES_OFFSET=""; RES_PRESET=""; RES_LIMMODE=manual; RES_LIM_RAM=""; RES_LIM_CPU=""; RES_APPLY=false      # resource use (see choose_resources)
@@ -265,15 +272,15 @@ while [[ $# -gt 0 ]]; do
         --no-sysmode)       SYSMODE=false; SYSMODE_ASKED=true ;;
         --safety-check)     SAFETY=true; SAFETY_ASKED=true ;;
         --no-safety-check)  SAFETY=false; SAFETY_ASKED=true ;;
-        --llm)              INSTALL_LLM=true; LLM_ASKED=true ;;
-        --llm=*)            INSTALL_LLM=true; PICK_LLM_MODEL="${1#--llm=}"; LLM_ASKED=true ;;
+        --llm)              INSTALL_LLM=true; LLM_ASKED=true; AI_ASKED_NOW=true ;;
+        --llm=*)            INSTALL_LLM=true; PICK_LLM_MODEL="${1#--llm=}"; LLM_ASKED=true; AI_ASKED_NOW=true ;;
         --no-llm)           INSTALL_LLM=false; LLM_ASKED=true ;;
         --whisper)          INSTALL_WHISPER=true; WHISPER_ASKED=true ;;
         --whisper=*)        INSTALL_WHISPER=true; PICK_WHISPER_MODEL="${1#--whisper=}"; WHISPER_ASKED=true
                             [[ "$PICK_WHISPER_MODEL" =~ ^(tiny|base|small)$ ]] || die "--whisper=MODEL needs tiny, base or small (see --help)" ;;
         --no-whisper)       INSTALL_WHISPER=false; WHISPER_ASKED=true ;;
-        --vlm)              INSTALL_VLM=true; VLM_ASKED=true ;;
-        --vlm=*)            INSTALL_VLM=true; PICK_VLM_MODEL="${1#--vlm=}"; VLM_ASKED=true
+        --vlm)              INSTALL_VLM=true; VLM_ASKED=true; AI_ASKED_NOW=true ;;
+        --vlm=*)            INSTALL_VLM=true; PICK_VLM_MODEL="${1#--vlm=}"; VLM_ASKED=true; AI_ASKED_NOW=true
                             [[ "$PICK_VLM_MODEL" =~ ^[A-Za-z0-9._:/@+-]{1,100}$ ]] || die "--vlm=MODEL needs an Ollama model name such as qwen2.5vl:3b (see --help)" ;;
         --no-vlm)           INSTALL_VLM=false; VLM_ASKED=true ;;
         --browser)          shift; PICK_BROWSER="${1:-}"; [[ -n "$PICK_BROWSER" ]] || die "--browser needs a name (see --help)" ;;
@@ -298,7 +305,7 @@ while [[ $# -gt 0 ]]; do
         --no-plymouth)      INSTALL_PLYMOUTH=false; PLYMOUTH_ASKED=true ;;
         --firewall)         shift; PICK_FIREWALL="${1:-}"; [[ "$PICK_FIREWALL" =~ ^(ai|ufw|none)$ ]] || die "--firewall needs ai, ufw or none (see --help)" ;;
         --firewall=*)       PICK_FIREWALL="${1#--firewall=}"; [[ "$PICK_FIREWALL" =~ ^(ai|ufw|none)$ ]] || die "--firewall needs ai, ufw or none (see --help)" ;;
-        --luna)             INSTALL_LUNA=true; LUNA_ASKED=true ;;
+        --luna)             INSTALL_LUNA=true; LUNA_ASKED=true; AI_ASKED_NOW=true ;;
         --no-luna)          INSTALL_LUNA=false; LUNA_ASKED=true ;;
         --luna-voice)       INSTALL_LUNA_VOICE=true; LUNA_VOICE_ASKED=true ;;
         --no-luna-voice)    INSTALL_LUNA_VOICE=false; LUNA_VOICE_ASKED=true ;;
@@ -628,6 +635,10 @@ fi
 
 # your saved answers (see "your choices" below); defined here so the summary shows them instead of the defaults
 CHOICES_FILE="$TARGET_HOME/.local/state/island/install-choices.env"
+# Settings > AI > AI features off (~/.local/state/island/ai-off): Ollama is not installed, started or fed models, unless this run
+# was asked for it with --llm, --vlm or --luna.
+AI_OFF=false
+[[ -e "$TARGET_HOME/.local/state/island/ai-off" && "$AI_ASKED_NOW" != "true" ]] && AI_OFF=true
 PINS_FILE="$TARGET_HOME/.local/state/halcyon/pins.env"
 # pin_of KEY -> the commit LUNA / ANTIVIRUS / FIREWALL is pinned at (empty = follows main); written by the Version Center / update-extras.sh --ref
 pin_of() { [[ -f "$PINS_FILE" ]] && sed -n "s/^$1=\"\(.*\)\"\$/\1/p" "$PINS_FILE" | tail -n1 || true; }
@@ -1475,6 +1486,8 @@ editor_pkgs()  { case "$1" in codium) echo vscodium-bin ;; zeditor) echo zed ;; 
 # Spotify: the official client through spotify-launcher (AUR 'spotify' only when that package does not exist), + spicetify to theme it.
 # spotify-player / ncspot: Spotify in the terminal (both need Premium), themed by scripts/app-themes.sh. ncspot's queue shows in the
 # island's Queue tab (scripts/halcyon-music.py reads what ncspot shares).
+# Halcyon Music is the default player only where it can be had: its link or folder is set, or it is already installed
+music_default() { if [[ -n "$MUSIC_REPO$MUSIC_SRC" ]] || command -v halcyon-music >/dev/null 2>&1; then echo halcyon-music; else echo none; fi; }
 music_pkgs()   { case "$1" in
                   halcyon-music) echo ;;
                   spotify) if ! pkg_missing spotify || ! pkg_missing spotify-launcher; then echo spicetify-cli
@@ -1596,12 +1609,12 @@ choose_apps() {
     elif [[ -z "$PICK_EDITOR" ]]; then PICK_EDITOR="${s_e:-none}"; fi
     # ---- music player(s): several are fine (the first one is what SUPER+M opens)
     if [[ "$ask_m" == "true" ]]; then
-        menu_pick PICK_MUSIC "Music player" "halcyon-music" 1 \
+        menu_pick PICK_MUSIC "Music player" "$(music_default)" 1 \
             "halcyon-music|Halcyon Music|native fast client with daemon, local cache, offline mode, and rich Spotify integration (Rust)" \
             "spotify|Spotify|the official client (spotify-launcher), themed with spicetify" \
             "spotify-player|spotify-player|Spotify in the terminal, themed by Halcyon (needs Premium)" \
             "ncspot|ncspot|light and fast Spotify in the terminal, themed by Halcyon, its queue in the island (needs Premium)" "none|None|I have one / skip"
-    elif [[ -z "$PICK_MUSIC" ]]; then PICK_MUSIC="${s_m:-$([[ "$INSTALL_APPS" == true ]] && echo halcyon-music || echo none)}"; fi
+    elif [[ -z "$PICK_MUSIC" ]]; then PICK_MUSIC="${s_m:-$([[ "$INSTALL_APPS" == true ]] && music_default || echo none)}"; fi
     # ---- sysmode
     if [[ "$ask_s" == "true" ]]; then
         echo -e "\n  ${CYAN}${BOLD}sysmode${RESET}  ${DIM}hardening profiles + a honeypot / IDS lab: secure | relaxed | stealth | lockdown${RESET}"
@@ -1930,8 +1943,10 @@ choose_extras() {
     [[ "$INSTALL_LUNA" != "true" ]] && INSTALL_LUNA_VOICE=false
     if [[ "$FM_ASKED" != "true" ]]; then
         s_f=$(saved_choice FM)
-        if [[ "$AUTO_CONFIRM" != "true" && -t 0 && ( "$CHOOSE" == "true" || -z "$s_f" ) ]]; then
-            echo -e "\n  ${CYAN}${BOLD}Extra: Halcyon Files${RESET}  ${DIM}the Halcyon file manager (github.com/X-netrunner/Filemanager)${RESET}"
+        if [[ -z "$FM_REPO$FM_SRC" ]]; then
+            : # no link or folder for Halcyon Files yet: nothing to ask (--halcyon-fm still says why it is skipped)
+        elif [[ "$AUTO_CONFIRM" != "true" && -t 0 && ( "$CHOOSE" == "true" || -z "$s_f" ) ]]; then
+            echo -e "\n  ${CYAN}${BOLD}Extra: Halcyon Files${RESET}  ${DIM}the Halcyon file manager${RESET}"
             echo -e "   ${DIM}builds the newest main into ~/.local/bin/halcyon-fm and offers it first when you pick your file manager; updates follow main.${RESET}"
             if confirm_no "  Install Halcyon Files?"; then INSTALL_FM=true; else INSTALL_FM=false; fi
         elif [[ -n "$s_f" ]]; then
@@ -2096,6 +2111,7 @@ if [[ "$PACKAGES" == "true" ]]; then
     OLLAMA_READY=false
     setup_ollama() {
         [[ "$OLLAMA_READY" == "true" ]] && return 0
+        [[ "$AI_OFF" == "true" ]] && return 1
         ollama_bin="$(run_as_user which ollama 2>/dev/null || which ollama 2>/dev/null || echo "")"
         if [[ -z "$ollama_bin" ]]; then
             if [[ "$DISTRO_FAMILY" == "arch" || "$DISTRO_FAMILY" == "fedora" ]]; then
@@ -2131,7 +2147,8 @@ EOF
         OLLAMA_READY=true
     }
     # ---- Local AI Advisor (Ollama)
-    if [[ "$INSTALL_LLM" == "true" && -n "$PICK_LLM_MODEL" && "$PICK_LLM_MODEL" != "none" ]]; then
+    [[ "$AI_OFF" == "true" ]] && log_info "AI features are off (Settings > AI): Ollama and its models are left alone"
+    if [[ "$AI_OFF" != "true" && "$INSTALL_LLM" == "true" && -n "$PICK_LLM_MODEL" && "$PICK_LLM_MODEL" != "none" ]]; then
         log_info "Local AI Advisor: setting up Ollama + model ${PICK_LLM_MODEL}"
         setup_ollama
         if [[ "$DRY_RUN" != "true" ]]; then
@@ -2143,7 +2160,7 @@ EOF
     # ---- Notes: the picture-describing vision model, only because you said yes above. The model is downloaded here; Settings >
     # Notes > "Describe pictures" is switched on in step 12 (once the Halcyon files are in place), and only when the download worked.
     VLM_PULLED=false
-    if [[ "$INSTALL_VLM" == "true" && -n "$PICK_VLM_MODEL" ]]; then
+    if [[ "$AI_OFF" != "true" && "$INSTALL_VLM" == "true" && -n "$PICK_VLM_MODEL" ]]; then
         log_info "Notes: setting up Ollama + the picture model ${PICK_VLM_MODEL}"
         setup_ollama
         if [[ "$DRY_RUN" == "true" ]]; then
@@ -2408,11 +2425,34 @@ save_music_build_conf() {   # save_music_build_conf <connect 0|1> <local_model 0
 # queue), so this one builds into $BUILD_ROOT/music. setup_halcyon_music waits for it and takes the binaries from there; if it failed,
 # setup builds in the foreground exactly as before.
 MUSIC_BG_PID=""; MUSIC_BG_STATUS=""
+# Where Halcyon Music's source is: MUSIC_SRC (a folder), else a managed clone of MUSIC_REPO in ~/.local/src/halcyon-music brought to
+# the newest main. Sets MUSIC_SRC_DIR (empty while neither link is set or the download failed). Looked up once per run.
+MUSIC_SRC_DIR=""; MUSIC_SRC_SYNCED=false; MUSIC_SRC_ERR=""
+music_source_sync() {
+    [[ "$MUSIC_SRC_SYNCED" == "true" ]] && return 0
+    MUSIC_SRC_SYNCED=true
+    if [[ -n "$MUSIC_SRC" ]]; then
+        [[ -f "$MUSIC_SRC/Cargo.toml" ]] && MUSIC_SRC_DIR="$MUSIC_SRC" || MUSIC_SRC_ERR="no Cargo.toml in MUSIC_SRC ($MUSIC_SRC)"
+        return 0
+    fi
+    [[ -n "$MUSIC_REPO" && "$DRY_RUN" != "true" ]] || return 0
+    local d="$TARGET_HOME/.local/src/halcyon-music"
+    command -v git >/dev/null 2>&1 || install_pkgs git
+    if [[ ! -d "$d/.git" ]]; then
+        run_as_user_cmd "Halcyon Music: downloading" git clone --quiet "$MUSIC_REPO" "$d" || { MUSIC_SRC_ERR="could not clone $MUSIC_REPO"; return 0; }
+    fi
+    # a managed clone: forced to the newest main (local edits and old build files go)
+    run_as_user_cmd "Halcyon Music: newest main" bash -c 'git -C "$1" fetch --quiet origin main && git -C "$1" checkout --quiet -f -B main FETCH_HEAD && git -C "$1" clean -fdxq' _ "$d" \
+        || { MUSIC_SRC_ERR="could not fetch main from $MUSIC_REPO"; return 0; }
+    [[ -f "$d/Cargo.toml" ]] && MUSIC_SRC_DIR="$d" || MUSIC_SRC_ERR="no Cargo.toml in $d (it has to be a Cargo workspace)"
+    return 0
+}
 music_bg_start() {
     [[ "$DRY_RUN" == "true" ]] && return 0
-    local src="$TARGET_RICE/src/halcyon-music" ram_mb wc wl
-    [[ -f "$src/Cargo.toml" ]] || src="$RICE_SOURCE/src/halcyon-music"
-    [[ -f "$src/Cargo.toml" ]] || return 0
+    local ram_mb wc wl
+    music_source_sync
+    local src="$MUSIC_SRC_DIR"
+    [[ -n "$src" && -f "$src/Cargo.toml" ]] || return 0
     rust_ok || return 0
     ram_mb=$(awk '/MemAvailable/ {printf "%d", $2/1024}' /proc/meminfo 2>/dev/null || echo 0)
     (( ram_mb >= 6000 )) || return 0
@@ -2551,9 +2591,17 @@ restart_halcyon_musicd() {
 
 # Halcyon Music: native Rust client & daemon
 setup_halcyon_music() {
-    local src="$TARGET_RICE/src/halcyon-music"
-    [[ -f "$src/Cargo.toml" ]] || src="$RICE_SOURCE/src/halcyon-music"
-    [[ -f "$src/Cargo.toml" ]] || return 0
+    music_source_sync
+    local src="$MUSIC_SRC_DIR"
+    if [[ -z "$src" || ! -f "$src/Cargo.toml" ]]; then
+        # no source: say so only when the music player was asked for, and never fail the install over it
+        if [[ " $PICK_MUSIC " == *" halcyon-music "* ]]; then
+            if [[ -n "$MUSIC_SRC_ERR" ]]; then warn_later "Halcyon Music was not installed: $MUSIC_SRC_ERR"
+            elif [[ -z "$MUSIC_REPO$MUSIC_SRC" ]]; then log_info "Halcyon Music: its repository link is not set yet (MUSIC_REPO=https://.../halcyon-music.git or MUSIC_SRC=folder), so it is not built"
+            fi
+        fi
+        return 0
+    fi
 
     log_info "Building ${BOLD}halcyon-music${RESET} (native client & daemon)..."
     local build_ok=false
@@ -3355,6 +3403,7 @@ upgrade_luna_roles() {
 install_luna_models() {
     local cfg="$TARGET_HOME/.config/luna/luna.toml" want="" m have="" pulled=0 failed=0 present
     if [[ "${LUNA_MODELS:-}" == "none" ]]; then log_info "LUNA models: skipped (LUNA_MODELS=none)"; return 0; fi
+    if [[ "$AI_OFF" == "true" ]]; then log_info "LUNA models: skipped (AI features are off in Settings > AI)"; return 0; fi
     if [[ -n "${LUNA_MODELS:-}" ]]; then want="$LUNA_MODELS"
     else
         want="$LUNA_MODELS_DEFAULT"
@@ -3416,6 +3465,9 @@ install_luna_models() {
 install_halcyon_fm() {
     local pin; pin=$(pin_of FM)
     if [[ -n "$pin" ]]; then log_success "Halcyon Files: pinned at ${pin:0:7}, left as it is"; return 0; fi
+    if [[ -z "$FM_SRC" && -z "$FM_REPO" ]]; then
+        log_info "Halcyon Files: its repository link is not set yet (FM_REPO=https://.../Filemanager.git or FM_SRC=folder), so it is not installed"; return 0
+    fi
     local src="${FM_SRC:-$TARGET_HOME/.local/src/Filemanager}" stamp="$TARGET_HOME/.local/state/island/fm-rev" tgt="$TARGET_HOME/.cache/halcyon-build/halcyon-fm" now
     local bin="$TARGET_HOME/.local/bin/halcyon-fm" app_dir="$TARGET_HOME/.local/share/applications" lock=()
     rust_ok || { warn_later "Halcyon Files was not installed: it needs Rust ($(pkg_hint rust)), then ./install.sh --halcyon-fm"; return 0; }
@@ -3645,7 +3697,7 @@ av_grant_access() {
 
 # the assistants' model (firewall Ask, antivirus Ask): pulled once when Ollama is there; both pick it up by themselves
 pull_security_model() {
-    [[ -n "$SECURITY_MODEL" && "$SECURITY_MODEL" != none ]] || return 0
+    [[ -n "$SECURITY_MODEL" && "$SECURITY_MODEL" != none && "$AI_OFF" != "true" ]] || return 0
     command -v ollama >/dev/null 2>&1 || { log_info "Security assistants: no Ollama, so they answer from the doctor and status instead"; return 0; }
     run_as_user ollama list 2>/dev/null | awk 'NR>1 {print $1}' | grep -qx -e "$SECURITY_MODEL" -e "$SECURITY_MODEL:latest" && return 0
     try run_as_user_cmd "Security assistants: downloading $SECURITY_MODEL (one time)" ollama pull "$SECURITY_MODEL"

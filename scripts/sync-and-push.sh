@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # sync-and-push.sh - find every Halcyon checkout on this machine, pick one, sync it with
-# its remote and push your changes. Also supports ai-firewall, ai-antivirus and LUNA-AI.
+# its remote and push your changes. Also supports ai-firewall, ai-antivirus, LUNA-AI,
+# Filemanager (fm), and Halcyon Music (music).
 #
 # The friendly entry point is the fish function `push`:
 #
@@ -8,6 +9,8 @@
 #     push firewall
 #     push antivirus
 #     push luna
+#     push fm
+#     push music
 #     push all
 #
 # which runs this script. It scans the usual places, lists every git checkout it
@@ -116,7 +119,17 @@ detect_default_remote() {
         printf 'https://github.com/X-netrunner/ai-antivirus.git'
         return
     fi
-    # 4. Check Halcyon
+    # 4. Check Halcyon Music
+    if [[ "$base" == *music* ]] || [ -d "$d/crates/halcyon-musicd" ] || grep -q 'halcyon-music' "$d/Cargo.toml" 2>/dev/null; then
+        printf 'https://github.com/X-netrunner/halcyon-music.git'
+        return
+    fi
+    # 5. Check Halcyon Files / Filemanager
+    if [[ "$base" == *filemanager* ]] || [[ "$base" == *halcyon-fm* ]] || [[ "$base" == "fm" ]] || [ -d "$d/crates/fm-ui" ] || grep -q 'fm-ui' "$d/Cargo.toml" 2>/dev/null; then
+        printf 'https://github.com/X-netrunner/Filemanager.git'
+        return
+    fi
+    # 6. Check Halcyon
     if [[ "$base" == *halcyon* ]] || [ -f "$d/install.sh" ] || [ -f "$d/hyprland.lua" ]; then
         printf 'https://github.com/X-netrunner/Halcyon.git'
         return
@@ -140,12 +153,16 @@ looks_like_halcyon() {
         */.local/share/Trash/*|*/Trash/*|*/Trash-*/*|*-backups/*|*/.stversions/*) return 1 ;;
     esac
     base="$(basename "$d")"
+    case "$base" in *[Mm]usic*|*[Ff]m*|*[Ff]ilemanager*) return 1 ;; esac
     if [ -d "$d/.git" ]; then
         url="$(git -C "$d" remote get-url origin 2>/dev/null || true)"
+        case "$url" in *[Hh]alcyon-music*|*[Hh]alcyon-fm*|*[Ff]ilemanager*) return 1 ;; esac
         case "$url" in *[Hh]alcyon*) return 0 ;; esac
         case "$base" in [Hh]alcyon*) ;; *) return 1 ;; esac
         [ -f "$d/install.sh" ] && [ -d "$d/sysmode" ]
     else
+        # Installed rice in ~/.config/Halcyon without .git is not a source checkout
+        case "$d" in */.config/Halcyon) return 1 ;; esac
         # Unversioned Halcyon folder (e.g. ~/Downloads/Halcyon without .git)
         case "$base" in [Hh]alcyon*) ;; *) return 1 ;; esac
         [ -f "$d/install.sh" ] && ([ -d "$d/sysmode" ] || [ -f "$d/hyprland.lua" ])

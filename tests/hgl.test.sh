@@ -219,6 +219,89 @@ F
 chmod +x "$T/bin/steam"
 ok "steam launch: headless URL, waits for the game, restores" bash -c "'$HGL' run steam-1145360 >'$T/s.out' 2>&1; grep -q -- '-silent steam://rungameid/1145360' '$T/steam.log' && grep -q 'Session over' '$T/s.out' && [ ! -f '$T/gm-state' ]"
 
+echo "--- Steam: Proton per game"
+mkdir -p "$S/config"
+CFG_BASE='"InstallConfigStore"
+{
+	"Software"
+	{
+		"Valve"
+		{
+			"Steam"
+			{
+				"Other"		"x"
+			}
+		}
+	}
+}'
+printf '%s\n' "$CFG_BASE" >"$S/config/config.vdf"
+no "a Proton that is not installed is refused" "$HGL" set steam-1145360 proton GE-Proton99
+ok "choosing a Proton writes it into Steam's config" bash -c "'$HGL' set steam-1145360 proton GE-Proton10-4 && grep -q '\"1145360\"' '$S/config/config.vdf' && grep -q '\"name\".*\"GE-Proton10-4\"' '$S/config/config.vdf' && grep -q '\"Other\"' '$S/config/config.vdf'"
+ok "the runtime is linked into Steam's tool folder" bash -c "[ -L '$S/compatibilitytools.d/GE-Proton10-4' ]"
+ok "the first config.vdf is kept as a backup" bash -c "[ -f '$S/config/config.vdf.hgl-bak' ] && ! grep -q 1145360 '$S/config/config.vdf.hgl-bak'"
+ok "list --json says what Steam uses and nothing is pending" bash -c "'$HGL' list --json | python3 -c 'import sys,json; d={g[\"id\"]:g for g in json.load(sys.stdin)}; g=d[\"steam-1145360\"]; assert g[\"steamTool\"]==\"GE-Proton10-4\" and g[\"steamPending\"] is False, g'"
+mkdir -p "$T/steamproc"; cp "$(command -v sleep)" "$T/steamproc/steam"
+"$T/steamproc/steam" 60 & steamsim=$!
+sleep 0.3
+ok "with Steam open the choice is saved but not written" bash -c "'$HGL' set steam-1145360 proton GE-Proton10-3 | tail -1 | grep -q 'close it' && grep -q 'GE-Proton10-4' '$S/config/config.vdf' && ! grep -q 'GE-Proton10-3' '$S/config/config.vdf'"
+ok "and it shows as pending" bash -c "'$HGL' list --json | python3 -c 'import sys,json; d={g[\"id\"]:g for g in json.load(sys.stdin)}; assert d[\"steam-1145360\"][\"steamPending\"] is True'"
+no "hgl steam apply refuses while Steam is open" "$HGL" steam apply
+kill "$steamsim" 2>/dev/null; wait "$steamsim" 2>/dev/null
+ok "hgl steam apply writes it once Steam is closed" bash -c "'$HGL' steam apply && grep -q 'GE-Proton10-3' '$S/config/config.vdf' && ! grep -q 'GE-Proton10-4' '$S/config/config.vdf'"
+ok "Play puts the chosen Proton into Steam first" bash -c "printf '%s\n' '$CFG_BASE' >'$S/config/config.vdf' && '$HGL' run steam-1145360 >'$T/s2.out' 2>&1; grep -q 'GE-Proton10-3' '$S/config/config.vdf'"
+ok "Steam's own choice removes the entry again" bash -c "'$HGL' set steam-1145360 proton '' && ! grep -q 1145360 '$S/config/config.vdf' && grep -q '\"Other\"' '$S/config/config.vdf'"
+ok "a pinned Proton keeps its place in the list for Steam games too" bash -c "'$HGL' set steam-1145360 proton GE-Proton10-4 >/dev/null && ! '$HGL' proton remove GE-Proton10-4 >/dev/null 2>&1; '$HGL' set steam-1145360 proton '' >/dev/null"
+
+echo "--- native apps (pacman / AUR)"
+mkdir -p "$T/share/applications"
+cat >"$T/share/applications/sklauncher.desktop" <<'D'
+[Desktop Entry]
+Type=Application
+Name=SKLauncher
+Exec=sklauncher %U
+Icon=sklauncher
+Categories=Game;AdventureGame;
+D
+cat >"$T/share/applications/files.desktop" <<'D'
+[Desktop Entry]
+Type=Application
+Name=Files
+Exec=thunar %U
+Categories=Utility;
+D
+cat >"$T/share/applications/steam-hades.desktop" <<'D'
+[Desktop Entry]
+Type=Application
+Name=Hades
+Exec=steam steam://rungameid/1145360
+Categories=Game;
+D
+cat >"$T/share/applications/steam.desktop" <<'D'
+[Desktop Entry]
+Type=Application
+Name=Steam
+Exec=/usr/bin/steam %U
+Categories=Network;Game;
+D
+cat >"$T/bin/sklauncher" <<'F'
+#!/bin/bash
+echo "fake sklauncher started with: $*"
+sleep 0.5
+F
+chmod +x "$T/bin/sklauncher"
+NX() { XDG_DATA_DIRS="$T/share" "$@"; }
+ok "import adds the Game-category app only" bash -c "XDG_DATA_DIRS='$T/share' '$HGL' import native | grep -q '1 added' && '$HGL' list | grep -q native-sklauncher && ! '$HGL' list | grep -qi 'thunar\|Files' && ! '$HGL' list | grep -q 'native-steam'"
+ok "a second import changes nothing" bash -c "XDG_DATA_DIRS='$T/share' '$HGL' import native | grep -q '0 added, 0 updated, 0 no longer'"
+ok "native apps show as ready and have no prefix work" bash -c "'$HGL' list --json | python3 -c 'import sys,json; d={g[\"id\"]:g for g in json.load(sys.stdin)}; g=d[\"native-sklauncher\"]; assert g[\"source\"]==\"native\" and g[\"status\"]==\"ready\" and g[\"exe\"]==\"sklauncher\" and g[\"appid\"]==\"sklauncher.desktop\", g'"
+ok "dry run: its own command, no Proton or umu" bash -c "'$HGL' run native-sklauncher --dry-run | grep -q 'sklauncher' && ! '$HGL' run native-sklauncher --dry-run | grep -q 'umu-run\|PROTONPATH'"
+ok "wrappers apply to a native app" bash -c "'$HGL' set native-sklauncher wrappers gamemode >/dev/null && '$HGL' run native-sklauncher --dry-run | grep -q 'gamemoderun sklauncher'; '$HGL' set native-sklauncher wrappers '' >/dev/null"
+ok "play runs the program and finishes cleanly" bash -c "'$HGL' set native-sklauncher args 'demo' >/dev/null && '$HGL' run native-sklauncher >'$T/n.out' 2>&1; grep -q 'Session over' '$T/n.out' && cat \"\$HOME\"/.local/state/Halcyon/hgl/logs/native-sklauncher/* | grep -q 'fake sklauncher started with: demo' && [ ! -d \"\$HOME/.local/share/Halcyon/prefixes/native-sklauncher\" ]"
+ok "a removed app is not imported again" bash -c "'$HGL' remove native-sklauncher >/dev/null && XDG_DATA_DIRS='$T/share' '$HGL' import native | grep -q '0 added' && ! '$HGL' list | grep -q native-sklauncher"
+ok "add-app by name brings it back" bash -c "XDG_DATA_DIRS='$T/share' '$HGL' add-app sklauncher | grep -q 'native-sklauncher' && '$HGL' list | grep -q native-sklauncher && XDG_DATA_DIRS='$T/share' '$HGL' import native | grep -q '0 added'"
+ok "add-app takes a plain command too" bash -c "'$HGL' add-app sklauncher --name 'My Launcher' >/dev/null; XDG_DATA_DIRS='$T/empty' '$HGL' add-app nonexistent-program-xyz 2>&1 | grep -q 'no app'"
+rm "$T/share/applications/sklauncher.desktop"
+ok "uninstalled app leaves the library" bash -c "XDG_DATA_DIRS='$T/share' '$HGL' import native | grep -q '1 no longer' && ! '$HGL' list | grep -q native-sklauncher"
+
 echo "--- Epic (fake legendary)"
 mkdir -p "$T/epic/Hades2Game/Bin"
 printf 'MZ' >"$T/epic/Hades2Game/Bin/Game.exe"

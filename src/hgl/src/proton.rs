@@ -7,7 +7,7 @@
 //! in its own folder; the others are read, never changed. Turn it off with `hgl config proton_steam 0`.
 
 use crate::steam;
-use crate::store::{self, Conf};
+use crate::store::{self, Conf, Game};
 use crate::util::*;
 use std::fs;
 use std::os::unix::fs::symlink;
@@ -698,7 +698,7 @@ fn steam_roots_for_tools() -> Vec<PathBuf> {
     v
 }
 
-fn link_steam_one(name: &str) {
+pub fn link_steam_one(name: &str) {
     let Some(r) = own_runtimes().into_iter().find(|r| r.name == name) else {
         return;
     };
@@ -722,6 +722,89 @@ fn unlink_steam_one(name: &str) {
             }
         }
     }
+}
+
+/// The name Steam knows a runtime by: the tool name in its compatibilitytool.vdf (GE-Proton, Proton-CachyOS ...), or for
+/// Valve's own Proton in steamapps/common the fixed internal name (proton_9, proton_experimental ...).
+pub fn steam_tool_name(r: &Runtime) -> String {
+    if let Ok(text) = fs::read_to_string(r.path.join("compatibilitytool.vdf")) {
+        let v = crate::vdf::parse(&text);
+        if let Some(first) = v
+            .get("compatibilitytools")
+            .and_then(|c| c.get("compat_tools"))
+            .and_then(|c| c.entries().first())
+        {
+            if crate::steam::valid_tool_name(&first.0) {
+                return first.0.clone();
+            }
+        }
+    }
+    valve_tool_name(&r.name).unwrap_or_else(|| r.name.clone())
+}
+
+/// "Proton 9.0-4" -> proton_9, "Proton - Experimental" -> proton_experimental, "Proton 6.3-8" -> proton_63.
+fn valve_tool_name(name: &str) -> Option<String> {
+    let l = name.to_ascii_lowercase();
+    if !l.starts_with("proton") {
+        return None;
+    }
+    if l.contains("experimental") {
+        return Some("proton_experimental".into());
+    }
+    if l.contains("hotfix") {
+        return Some("proton_hotfix".into());
+    }
+    let rest = l.trim_start_matches("proton").trim_start_matches([' ', '-']);
+    let ver: String = rest
+        .chars()
+        .take_while(|c| c.is_ascii_digit() || *c == '.')
+        .collect();
+    let mut it = ver.split('.');
+    let major: u32 = it.next()?.parse().ok()?;
+    let minor: u32 = it.next().and_then(|m| m.parse().ok()).unwrap_or(0);
+    Some(if major >= 7 {
+        format!("proton_{major}")
+    } else {
+        format!("proton_{major}{minor}")
+    })
+}
+
+/// What setting a Steam game's Proton did.
+#[derive(Debug, PartialEq)]
+pub enum SteamApply {
+    /// written to Steam's config.vdf
+    Applied,
+    /// Steam already uses it
+    AlreadySet,
+    /// Steam is running: it keeps its own copy of the setting and would overwrite ours when it exits
+    SteamRunning,
+}
+
+/// Make Steam use the game's Proton (`g.proton`; empty = remove the choice, Steam decides again). The runtime is also
+/// linked into Steam's compatibilitytools.d when it is hgl's own, because Steam only knows tools that are in there.
+pub fn apply_steam_game(g: &Game, cfg: &Conf) -> Result<SteamApply, String> {
+    if g.source != "steam" || g.appid.is_empty() {
+        return Err("not a Steam game".into());
+    }
+    let tool: Option<String> = if g.proton.is_empty() {
+        None
+    } else {
+        let r = resolve(&g.proton, cfg)
+            .ok_or_else(|| format!("{} is not installed (hgl proton install {})", g.proton, g.proton))?;
+        if r.origin == Origin::Halcyon {
+            link_steam_one(&r.name);
+        }
+        Some(steam_tool_name(&r))
+    };
+    let current = steam::compat_tool(&g.appid);
+    if tool.as_deref().unwrap_or("") == current {
+        return Ok(SteamApply::AlreadySet);
+    }
+    if steam::steam_running() {
+        return Ok(SteamApply::SteamRunning);
+    }
+    steam::write_compat_tool(&g.appid, tool.as_deref())?;
+    Ok(SteamApply::Applied)
 }
 
 pub fn link_steam_all() -> usize {
@@ -755,6 +838,15 @@ mod tests {
     }
 
     use super::*;
+
+    #[test]
+    fn valve_names() {
+        assert_eq!(valve_tool_name("Proton 9.0-4").as_deref(), Some("proton_9"));
+        assert_eq!(valve_tool_name("Proton - Experimental").as_deref(), Some("proton_experimental"));
+        assert_eq!(valve_tool_name("Proton 6.3-8").as_deref(), Some("proton_63"));
+        assert_eq!(valve_tool_name("Proton Hotfix").as_deref(), Some("proton_hotfix"));
+        assert_eq!(valve_tool_name("GE-Proton10-4"), None);
+    }
 
     const GE: &str = r#"[{"url":"x","tag_name":"GE-Proton10-4","assets":[{"name":"GE-Proton10-4.sha512sum","browser_download_url":"https://github.com/GloriousEggroll/proton-ge-custom/releases/download/GE-Proton10-4/GE-Proton10-4.sha512sum"},{"name":"GE-Proton10-4.tar.gz","browser_download_url":"https://github.com/GloriousEggroll/proton-ge-custom/releases/download/GE-Proton10-4/GE-Proton10-4.tar.gz"}]},{"tag_name":"GE-Proton10-3","assets":[{"browser_download_url":"https://x/GE-Proton10-3.tar.gz"},{"browser_download_url":"https://x/GE-Proton10-3.sha512sum"}]}]"#;
 

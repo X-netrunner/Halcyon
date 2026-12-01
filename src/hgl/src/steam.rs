@@ -235,6 +235,267 @@ pub fn game_pids(appid: &str) -> Vec<u32> {
     v
 }
 
+// ---------------------------------------------------------------- Proton per game (Steam's CompatToolMapping)
+
+/// Steam keeps "which compatibility tool does this game use" in <root>/config/config.vdf, under
+/// InstallConfigStore > Software > Valve > Steam > CompatToolMapping > <appid> > name. Steam holds that file in memory and
+/// rewrites it when it exits, so it is only edited while Steam is not running.
+pub fn config_paths() -> Vec<PathBuf> {
+    roots()
+        .into_iter()
+        .map(|r| r.join("config/config.vdf"))
+        .filter(|p| p.is_file())
+        .collect()
+}
+
+/// The Steam client itself is running (its process is called `steam`).
+pub fn steam_running() -> bool {
+    // a finished process that nobody has collected yet (state Z) is not a running Steam
+    processes().iter().any(|(pid, c)| {
+        c == "steam"
+            && fs::read_to_string(format!("/proc/{pid}/stat"))
+                .ok()
+                .and_then(|t| t.rsplit_once(')').map(|r| r.1.trim_start().starts_with('Z')))
+                != Some(true)
+    })
+}
+
+/// The tool Steam has set for this game right now ("" when none: Steam decides by itself).
+pub fn compat_tool(appid: &str) -> String {
+    for p in config_paths() {
+        let Ok(text) = fs::read_to_string(&p) else {
+            continue;
+        };
+        if let Some(n) = mapping_in(&text, appid) {
+            return n;
+        }
+    }
+    String::new()
+}
+
+fn mapping_in(text: &str, appid: &str) -> Option<String> {
+    let v = vdf::parse(text);
+    let steam = v
+        .get("InstallConfigStore")?
+        .get("Software")?
+        .get("Valve")?
+        .get("Steam")?;
+    steam
+        .get("CompatToolMapping")?
+        .get(appid)?
+        .str("name")
+        .map(|s| s.to_string())
+        .filter(|s| !s.is_empty())
+}
+
+/// The quoted words on a line (a key line has one, a key-value line two).
+fn quoted(line: &str) -> Vec<String> {
+    let mut out = Vec::new();
+    let mut cur = String::new();
+    let mut inside = false;
+    let mut chars = line.trim().chars();
+    while let Some(c) = chars.next() {
+        match (inside, c) {
+            (false, '"') => inside = true,
+            (true, '"') => {
+                out.push(std::mem::take(&mut cur));
+                inside = false;
+            }
+            (true, '\\') => {
+                if let Some(n) = chars.next() {
+                    cur.push(n);
+                }
+            }
+            (true, c) => cur.push(c),
+            _ => {}
+        }
+    }
+    out
+}
+
+/// (line of the key, line of "{", line of the matching "}") of the direct child block `key` inside lines[from..to].
+fn child_block(lines: &[String], from: usize, to: usize, key: &str) -> Option<(usize, usize, usize)> {
+    let mut depth = 0i32;
+    let mut i = from;
+    while i < to {
+        let t = lines[i].trim();
+        if t == "{" {
+            depth += 1;
+        } else if t == "}" {
+            depth -= 1;
+        } else if depth == 0 {
+            let q = quoted(t);
+            if q.len() == 1 && q[0].eq_ignore_ascii_case(key) {
+                let mut o = i + 1;
+                while o < to && lines[o].trim().is_empty() {
+                    o += 1;
+                }
+                if o < to && lines[o].trim() == "{" {
+                    let mut d = 1i32;
+                    let mut j = o + 1;
+                    while j < to {
+                        match lines[j].trim() {
+                            "{" => d += 1,
+                            "}" => {
+                                d -= 1;
+                                if d == 0 {
+                                    return Some((i, o, j));
+                                }
+                            }
+                            _ => {}
+                        }
+                        j += 1;
+                    }
+                    return None;
+                }
+            }
+        }
+        i += 1;
+    }
+    None
+}
+
+fn indent_of(line: &str) -> String {
+    line.chars().take_while(|c| *c == '\t' || *c == ' ').collect()
+}
+
+/// Valve's tool names: letters, digits, dot, dash, underscore (the name goes into a text file).
+pub fn valid_tool_name(s: &str) -> bool {
+    !s.is_empty()
+        && s.len() <= 120
+        && s.chars()
+            .all(|c| c.is_ascii_alphanumeric() || matches!(c, '.' | '-' | '_'))
+}
+
+/// config.vdf's text with the compatibility tool of `appid` set to `tool` (None: the entry removed). Only that entry changes.
+pub fn set_mapping(text: &str, appid: &str, tool: Option<&str>) -> Result<String, String> {
+    if !appid.chars().all(|c| c.is_ascii_digit()) || appid.is_empty() {
+        return Err("not a Steam appid".into());
+    }
+    if let Some(t) = tool {
+        if !valid_tool_name(t) {
+            return Err(format!("not a usable tool name: {t}"));
+        }
+    }
+    let had_nl = text.ends_with('\n');
+    let mut lines: Vec<String> = text.lines().map(|l| l.to_string()).collect();
+    let n = lines.len();
+    let bad = || "config.vdf has a layout hgl does not recognise".to_string();
+    let (_, o1, c1) = child_block(&lines, 0, n, "InstallConfigStore").ok_or_else(bad)?;
+    let (_, o2, c2) = child_block(&lines, o1 + 1, c1, "Software").ok_or_else(bad)?;
+    let (_, o3, c3) = child_block(&lines, o2 + 1, c2, "Valve").ok_or_else(bad)?;
+    let (_, o4, c4) = child_block(&lines, o3 + 1, c3, "Steam").ok_or_else(bad)?;
+    let base = indent_of(&lines[o4]);
+    let one = "\t";
+    let map = child_block(&lines, o4 + 1, c4, "CompatToolMapping");
+    let (mk, mo, mc) = match map {
+        Some(m) => m,
+        None => {
+            let Some(t) = tool else {
+                return Ok(text.to_string()); // nothing to remove
+            };
+            let ins = vec![
+                format!("{base}{one}\"CompatToolMapping\""),
+                format!("{base}{one}{{"),
+                format!("{base}{one}{one}\"{appid}\""),
+                format!("{base}{one}{one}{{"),
+                format!("{base}{one}{one}{one}\"name\"\t\t\"{t}\""),
+                format!("{base}{one}{one}{one}\"config\"\t\t\"\""),
+                format!("{base}{one}{one}{one}\"priority\"\t\t\"250\""),
+                format!("{base}{one}{one}}}"),
+                format!("{base}{one}}}"),
+            ];
+            for (k, l) in ins.into_iter().enumerate() {
+                lines.insert(c4 + k, l);
+            }
+            return finish_text(lines, had_nl);
+        }
+    };
+    let mind = indent_of(&lines[mk]);
+    match child_block(&lines, mo + 1, mc, appid) {
+        Some((ek, eo, ec)) => match tool {
+            None => {
+                lines.drain(ek..=ec);
+            }
+            Some(t) => {
+                let mut done = false;
+                for l in eo + 1..ec {
+                    let q = quoted(&lines[l]);
+                    if q.len() == 2 && q[0].eq_ignore_ascii_case("name") {
+                        lines[l] = format!("{}\"name\"\t\t\"{t}\"", indent_of(&lines[l]));
+                        done = true;
+                        break;
+                    }
+                }
+                if !done {
+                    let ind = format!("{}{one}", indent_of(&lines[eo]));
+                    lines.insert(eo + 1, format!("{ind}\"name\"\t\t\"{t}\""));
+                }
+            }
+        },
+        None => {
+            let Some(t) = tool else {
+                return Ok(text.to_string());
+            };
+            let e = format!("{mind}{one}");
+            let ins = vec![
+                format!("{e}\"{appid}\""),
+                format!("{e}{{"),
+                format!("{e}{one}\"name\"\t\t\"{t}\""),
+                format!("{e}{one}\"config\"\t\t\"\""),
+                format!("{e}{one}\"priority\"\t\t\"250\""),
+                format!("{e}}}"),
+            ];
+            for (k, l) in ins.into_iter().enumerate() {
+                lines.insert(mc + k, l);
+            }
+        }
+    }
+    finish_text(lines, had_nl)
+}
+
+fn finish_text(lines: Vec<String>, nl: bool) -> Result<String, String> {
+    let mut t = lines.join("\n");
+    if nl {
+        t.push('\n');
+    }
+    Ok(t)
+}
+
+/// Set (or with None: clear) the game's compatibility tool in every Steam install's config.vdf. Steam must not be running.
+/// The edit is checked by reading the result back before it replaces the file; the first time, the original is kept as
+/// config.vdf.hgl-bak.
+pub fn write_compat_tool(appid: &str, tool: Option<&str>) -> Result<usize, String> {
+    if steam_running() {
+        return Err("Steam is running".into());
+    }
+    let paths = config_paths();
+    if paths.is_empty() {
+        return Err("Steam's config.vdf was not found: start Steam once, then try again".into());
+    }
+    let mut n = 0;
+    for p in paths {
+        let text = fs::read_to_string(&p).map_err(|e| format!("cannot read {}: {e}", p.display()))?;
+        let new = set_mapping(&text, appid, tool)?;
+        if new == text {
+            continue;
+        }
+        let back = mapping_in(&new, appid);
+        if back.as_deref() != tool {
+            return Err("the edited config.vdf did not read back right; nothing was written".into());
+        }
+        let bak = p.with_extension("vdf.hgl-bak");
+        if !bak.exists() {
+            let _ = fs::copy(&p, &bak);
+        }
+        let tmp = p.with_extension("vdf.hgl-tmp");
+        fs::write(&tmp, &new).map_err(|e| format!("cannot write {}: {e}", tmp.display()))?;
+        fs::rename(&tmp, &p).map_err(|e| format!("cannot replace {}: {e}", p.display()))?;
+        n += 1;
+    }
+    Ok(n)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -258,5 +519,54 @@ mod tests {
             "\"AppState\" { \"appid\" \"1;rm\" \"name\" \"X\" \"StateFlags\" \"4\" }"
         )
         .is_none());
+    }
+
+    const CFG: &str = "\"InstallConfigStore\"\n{\n\t\"Software\"\n\t{\n\t\t\"Valve\"\n\t\t{\n\t\t\t\"Steam\"\n\t\t\t{\n\t\t\t\t\"CompatToolMapping\"\n\t\t\t\t{\n\t\t\t\t\t\"570\"\n\t\t\t\t\t{\n\t\t\t\t\t\t\"name\"\t\t\"proton_experimental\"\n\t\t\t\t\t\t\"config\"\t\t\"\"\n\t\t\t\t\t\t\"priority\"\t\t\"250\"\n\t\t\t\t\t}\n\t\t\t\t}\n\t\t\t\t\"Other\"\t\t\"x\"\n\t\t\t}\n\t\t}\n\t}\n}\n";
+    const CFG_NONE: &str = "\"InstallConfigStore\"\n{\n\t\"Software\"\n\t{\n\t\t\"Valve\"\n\t\t{\n\t\t\t\"Steam\"\n\t\t\t{\n\t\t\t\t\"Other\"\t\t\"x\"\n\t\t\t}\n\t\t}\n\t}\n}\n";
+
+    #[test]
+    fn compat_tool_reads_back() {
+        assert_eq!(mapping_in(CFG, "570").as_deref(), Some("proton_experimental"));
+        assert_eq!(mapping_in(CFG, "440"), None);
+    }
+
+    #[test]
+    fn compat_tool_change_existing() {
+        let t = set_mapping(CFG, "570", Some("GE-Proton10-4")).unwrap();
+        assert_eq!(mapping_in(&t, "570").as_deref(), Some("GE-Proton10-4"));
+        assert!(t.contains("\"Other\"\t\t\"x\""));
+        assert!(t.contains("\"priority\"\t\t\"250\""));
+        assert_eq!(t.lines().count(), CFG.lines().count());
+    }
+
+    #[test]
+    fn compat_tool_add_new_game() {
+        let t = set_mapping(CFG, "440", Some("GE-Proton10-4")).unwrap();
+        assert_eq!(mapping_in(&t, "440").as_deref(), Some("GE-Proton10-4"));
+        assert_eq!(mapping_in(&t, "570").as_deref(), Some("proton_experimental"));
+    }
+
+    #[test]
+    fn compat_tool_add_when_no_mapping_block() {
+        let t = set_mapping(CFG_NONE, "440", Some("GE-Proton10-4")).unwrap();
+        assert_eq!(mapping_in(&t, "440").as_deref(), Some("GE-Proton10-4"));
+        assert!(t.contains("\"Other\"\t\t\"x\""));
+        // clearing something that is not there changes nothing
+        assert_eq!(set_mapping(CFG_NONE, "440", None).unwrap(), CFG_NONE);
+    }
+
+    #[test]
+    fn compat_tool_remove() {
+        let t = set_mapping(CFG, "570", None).unwrap();
+        assert_eq!(mapping_in(&t, "570"), None);
+        assert!(t.contains("\"CompatToolMapping\""));
+        assert!(t.contains("\"Other\"\t\t\"x\""));
+    }
+
+    #[test]
+    fn compat_tool_refuses_odd_input() {
+        assert!(set_mapping(CFG, "57x", Some("a")).is_err());
+        assert!(set_mapping(CFG, "570", Some("a\"b")).is_err());
+        assert!(set_mapping("garbage", "570", Some("a")).is_err());
     }
 }
