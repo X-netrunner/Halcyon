@@ -67,7 +67,7 @@ Item {
         border.width: ap.activeFocus && !ap.open ? ap.pal.focusRing : 0
         border.color: ap.pal.lineFocus
         Behavior on color { ColorAnimation { duration: ap.pal.dFast } }
-        Text {
+        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
             anchors.centerIn: parent
             text: String.fromCodePoint(ap.open ? 0xF0156 : 0xF01D8)
             color: ap.pal.text
@@ -146,7 +146,7 @@ Item {
                     border.width: ap.cursor === index ? ap.pal.focusRing : 0
                     border.color: ap.pal.lineFocus
                     Behavior on color { ColorAnimation { duration: ap.pal.dFast } }
-                    Text {
+                    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                         id: lbl
                         anchors.centerIn: parent
                         text: act.modelData.label

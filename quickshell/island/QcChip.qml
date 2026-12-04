@@ -25,7 +25,7 @@ Rectangle {
             anchors.verticalCenter: parent.verticalCenter
             color: ch.dot === 1 ? ch.pal.good : Qt.alpha(ch.pal.muted, 0.5)
         }
-        Text {
+        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
             text: ch.label
             color: ch.current ? ch.pal.chosenText : (ch.dim ? Qt.alpha(ch.pal.muted, 0.85) : ch.pal.text)
             font.family: ch.pal.mono

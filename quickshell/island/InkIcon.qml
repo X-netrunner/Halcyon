@@ -18,7 +18,7 @@ Item {
         font.family: ic.fontFamily
         font.pixelSize: ic.px
     }
-    Text {
+    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
         text: ic.glyph
         color: ic.color
         font.family: ic.fontFamily

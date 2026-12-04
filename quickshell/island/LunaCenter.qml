@@ -434,8 +434,8 @@ Scope {
             id: lbRow
             anchors.centerIn: parent
             spacing: 6
-            Text { visible: lb.glyph !== ""; anchors.verticalCenter: parent.verticalCenter; text: lb.glyph; color: lbMa.containsMouse ? root.pal.text : root.pal.muted; font.family: root.pal.font; font.pixelSize: 14 }
-            Text { anchors.verticalCenter: parent.verticalCenter; text: lb.label; color: lbMa.containsMouse ? root.pal.text : root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: root.pal.tCap + 1 }
+            Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; visible: lb.glyph !== ""; anchors.verticalCenter: parent.verticalCenter; text: lb.glyph; color: lbMa.containsMouse ? root.pal.text : root.pal.muted; font.family: root.pal.font; font.pixelSize: 14 }
+            Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; anchors.verticalCenter: parent.verticalCenter; text: lb.label; color: lbMa.containsMouse ? root.pal.text : root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: root.pal.tCap + 1 }
         }
         MouseArea { id: lbMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: lb.clicked() }
     }
@@ -455,8 +455,8 @@ Scope {
             id: pbRow
             anchors.centerIn: parent
             spacing: 8
-            Text { visible: pb.glyph !== ""; anchors.verticalCenter: parent.verticalCenter; text: pb.glyph; color: root.pal.bg; font.family: root.pal.font; font.pixelSize: 15 }
-            Text { anchors.verticalCenter: parent.verticalCenter; text: pb.label; color: root.pal.bg; font.family: root.pal.uiFont; font.pixelSize: root.pal.tBody; font.weight: Font.Medium }
+            Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; visible: pb.glyph !== ""; anchors.verticalCenter: parent.verticalCenter; text: pb.glyph; color: root.pal.bg; font.family: root.pal.font; font.pixelSize: 15 }
+            Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; anchors.verticalCenter: parent.verticalCenter; text: pb.label; color: root.pal.bg; font.family: root.pal.uiFont; font.pixelSize: root.pal.tBody; font.weight: Font.Medium }
         }
         MouseArea { id: pbMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: pb.clicked() }
     }
@@ -541,12 +541,12 @@ Scope {
             width: parent.width; height: 42; radius: 12
             color: pkMa.containsMouse || pk.opened ? Qt.alpha(root.pal.text, 0.09) : Qt.alpha(root.pal.text, 0.05)
             Behavior on color { ColorAnimation { duration: root.pal.dFast; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
-            Text { anchors { left: parent.left; leftMargin: 20; verticalCenter: parent.verticalCenter } text: pk.title; color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: root.pal.tBody }
+            Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; anchors { left: parent.left; leftMargin: 20; verticalCenter: parent.verticalCenter } text: pk.title; color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: root.pal.tBody }
             Row {
                 anchors { right: parent.right; rightMargin: 16; verticalCenter: parent.verticalCenter }
                 spacing: 8
-                Text { anchors.verticalCenter: parent.verticalCenter; text: pk.current; color: root.pal.text; font.family: root.pal.uiFont; font.pixelSize: root.pal.tBody; font.weight: Font.Medium }
-                Text { anchors.verticalCenter: parent.verticalCenter; text: String.fromCodePoint(pk.opened ? 0xF0143 : 0xF0140); color: root.pal.muted; font.family: root.pal.font; font.pixelSize: 15 }
+                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; anchors.verticalCenter: parent.verticalCenter; text: pk.current; color: root.pal.text; font.family: root.pal.uiFont; font.pixelSize: root.pal.tBody; font.weight: Font.Medium }
+                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; anchors.verticalCenter: parent.verticalCenter; text: String.fromCodePoint(pk.opened ? 0xF0143 : 0xF0140); color: root.pal.muted; font.family: root.pal.font; font.pixelSize: 15 }
             }
             MouseArea { id: pkMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.modelMenu = pk.opened ? "" : pk.key }
         }
@@ -569,8 +569,8 @@ Scope {
                     readonly property bool on: modelData.id === pk.chosen
                     width: pkList.width; height: 34; radius: 12
                     color: on ? Qt.alpha(root.pal.accent, 0.18) : (oMa2.containsMouse ? Qt.alpha(root.pal.text, 0.07) : "transparent")
-                    Text { anchors { left: parent.left; leftMargin: 12; verticalCenter: parent.verticalCenter } text: modelData.text; color: on ? root.pal.accent : root.pal.text; font.family: root.pal.uiFont; font.pixelSize: root.pal.tBody; font.weight: on ? Font.Medium : Font.Normal }
-                    Text { anchors { right: parent.right; rightMargin: 12; verticalCenter: parent.verticalCenter } text: modelData.sub || ""; color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: root.pal.tCap }
+                    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; anchors { left: parent.left; leftMargin: 12; verticalCenter: parent.verticalCenter } text: modelData.text; color: on ? root.pal.accent : root.pal.text; font.family: root.pal.uiFont; font.pixelSize: root.pal.tBody; font.weight: on ? Font.Medium : Font.Normal }
+                    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; anchors { right: parent.right; rightMargin: 12; verticalCenter: parent.verticalCenter } text: modelData.sub || ""; color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: root.pal.tCap }
                     MouseArea { id: oMa2; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: pk.picked(modelData.id) }
                 }
             }
@@ -579,7 +579,7 @@ Scope {
     component Working: Row {
         id: wk
         property string text: ""
-        Text { anchors.verticalCenter: parent.verticalCenter; text: wk.text; color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: root.pal.tCap + 1; elide: Text.ElideRight; width: Math.min(implicitWidth, 520) }
+        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; anchors.verticalCenter: parent.verticalCenter; text: wk.text; color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: root.pal.tCap + 1; elide: Text.ElideRight; width: Math.min(implicitWidth, 520) }
     }
 
     // ================================================================ the window
@@ -698,7 +698,7 @@ Scope {
                                         Column {
                                             anchors { left: parent.left; right: acts.left; verticalCenter: parent.verticalCenter; leftMargin: 14; rightMargin: 6 }
                                             spacing: 4
-                                            Text {
+                                            Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                                 visible: !srow.editing
                                                 width: parent.width
                                                 text: srow.modelData.title
@@ -708,7 +708,7 @@ Scope {
                                                 font.pixelSize: root.pal.tBody
                                                 font.weight: srow.active ? Font.Medium : Font.Normal
                                             }
-                                            TextInput {
+                                            TextInput { font.hintingPreference: Font.PreferNoHinting;
                                                 id: renIn
                                                 visible: srow.editing
                                                 width: parent.width
@@ -720,7 +720,7 @@ Scope {
                                                 Keys.onReturnPressed: root.renameSession(srow.modelData.id, text)
                                                 Keys.onEscapePressed: root.renaming = ""
                                             }
-                                            Text {
+                                            Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                                 width: parent.width
                                                 text: root.ago(srow.modelData.updated)
                                                 elide: Text.ElideRight
@@ -738,13 +738,13 @@ Scope {
                                                 width: 26; height: 26; radius: 13
                                                 visible: root.confirmDel !== srow.modelData.id
                                                 color: actMa1.containsMouse ? Qt.alpha(root.pal.text, 0.1) : "transparent"
-                                                Text { anchors.centerIn: parent; text: String.fromCodePoint(0xF03EB); color: root.pal.muted; font.family: root.pal.font; font.pixelSize: 13 }
+                                                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; anchors.centerIn: parent; text: String.fromCodePoint(0xF03EB); color: root.pal.muted; font.family: root.pal.font; font.pixelSize: 13 }
                                                 MouseArea { id: actMa1; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.renaming = srow.modelData.id }
                                             }
                                             Rectangle {
                                                 width: root.confirmDel === srow.modelData.id ? 62 : 26; height: 26; radius: 13
                                                 color: root.confirmDel === srow.modelData.id ? Qt.alpha(root.pal.bad, 0.2) : (actMa2.containsMouse ? Qt.alpha(root.pal.text, 0.1) : "transparent")
-                                                Text {
+                                                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                                     anchors.centerIn: parent
                                                     text: root.confirmDel === srow.modelData.id ? "Delete?" : String.fromCodePoint(0xF01B4)
                                                     color: root.confirmDel === srow.modelData.id ? root.pal.bad : root.pal.muted
@@ -761,7 +761,7 @@ Scope {
                                             }
                                         }
                                     }
-                                    Text {
+                                    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                         anchors.centerIn: parent
                                         visible: root.sessions.length === 0
                                         text: "No chats yet"
@@ -770,7 +770,7 @@ Scope {
                                         font.pixelSize: root.pal.tBody
                                     }
                                 }
-                                Text {
+                                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                     Layout.fillWidth: true
                                     visible: root.stats.n > 0
                                     wrapMode: Text.Wrap
@@ -790,7 +790,7 @@ Scope {
                                 spacing: 14
                                 RowLayout {
                                     Layout.fillWidth: true
-                                    Text { Layout.fillWidth: true; Layout.alignment: Qt.AlignVCenter; elide: Text.ElideRight; text: "Settings"; color: root.pal.text; font.family: root.pal.uiFont; font.pixelSize: root.pal.tTitle + 2; font.weight: Font.Medium }
+                                    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; Layout.fillWidth: true; Layout.alignment: Qt.AlignVCenter; elide: Text.ElideRight; text: "Settings"; color: root.pal.text; font.family: root.pal.uiFont; font.pixelSize: root.pal.tTitle + 2; font.weight: Font.Medium }
                                     CalmIconBtn { Layout.alignment: Qt.AlignVCenter; pal: root.pal; glyph: 0xF0141; tip: "Back to chat"; onClicked: root.view = "chat" }
                                 }
                                 Flickable {
@@ -811,7 +811,7 @@ Scope {
                                                 width: pageCol.width; height: 42; radius: 14
                                                 color: active ? Qt.alpha(root.pal.accent, 0.16) : (pgMa.containsMouse ? Qt.alpha(root.pal.text, 0.06) : "transparent")
                                                 Behavior on color { ColorAnimation { duration: root.pal.dFast; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
-                                                Text { anchors { left: parent.left; leftMargin: 14; verticalCenter: parent.verticalCenter } text: modelData[1]; color: active ? root.pal.accent : root.pal.text; font.family: root.pal.uiFont; font.pixelSize: root.pal.tBody; font.weight: active ? Font.Medium : Font.Normal }
+                                                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; anchors { left: parent.left; leftMargin: 14; verticalCenter: parent.verticalCenter } text: modelData[1]; color: active ? root.pal.accent : root.pal.text; font.family: root.pal.uiFont; font.pixelSize: root.pal.tBody; font.weight: active ? Font.Medium : Font.Normal }
                                                 MouseArea { id: pgMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: { root.page = modelData[0]; root.modelMenu = ""; root.keyOpen = "" } }
                                             }
                                         }
@@ -875,7 +875,7 @@ Scope {
                                     implicitHeight: probT.implicitHeight + 24
                                     radius: 14
                                     color: Qt.alpha(root.pal.warn, 0.14)
-                                    Text { id: probT; x: 16; y: 12; width: parent.width - 32; wrapMode: Text.Wrap; text: root.problem; color: root.pal.text; font.family: root.pal.uiFont; font.pixelSize: root.pal.tBody }
+                                    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; id: probT; x: 16; y: 12; width: parent.width - 32; wrapMode: Text.Wrap; text: root.problem; color: root.pal.text; font.family: root.pal.uiFont; font.pixelSize: root.pal.tBody }
                                 }
 
 
@@ -910,7 +910,7 @@ Scope {
                                                     else { root.pickModel(id, "model"); root.setSetting("llm.auto_route", false) }
                                                 }
                                             }
-                                            Text {
+                                            Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                                 visible: !root.pal.hideHints
                                                 width: parent.width
                                                 wrapMode: Text.Wrap
@@ -919,7 +919,7 @@ Scope {
                                                 font.family: root.pal.uiFont
                                                 font.pixelSize: root.pal.tCap + 1
                                             }
-                                            Text {
+                                            Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                                 visible: !root.reachable
                                                 width: parent.width
                                                 wrapMode: Text.Wrap
@@ -928,7 +928,7 @@ Scope {
                                                 font.family: root.pal.uiFont
                                                 font.pixelSize: root.pal.tCap + 1
                                             }
-                                            Text {
+                                            Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                                 visible: root.stats.n > 0
                                                 width: parent.width
                                                 wrapMode: Text.Wrap
@@ -973,8 +973,8 @@ Scope {
                                                     x: 18; y: 14
                                                     width: parent.width - 36
                                                     spacing: 4
-                                                    Text { text: !root.voiceKnown ? "Checking her voice" : (root.voiceInfo.ok ? "Luna can speak" : (root.voiceInfo.mode === "off" ? "Her voice is off" : "Luna cannot speak yet")); color: root.pal.text; font.family: root.pal.uiFont; font.pixelSize: root.pal.tBody + 1; font.weight: Font.Medium }
-                                                    Text {
+                                                    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; text: !root.voiceKnown ? "Checking her voice" : (root.voiceInfo.ok ? "Luna can speak" : (root.voiceInfo.mode === "off" ? "Her voice is off" : "Luna cannot speak yet")); color: root.pal.text; font.family: root.pal.uiFont; font.pixelSize: root.pal.tBody + 1; font.weight: Font.Medium }
+                                                    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                                         visible: root.voiceKnown && !root.voiceInfo.ok
                                                         width: parent.width
                                                         wrapMode: Text.Wrap
@@ -993,7 +993,7 @@ Scope {
                                             }
                                             Item {
                                                 width: parent.width; height: 40
-                                                Text { anchors { left: parent.left; verticalCenter: parent.verticalCenter } text: "Read her answers aloud"; color: root.pal.text; font.family: root.pal.uiFont; font.pixelSize: root.pal.tBody }
+                                                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; anchors { left: parent.left; verticalCenter: parent.verticalCenter } text: "Read her answers aloud"; color: root.pal.text; font.family: root.pal.uiFont; font.pixelSize: root.pal.tBody }
                                                 Sw { anchors { right: parent.right; verticalCenter: parent.verticalCenter } on: root.prefs.speakReplies === true; onToggled: v => root.setPref("speakReplies", v) }
                                             }
                                         }
@@ -1013,8 +1013,8 @@ Scope {
                                                     x: 18; y: 14
                                                     width: parent.width - 36
                                                     spacing: 4
-                                                    Text { text: root.gate.effective ? "No-refusal mode is on" : "No-refusal mode is off"; color: root.pal.text; font.family: root.pal.uiFont; font.pixelSize: root.pal.tBody + 1; font.weight: Font.Medium }
-                                                    Text {
+                                                    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; text: root.gate.effective ? "No-refusal mode is on" : "No-refusal mode is off"; color: root.pal.text; font.family: root.pal.uiFont; font.pixelSize: root.pal.tBody + 1; font.weight: Font.Medium }
+                                                    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                                         width: parent.width
                                                         wrapMode: Text.Wrap
                                                         text: root.gate.effective ? "Security questions go to " + (root.roles.security_nr ? root.shortName(root.roles.security_nr) : "your security model") + ", which has its refusals removed in the weights."
@@ -1051,7 +1051,7 @@ Scope {
                                                 options: root.modelOpts(false)
                                                 onPicked: id => root.pickModel(id, "deep_fallback")
                                             }
-                                            Text {
+                                            Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                                 visible: !root.pal.hideHints
                                                 width: parent.width
                                                 wrapMode: Text.Wrap
@@ -1072,7 +1072,7 @@ Scope {
                                                 delegate: Item {
                                                     required property var modelData
                                                     width: setCol.width; height: 40
-                                                    Text { anchors { left: parent.left; verticalCenter: parent.verticalCenter; right: wsw.left; rightMargin: 12 } elide: Text.ElideRight; text: modelData[1]; color: root.pal.text; font.family: root.pal.uiFont; font.pixelSize: root.pal.tBody }
+                                                    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; anchors { left: parent.left; verticalCenter: parent.verticalCenter; right: wsw.left; rightMargin: 12 } elide: Text.ElideRight; text: modelData[1]; color: root.pal.text; font.family: root.pal.uiFont; font.pixelSize: root.pal.tBody }
                                                     Sw { id: wsw; anchors { right: parent.right; verticalCenter: parent.verticalCenter } on: root.prefs[modelData[0]] === true; onToggled: v => root.setPref(modelData[0], v) }
                                                 }
                                             }
@@ -1100,7 +1100,7 @@ Scope {
                                                             visible: !hidden
                                                             width: catCol.width
                                                             height: hidden ? 0 : 38
-                                                            Text {
+                                                            Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                                                 anchors { left: parent.left; verticalCenter: parent.verticalCenter; right: ctl.left; rightMargin: 12 }
                                                                 elide: Text.ElideRight
                                                                 text: setRow.modelData.label
@@ -1127,11 +1127,11 @@ Scope {
                                                                         readonly property bool on: setRow.modelData.value === modelData
                                                                         width: oT.implicitWidth + 20; height: 28; radius: 14
                                                                         color: on ? Qt.alpha(root.pal.accent, 0.2) : (oMa.containsMouse ? Qt.alpha(root.pal.text, 0.07) : "transparent")
-                                                                        Text { id: oT; anchors.centerIn: parent; text: modelData; color: on ? root.pal.accent : root.pal.text; font.family: root.pal.uiFont; font.pixelSize: root.pal.tCap + 1 }
+                                                                        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; id: oT; anchors.centerIn: parent; text: modelData; color: on ? root.pal.accent : root.pal.text; font.family: root.pal.uiFont; font.pixelSize: root.pal.tCap + 1 }
                                                                         MouseArea { id: oMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.setSetting(setRow.modelData.key, modelData) }
                                                                     }
                                                                 }
-                                                                Text {
+                                                                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                                                     visible: setRow.modelData.kind === "gate"
                                                                     anchors.verticalCenter: parent.verticalCenter
                                                                     text: (String(setRow.modelData.value).toUpperCase() === "ON" || String(setRow.modelData.value).toLowerCase() === "unlocked") ? "on" : "locked"
@@ -1165,8 +1165,8 @@ Scope {
                                                             anchors.verticalCenter: parent.verticalCenter
                                                             spacing: 10
                                                             Rectangle { anchors.verticalCenter: parent.verticalCenter; width: 8; height: 8; radius: 4; color: keyCol.modelData.set ? root.pal.good : Qt.alpha(root.pal.muted, 0.6) }
-                                                            Text { text: keyCol.modelData.label; color: root.pal.text; font.family: root.pal.uiFont; font.pixelSize: root.pal.tBody }
-                                                            Text { anchors.verticalCenter: parent.verticalCenter; text: keyCol.modelData.set ? "saved" : "not set"; color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: root.pal.tCap }
+                                                            Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; text: keyCol.modelData.label; color: root.pal.text; font.family: root.pal.uiFont; font.pixelSize: root.pal.tBody }
+                                                            Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; anchors.verticalCenter: parent.verticalCenter; text: keyCol.modelData.set ? "saved" : "not set"; color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: root.pal.tCap }
                                                         }
                                                         LinkBtn {
                                                             anchors { right: parent.right; verticalCenter: parent.verticalCenter }
@@ -1178,7 +1178,7 @@ Scope {
                                                         visible: root.keyOpen === keyCol.modelData.name
                                                         width: parent.width
                                                         spacing: 6
-                                                        Text { width: parent.width; wrapMode: Text.Wrap; text: keyCol.modelData.help; color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: root.pal.tCap + 1 }
+                                                        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; width: parent.width; wrapMode: Text.Wrap; text: keyCol.modelData.help; color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: root.pal.tCap + 1 }
                                                         Rectangle {
                                                             width: parent.width
                                                             height: 42
@@ -1186,7 +1186,7 @@ Scope {
                                                             color: root.pal.zen ? root.pal.field : root.pal.box(Qt.alpha(root.pal.surface, 0.75))
                                                             border.width: keyIn.activeFocus ? 1 : 0
                                                             border.color: root.pal.lineFocus
-                                                            TextInput {
+                                                            TextInput { font.hintingPreference: Font.PreferNoHinting;
                                                                 id: keyIn
                                                                 anchors { left: parent.left; right: saveBtn.left; verticalCenter: parent.verticalCenter; leftMargin: 20; rightMargin: 10 }
                                                                 echoMode: TextInput.Password
@@ -1196,7 +1196,7 @@ Scope {
                                                                 clip: true
                                                                 onVisibleChanged: if (visible) { text = ""; forceActiveFocus() }
                                                                 Keys.onReturnPressed: root.saveKey(keyCol.modelData.name, text)
-                                                                Text { anchors.verticalCenter: parent.verticalCenter; visible: keyIn.text.length === 0; text: "Paste it here, then Enter"; color: root.pal.muted; font: keyIn.font }
+                                                                Text {  anchors.verticalCenter: parent.verticalCenter; visible: keyIn.text.length === 0; text: "Paste it here, then Enter"; color: root.pal.muted; font: keyIn.font }
                                                             }
                                                             PrimaryBtn {
                                                                 id: saveBtn
@@ -1206,11 +1206,11 @@ Scope {
                                                                 onClicked: root.saveKey(keyCol.modelData.name, keyIn.text)
                                                             }
                                                         }
-                                                        Text { visible: root.keyMsg !== ""; width: parent.width; wrapMode: Text.Wrap; text: root.keyMsg; color: root.pal.bad; font.family: root.pal.uiFont; font.pixelSize: root.pal.tCap + 1 }
+                                                        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; visible: root.keyMsg !== ""; width: parent.width; wrapMode: Text.Wrap; text: root.keyMsg; color: root.pal.bad; font.family: root.pal.uiFont; font.pixelSize: root.pal.tCap + 1 }
                                                     }
                                                 }
                                             }
-                                            Text { width: parent.width; wrapMode: Text.Wrap; text: "Keys are kept in your system keyring. luna.toml only says keyring:NAME."; color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: root.pal.tCap }
+                                            Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; width: parent.width; wrapMode: Text.Wrap; text: "Keys are kept in your system keyring. luna.toml only says keyring:NAME."; color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: root.pal.tCap }
                                         }
                                     }
                                 }
@@ -1227,8 +1227,8 @@ Scope {
                                         spacing: 10
                                         Spark { anchors.horizontalCenter: parent.horizontalCenter; width: 64; height: 64 }
                                         Item { width: 1; height: 6 }
-                                        Text { anchors.horizontalCenter: parent.horizontalCenter; text: "Ask Luna"; color: root.pal.text; font.family: root.pal.uiFont; font.pixelSize: root.pal.tTitle + 2; font.weight: Font.Medium }
-                                        Text { anchors.horizontalCenter: parent.horizontalCenter; text: "Nothing leaves this machine."; color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: root.pal.tBody }
+                                        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; anchors.horizontalCenter: parent.horizontalCenter; text: "Ask Luna"; color: root.pal.text; font.family: root.pal.uiFont; font.pixelSize: root.pal.tTitle + 2; font.weight: Font.Medium }
+                                        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; anchors.horizontalCenter: parent.horizontalCenter; text: "Nothing leaves this machine."; color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: root.pal.tBody }
                                         Item { width: 1; height: 8 }
                                         Flow {
                                             visible: root.ok          // no starter questions while Luna cannot answer them
@@ -1242,7 +1242,7 @@ Scope {
                                                     width: sgT.implicitWidth + 28; height: 34; radius: 10
                                                     color: sgMa.containsMouse ? Qt.alpha(root.pal.accent, 0.16) : Qt.alpha(root.pal.text, 0.05)
                                                     Behavior on color { ColorAnimation { duration: root.pal.dFast; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
-                                                    Text { id: sgT; anchors.centerIn: parent; text: modelData; color: root.pal.text; font.family: root.pal.uiFont; font.pixelSize: root.pal.tCap + 1 }
+                                                    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; id: sgT; anchors.centerIn: parent; text: modelData; color: root.pal.text; font.family: root.pal.uiFont; font.pixelSize: root.pal.tCap + 1 }
                                                     MouseArea { id: sgMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.send(modelData) }
                                                 }
                                             }
@@ -1289,7 +1289,7 @@ Scope {
                                                 height: youT.height + 20
                                                 radius: 18
                                                 color: Qt.alpha(root.pal.accent, 0.13)
-                                                Text { id: youM; visible: false; text: root.shortShown(mrow.modelData.text); font.family: root.pal.uiFont; font.pixelSize: root.pal.tBody + 1 }
+                                                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; id: youM; visible: false; text: root.shortShown(mrow.modelData.text); font.family: root.pal.uiFont; font.pixelSize: root.pal.tBody + 1 }
                                                 SelText { id: youT; x: 16; y: 10; width: parent.width - 32; wrapMode: TextEdit.Wrap; text: root.shortShown(mrow.modelData.text); color: root.pal.text; font.family: root.pal.uiFont; font.pixelSize: root.pal.tBody + 1 }
                                             }
                                             Rectangle {
@@ -1321,7 +1321,7 @@ Scope {
                                                         height: 28
                                                         text: root.status + "  ·  " + root.secs + " s"
                                                     }
-                                                    Text {
+                                                    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                                         visible: mrow.modelData.live === true && root.prefs.liveThink && (mrow.modelData.think || "") !== ""
                                                         width: parent.width
                                                         wrapMode: Text.Wrap
@@ -1347,7 +1347,7 @@ Scope {
                                                     Row {
                                                         spacing: 4
                                                         visible: !mrow.modelData.live && !mrow.modelData.bad
-                                                        Text {
+                                                        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                                             anchors.verticalCenter: parent.verticalCenter
                                                             visible: (mrow.modelData.model || "") !== ""
                                                             text: root.shortName(mrow.modelData.model) + (mrow.modelData.secs ? "  ·  " + mrow.modelData.secs + " s" : "")
@@ -1390,7 +1390,7 @@ Scope {
                                                         spacing: 4
                                                         Repeater {
                                                             model: mrow.modelData.tools || []
-                                                            delegate: Text {
+                                                            delegate: Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                                                 required property var modelData
                                                                 width: aiBody.width
                                                                 elide: Text.ElideRight
@@ -1401,7 +1401,7 @@ Scope {
                                                             }
                                                         }
                                                     }
-                                                    Text {
+                                                    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                                         visible: mrow.showThink
                                                         width: parent.width
                                                         wrapMode: Text.Wrap
@@ -1441,8 +1441,8 @@ Scope {
                                                     Row {
                                                         anchors { verticalCenter: parent.verticalCenter; left: parent.left; leftMargin: 10 }
                                                         spacing: 12
-                                                        Text { text: modelData.c; color: root.pal.accent; font.family: root.pal.mono; font.pixelSize: root.pal.tBody; width: 100 }
-                                                        Text { text: modelData.d; color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: root.pal.tCap + 1 }
+                                                        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; text: modelData.c; color: root.pal.accent; font.family: root.pal.mono; font.pixelSize: root.pal.tBody; width: 100 }
+                                                        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; text: modelData.d; color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: root.pal.tCap + 1 }
                                                     }
                                                     MouseArea { id: shMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: { askIn.text = modelData.c + " "; askIn.cursorPosition = askIn.text.length; askIn.forceActiveFocus() } }
                                                 }
@@ -1466,7 +1466,7 @@ Scope {
                                             contentHeight: askIn.contentHeight
                                             clip: true
                                             boundsBehavior: Flickable.StopAtBounds
-                                        TextEdit {
+                                        TextEdit { font.hintingPreference: Font.PreferNoHinting;
                                             id: askIn
                                             width: askFl.width
                                             wrapMode: TextEdit.Wrap
@@ -1490,7 +1490,7 @@ Scope {
                                                     e.accepted = true
                                                 } else if (e.key === Qt.Key_Escape && !win.desktop) { root.hide(); e.accepted = true }
                                             }
-                                            Text {
+                                            Text { 
                                                 anchors.verticalCenter: parent.verticalCenter
                                                 visible: askIn.text.length === 0
                                                 text: "Ask Luna, or / for commands"

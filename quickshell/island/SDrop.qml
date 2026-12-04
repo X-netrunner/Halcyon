@@ -35,7 +35,7 @@ Item {
         border.color: dd.open ? Qt.alpha(dd.pal.accent, 0.40) : dd.pal.lineSoft
         Behavior on color { ColorAnimation { duration: dd.pal.dFast; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
 
-        Text {
+        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
             anchors.verticalCenter: parent.verticalCenter
             x: 16
             width: parent.width - 52
@@ -46,7 +46,7 @@ Item {
             font.pixelSize: dd.pal.tBody
             font.weight: Font.Medium
         }
-        Text {
+        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
             anchors.verticalCenter: parent.verticalCenter
             anchors.right: parent.right
             anchors.rightMargin: 16
@@ -104,7 +104,7 @@ Item {
                         color: opt.modelData.on ? dd.pal.accent : "transparent"
                         border.width: 1.5
                         border.color: opt.modelData.on ? dd.pal.accent : Qt.alpha(dd.pal.text, 0.35)
-                        Text {
+                        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                             visible: dd.multi && opt.modelData.on
                             anchors.centerIn: parent
                             text: "\u2713"
@@ -119,7 +119,7 @@ Item {
                             color: dd.pal.bg
                         }
                     }
-                    Text {
+                    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                         x: 38
                         anchors.verticalCenter: parent.verticalCenter
                         width: parent.width - 48
@@ -130,7 +130,7 @@ Item {
                         font.pixelSize: dd.pal.tBody
                         font.weight: opt.modelData.on ? Font.Medium : Font.Normal
                     }
-                    Text {
+                    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                         visible: (opt.modelData.hint || "") !== "" && dd.cols === 1
                         anchors.verticalCenter: parent.verticalCenter
                         anchors.right: parent.right

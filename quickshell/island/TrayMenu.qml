@@ -59,7 +59,7 @@ Item {
                         opacity: entryCol.modelData.enabled ? 1 : 0.4
                         Behavior on color { ColorAnimation { duration: root.pal.dFast; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
 
-                        Text {
+                        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                             id: mark
                             x: 10 + root.depth * 10
                             anchors.verticalCenter: parent.verticalCenter
@@ -69,7 +69,7 @@ Item {
                             color: root.pal.accent
                             font.pixelSize: 10
                         }
-                        Text {
+                        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                             anchors.left: mark.right; anchors.leftMargin: 4
                             anchors.right: arrow.left; anchors.rightMargin: 6
                             anchors.verticalCenter: parent.verticalCenter
@@ -79,7 +79,7 @@ Item {
                             font.family: root.pal.uiFont
                             font.pixelSize: root.pal.tBody
                         }
-                        Text {
+                        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                             id: arrow
                             anchors.right: parent.right; anchors.rightMargin: 12
                             anchors.verticalCenter: parent.verticalCenter

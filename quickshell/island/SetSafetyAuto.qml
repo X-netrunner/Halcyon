@@ -72,8 +72,8 @@ ColumnLayout {
         ColumnLayout {
             Layout.fillWidth: true
             spacing: 4
-            Text { text: "Run the safety check automatically"; color: root.pal.text; font.family: root.pal.uiFont; font.pixelSize: root.pal.tBody; font.weight: Font.Medium }
-            Text {
+            Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; text: "Run the safety check automatically"; color: root.pal.text; font.family: root.pal.uiFont; font.pixelSize: root.pal.tBody; font.weight: Font.Medium }
+            Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                 Layout.fillWidth: true
                 text: !sa.installed ? "Not installed, so this is switched off. Add it with ./install.sh --safety-check, then open Settings again."
                     : "It runs by itself in the background (as root) at the chosen interval: malware and rootkit scans, firewall, audit and file integrity, plus a backup when your backup disk is plugged in. It never updates the system, asks nothing, formats nothing, and waits for AC power. Because it is root, switching it on, changing how often and switching it off all ask for your sudo password."
@@ -91,7 +91,7 @@ ColumnLayout {
     Flow {
         Layout.fillWidth: true
         spacing: 10
-        Text { text: "Every"; color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: root.pal.tBody; height: 30; verticalAlignment: Text.AlignVCenter }
+        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; text: "Every"; color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: root.pal.tBody; height: 30; verticalAlignment: Text.AlignVCenter }
         Repeater {
             model: [{ v: "1", t: "Day" }, { v: "7", t: "Week" }, { v: "30", t: "Month" }, { v: "90", t: "3 months" }, { v: "custom", t: "Custom" }]
             delegate: SChip {
@@ -124,7 +124,7 @@ ColumnLayout {
             color: root.pal.zen ? root.pal.field : root.pal.box(Qt.alpha(root.pal.surface, 0.8))
             border.width: root.pal.zen && !pwIn.activeFocus ? 0 : 1
             border.color: pwIn.activeFocus ? Qt.alpha(root.pal.accent, 0.5) : root.pal.lineSoft
-            TextInput {
+            TextInput { font.hintingPreference: Font.PreferNoHinting;
                 id: pwIn
                 anchors.fill: parent
                 anchors.leftMargin: 16; anchors.rightMargin: 16
@@ -136,7 +136,7 @@ ColumnLayout {
                 clip: true
                 enabled: !sa.busy
                 onAccepted: sa.go()
-                Text {
+                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                     visible: !parent.text && !parent.activeFocus
                     anchors.verticalCenter: parent.verticalCenter
                     text: sa.wanted === "off" ? "your sudo password, to switch it off" : "your sudo password, to switch it on" + (sa.isOn ? " with this schedule" : "")
@@ -147,7 +147,7 @@ ColumnLayout {
         SChip { pal: root.pal; label: sa.busy ? "Working…" : (sa.wanted === "off" ? "Turn off" : (sa.isOn ? "Apply" : "Turn on")); primary: true; onClicked: sa.go() }
         SChip { pal: root.pal; label: "Cancel"; onClicked: { sa.wanted = ""; pwIn.text = ""; sa.msg = ""; sa.every = sa.isOn ? String(root.remind.auto.every) : "30" } }
     }
-    Text {
+    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
         Layout.fillWidth: true
         visible: sa.msg !== ""
         text: sa.msg

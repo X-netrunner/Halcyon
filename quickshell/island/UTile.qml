@@ -29,7 +29,7 @@ Rectangle {
     Column {
         anchors.centerIn: parent
         spacing: 4
-        Text {
+        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
             anchors.horizontalCenter: parent.horizontalCenter
             text: root.glyph
             color: root.on ? (root.pal.zen ? root.pal.chosenText : root.pal.accent) : root.pal.muted
@@ -43,7 +43,7 @@ Rectangle {
             width: Math.max(starRow.width, cap.width)
             height: visible ? 14 : 0
             UStars { id: starRow; visible: root.stars >= 0; pal: root.pal; lit: Math.max(0, root.stars); anchors.centerIn: parent }
-            Text {
+            Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                 id: cap
                 visible: root.stars < 0 && root.words
                 anchors.centerIn: parent
@@ -98,7 +98,7 @@ Rectangle {
         border.width: 1
         border.color: root.pal.lineSoft
         Behavior on opacity { NumberAnimation { duration: root.pal.dFast; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
-        Text {
+        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
             id: tipText
             anchors.centerIn: parent
             width: Math.min(implicitWidth, 220)

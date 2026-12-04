@@ -81,7 +81,7 @@ Item {
     readonly property int ncpu: Math.max(1, info.ncpu || 1)
     readonly property var shownTips: info.suggest || []                 // the search box: filters whichever list is showing
 
-    component Cap: Text { color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: root.pal.calm ? 12 : 10; font.weight: root.pal.calm ? Font.Medium : Font.Medium; font.letterSpacing: root.pal.calm ? 0.1 : 1.2 }
+    component Cap: Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: root.pal.calm ? 12 : 10; font.weight: root.pal.calm ? Font.Medium : Font.Medium; font.letterSpacing: root.pal.calm ? 0.1 : 1.2 }
     component Q: HelpTip { id: q; pal: root.pal; onHoveredChanged: root.setTip(q, hovered) }
     // a column title with its "?" ; alignRight = the text sits at the right edge (number columns)
     component Head: Item {
@@ -120,7 +120,7 @@ Item {
         property color tone: root.pal.good
         implicitHeight: 38
         Cap { anchors.left: parent.left; anchors.top: parent.top; text: root.pal.capOf(mt.label) }
-        Text {
+        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
             anchors.right: parent.right; anchors.top: parent.top
             text: mt.valueText + "   of limit " + mt.limitText
             color: root.pal.text; font.family: root.pal.uiFont; font.pixelSize: root.pal.tCap + 1
@@ -405,7 +405,7 @@ Item {
             RowLayout {
                 Layout.fillWidth: true
                 spacing: 12
-                Text {
+                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                     visible: !root.pal.zen
                     Layout.alignment: Qt.AlignVCenter
                     text: String.fromCodePoint(0xF035B)
@@ -445,8 +445,8 @@ Item {
                         anchors.fill: parent
                         anchors.leftMargin: 10; anchors.rightMargin: 8
                         spacing: 6
-                        Text { text: "\uf002"; font.family: root.pal.font; font.pixelSize: 12; color: root.pal.muted }
-                        TextInput {
+                        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; text: "\uf002"; font.family: root.pal.font; font.pixelSize: 12; color: root.pal.muted }
+                        TextInput { font.hintingPreference: Font.PreferNoHinting;
                             id: searchInput
                             Layout.fillWidth: true
                             color: root.pal.text
@@ -455,7 +455,7 @@ Item {
                             font.family: root.pal.uiFont; font.pixelSize: 12
                             clip: true; selectByMouse: true
                             onTextChanged: root.query = text
-                            Text {
+                            Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                 visible: parent.text === "" && !parent.activeFocus
                                 text: root.tab === "startup" ? "Search startup items" : "Search processes"
                                 color: root.pal.muted
@@ -467,7 +467,7 @@ Item {
                             visible: searchInput.text !== ""
                             width: 18; height: 18; radius: 9
                             color: clearMa.containsMouse ? Qt.alpha(root.pal.text, 0.2) : "transparent"
-                            Text { anchors.centerIn: parent; text: "✕"; font.pixelSize: 10; color: root.pal.muted }
+                            Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; anchors.centerIn: parent; text: "✕"; font.pixelSize: 10; color: root.pal.muted }
                             MouseArea { id: clearMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: searchInput.text = "" }
                         }
                     }
@@ -515,12 +515,12 @@ Item {
                                 Column {
                                     spacing: 0
                                     Titled { label: stat.modelData.k; tip: stat.modelData.tip }
-                                    Text { text: root.loaded ? root.fmt(stat.modelData.v) : "—"; color: root.pal.text; font.family: root.pal.uiFont; font.pixelSize: 17; font.weight: Font.Medium }
+                                    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; text: root.loaded ? root.fmt(stat.modelData.v) : "—"; color: root.pal.text; font.family: root.pal.uiFont; font.pixelSize: 17; font.weight: Font.Medium }
                                 }
                             }
                         }
                         Item { Layout.fillWidth: true }
-                        Text { text: root.loaded ? "of " + root.fmt(root.info.total_mb) : ""; color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: root.pal.tCap; Layout.alignment: Qt.AlignBottom }
+                        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; text: root.loaded ? "of " + root.fmt(root.info.total_mb) : ""; color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: root.pal.tCap; Layout.alignment: Qt.AlignBottom }
                     }
                     Rectangle {
                         Layout.fillWidth: true
@@ -542,13 +542,13 @@ Item {
             RowLayout {
                 Layout.fillWidth: true
                 spacing: 10
-                Text { visible: root.tab === "health"; text: "Halcyon against its limits"; color: root.pal.text; font.family: root.pal.uiFont; font.pixelSize: root.pal.tBody; font.weight: Font.Medium }
+                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; visible: root.tab === "health"; text: "Halcyon against its limits"; color: root.pal.text; font.family: root.pal.uiFont; font.pixelSize: root.pal.tBody; font.weight: Font.Medium }
                 Q { visible: root.tab === "health"; tip: "Halcyon = its own parts together (Hyprland, the island with its helpers, the daemons). The limits are in Settings > Performance & memory. RAM is checked on every reading; CPU is only flagged after two readings in a row over the limit, so one short burst does not raise an alarm. The causes below are likely ones, worked out from your settings and what each part is doing, not certainties." }
-                Text { visible: root.tab === "tips"; text: "Startup items that are not earning their place"; color: root.pal.text; font.family: root.pal.uiFont; font.pixelSize: root.pal.tBody; font.weight: Font.Medium }
+                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; visible: root.tab === "tips"; text: "Startup items that are not earning their place"; color: root.pal.text; font.family: root.pal.uiFont; font.pixelSize: root.pal.tBody; font.weight: Font.Medium }
                 Q { visible: root.tab === "tips"; tip: "Safe to turn off: this machine has nothing for it to do. Worth a look: it may be useful to you, only you can tell. Nothing is turned off until you press Turn off. Keep hides a suggestion for good. Startup items change at the next login." }
-                Text { visible: root.tab === "unused"; text: "What you barely use"; color: root.pal.text; font.family: root.pal.uiFont; font.pixelSize: root.pal.tBody; font.weight: Font.Medium }
+                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; visible: root.tab === "unused"; text: "What you barely use"; color: root.pal.text; font.family: root.pal.uiFont; font.pixelSize: root.pal.tBody; font.weight: Font.Medium }
                 Q { visible: root.tab === "unused"; tip: "Programs count as used when they were started (their last access time) or their settings / data folders changed; the launcher's start count is shown too. Services: what starts with the system or runs now, with the memory it holds. Halcyon's own parts and the core of the system are never listed. The verdict comes from the local AI (rules when it is off). Remove / Turn off only types the command into the console: press Enter there to run it." }
-                Text { visible: root.tab === "unused"; text: "Not used for"; color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: root.pal.tCap }
+                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; visible: root.tab === "unused"; text: "Not used for"; color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: root.pal.tCap }
                 SegSwitch {
                     pal: root.pal
                     visible: root.tab === "unused"
@@ -563,7 +563,7 @@ Item {
                     current: root.filter
                     onPicked: k => root.filter = k
                 }
-                Text { visible: root.tab === "procs"; text: "Sort by"; color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: root.pal.tCap }
+                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; visible: root.tab === "procs"; text: "Sort by"; color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: root.pal.tCap }
                 SegSwitch {
                     pal: root.pal
                     visible: root.tab === "procs"
@@ -586,7 +586,7 @@ Item {
                     on: true
                     onClicked: root.tab = "tips"
                 }
-                Text {
+                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                     visible: root.loaded && (root.tab === "startup" || root.tab === "procs")
                     text: root.tab === "startup" ? root.shownItems.length + " shown" : root.shownProcs.length + " shown"
                     color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: root.pal.tCap
@@ -660,14 +660,14 @@ Item {
                                 Layout.fillWidth: true
                                 Layout.alignment: Qt.AlignVCenter
                                 spacing: 2
-                                Text {
+                                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                     width: parent.width
                                     elide: Text.ElideRight
                                     text: row.model.name
                                     color: row.running || !row.model.off ? root.pal.text : Qt.alpha(root.pal.text, 0.6)
                                     font.family: root.pal.uiFont; font.pixelSize: root.pal.tBody; font.weight: Font.Medium
                                 }
-                                Text {
+                                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                     width: parent.width
                                     elide: Text.ElideRight
                                     text: root.kindLabel(row.model.kind) + (row.model.desc ? "  ·  " + row.model.desc : "")
@@ -680,7 +680,7 @@ Item {
                                 Layout.preferredWidth: 84
                                 Layout.alignment: Qt.AlignVCenter
                                 spacing: 4
-                                Text { width: parent.width; horizontalAlignment: Text.AlignRight; text: row.running ? root.fmt(row.model.mem) : "—"; color: root.pal.text; font.family: root.pal.uiFont; font.pixelSize: root.pal.tBody }
+                                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; width: parent.width; horizontalAlignment: Text.AlignRight; text: row.running ? root.fmt(row.model.mem) : "—"; color: root.pal.text; font.family: root.pal.uiFont; font.pixelSize: root.pal.tBody }
                                 Item {
                                     width: parent.width; height: 3
                                     Rectangle {
@@ -696,10 +696,10 @@ Item {
                                 Layout.preferredWidth: 76
                                 Layout.alignment: Qt.AlignVCenter
                                 spacing: 1
-                                Text { width: parent.width; horizontalAlignment: Text.AlignRight; text: row.running ? root.pct(row.model.cpu / root.ncpu) : "—"; color: row.model.cpu > 50 ? root.pal.warn : root.pal.text; font.family: root.pal.uiFont; font.pixelSize: root.pal.tBody }
-                                Text { width: parent.width; horizontalAlignment: Text.AlignRight; visible: row.running; text: root.ofCore(row.model.cpu); color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: 10 }
+                                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; width: parent.width; horizontalAlignment: Text.AlignRight; text: row.running ? root.pct(row.model.cpu / root.ncpu) : "—"; color: row.model.cpu > 50 ? root.pal.warn : root.pal.text; font.family: root.pal.uiFont; font.pixelSize: root.pal.tBody }
+                                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; width: parent.width; horizontalAlignment: Text.AlignRight; visible: row.running; text: root.ofCore(row.model.cpu); color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: 10 }
                             }
-                            Text { Layout.preferredWidth: 62; horizontalAlignment: Text.AlignRight; text: row.running ? row.model.count : "—"; color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: root.pal.tBody }
+                            Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; Layout.preferredWidth: 62; horizontalAlignment: Text.AlignRight; text: row.running ? row.model.count : "—"; color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: root.pal.tBody }
                             Item {
                                 Layout.preferredWidth: 60
                                 Layout.fillHeight: true
@@ -711,7 +711,7 @@ Item {
                                     busy: root.busyIds[row.model.id] === true
                                     onToggled: root.setToggle(row.model, !row.model.toggle.on)
                                 }
-                                Text {
+                                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                     anchors.centerIn: parent
                                     visible: row.model.toggle === null || row.model.toggle === undefined || row.model.core || row.model.missing
                                     text: row.model.missing ? "missing" : (row.model.core ? "core" : "")
@@ -755,20 +755,20 @@ Item {
                             anchors.fill: parent
                             anchors.leftMargin: 16; anchors.rightMargin: 16
                             spacing: 12
-                            Text { Layout.preferredWidth: 44 - 12; text: prow.model.pid; color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: root.pal.tCap }
+                            Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; Layout.preferredWidth: 44 - 12; text: prow.model.pid; color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: root.pal.tCap }
                             Column {
                                 Layout.fillWidth: true
                                 Layout.alignment: Qt.AlignVCenter
                                 spacing: 0
-                                Text { width: parent.width; elide: Text.ElideRight; text: prow.model.name; color: root.pal.text; font.family: root.pal.uiFont; font.pixelSize: root.pal.tBody; font.weight: Font.Medium }
-                                Text { width: parent.width; elide: Text.ElideRight; text: prow.model.cmd; color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: 10 }
+                                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; width: parent.width; elide: Text.ElideRight; text: prow.model.name; color: root.pal.text; font.family: root.pal.uiFont; font.pixelSize: root.pal.tBody; font.weight: Font.Medium }
+                                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; width: parent.width; elide: Text.ElideRight; text: prow.model.cmd; color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: 10 }
                             }
-                            Text { Layout.preferredWidth: 130; elide: Text.ElideRight; text: prow.model.owner !== "" ? prow.model.owner : "—"; color: prow.model.owner !== "" ? root.pal.accent : root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: root.pal.tCap }
+                            Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; Layout.preferredWidth: 130; elide: Text.ElideRight; text: prow.model.owner !== "" ? prow.model.owner : "—"; color: prow.model.owner !== "" ? root.pal.accent : root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: root.pal.tCap }
                             Column {
                                 Layout.preferredWidth: 84
                                 Layout.alignment: Qt.AlignVCenter
                                 spacing: 4
-                                Text { width: parent.width; horizontalAlignment: Text.AlignRight; text: root.fmt(prow.model.mem); color: root.pal.text; font.family: root.pal.uiFont; font.pixelSize: root.pal.tBody }
+                                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; width: parent.width; horizontalAlignment: Text.AlignRight; text: root.fmt(prow.model.mem); color: root.pal.text; font.family: root.pal.uiFont; font.pixelSize: root.pal.tBody }
                                 Item {
                                     width: parent.width; height: 3
                                     Rectangle {
@@ -783,8 +783,8 @@ Item {
                                 Layout.preferredWidth: 76
                                 Layout.alignment: Qt.AlignVCenter
                                 spacing: 1
-                                Text { width: parent.width; horizontalAlignment: Text.AlignRight; text: root.pct(prow.model.cpu / root.ncpu); color: prow.model.cpu > 50 ? root.pal.warn : root.pal.text; font.family: root.pal.uiFont; font.pixelSize: root.pal.tBody }
-                                Text { width: parent.width; horizontalAlignment: Text.AlignRight; text: root.ofCore(prow.model.cpu); color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: 10 }
+                                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; width: parent.width; horizontalAlignment: Text.AlignRight; text: root.pct(prow.model.cpu / root.ncpu); color: prow.model.cpu > 50 ? root.pal.warn : root.pal.text; font.family: root.pal.uiFont; font.pixelSize: root.pal.tBody }
+                                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; width: parent.width; horizontalAlignment: Text.AlignRight; text: root.ofCore(prow.model.cpu); color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: 10 }
                             }
                             Item {
                                 Layout.preferredWidth: 60
@@ -795,7 +795,7 @@ Item {
                                     pal: root.pal; implicitHeight: 26; label: "End"
                                     onClicked: root.endProc(prow.model)
                                 }
-                                Text { anchors.centerIn: parent; visible: prow.model.protected; text: "core"; color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: root.pal.tCap }
+                                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; anchors.centerIn: parent; visible: prow.model.protected; text: "core"; color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: root.pal.tCap }
                             }
                         }
                     }
@@ -850,11 +850,11 @@ Item {
                                 spacing: 4
                                 RowLayout {
                                     spacing: 10
-                                    Text { text: trow.model.name; color: root.pal.text; font.family: root.pal.uiFont; font.pixelSize: root.pal.tBody + 1; font.weight: Font.Medium }
+                                    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; text: trow.model.name; color: root.pal.text; font.family: root.pal.uiFont; font.pixelSize: root.pal.tBody + 1; font.weight: Font.Medium }
                                     Rectangle {
                                         implicitWidth: pillText.implicitWidth + 16; implicitHeight: 18; radius: 9
                                         color: Qt.alpha(trow.tone, 0.16)
-                                        Text {
+                                        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                             id: pillText
                                             anchors.centerIn: parent
                                             text: root.pal.capOf(trow.safe ? "SAFE TO TURN OFF" : "WORTH A LOOK")
@@ -863,7 +863,7 @@ Item {
                                         }
                                     }
                                 }
-                                Text {
+                                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                     Layout.fillWidth: true
                                     text: trow.model.why
                                     wrapMode: Text.WordWrap
@@ -876,8 +876,8 @@ Item {
                                 Layout.preferredWidth: 78
                                 visible: trow.model.mb >= 1
                                 spacing: 0
-                                Text { width: parent.width; horizontalAlignment: Text.AlignRight; text: "−" + root.fmt(trow.model.mb); color: root.pal.good; font.family: root.pal.uiFont; font.pixelSize: 15; font.weight: Font.Medium }
-                                Text { width: parent.width; horizontalAlignment: Text.AlignRight; text: "memory"; color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: 10 }
+                                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; width: parent.width; horizontalAlignment: Text.AlignRight; text: "−" + root.fmt(trow.model.mb); color: root.pal.good; font.family: root.pal.uiFont; font.pixelSize: 15; font.weight: Font.Medium }
+                                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; width: parent.width; horizontalAlignment: Text.AlignRight; text: "memory"; color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: 10 }
                             }
                             Chip { Layout.alignment: Qt.AlignVCenter; pal: root.pal; maxLabel: 1000; implicitHeight: 32; label: "Turn off"; on: true; onClicked: root.turnOff(trow.model.id) }
                             Chip { Layout.alignment: Qt.AlignVCenter; pal: root.pal; maxLabel: 1000; implicitHeight: 32; label: "Keep"; onClicked: root.keepTip(trow.model.id) }
@@ -898,8 +898,8 @@ Item {
                         width: ListView.view ? ListView.view.width - 8 : 0
                         bottomPadding: 10
                         spacing: 4
-                        Text { width: parent.width; wrapMode: Text.Wrap; text: root.unused ? root.unused.summary : ""; color: root.pal.text; font.family: root.pal.uiFont; font.pixelSize: root.pal.tBody }
-                        Text {
+                        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; width: parent.width; wrapMode: Text.Wrap; text: root.unused ? root.unused.summary : ""; color: root.pal.text; font.family: root.pal.uiFont; font.pixelSize: root.pal.tBody }
+                        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                             width: parent.width; wrapMode: Text.Wrap
                             visible: text !== ""
                             text: root.unused && root.unused.ai_note ? "Verdicts by fixed rules: " + root.unused.ai_note : ""
@@ -936,11 +936,11 @@ Item {
                                 Flow {
                                     Layout.fillWidth: true
                                     spacing: 8
-                                    Text { text: urow.modelData.name; color: root.pal.text; font.family: root.pal.uiFont; font.pixelSize: root.pal.tBody + 1; font.weight: Font.Medium }
+                                    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; text: urow.modelData.name; color: root.pal.text; font.family: root.pal.uiFont; font.pixelSize: root.pal.tBody + 1; font.weight: Font.Medium }
                                     Rectangle {
                                         implicitWidth: vTxt.implicitWidth + 16; implicitHeight: 18; radius: 9
                                         color: Qt.alpha(urow.tone, 0.16)
-                                        Text {
+                                        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                             id: vTxt
                                             anchors.centerIn: parent
                                             text: urow.modelData.on_demand ? "On demand" : urow.modelData.verdict === "remove" ? (urow.svc ? "Turn off" : "Remove") : urow.modelData.verdict === "keep" ? "Keep" : "Your call"
@@ -948,9 +948,9 @@ Item {
                                             font.family: root.pal.uiFont; font.pixelSize: 10; font.weight: Font.Medium; font.letterSpacing: 0
                                         }
                                     }
-                                    Text { text: urow.modelData.kind + (urow.modelData.launches ? "  ·  started " + urow.modelData.launches + "× from the launcher" : ""); color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: root.pal.tCap; topPadding: 2 }
+                                    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; text: urow.modelData.kind + (urow.modelData.launches ? "  ·  started " + urow.modelData.launches + "× from the launcher" : ""); color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: root.pal.tCap; topPadding: 2 }
                                 }
-                                Text {
+                                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                     Layout.fillWidth: true
                                     visible: !urow.svc && urow.modelData.desc !== "" && urow.modelData.desc !== urow.modelData.name
                                     text: urow.modelData.desc
@@ -958,7 +958,7 @@ Item {
                                     color: Qt.alpha(root.pal.text, 0.8)
                                     font.family: root.pal.uiFont; font.pixelSize: root.pal.tCap + 1
                                 }
-                                Text {
+                                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                     Layout.fillWidth: true
                                     text: urow.modelData.why
                                     wrapMode: Text.Wrap
@@ -971,8 +971,8 @@ Item {
                                 Layout.preferredWidth: 78
                                 readonly property real mb: urow.svc ? (urow.modelData.running ? (urow.modelData.mem_mb || 0) : 0) : (urow.modelData.size_mb || 0)
                                 visible: mb >= 1
-                                Text { width: parent.width; horizontalAlignment: Text.AlignRight; text: "−" + root.fmt(parent.mb); color: root.pal.good; font.family: root.pal.uiFont; font.pixelSize: 15; font.weight: Font.Medium }
-                                Text { width: parent.width; horizontalAlignment: Text.AlignRight; text: urow.svc ? "memory" : "disk"; color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: 10 }
+                                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; width: parent.width; horizontalAlignment: Text.AlignRight; text: "−" + root.fmt(parent.mb); color: root.pal.good; font.family: root.pal.uiFont; font.pixelSize: 15; font.weight: Font.Medium }
+                                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; width: parent.width; horizontalAlignment: Text.AlignRight; text: urow.svc ? "memory" : "disk"; color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: 10 }
                             }
                             Chip {
                                 Layout.alignment: Qt.AlignVCenter
@@ -992,14 +992,14 @@ Item {
                     width: Math.min(parent.width - 40, 520)
                     visible: root.tab === "unused" && (unusedProc.running || root.unused === null || (root.unused.items || []).length === 0)
                     spacing: 6
-                    Text {
+                    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                         width: parent.width; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.Wrap
                         text: unusedProc.running ? "Looking through your programs and services, then asking the AI…"
                             : root.unusedErr !== "" ? root.unusedErr
                             : root.unused ? root.unused.summary : ""
                         color: root.pal.text; font.family: root.pal.uiFont; font.pixelSize: 15; font.weight: Font.Medium
                     }
-                    Text {
+                    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                         width: parent.width; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.Wrap
                         visible: unusedProc.running
                         text: "Usually 10 to 30 seconds (instant when the last scan is less than a day old). The list is kept for a day; the refresh button scans again."
@@ -1036,7 +1036,7 @@ Item {
                                     Layout.fillWidth: true
                                     spacing: 10
                                     Rectangle { Layout.alignment: Qt.AlignVCenter; width: 10; height: 10; radius: 5; color: root.loaded ? root.healthTone : root.pal.muted }
-                                    Text {
+                                    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                         Layout.alignment: Qt.AlignVCenter
                                         text: !root.loaded ? "Reading…"
                                               : root.healthState === "over" ? "Halcyon is over its " + (root.overRam && root.overCpu ? "RAM and CPU limits" : root.overRam ? "RAM limit" : "CPU limit")
@@ -1044,7 +1044,7 @@ Item {
                                         color: root.pal.text; font.family: root.pal.uiFont; font.pixelSize: 15; font.weight: Font.Medium
                                     }
                                     Item { Layout.fillWidth: true }
-                                    Text { text: root.loaded ? "all Halcyon parts together" : ""; color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: root.pal.tCap }
+                                    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; text: root.loaded ? "all Halcyon parts together" : ""; color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: root.pal.tCap }
                                 }
                                 Meter {
                                     Layout.fillWidth: true
@@ -1079,9 +1079,9 @@ Item {
                                 spacing: 8
                                 RowLayout {
                                     Layout.fillWidth: true
-                                    Text { text: root.pal.cap("MEMORY OVER TIME"); color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: root.pal.calm ? 12 : 10; font.letterSpacing: root.pal.calm ? 0.2 : 1.2 }
+                                    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; text: root.pal.cap("MEMORY OVER TIME"); color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: root.pal.calm ? 12 : 10; font.letterSpacing: root.pal.calm ? 0.2 : 1.2 }
                                     Item { Layout.fillWidth: true }
-                                    Text {
+                                    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                         text: root.hist.length < 2 ? "collecting…" : "last " + Math.max(1, Math.round(root.hist.length * 5 / 60)) + " min, one point every 5 s"
                                         color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: root.pal.tCap
                                     }
@@ -1115,12 +1115,12 @@ Item {
                                     Connections { target: root; function onHistChanged() { if (root.tab === "health") histCv.requestPaint() } }
                                     onVisibleChanged: if (visible) requestPaint()
                                 }
-                                Text {
+                                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                     visible: root.growers.length === 0
                                     text: root.hist.length < 2 ? "Leave this window open and a part that keeps growing will be named here." : "No Halcyon part has grown since this window opened."
                                     color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: root.pal.tCap
                                 }
-                                Text {
+                                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                     visible: root.growers.length > 0
                                     text: root.pal.cap("GREW MOST SINCE THIS WINDOW OPENED")
                                     color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: root.pal.zen ? 12 : 10; font.letterSpacing: root.pal.zen ? 0 : 1.2
@@ -1130,9 +1130,9 @@ Item {
                                     delegate: RowLayout {
                                         required property var modelData
                                         Layout.fillWidth: true
-                                        Text { Layout.fillWidth: true; text: modelData.name; elide: Text.ElideRight; color: root.pal.text; font.family: root.pal.uiFont; font.pixelSize: root.pal.tBody }
-                                        Text { text: root.fmt(modelData.from) + "  \u2192  " + root.fmt(modelData.to); color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: root.pal.tCap }
-                                        Text { text: "+" + root.fmt(modelData.d); color: root.pal.warn; font.family: root.pal.uiFont; font.pixelSize: root.pal.tBody; font.weight: Font.Medium }
+                                        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; Layout.fillWidth: true; text: modelData.name; elide: Text.ElideRight; color: root.pal.text; font.family: root.pal.uiFont; font.pixelSize: root.pal.tBody }
+                                        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; text: root.fmt(modelData.from) + "  \u2192  " + root.fmt(modelData.to); color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: root.pal.tCap }
+                                        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; text: "+" + root.fmt(modelData.d); color: root.pal.warn; font.family: root.pal.uiFont; font.pixelSize: root.pal.tBody; font.weight: Font.Medium }
                                     }
                                 }
                             }
@@ -1168,12 +1168,12 @@ Item {
                                     RowLayout {
                                         width: parent.width
                                         spacing: 10
-                                        Text { Layout.alignment: Qt.AlignVCenter; text: fcard.model.name; color: root.pal.text; font.family: root.pal.uiFont; font.pixelSize: root.pal.tBody + 1; font.weight: Font.Medium }
+                                        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; Layout.alignment: Qt.AlignVCenter; text: fcard.model.name; color: root.pal.text; font.family: root.pal.uiFont; font.pixelSize: root.pal.tBody + 1; font.weight: Font.Medium }
                                         Rectangle {
                                             Layout.alignment: Qt.AlignVCenter
                                             implicitWidth: kindText.implicitWidth + 16; implicitHeight: 18; radius: 9
                                             color: Qt.alpha(fcard.tone, 0.16)
-                                            Text {
+                                            Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                                 id: kindText
                                                 anchors.centerIn: parent
                                                 text: fcard.model.kind === "ram" ? "RAM" : fcard.model.kind === "cpu" ? "CPU" : "Whole machine"
@@ -1184,11 +1184,11 @@ Item {
                                         Item { Layout.fillWidth: true }
                                         Column {
                                             Layout.alignment: Qt.AlignVCenter
-                                            Text { anchors.right: parent.right; text: fcard.model.value; color: root.pal.text; font.family: root.pal.uiFont; font.pixelSize: 15; font.weight: Font.Medium }
-                                            Text { anchors.right: parent.right; visible: fcard.model.share > 0; text: fcard.model.share + "% of Halcyon"; color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: 10 }
+                                            Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; anchors.right: parent.right; text: fcard.model.value; color: root.pal.text; font.family: root.pal.uiFont; font.pixelSize: 15; font.weight: Font.Medium }
+                                            Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; anchors.right: parent.right; visible: fcard.model.share > 0; text: fcard.model.share + "% of Halcyon"; color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: 10 }
                                         }
                                     }
-                                    Text {
+                                    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                         visible: fcard.model.detail !== ""
                                         width: parent.width
                                         text: fcard.model.detail
@@ -1202,8 +1202,8 @@ Item {
                                             required property var modelData
                                             width: fcol.width
                                             spacing: 8
-                                            Text { width: 8; text: "•"; color: fcard.tone; font.family: root.pal.uiFont; font.pixelSize: root.pal.tCap + 1 }
-                                            Text { width: parent.width - 16; text: parent.modelData; wrapMode: Text.WordWrap; color: root.pal.text; font.family: root.pal.uiFont; font.pixelSize: root.pal.tCap + 1 }
+                                            Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; width: 8; text: "•"; color: fcard.tone; font.family: root.pal.uiFont; font.pixelSize: root.pal.tCap + 1 }
+                                            Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; width: parent.width - 16; text: parent.modelData; wrapMode: Text.WordWrap; color: root.pal.text; font.family: root.pal.uiFont; font.pixelSize: root.pal.tCap + 1 }
                                         }
                                     }
                                     Cap { visible: fcard.actions.length > 0; topPadding: 4; text: root.pal.cap("WHAT YOU CAN DO") }
@@ -1228,8 +1228,8 @@ Item {
                                                 visible: !act.isBtn
                                                 width: parent.width
                                                 spacing: 1
-                                                Text { width: parent.width; text: act.modelData.label; color: root.pal.accent; font.family: root.pal.uiFont; font.pixelSize: root.pal.tCap + 1; font.weight: Font.Medium }
-                                                Text { width: parent.width; text: act.modelData.text || ""; wrapMode: Text.WordWrap; color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: root.pal.tCap }
+                                                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; width: parent.width; text: act.modelData.label; color: root.pal.accent; font.family: root.pal.uiFont; font.pixelSize: root.pal.tCap + 1; font.weight: Font.Medium }
+                                                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; width: parent.width; text: act.modelData.text || ""; wrapMode: Text.WordWrap; color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: root.pal.tCap }
                                             }
                                         }
                                     }
@@ -1237,19 +1237,19 @@ Item {
                             }
                         }
 
-                        Text {
+                        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                             visible: root.loaded && root.overAny && root.shownFindings.length === 0
                             width: parent.width; leftPadding: 4; wrapMode: Text.WordWrap
                             text: "Nothing stands out now: likely a short burst. F5 checks again."
                             color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: root.pal.tBody
                         }
-                        Text {
+                        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                             visible: root.loaded && !root.overAny
                             width: parent.width; leftPadding: 4; wrapMode: Text.WordWrap
                             text: "Nothing to fix."
                             color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: root.pal.tBody
                         }
-                        Text {
+                        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                             visible: root.loaded
                             width: parent.width; leftPadding: 4; wrapMode: Text.WordWrap
                             text: !root.adaptive ? "Limits: " + root.fmt(root.limRam) + " of RAM and " + root.limCpu + "% of the processor. Change them in Settings > Performance & memory."
@@ -1272,17 +1272,17 @@ Item {
                     anchors.centerIn: parent
                     visible: root.loaded && root.tab === "tips" && root.shownTips.length === 0
                     spacing: 6
-                    Text { anchors.horizontalCenter: parent.horizontalCenter; text: "Nothing stands out"; color: root.pal.text; font.family: root.pal.uiFont; font.pixelSize: 16; font.weight: Font.Medium }
-                    Text { anchors.horizontalCenter: parent.horizontalCenter; text: "Everything that starts with your desktop is doing a job on this machine."; color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: root.pal.tBody }
+                    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; anchors.horizontalCenter: parent.horizontalCenter; text: "Nothing stands out"; color: root.pal.text; font.family: root.pal.uiFont; font.pixelSize: 16; font.weight: Font.Medium }
+                    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; anchors.horizontalCenter: parent.horizontalCenter; text: "Everything that starts with your desktop is doing a job on this machine."; color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: root.pal.tBody }
                 }
 
-                Text {
+                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                     anchors.centerIn: parent
                     visible: root.loaded && ((root.tab === "startup" && root.shownItems.length === 0) || (root.tab === "procs" && root.shownProcs.length === 0))
                     text: root.query !== "" ? "Nothing matches “" + root.query + "”" : "Nothing matches this filter"
                     color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: root.pal.tBody
                 }
-                Text {
+                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                     anchors.centerIn: parent
                     visible: !root.loaded && root.tab !== "unused"
                     text: "Reading what is running…"
@@ -1291,7 +1291,7 @@ Item {
             }
 
             // ---- footer: only the answer to what you just did (the explanations are the "?" markers above)
-            Text {
+            Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                 visible: root.note !== ""
                 Layout.fillWidth: true
                 text: root.note
@@ -1315,7 +1315,7 @@ Item {
             border.color: Qt.alpha(root.pal.accent, 0.5)
             x: Math.max(12, Math.min(card.width - width - 12, root.tipCx - width / 2))
             y: root.tipBottom + 10 + height > card.height - 8 ? root.tipTop - height - 10 : root.tipBottom + 10
-            Text {
+            Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                 id: bubbleText
                 x: 12; y: 11
                 width: parent.width - 24

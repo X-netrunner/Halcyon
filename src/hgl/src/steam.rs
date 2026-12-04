@@ -520,4 +520,53 @@ mod tests {
         )
         .is_none());
     }
+
+    const CFG: &str = "\"InstallConfigStore\"\n{\n\t\"Software\"\n\t{\n\t\t\"Valve\"\n\t\t{\n\t\t\t\"Steam\"\n\t\t\t{\n\t\t\t\t\"CompatToolMapping\"\n\t\t\t\t{\n\t\t\t\t\t\"570\"\n\t\t\t\t\t{\n\t\t\t\t\t\t\"name\"\t\t\"proton_experimental\"\n\t\t\t\t\t\t\"config\"\t\t\"\"\n\t\t\t\t\t\t\"priority\"\t\t\"250\"\n\t\t\t\t\t}\n\t\t\t\t}\n\t\t\t\t\"Other\"\t\t\"x\"\n\t\t\t}\n\t\t}\n\t}\n}\n";
+    const CFG_NONE: &str = "\"InstallConfigStore\"\n{\n\t\"Software\"\n\t{\n\t\t\"Valve\"\n\t\t{\n\t\t\t\"Steam\"\n\t\t\t{\n\t\t\t\t\"Other\"\t\t\"x\"\n\t\t\t}\n\t\t}\n\t}\n}\n";
+
+    #[test]
+    fn compat_tool_reads_back() {
+        assert_eq!(mapping_in(CFG, "570").as_deref(), Some("proton_experimental"));
+        assert_eq!(mapping_in(CFG, "440"), None);
+    }
+
+    #[test]
+    fn compat_tool_change_existing() {
+        let t = set_mapping(CFG, "570", Some("GE-Proton10-4")).unwrap();
+        assert_eq!(mapping_in(&t, "570").as_deref(), Some("GE-Proton10-4"));
+        assert!(t.contains("\"Other\"\t\t\"x\""));
+        assert!(t.contains("\"priority\"\t\t\"250\""));
+        assert_eq!(t.lines().count(), CFG.lines().count());
+    }
+
+    #[test]
+    fn compat_tool_add_new_game() {
+        let t = set_mapping(CFG, "440", Some("GE-Proton10-4")).unwrap();
+        assert_eq!(mapping_in(&t, "440").as_deref(), Some("GE-Proton10-4"));
+        assert_eq!(mapping_in(&t, "570").as_deref(), Some("proton_experimental"));
+    }
+
+    #[test]
+    fn compat_tool_add_when_no_mapping_block() {
+        let t = set_mapping(CFG_NONE, "440", Some("GE-Proton10-4")).unwrap();
+        assert_eq!(mapping_in(&t, "440").as_deref(), Some("GE-Proton10-4"));
+        assert!(t.contains("\"Other\"\t\t\"x\""));
+        // clearing something that is not there changes nothing
+        assert_eq!(set_mapping(CFG_NONE, "440", None).unwrap(), CFG_NONE);
+    }
+
+    #[test]
+    fn compat_tool_remove() {
+        let t = set_mapping(CFG, "570", None).unwrap();
+        assert_eq!(mapping_in(&t, "570"), None);
+        assert!(t.contains("\"CompatToolMapping\""));
+        assert!(t.contains("\"Other\"\t\t\"x\""));
+    }
+
+    #[test]
+    fn compat_tool_refuses_odd_input() {
+        assert!(set_mapping(CFG, "57x", Some("a")).is_err());
+        assert!(set_mapping(CFG, "570", Some("a\"b")).is_err());
+        assert!(set_mapping("garbage", "570", Some("a")).is_err());
+    }
 }

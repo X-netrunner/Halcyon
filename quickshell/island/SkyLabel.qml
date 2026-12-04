@@ -16,7 +16,7 @@ Item {
         id: col
         width: parent.width
         spacing: 0
-        Text {
+        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
             width: parent.width
             horizontalAlignment: Text.AlignHCenter
             text: root.name
@@ -26,7 +26,7 @@ Item {
             font.letterSpacing: 0
             font.capitalization: Font.MixedCase
         }
-        Text {
+        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
             width: parent.width
             horizontalAlignment: Text.AlignHCenter
             elide: Text.ElideRight
@@ -36,7 +36,7 @@ Item {
             font.pixelSize: root.valueSize
             font.weight: Font.Medium
         }
-        Text {
+        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
             width: parent.width
             horizontalAlignment: Text.AlignHCenter
             elide: Text.ElideRight

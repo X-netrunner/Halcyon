@@ -47,7 +47,7 @@ Scope {
     property bool asleep: false             // a window is fullscreen (shell.qml): the edge strip ignores the pointer, so the centre never slides over it
     property var layout: null               // opt.notifLayout: the notification box builder's layout (NotifLayout.js)
     readonly property var cfg: NL.normalize(layout)
-    property string look: "stack"           // Settings > Panels & notifications > Notification style: stack | timeline | grouped
+    property string look: "stack"           // Settings > Panels & notifications > Notification style: stack | timeline | grouped | constellation
     property string avatar: ""              // your profile picture (shell.qml avatarPath): the picture of every notification
     property string iconMode: "symbol"     // symbol | app | pfp (shell.qml, Settings > Notifications > Picture)
     property bool usePfp: true              // Settings > Panels & notifications > Notification picture: profile picture / app icon

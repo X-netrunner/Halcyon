@@ -263,7 +263,7 @@ Scope {
                                             anchors.leftMargin: 16
                                             anchors.rightMargin: 14
                                             spacing: 14
-                                            Text {
+                                            Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                                 text: optRow.modelData.icon
                                                 font.family: root.pal.font
                                                 font.pixelSize: 20
@@ -275,14 +275,14 @@ Scope {
                                                 RowLayout {
                                                     Layout.fillWidth: true          // (a layout is only as wide as its widest child would like otherwise)
                                                     spacing: 8
-                                                    Text {
+                                                    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                                         text: optRow.modelData.title
                                                         font.family: root.pal.uiFont
                                                         font.pixelSize: root.pal.tBody + 1
                                                         font.weight: Font.Medium
                                                         color: optRow.isSelected ? root.pal.chosenText : root.pal.text
                                                     }
-                                                    Text {
+                                                    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                                         visible: optRow.isActive
                                                         text: "· in use"
                                                         font.family: root.pal.uiFont
@@ -291,7 +291,7 @@ Scope {
                                                     }
                                                     Item { Layout.fillWidth: true }
                                                 }
-                                                Text {
+                                                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                                     visible: optRow.showDesc
                                                     Layout.fillWidth: true
                                                     text: optRow.usable ? optRow.modelData.desc : "Connect a second screen first."
@@ -301,7 +301,7 @@ Scope {
                                                     elide: Text.ElideRight
                                                 }
                                             }
-                                            Text {
+                                            Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                                 text: optRow.modelData.badge
                                                 font.family: root.pal.uiFont
                                                 font.pixelSize: root.pal.tCap

@@ -23,7 +23,7 @@ Item {
         NumberAnimation { to: 1; duration: 1100; easing.type: Easing.InOutSine }
         NumberAnimation { to: 0; duration: 1100; easing.type: Easing.InOutSine }
     }
-    Text {
+    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
         x: 0; y: 3; width: 38
         horizontalAlignment: Text.AlignRight
         text: st.done ? "✓" : String(st.num)
@@ -41,14 +41,14 @@ Item {
         id: sc
         anchors { left: parent.left; right: parent.right; top: parent.top; leftMargin: 72; rightMargin: 8 }
         spacing: 4
-        Text {
+        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
             width: parent.width
             text: st.title
             color: st.pal.text
             font.family: st.pal.uiFont; font.pixelSize: st.pal.tBody + 2; font.weight: Font.Medium
             wrapMode: Text.WordWrap
         }
-        Text {
+        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
             width: parent.width
             visible: st.body !== ""
             text: st.body

@@ -25,8 +25,8 @@ Rectangle {
             Layout.fillWidth: true
             visible: sec.title !== ""
             spacing: 4
-            Text { text: sec.title; color: sec.pal.text; font.family: sec.pal.uiFont; font.pixelSize: sec.pal.tBody + 1; font.weight: Font.Medium }
-            Text { visible: sec.sub !== "" && !(sec.pal.zen && sec.pal.hideHints); width: parent.width; text: sec.sub; color: sec.pal.muted; font.family: sec.pal.uiFont; font.pixelSize: 11; wrapMode: Text.WordWrap; lineHeight: 1.2 }
+            Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; text: sec.title; color: sec.pal.text; font.family: sec.pal.uiFont; font.pixelSize: sec.pal.tBody + 1; font.weight: Font.Medium }
+            Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; visible: sec.sub !== "" && !(sec.pal.zen && sec.pal.hideHints); width: parent.width; text: sec.sub; color: sec.pal.muted; font.family: sec.pal.uiFont; font.pixelSize: 11; wrapMode: Text.WordWrap; lineHeight: 1.2 }
         }
         ColumnLayout {
             id: body

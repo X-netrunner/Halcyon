@@ -83,6 +83,7 @@ Scope {
                 Glass {
                     id: card
                     pal: root.pal
+                    shadow: false       // the soft shadow was only ever hidden by the old square clip; with it gone it was too much around the launcher
                     width: launcher.wantedWidth
                     // the card follows the list's height like a curtain; the launcher inside is already at its final size
                     height: launcher.wantedHeight
@@ -94,7 +95,8 @@ Scope {
                     tint: Qt.alpha(root.pal.accent, root.th.bodyAccent)
                     border.color: root.pal.calm ? root.pal.line : Qt.alpha(root.pal.accent, 0.40)
                     opacity: stage.reveal
-                    clip: true
+                    // no `clip: true` here: a square clip cut the card's soft shadow at the card's square bounds, which showed as a dark
+                    // square box around the round corners. The launcher is cut by a rounded clip (RoundClip) instead.
                     MouseArea { anchors.fill: parent; onPressed: m => { m.accepted = true } }
 
                     // an accent wash from the top of the card (theme "wash")
@@ -117,23 +119,28 @@ Scope {
                         border.color: root.th.border === "light" ? Qt.alpha("#ffffff", root.pal.light ? 0.9 : root.th.borderA) : Qt.alpha(root.pal.accent, root.th.borderA)
                     }
 
-                    Launcher {
-                        id: launcher
-                        x: root.th.pad
-                        y: root.th.pad
-                        width: launcher.wantedWidth - 2 * root.th.pad
-                        height: launcher.wantedHeight - 2 * root.th.pad
-                        pal: root.pal
-                        style: "glass"
-                        runningGame: root.runningGame
-                        firewallInstalled: root.firewallInstalled
-                        antivirusInstalled: root.antivirusInstalled
-                        speedK: root.speedK
-                        pendingQuery: root.pendingQ
-                        // switched on once the window is up, so the launcher runs its usual opening (clears the pill, takes the keyboard)
-                        active: stage.ready && root.open
-                        onCloseRequested: root.hide()
-                        onCommandRequested: c => root.commandRequested(c)
+                    RoundClip {
+                        anchors.fill: parent
+                        topRadius: card.radius
+                        bottomRadius: card.radius
+                        Launcher {
+                            id: launcher
+                            x: root.th.pad
+                            y: root.th.pad
+                            width: launcher.wantedWidth - 2 * root.th.pad
+                            height: launcher.wantedHeight - 2 * root.th.pad
+                            pal: root.pal
+                            style: "glass"
+                            runningGame: root.runningGame
+                            firewallInstalled: root.firewallInstalled
+                            antivirusInstalled: root.antivirusInstalled
+                            speedK: root.speedK
+                            pendingQuery: root.pendingQ
+                            // switched on once the window is up, so the launcher runs its usual opening (clears the pill, takes the keyboard)
+                            active: stage.ready && root.open
+                            onCloseRequested: root.hide()
+                            onCommandRequested: c => root.commandRequested(c)
+                        }
                     }
                 }
             }

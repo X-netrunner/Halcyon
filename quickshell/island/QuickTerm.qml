@@ -39,6 +39,13 @@ Scope {
     property bool profileStars: true
     property bool clickMode: false
     property bool customZone: false                  // the console wakes from a wake spot (ActivationZone), not from its corner
+    // what the top-left corner is set to (Desktop builder > Top-left corner): terminal | chat | music | off. This file owns the corner's
+    // trigger patch (no wake spot set), so it has to pass Music on to the music box and do nothing for Nothing.
+    property string cornerMode: "terminal"
+    signal musicHover(bool on)
+    signal musicTap()
+    readonly property bool cornerOff: cornerMode === "off" && !open
+    readonly property bool cornerMusic: cornerMode === "music" && !open
     property bool autoHide: false
     // the corner the console opens from (Desktop builder > Where the boxes open): tl (default) | bl | br
     property string spot: "tl"
@@ -59,13 +66,13 @@ Scope {
     readonly property string sysmodeBin: "/usr/local/bin/sysmode"
     readonly property string hx: Quickshell.env("HOME") + "/.config/Halcyon/bin/hx"
     readonly property string rice: Quickshell.env("HOME") + "/.config/Halcyon"
-    readonly property var halcyonNames: ["launcher", "settings", "notification-builder", "bar-builder", "desktop-builder", "widget-builder", "desktop-edit", "bar", "wallpaper-gallery", "startup-view", "notifications",
+    readonly property var halcyonNames: ["launcher", "settings", "builder", "desktop-edit", "bar", "wallpaper-gallery", "startup-view", "notifications",
                                          "clear-notifications", "dnd", "cheatsheet", "power-menu", "quick-terminal", "overview", "gaming-mode", "caffeine",
                                          "lock", "theme", "reload", "notes", "notes-all", "screen-record", "extra-dim"]
-    readonly property var halcyonCalls: ["launcher", "settings", "notifbuilder", "barbuilder", "desktopbuilder", "widgetbuilder", "desktopedit", "bar", "gallery", "startup", "notifcenter",
+    readonly property var halcyonCalls: ["launcher", "settings", "builder", "desktopedit", "bar", "gallery", "startup", "notifcenter",
                                          "clearnotifs", "dnd", "cheatsheet", "power", "quickterm", "overview", "gaming", "caffeine",
                                          "lock", "theme", "reload", "notes", "notesAll", "record", "extradim"]
-    readonly property var directCmds: ["bar-builder", "notification-builder", "desktop-builder", "widget-builder", "desktop-edit", "wallpaper-gallery", "startup-view"]
+    readonly property var directCmds: ["builder", "desktop-edit", "wallpaper-gallery", "startup-view"]
     // random per session: a fixed word could be printed by any command to make the console ask for (and hand over) the password
     readonly property string pwMarker: "SUDO_PW_" + Math.random().toString(36).slice(2, 12) + Date.now().toString(36)
     readonly property var modes: ["secure", "stealth", "relaxed", "cyber", "lockdown"]   // "cyber" = old name of relaxed (the CLI still takes it)
@@ -617,14 +624,18 @@ Scope {
             anchors.leftMargin: root.oVert ? root.offX : (root.shown ? 0 : root.pal.insL)
             anchors.rightMargin: root.shown ? 0 : root.pal.insR
             anchors.bottomMargin: root.shown ? 0 : root.pal.insB
-            width: root.shown ? root.boxW + 40 : (root.customZone ? 0 : (root.clickMode ? 28 : (root.wsHasFullscreen ? 0 : 14)))
+            width: root.shown ? root.boxW + 40 : ((root.customZone || root.cornerOff) ? 0 : (root.clickMode ? 28 : (root.wsHasFullscreen ? 0 : 14)))
             // top corner: down to the bottom of the box. bottom corner: the box's height plus its gaps (the box then sits on the bottom edge)
-            height: root.shown ? (root.atBottom ? box.height + root.pal.boxEdge + 24 : box.y + box.height + 24) : (root.customZone ? 0 : (root.clickMode ? 28 : (root.wsHasFullscreen ? 0 : 14)))
-            HoverHandler { enabled: !root.wsHasFullscreen; onHoveredChanged: { root.zoneHover = hovered; root.setHover(hovered) } }
+            height: root.shown ? (root.atBottom ? box.height + root.pal.boxEdge + 24 : box.y + box.height + 24) : ((root.customZone || root.cornerOff) ? 0 : (root.clickMode ? 28 : (root.wsHasFullscreen ? 0 : 14)))
+            HoverHandler { enabled: !root.wsHasFullscreen; onHoveredChanged: {
+                root.zoneHover = hovered
+                if (root.cornerMusic) root.musicHover(hovered)
+                else if (!root.cornerOff) root.setHover(hovered)
+            } }
 
             // click mode: a faint tab marks the corner
             Rectangle {
-                visible: root.clickMode && !root.shown
+                visible: root.clickMode && !root.shown && !root.cornerOff
                 x: root.atRight ? parent.width - 15 : 3; y: root.atBottom ? parent.height - 15 : 3; width: 12; height: 12; radius: 6
                 color: Qt.alpha(root.pal.accent, 0.35)
             }
@@ -632,9 +643,9 @@ Scope {
                 x: root.atRight ? parent.width - width : 0; y: root.atBottom ? parent.height - height : 0
                 width: 20; height: 14
                 TapHandler {
-                    enabled: root.clickMode
+                    enabled: root.clickMode && !root.cornerOff
                     gesturePolicy: TapHandler.ReleaseWithinBounds
-                    onTapped: root.cornerTap()
+                    onTapped: { if (root.cornerMusic) root.musicTap(); else root.cornerTap() }
                 }
             }
 
@@ -713,7 +724,7 @@ Scope {
                 id: head
                 anchors { left: parent.left; right: parent.right; top: parent.top; leftMargin: 20; rightMargin: 20; topMargin: 16 }
                 height: 20
-                Text {
+                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                     id: termTitle
                     anchors.verticalCenter: parent.verticalCenter
                     // Centred titles: in the middle (the "running" line takes the middle while a command runs)
@@ -725,7 +736,7 @@ Scope {
                     font.pixelSize: 13
                     font.weight: Font.Medium
                 }
-                Text {
+                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                     anchors.centerIn: parent
                     visible: root.busy
                     text: root.askPass ? "waiting for password" : "running · Ctrl+C stops"
@@ -748,8 +759,8 @@ Scope {
                         visible: root.netBt !== ""
                         spacing: 4
                         anchors.verticalCenter: parent.verticalCenter
-                        Text { text: String.fromCodePoint(0xF00AF); color: root.pal.accent; font.family: root.pal.font; font.pixelSize: 13; anchors.verticalCenter: parent.verticalCenter }
-                        Text {
+                        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; text: String.fromCodePoint(0xF00AF); color: root.pal.accent; font.family: root.pal.font; font.pixelSize: 13; anchors.verticalCenter: parent.verticalCenter }
+                        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                             text: root.netBt
                             color: root.pal.muted
                             font.family: root.mono; font.pixelSize: 11
@@ -759,7 +770,7 @@ Scope {
                         }
                     }
                 }
-                Text {
+                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                     id: modeTag
                     anchors.right: parent.right
                     anchors.verticalCenter: parent.verticalCenter
@@ -789,7 +800,7 @@ Scope {
                     Behavior on opacity { NumberAnimation { duration: root.pal.dMed; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
                     Repeater {
                         model: root.statusRows
-                        delegate: Text {
+                        delegate: Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                             required property string modelData
                             width: statusCol.width
                             text: modelData
@@ -804,7 +815,7 @@ Scope {
                             styleColor: Qt.rgba(0, 0, 0, 0.70)
                         }
                     }
-                    Text {
+                    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                         topPadding: 6
                         text: "type a command · secure · stealth · relaxed · lockdown · help"
                         color: Qt.alpha(root.pal.muted, 0.9)
@@ -852,7 +863,7 @@ Scope {
                                 height: 1
                                 color: root.pal.lineSoft
                             }
-                            Text {
+                            Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                 id: hcmd
                                 anchors { left: parent.left; bottom: parent.bottom; bottomMargin: 4; right: hcopy.left; rightMargin: 12 }
                                 text: "❯ " + ln.t
@@ -863,7 +874,7 @@ Scope {
                                 font.pixelSize: 12
                                 font.weight: Font.Medium
                             }
-                            Text {
+                            Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                 id: hcopy             // copies this command's output (drag over a line to copy part of one)
                                 visible: !!ln.run && ln.run.count > 0
                                 anchors { right: hstat.left; bottom: parent.bottom; bottomMargin: 4; rightMargin: 12 }
@@ -873,7 +884,7 @@ Scope {
                                 font.pixelSize: 11
                                 MouseArea { id: hcopyMa; anchors.fill: parent; anchors.margins: -4; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: { root.copyRun(ln.r); hcopy.text = "copied" } }
                             }
-                            Text {
+                            Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                 id: hstat
                                 anchors { right: parent.right; bottom: parent.bottom; bottomMargin: 4 }
                                 readonly property var ri: ln.run
@@ -938,7 +949,7 @@ Scope {
                             height: 19
                             radius: 5
                             color: modelData.cur ? Qt.alpha(root.pal.accent, 0.25) : "transparent"
-                            Text {
+                            Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                 id: ct
                                 x: 6
                                 anchors.verticalCenter: parent.verticalCenter
@@ -964,7 +975,7 @@ Scope {
                 height: 22
 
                 TapHandler { onTapped: root.takeFocus() }
-                Text {
+                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                     id: prompt
                     anchors.verticalCenter: parent.verticalCenter
                     text: root.askPass ? "[sudo] password ❯" : (root.busy ? "answer ❯" : root.cwdLabel() + " ❯")
@@ -975,7 +986,7 @@ Scope {
                     style: Text.Outline
                     styleColor: Qt.rgba(0, 0, 0, 0.70)
                 }
-                TextInput {
+                TextInput { font.hintingPreference: Font.PreferNoHinting;
                     id: input
                     anchors.left: prompt.right
                     anchors.leftMargin: 8
@@ -1026,7 +1037,7 @@ Scope {
                     }
                 }
                 // the grey rest of an earlier command (Right arrow / End takes it)
-                Text {
+                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                     anchors.left: input.left
                     anchors.leftMargin: input.contentWidth
                     anchors.verticalCenter: parent.verticalCenter
@@ -1037,7 +1048,7 @@ Scope {
                     font.family: root.mono
                     font.pixelSize: 13
                 }
-                Text {
+                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                     anchors.left: prompt.right
                     anchors.leftMargin: 8
                     anchors.verticalCenter: parent.verticalCenter

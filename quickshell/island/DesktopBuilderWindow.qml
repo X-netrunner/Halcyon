@@ -24,6 +24,7 @@ Item {
     readonly property bool lockT: target === "lock"
     signal changed(string key, var value)
     signal closed()
+    signal tabPicked(string k)        // the tab strip: Settings.qml (switchBuilder) opens that builder
     signal targetPicked(string t)
     signal openWidgets(string which)     // the Widget builder (how each widget looks); which = "desktop" or "lock"
     signal editDesktop(string which)     // place the widgets right on that screen
@@ -106,7 +107,7 @@ Item {
 
     Rectangle {
         anchors.fill: parent
-        color: Qt.alpha(root.pal.bg, 0.45)
+        color: Qt.alpha(root.pal.bg, root.pal.bwScrim)
         MouseArea { anchors.fill: parent; onClicked: root.closed() }
     }
 
@@ -114,10 +115,10 @@ Item {
         id: card
         pal: root.pal
         anchors.centerIn: parent
-        width: Math.min(parent.width - 48, 1560)
-        height: Math.min(parent.height - 40, 900)
+        width: Math.min(parent.width - root.pal.bwSideGap * 2, root.pal.bwMaxW)
+        height: Math.min(parent.height - root.pal.bwVertGap, root.pal.bwMaxH)
         radius: root.pal.rXl
-        opacityBody: root.pal.solid ? 1 : 0.78
+        opacityBody: root.pal.solid ? 1 : root.pal.bwBody
         border.color: root.pal.calm ? root.pal.line : Qt.alpha(root.pal.accent, 0.35)
         scale: root.open ? 1 : 0.96
         Behavior on scale { NumberAnimation { duration: root.pal.dSlow; easing.type: Easing.BezierSpline; easing.bezierCurve: root.pal.curve } }
@@ -125,17 +126,27 @@ Item {
 
         ColumnLayout {
             anchors.fill: parent
-            anchors.margins: 28
-            spacing: 14
+            anchors.margins: root.pal.bwPad
+            spacing: root.pal.bwGap
 
             // ---- header (WinHeader: the same in every window)
             WinHeader {
                 pal: root.pal
                 glyph: root.lockT ? 0xF033E : 0xF0379
                 title: root.lockT ? "Lock screen builder" : "Desktop builder"
-                leading: [ CalmIconBtn { pal: root.pal; glyph: 0xF0450; tip: root.lockT ? "Reset the lock screen" : "Reset the desktop"; onClicked: root.lockT ? root.resetLock() : root.resetAll() } ]
+                leading: [
+                    // the same Desktop | Lock screen switch as in the Widget builder's header (the two cards under the picture do the same)
+                    SegSwitch {
+                        pal: root.pal
+                        options: [{ k: "desktop", t: "Desktop" }, { k: "lock", t: "Lock screen" }]
+                        current: root.target
+                        onPicked: k => { if (k !== root.target) { root.pick = ""; root.flushLive(); root.targetPicked(k) } }
+                    },
+                    CalmIconBtn { pal: root.pal; glyph: 0xF0450; tip: root.lockT ? "Reset the lock screen" : "Reset the desktop"; onClicked: root.lockT ? root.resetLock() : root.resetAll() } ]
                 onClosed: root.closed()
             }
+
+            BuilderTabs { pal: root.pal; current: "desktop"; onPicked: k => root.tabPicked(k) }
 
             RowLayout {
                 Layout.fillWidth: true
@@ -238,13 +249,13 @@ Item {
                                     x: (parent.width - width) / 2; y: parent.height * 0.16
                                     width: 360 * scr.k; height: 170 * scr.k; radius: 16 * scr.k
                                     color: "transparent"; border.width: 1; border.color: Qt.alpha(root.pal.text, 0.35)
-                                    Text { anchors.centerIn: parent; text: Qt.formatTime(new Date(), "hh:mm"); color: Qt.alpha(root.pal.text, 0.75); font.family: root.pal.uiFont; font.pixelSize: Math.max(10, 64 * scr.k); font.weight: Font.Light }
+                                    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; anchors.centerIn: parent; text: Qt.formatTime(new Date(), "hh:mm"); color: Qt.alpha(root.pal.text, 0.75); font.family: root.pal.uiFont; font.pixelSize: Math.max(10, 64 * scr.k); font.weight: Font.Light }
                                 }
                                 Rectangle {
                                     x: (parent.width - width) / 2; y: parent.height * 0.52
                                     width: 340 * scr.k; height: 210 * scr.k; radius: 16 * scr.k
                                     color: "transparent"; border.width: 1; border.color: Qt.alpha(root.pal.text, 0.35)
-                                    Text { anchors.centerIn: parent; text: "password"; color: Qt.alpha(root.pal.text, 0.5); font.family: root.pal.uiFont; font.pixelSize: Math.max(8, 13 * scr.k) }
+                                    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; anchors.centerIn: parent; text: "password"; color: Qt.alpha(root.pal.text, 0.5); font.family: root.pal.uiFont; font.pixelSize: Math.max(8, 13 * scr.k) }
                                 }
                                 // your own lock screen widgets, as boxes about where they sit (linked ones by their own place; the exact
                                 // spot and size: "Place them on the lock screen")
@@ -260,7 +271,7 @@ Item {
                                         width: Math.max(6, rw * scr.k); height: Math.max(6, rh * scr.k)
                                         radius: 4
                                         color: Qt.alpha(root.pal.accent, 0.18); border.width: 1; border.color: Qt.alpha(root.pal.accent, 0.6)
-                                        Text { anchors.centerIn: parent; width: parent.width - 4; horizontalAlignment: Text.AlignHCenter; elide: Text.ElideRight; text: WD.nameOf(modelData.type); color: root.pal.text; font.family: root.pal.uiFont; font.pixelSize: Math.max(7, 11 * scr.k) }
+                                        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; anchors.centerIn: parent; width: parent.width - 4; horizontalAlignment: Text.AlignHCenter; elide: Text.ElideRight; text: WD.nameOf(modelData.type); color: root.pal.text; font.family: root.pal.uiFont; font.pixelSize: Math.max(7, 11 * scr.k) }
                                     }
                                 }
                             }
@@ -295,15 +306,15 @@ Item {
                                         Column {
                                             anchors.centerIn: parent
                                             spacing: 2
-                                            Text {
+                                            Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                                 anchors.horizontalCenter: parent.horizontalCenter
-                                                text: DS.names[slot.boxId] || ""
+                                                text: DS.nameFor(root.opt, slot.boxId)
                                                 color: root.pal.text
                                                 font.family: root.pal.uiFont
                                                 font.pixelSize: 12
                                                 font.weight: Font.Medium
                                             }
-                                            Text {
+                                            Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                                 anchors.horizontalCenter: parent.horizontalCenter
                                                 text: slot.picked ? "pick a corner" : (slot.target ? "move here" : (slot.boxId === "notif" ? ((root.opt && root.opt.notifSpot === "corner" ? "corner trigger" : "edge trigger") + " · " + slot.cornerLabel) : slot.cornerLabel) + (DS.trig(root.opt, slot.boxId, root.globalClick) ? " · click" : " · hover"))
                                                 color: slot.picked ? root.pal.accent : root.pal.muted
@@ -355,9 +366,9 @@ Item {
                                         y: tag.edge === "top" ? 2 : tag.edge === "bottom" ? scr.height - gh - 2 : DS.along(tag.pos, scr.height, gh, 6)
                                         color: Qt.alpha(root.pal.accent, tag.dragging ? 0.20 : 0.12)
                                         border.width: 1; border.color: Qt.alpha(root.pal.accent, tag.dragging ? 0.8 : 0.45)
-                                        Text {
+                                        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                             anchors.centerIn: parent
-                                            text: DS.names[tag.modelData]
+                                            text: DS.nameFor(root.opt, tag.modelData)
                                             color: root.pal.text
                                             opacity: 0.8
                                             font.family: root.pal.uiFont; font.pixelSize: 10; font.weight: Font.Medium
@@ -368,7 +379,7 @@ Item {
                                     border.width: 1; border.color: Qt.alpha(root.pal.bg, 0.6)
                                     x: edge === "left" ? 2 : edge === "right" ? scr.width - width - 2 : Math.round(pos * (scr.width - width))
                                     y: edge === "top" ? 2 : edge === "bottom" ? scr.height - height - 2 : Math.round(pos * (scr.height - height))
-                                    Text { anchors.centerIn: parent; text: DS.shortNames[tag.modelData]; color: root.pal.bg; font.family: root.pal.uiFont; font.pixelSize: 10; font.weight: Font.Medium }
+                                    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; anchors.centerIn: parent; text: DS.shortFor(root.opt, tag.modelData); color: root.pal.bg; font.family: root.pal.uiFont; font.pixelSize: 10; font.weight: Font.Medium }
                                     function follow(mx, my) {
                                         var q = tagMa.mapToItem(scr, mx, my)
                                         var d = { left: q.x, right: scr.width - q.x, top: q.y, bottom: scr.height - q.y }
@@ -398,14 +409,14 @@ Item {
                             }
                         }
                     }
-                    Text {
+                    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                         anchors.left: parent.left; anchors.right: parent.right
                         anchors.top: scr.bottom
                         anchors.topMargin: 12
                         anchors.leftMargin: 20; anchors.rightMargin: 20
                         // the new style says only what to do next while you are moving a box
                         text: root.pal.zen && root.pal.hideHints && root.pick === "" ? "" : root.lockT ? "Your lock screen widgets are drawn as boxes where they sit. The boxes of the desktop (notifications, utilities ...) do not open on a locked screen."
-                              : (root.pick !== "" ? ("Now click the corner for " + DS.names[root.pick] + ". Esc cancels.") : "Click a box, then click the corner you want it to open from (a box dropped on a taken corner swaps places). Or drag a small tag along any edge: that box wakes there and opens from there (the faint box shows where). Double-click a tag to put the box back in its corner.")
+                              : (root.pick !== "" ? ("Now click the corner for " + DS.nameFor(root.opt, root.pick) + ". Esc cancels.") : "Click a box, then click the corner you want it to open from (a box dropped on a taken corner swaps places). Or drag a small tag along any edge: that box wakes there and opens from there (the faint box shows where). Double-click a tag to put the box back in its corner.")
                         color: root.pick !== "" && !root.lockT ? root.pal.accent : root.pal.muted
                         font.family: root.pal.uiFont
                         font.pixelSize: 11
@@ -422,8 +433,8 @@ Item {
                         Row {
                             anchors.horizontalCenter: parent.horizontalCenter
                             spacing: 8
-                            Text { text: root.pal.cap("LIVE PREVIEW"); color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: root.pal.calm ? 12 : 10; font.letterSpacing: root.pal.calm ? 0.1 : 0.8 }
-                            Text { text: Math.round(root.width) + " \u00d7 " + Math.round(root.height); color: Qt.alpha(root.pal.muted, 0.75); font.family: root.pal.uiFont; font.pixelSize: root.pal.tCap }
+                            Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; text: root.pal.cap("LIVE PREVIEW"); color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: root.pal.calm ? 12 : 10; font.letterSpacing: root.pal.calm ? 0.1 : 0.8 }
+                            Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; text: Math.round(root.width) + " \u00d7 " + Math.round(root.height); color: Qt.alpha(root.pal.muted, 0.75); font.family: root.pal.uiFont; font.pixelSize: root.pal.tCap }
                         }
                         // Desktop | Lock screen as two cards
                         Row {
@@ -443,7 +454,7 @@ Item {
                                     border.width: root.pal.calm ? 0 : 1
                                     border.color: on ? Qt.alpha(root.pal.accent, 0.45) : root.pal.lineSoft
                                     Behavior on color { ColorAnimation { duration: root.pal.dFast; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
-                                    Text {
+                                    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                         id: tcG
                                         x: 16; anchors.verticalCenter: parent.verticalCenter
                                         text: String.fromCodePoint(tc.modelData.g)
@@ -453,8 +464,8 @@ Item {
                                     Column {
                                         anchors { left: tcG.right; leftMargin: 14; right: parent.right; rightMargin: 12; verticalCenter: parent.verticalCenter }
                                         spacing: 2
-                                        Text { text: tc.modelData.t; color: tc.on ? root.pal.accent : root.pal.text; font.family: root.pal.uiFont; font.pixelSize: root.pal.tBody + 1; font.weight: Font.Medium }
-                                        Text { visible: !(root.pal.zen && root.pal.hideHints); width: parent.width; elide: Text.ElideRight; text: tc.modelData.d; color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: root.pal.tCap }
+                                        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; text: tc.modelData.t; color: tc.on ? root.pal.accent : root.pal.text; font.family: root.pal.uiFont; font.pixelSize: root.pal.tBody + 1; font.weight: Font.Medium }
+                                        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; visible: !(root.pal.zen && root.pal.hideHints); width: parent.width; elide: Text.ElideRight; text: tc.modelData.d; color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: root.pal.tCap }
                                     }
                                     MouseArea { id: tcMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: if (!tc.on) { root.pick = ""; root.flushLive(); root.targetPicked(tc.modelData.k) } }
                                 }
@@ -524,10 +535,10 @@ Item {
                             RowLayout {
                                 Layout.fillWidth: true
                                 spacing: 10
-                                Text { Layout.fillWidth: true; text: "Show the wallpaper"; color: root.pal.text; font.family: root.pal.uiFont; font.pixelSize: root.pal.tBody }
+                                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; Layout.fillWidth: true; text: "Show the wallpaper"; color: root.pal.text; font.family: root.pal.uiFont; font.pixelSize: root.pal.tBody }
                                 Toggle { pal: root.pal; on: root.wallOn; onToggled: root.put("deskWall", !root.wallOn) }
                             }
-                            Text {
+                            Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                 Layout.fillWidth: true
                                 visible: !(root.pal.zen && root.pal.hideHints) && (!root.wallOn)
                                 text: "Off frees its memory. Colours still follow the last wallpaper."
@@ -540,7 +551,7 @@ Item {
                                 value: Math.round(root.num("deskBlur", 0))
                                 onPicked: v => root.putLive("deskBlur", v)
                             }
-                            Text {
+                            Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                 Layout.fillWidth: true
                                 visible: !(root.pal.zen && root.pal.hideHints) && (root.wallOn && root.blurAmt > 0)
                                 text: "Uses the GPU only when the picture changes. Keep it low on a weak GPU."
@@ -562,7 +573,7 @@ Item {
                                 value: Math.round(root.dimAmt * 100)
                                 onPicked: v => root.putLive("widgetDimAmt", v / 100)
                             }
-                            Text {
+                            Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                 Layout.fillWidth: true
                                 visible: !(root.pal.zen && root.pal.hideHints) && (root.wallOn)
                                 text: root.dimMode === "off" ? "Widgets choose their colours from the picture as it is." : "Keeps the widgets readable on light or busy wallpapers; their text colour follows the dim."
@@ -587,10 +598,10 @@ Item {
                             RowLayout {
                                 Layout.fillWidth: true
                                 spacing: 10
-                                Text { Layout.fillWidth: true; text: "Moving stars on the desktop"; color: root.pal.text; font.family: root.pal.uiFont; font.pixelSize: root.pal.tBody }
+                                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; Layout.fillWidth: true; text: "Moving stars on the desktop"; color: root.pal.text; font.family: root.pal.uiFont; font.pixelSize: root.pal.tBody }
                                 Toggle { pal: root.pal; on: root.starsOn; onToggled: root.put("deskStars", !root.starsOn) }
                             }
-                            Text {
+                            Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                 Layout.fillWidth: true
                                 text: "They stand still in Gaming mode."
                                 visible: !(root.pal.zen && root.pal.hideHints)      // an explanation: the new style leaves it to ask >
@@ -622,13 +633,13 @@ Item {
                                 RowLayout {
                                     Layout.fillWidth: true
                                     spacing: 10
-                                    Text { Layout.fillWidth: true; text: "Twinkle"; color: root.pal.text; font.family: root.pal.uiFont; font.pixelSize: root.pal.tBody }
+                                    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; Layout.fillWidth: true; text: "Twinkle"; color: root.pal.text; font.family: root.pal.uiFont; font.pixelSize: root.pal.tBody }
                                     Toggle { pal: root.pal; on: !(root.opt && root.opt.deskStarTwinkle === false); onToggled: root.put("deskStarTwinkle", (root.opt && root.opt.deskStarTwinkle === false)) }
                                 }
                                 RowLayout {
                                     Layout.fillWidth: true
                                     spacing: 10
-                                    Text { Layout.fillWidth: true; text: "Now and then a shooting star"; color: root.pal.text; font.family: root.pal.uiFont; font.pixelSize: root.pal.tBody }
+                                    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; Layout.fillWidth: true; text: "Now and then a shooting star"; color: root.pal.text; font.family: root.pal.uiFont; font.pixelSize: root.pal.tBody }
                                     Toggle { pal: root.pal; on: !!root.opt && root.opt.deskStarShoot === true; onToggled: root.put("deskStarShoot", !(root.opt && root.opt.deskStarShoot === true)) }
                                 }
                             }
@@ -647,7 +658,7 @@ Item {
                                 current: root.barStyle
                                 onPicked: id => root.put("barStyle", id)
                             }
-                            Text {
+                            Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                 Layout.fillWidth: true
                                 text: root.barStyle === "off" ? "No bar. The launcher (Super tap), the media and performance pages and every box still open from the top edge, so put the clock, workspaces and stats on the desktop as widgets." : "Switch the bar off once your desktop widgets do its job."
                                 visible: !(root.pal.zen && root.pal.hideHints)      // an explanation: the new style leaves it to ask >
@@ -661,7 +672,7 @@ Item {
                             SecCard {
                                 pal: root.pal
                             NbCap { pal: root.pal; Layout.fillWidth: true; horizontalAlignment: Text.AlignHCenter; color: root.pal.accent; font.weight: Font.DemiBold; text: root.pal.cap("ACTIVATION ZONES  ·  WHERE THE BOXES OPEN") }
-                            Text {
+                            Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                 Layout.fillWidth: true
                                 text: "Pick the corner each box opens from. Taking a used corner swaps the two. A box you gave a tag (drag it along an edge in the picture) wakes and opens from its tag instead."
                                 visible: !(root.pal.zen && root.pal.hideHints)      // an explanation: the new style leaves it to ask >
@@ -675,7 +686,7 @@ Item {
                                     required property string modelData
                                     Layout.fillWidth: true
                                     pal: root.pal
-                                    label: DS.names[modelData]
+                                    label: DS.nameFor(root.opt, modelData)
                                     labelWidth: 128; fit: true
                                     options: DS.corners.map(function (c) { return [c, DS.cornerNames[c]] })
                                     current: root.spots[modelData]
@@ -714,7 +725,7 @@ Item {
                                     readonly property var own: root.opt && root.opt.boxTrig ? root.opt.boxTrig[modelData] : undefined
                                     Layout.fillWidth: true
                                     pal: root.pal
-                                    label: DS.names[modelData]
+                                    label: DS.nameFor(root.opt, modelData)
                                     labelWidth: 128; fit: true
                                     options: [["default", "Like the rest"], ["hover", "Hover"], ["click", "Click"]]
                                     current: own === "hover" || own === "click" ? own : "default"
@@ -724,7 +735,7 @@ Item {
                             ChipRow {
  drop: true
                                 Layout.fillWidth: true
-                                pal: root.pal; label: "Top-left corner"
+                                pal: root.pal; label: ((root.spots && root.spots.term && DS.cornerNames[root.spots.term]) || "Top-left") + " box shows"
                                 options: [["terminal", "Terminal"], ["chat", "AI chat"], ["music", "Music"], ["off", "Nothing"]]
                                 current: (root.opt && root.opt.consoleMode === "off") ? "off"
                                        : (root.opt && root.opt.consoleMode === "music") ? "music"
@@ -737,7 +748,7 @@ Item {
                             Hint {
                                 pal: root.pal
                                 Layout.fillWidth: true
-                                text: "What the console corner (and its key) opens. Terminal: the console. AI chat: the chatbox only (pick Luna, Ollama or any API from its dropdown). Music: the now-playing card with the controls, Lyrics and Queue. Nothing: the corner and the key do nothing at all (commands that need the console, like a Settings action, still open it). It follows the corner you gave the console under Where the boxes open."
+                                text: "What the box in this corner (and the console key) opens. Terminal: the console. AI chat: the chatbox only (pick Luna, Ollama or any API from its dropdown). Music: the now-playing card with the controls, Lyrics and Queue. Nothing: the corner and the key do nothing at all (commands that need the console, like a Settings action, still open it). It follows the corner you gave the console under Where the boxes open."
                                 color: root.pal.muted; fontFamily: root.pal.uiFont; pixelSize: 10
                             }
                             ChipRow {
@@ -783,7 +794,7 @@ Item {
                                 value: Math.round(root.lockTint * 100)
                                 onPicked: v => root.putLive("lockTint", v / 100)
                             }
-                            Text {
+                            Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                 Layout.fillWidth: true
                                 text: root.lockWall ? "Your current wallpaper, blurred, behind the clock and the password box. Tint is how much of the theme colour covers it (0 % = the wallpaper as it is). It is only loaded while the screen is locked." : "The plain colour of your theme."
                                 visible: !(root.pal.zen && root.pal.hideHints)      // an explanation: the new style leaves it to ask >
@@ -799,22 +810,22 @@ Item {
                             RowLayout {
                                 Layout.fillWidth: true
                                 spacing: 10
-                                Text { Layout.fillWidth: true; text: "Constellations on the lock screen"; color: root.pal.text; font.family: root.pal.uiFont; font.pixelSize: root.pal.tBody }
+                                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; Layout.fillWidth: true; text: "Constellations on the lock screen"; color: root.pal.text; font.family: root.pal.uiFont; font.pixelSize: root.pal.tBody }
                                 Toggle { pal: root.pal; on: root.flag("starsLock", true); onToggled: root.put("starsLock", !root.flag("starsLock", true)) }
                             }
                             RowLayout {
                                 Layout.fillWidth: true
                                 spacing: 10
-                                Text { Layout.fillWidth: true; text: "Splash on the lock screen (when it is your login)"; color: root.pal.text; font.family: root.pal.uiFont; font.pixelSize: root.pal.tBody }
+                                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; Layout.fillWidth: true; text: "Splash on the lock screen (when it is your login)"; color: root.pal.text; font.family: root.pal.uiFont; font.pixelSize: root.pal.tBody }
                                 Toggle { pal: root.pal; on: root.flag("splashLock", true); onToggled: root.put("splashLock", !root.flag("splashLock", true)) }
                             }
                             RowLayout {
                                 Layout.fillWidth: true
                                 spacing: 10
-                                Text { Layout.fillWidth: true; text: "Splash when you unlock"; color: root.pal.text; font.family: root.pal.uiFont; font.pixelSize: root.pal.tBody }
+                                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; Layout.fillWidth: true; text: "Splash when you unlock"; color: root.pal.text; font.family: root.pal.uiFont; font.pixelSize: root.pal.tBody }
                                 Toggle { pal: root.pal; on: root.flag("splashUnlock", true); onToggled: root.put("splashUnlock", !root.flag("splashUnlock", true)) }
                             }
-                            Text {
+                            Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                 Layout.fillWidth: true
                                 visible: !root.starsMaster || !root.splashMaster
                                 text: (!root.starsMaster ? "The constellations need their master switch (Settings > Appearance > Constellations). " : "")
@@ -831,16 +842,16 @@ Item {
                             RowLayout {
                                 Layout.fillWidth: true
                                 spacing: 10
-                                Text { Layout.fillWidth: true; text: "Your own widgets on the lock screen"; color: root.pal.text; font.family: root.pal.uiFont; font.pixelSize: root.pal.tBody }
+                                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; Layout.fillWidth: true; text: "Your own widgets on the lock screen"; color: root.pal.text; font.family: root.pal.uiFont; font.pixelSize: root.pal.tBody }
                                 Toggle { pal: root.pal; on: root.lockOwnOn; onToggled: root.put("lockDeskWidgetsOn", !root.lockOwnOn) }
                             }
                             RowLayout {
                                 Layout.fillWidth: true
                                 spacing: 10
-                                Text { Layout.fillWidth: true; text: "Built-in row: battery, Wi-Fi, notification count, media card"; color: root.pal.text; font.family: root.pal.uiFont; font.pixelSize: root.pal.tBody; wrapMode: Text.WordWrap }
+                                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; Layout.fillWidth: true; text: "Built-in row: battery, Wi-Fi, notification count, media card"; color: root.pal.text; font.family: root.pal.uiFont; font.pixelSize: root.pal.tBody; wrapMode: Text.WordWrap }
                                 Toggle { pal: root.pal; on: root.flag("lockWidgets", false); onToggled: root.put("lockWidgets", !root.flag("lockWidgets", false)) }
                             }
-                            Text {
+                            Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                 Layout.fillWidth: true
                                 text: "The notification count is only the number, never what they say."
                                 visible: !(root.pal.zen && root.pal.hideHints)      // an explanation: the new style leaves it to ask >
@@ -855,10 +866,10 @@ Item {
                             RowLayout {
                                 Layout.fillWidth: true
                                 spacing: 10
-                                Text { Layout.fillWidth: true; text: "Switch user button"; color: root.pal.text; font.family: root.pal.uiFont; font.pixelSize: root.pal.tBody }
+                                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; Layout.fillWidth: true; text: "Switch user button"; color: root.pal.text; font.family: root.pal.uiFont; font.pixelSize: root.pal.tBody }
                                 Toggle { pal: root.pal; on: root.flag("lockSwitch", false); onToggled: root.put("lockSwitch", !root.flag("lockSwitch", false)) }
                             }
-                            Text {
+                            Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                 Layout.fillWidth: true
                                 text: "Switch to another user. This session stays locked."
                                 visible: !(root.pal.zen && root.pal.hideHints)      // an explanation: the new style leaves it to ask >

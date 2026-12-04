@@ -104,11 +104,11 @@ Scope {
                 width: chipRow.implicitWidth + 30
                 readonly property real shown: win.out ? width : win.sliver
                 x: root.right ? win.width - shown : shown - width
-                Behavior on x { NumberAnimation { duration: root.pal.dMed; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
+                Behavior on x { NumberAnimation { duration: 220; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
                 y: win.tabY
                 opacityBody: root.pal.glassSolid
                 opacity: win.out ? 1 : 0.55
-                Behavior on opacity { NumberAnimation { duration: root.pal.dMed; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
+                Behavior on opacity { NumberAnimation { duration: 220; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
                 HoverHandler {
                     id: chipHover
                     onHoveredChanged: {
@@ -125,7 +125,7 @@ Scope {
                     radius: 1.5
                     color: root.recording ? "#e5484d" : root.pal.accent
                     opacity: win.out ? 0 : 0.9
-                    Behavior on opacity { NumberAnimation { duration: root.pal.dMed; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
+                    Behavior on opacity { NumberAnimation { duration: 180; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
                 }
                 Row {
                     id: chipRow
@@ -134,20 +134,20 @@ Scope {
                     anchors.horizontalCenterOffset: root.right ? -3 : 3
                     spacing: 8
                     opacity: win.out ? 1 : 0
-                    Behavior on opacity { NumberAnimation { duration: root.pal.dMed; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
+                    Behavior on opacity { NumberAnimation { duration: 180; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
                     Rectangle {
                         visible: root.recording
                         anchors.verticalCenter: parent.verticalCenter
                         width: 8; height: 8; radius: 4; color: "#e5484d"
                     }
-                    Text {
+                    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                         anchors.verticalCenter: parent.verticalCenter
                         text: String.fromCodePoint(0xF0297)
                         color: root.pal.accent
                         font.family: root.pal.font
                         font.pixelSize: 15
                     }
-                    Text {
+                    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                         anchors.verticalCenter: parent.verticalCenter
                         text: root.fmt(root.nowSecs - root.since)
                         color: root.pal.text
@@ -185,14 +185,14 @@ Scope {
                         Row {
                             anchors.verticalCenter: parent.verticalCenter
                             spacing: 8
-                            Text {
+                            Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                 anchors.verticalCenter: parent.verticalCenter
                                 text: String.fromCodePoint(0xF0297)
                                 color: root.pal.accent
                                 font.family: root.pal.font
                                 font.pixelSize: 18
                             }
-                            Text {
+                            Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                 anchors.verticalCenter: parent.verticalCenter
                                 width: Math.min(implicitWidth, 150)
                                 elide: Text.ElideRight
@@ -202,7 +202,7 @@ Scope {
                                 font.pixelSize: 13
                                 font.weight: Font.Medium
                             }
-                            Text {
+                            Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                 anchors.verticalCenter: parent.verticalCenter
                                 text: root.fmt(root.nowSecs - root.since)
                                 color: root.pal.muted
@@ -216,7 +216,7 @@ Scope {
                                 width: leanTxt.implicitWidth + 14
                                 radius: 9
                                 color: Qt.alpha(root.pal.accent, 0.14)
-                                Text {
+                                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                     id: leanTxt
                                     anchors.centerIn: parent
                                     text: "lean"
@@ -227,7 +227,7 @@ Scope {
                                 }
                             }
                         }
-                        Text {
+                        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                             anchors.right: parent.right
                             anchors.verticalCenter: parent.verticalCenter
                             text: "✕"
@@ -259,18 +259,18 @@ Scope {
                                 radius: 12
                                 color: btnMa.containsMouse ? Qt.alpha(root.pal.accent, 0.22)
                                      : (btn.modelData.hot ? Qt.alpha(btn.modelData.id === "record" ? "#e5484d" : root.pal.accent, 0.18) : Qt.alpha(root.pal.text, 0.05))
-                                Behavior on color { ColorAnimation { duration: root.pal.dFast; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
+                                Behavior on color { ColorAnimation { duration: 120; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
                                 Column {
                                     anchors.centerIn: parent
                                     spacing: 4
-                                    Text {
+                                    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                         anchors.horizontalCenter: parent.horizontalCenter
                                         text: String.fromCodePoint(btn.modelData.glyph)
                                         color: btn.modelData.hot && btn.modelData.id === "record" ? "#e5484d" : root.pal.accent
                                         font.family: root.pal.font
                                         font.pixelSize: 18
                                     }
-                                    Text {
+                                    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                         anchors.horizontalCenter: parent.horizontalCenter
                                         text: btn.modelData.label
                                         color: root.pal.text
@@ -289,8 +289,8 @@ Scope {
                         height: 32
                         radius: 16
                         color: stopMa.containsMouse ? Qt.alpha("#e5484d", 0.30) : Qt.alpha("#e5484d", 0.14)
-                        Behavior on color { ColorAnimation { duration: root.pal.dFast; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
-                        Text {
+                        Behavior on color { ColorAnimation { duration: 120; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
+                        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                             anchors.centerIn: parent
                             text: "Stop the game"
                             color: "#f2a7a9"

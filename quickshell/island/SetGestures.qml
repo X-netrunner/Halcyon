@@ -21,7 +21,7 @@ ColumnLayout {
     ]
     Component.onCompleted: { root.inputUsers++; root.inputLoad() }
     Component.onDestruction: root.inputUsers--
-    Text {
+    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
         Layout.fillWidth: true
         text: "Pick how many fingers, then what each swipe or pinch does. \"Nothing\" leaves a gesture to your apps (a browser can use a 3-finger swipe for back / forward, for example); anything else is taken by Hyprland. Applies at once: Hyprland reloads for a moment. The one-finger edge gestures (volume, brightness, tracks) are under Mouse, touchpad & keyboard > Edge gestures."
         color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: 11; lineHeight: 1.3; wrapMode: Text.WordWrap
@@ -56,7 +56,7 @@ ColumnLayout {
             }
         }
     }
-    Text {
+    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
         Layout.fillWidth: true
         text: "Out of the box: 4 fingers left / right = next / previous workspace (a new one after the last), 3 fingers up / down = scratch workspace, 4 fingers down = sleep, 3-finger pinch = workspace tree. In the scrolling (niri) layout the workspaces run up / down, so the 4-finger swipes turn a quarter turn: up / down = next / previous workspace, left = sleep (left to up, right to down, down to left, up to right). What you pick here for 4 fingers is the dwindle / no tiling layout; niri turns it."
         color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: 10; wrapMode: Text.WordWrap

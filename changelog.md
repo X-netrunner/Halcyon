@@ -1,3 +1,53 @@
+- **Top-left corner: the music box closes; the builder names the box for what it shows** (2026-12-03) (`quickshell/island/QuickMusic.qml`, `shell.qml`, `DeskSpots.js`, `DesktopBuilderWindow.qml`)
+  **Reported:** the music box would not close; the builders still said "Console" for the corner although it can be set to something else.
+  **Cause (music):** it had no way out except Esc or a second click on the corner, and the box covers the corner once it is out, so that click never arrived; there was no click-away grab (the utilities box has one) and no close control.
+  **Changes (music):** closes four ways: a small round close button on the box, a click anywhere outside it (click-away grab while it is held open by a click or the key), a click on the empty margin around it, and Esc (any open music box, not only a pinned one). Hover-opened it still folds by itself. A click that closes it cannot re-open it through the corner under that click (600 ms guard, like the utilities box). It closes when a fullscreen window starts. Switching the corner's setting closes the box of the old mode (a music box left out under Terminal, a console left out under Music / Nothing).
+  **Changes (builder):** the box's tag, picture slot, "Where the boxes open" row, "Opens on" row and the "Now click the corner for ..." line say Console / AI chat / Music / Corner off, following the setting (`DS.nameFor` / `DS.shortFor`); the chooser is labelled for the corner the box is in ("Top-left box shows"), not a fixed "Top-left corner".
+  **Not tested:** Quickshell was not run (QML type test passes; `notif-settings.test.js` fails the same way on the files as received). Look at first: the close button and click-outside in click mode and with the key, the margin click with the border on / off, and the tag renaming when the setting changes while the builder is open.
+
+- **Super + N panel: the compact "C" layout** (2026-12-02) (`quickshell/island/NotesMenu.qml`, new `Orb.qml`)
+  **Asked for:** implement option C ("Smallest") of the notes mockups.
+  **Changes:** the new-note panel is 440 px wide (was 520) and has one writing line (pencil, text with an accent caret, round Voice and Picture buttons, a round Send that turns into a tick when saved), a hairline, and five round doors into the full list: Tasks (red dot while a task is overdue), Open notes, Reminders (notes with a time; new **Due** filter, also a chip in the full list), Pinned, All notes. A door opens the list already on that filter. The header, the Latest list and the hint line are gone; errors (\"No microphone ...\") show as one line above the text. Picture adds the picture on the clipboard (same staging as Ctrl + V) and says so when there is none; Ctrl + V, Enter, Shift + Enter, Esc work as before.
+  **Not tested:** Quickshell was not run (QML type test passes). Look at first: the glyphs for Tasks / Open notes / Reminders (`0xF0135`, `0xF039A`, `0xF009C`), the caret colour, and the panel's height with a pasted picture.
+
+- **Smoother text everywhere** (2026-12-02) (every `quickshell/island/*.qml` Text, `WLbl.qml`, `WIco.qml`)
+  **Asked for:** the widgets' font is pixelated; make it smooth, the same everywhere.
+  **Cause:** desktop widget text (`WLbl`, `WIco`) used the platform's hinted renderer (`Text.NativeRendering`) at normal size, which looks pixelated; only a zoomed widget used the smooth one.
+  **Changes:** widget text always uses scalable glyphs (`Text.QtRendering`), and every other `Text` in the island sets the same renderer (1,382 items), so the look is the same across the shell.
+  **Not tested:** Quickshell was not run (QML type test passes). If one font still looks rough, tell me where: it may be that font's own hinting, not the renderer.
+
+- **Desktop builder header gets the Desktop | Lock screen switch** (2026-12-02) (`quickshell/island/DesktopBuilderWindow.qml`)
+  **Asked for:** make the real builders match the mockup images.
+  **Changes:** the Desktop builder's header now has the same Desktop | Lock screen switch the Widget builder has (the two cards under the picture stay and do the same). Nothing else was changed: the mockups were simpler than the real windows, so they were redrawn from the real layouts (Bar: preview, Style and Balance panels, the shelf; Widgets: four calm tabs; Notifications: the corner is set in the Desktop builder).
+  **Not tested:** Quickshell was not run (QML type test passes).
+
+- **Old builder commands removed; tour and Ask updated** (2026-12-02) (`Launcher.qml`, `shell.qml`, `QuickTerm.qml`, `CmdTree.qml`, `config/fish/*`, `scripts/user-setup.sh`, `scripts/halcyon-ai.py`, `features.json`, `README.md`, `docs/features.md`)
+  **Asked for:** with the builders in one window, drop the commands that open each one; update the tour and the >ask AI.
+  **Changes:** `>barbuilder`, `>widgetbuilder`, `>desktopbuilder` and `>notifbuilder` are gone from the launcher, with their IPC calls and shell cases. `halcyon builder` and the fish function `builder` replace `halcyon bar-builder` / `desktop-builder` / `widget-builder` / `notification-builder` / `lock-widget-builder` and the four fish functions (user-setup.sh deletes the old copies); the command tree, completions and the console's name lists follow. Kept: `>place widgets on the desktop`, `>top bar on / off`, `>bar style`, and the Settings buttons that open a builder. The tour has one "Builders: one window, four tabs" step (quick tour too) in place of the Desktop builder and Notification box builder steps, and the Settings and Widgets steps point at `>builder`. Ask's system prompt, its `>do` action table (`builder`) and its help index (read from Launcher.qml and features.json) know the single window.
+  **Not tested:** Quickshell and the AI were not run (QML type test, command tests and tour test pass).
+
+- **One `>builder` command with a tab for each builder** (2026-12-02) (`quickshell/island/BuilderTabs.qml` new, `Settings.qml`, `shell.qml`, `Launcher.qml`, the four `*BuilderWindow.qml`)
+  **Asked for:** one `>builder` command with tabs inside, instead of a command per builder.
+  **Changes:** every builder window shows the same tab strip under its header (Bar / Desktop / Widgets / Notifications). A tab closes the window you are in and opens that builder (`Settings.switchBuilder`); `>builder` opens the one you used last and closes whichever is open. The launcher's "Builders & layout" group is now the single `Builders` command; the old commands (`>barbuilder`, `>widgetbuilder` ...) still work and are found by typing. Each builder is still its own window that loads when opened and unloads when closed, so only one is in memory.
+  **Not tested:** Quickshell was not run (QML type test and command tests pass). Look at first: the strip's room under each header, the fade when switching tabs, and Esc / the close button.
+
+- **Shorter command list in the launcher** (2026-12-02) (`quickshell/island/Launcher.qml`)
+  **Asked for:** too many commands in the app menu; cut some or fold them into simple menus.
+  **Changes:** `>` and `>.` list 34 rows instead of 81. Five group rows fold 34 commands: Builders & layout (7), Music (4), Tools (11), Quick toggles (5), Power modes (7). Enter on one opens the bar on that group (`>builders `, `>music `, `>tools `, `>toggles `, `>modes `), where its commands are listed and typing filters them. Thirteen more (Lock / Sleep / Log out / Restart / Shut down, Firewall, Firewall dashboard, Antivirus exceptions, Screen recorder, Play the splash, All notes, Weekly sky, Focus streak graph) are left out of the lists but still found by typing a word. Nothing was removed: keybinds, IPC and `>name` search all still work.
+  **Not tested:** Quickshell was not run. Look at first: a group row opens its list, Backspace on `>tools ` returns to the main list, and starred / most-used commands still sort first.
+
+- **One shell for all four builders** (2026-12-02) (`quickshell/island/Pal.qml`, `BarBuilderWindow.qml`, `DesktopBuilderWindow.qml`, `WidgetBuilderWindow.qml`, `NotifBuilderWindow.qml`)
+  **Asked for:** the builders look different; make them standard.
+  **Changes:** Pal has `bwMaxW/bwMaxH/bwSideGap/bwVertGap/bwPad/bwGap/bwScrim/bwBody`; every builder card is now the same size (1280 x 820 at most), margin (32), gap (20), backdrop and glass opacity. The Bar builder is no longer sized to its content; the Desktop builder shrank from 1560 x 900.
+  **Not tested:** Quickshell was not run. Look at first: the Desktop builder's screen picture and options column at the smaller size.
+
+- **Top-left corner follows its setting; idle dim gives the keyboard light back** (2026-12-02) (`quickshell/island/QuickTerm.qml`, `shell.qml`, `src/hal/src/idledim.rs`, `light.rs`)
+  **Reported:** the corner stayed on the console whatever it was set to; after idle dim the keyboard light stayed off when the mouse moved.
+  **Cause (corner):** with no wake spot set, QuickTerm's own corner patch opens the box and never looked at the mode, so Music / Nothing only worked with a dragged wake spot.
+  **Cause (light):** one unchecked write after waking (firmware / asusd can swallow it), and a dim that was still fading could undo a quick wake.
+  **Changes:** the corner patch passes Music on to the music box and is gone for Nothing. Undim restores the keyboard light first, reads it back and retries up to 6 times; a fade stops when undim already ran. Both write `~/.local/state/island/idle-dim.log`.
+  **Not tested:** no cargo or Quickshell here. Rebuild hal (install.sh or `cargo build --release -p hal`) and restart the island.
+
 - **Top-left corner: choose what it is for** (2026-11-30) (`quickshell/island/QuickMusic.qml` new, `shell.qml`, `DesktopBuilderWindow.qml`, `QuickChat.qml`, `QuickTerm.qml`, `docs/features.md`)
   **Asked for:** an option to change what the top-left corner is for: strip it away, a console, an AI chat, music playing.
   **Changes:** Desktop builder > Edge boxes > "Console shows" is now "Top-left corner" with Terminal / AI chat / Music / Nothing (`opt.consoleMode`: terminal | chat | music | off; the old values still work). Music is a new box (`QuickMusic.qml`) that reuses the media page's card (cover, title, artist, progress, previous / play / next, Lyrics and Queue chips) and slides out like the console and the chatbox, hover or click as set under Opens on. Nothing switches the corner's wake zone and the console key off. Esc closes the music box when it was pinned open.

@@ -97,7 +97,8 @@ ShellRoot {
         critSecs: 30,              // seconds an urgent popup stays before it hides itself (0 = until clicked); it stays in the centre either way
         notifSpot: "edge",         // edge | corner : where the notification centre is opened from: a strip on the right edge, or the top-right corner
         notifQuick: "dnd",         // dnd | airplane : what the round switch in the notification header does (Do not disturb, or Airplane mode: Wi-Fi and Bluetooth off)
-        notifStyle: "stack",       // stack | timeline | grouped : the look of the notification centre (Settings > Panels & notifications)
+        themeAuto: false,          // true: Settings > Look > Theme = Auto: light or dark follows how bright the wallpaper is (setTheme / applyAutoTheme)
+        notifStyle: "stack",       // stack | timeline | grouped | constellation : the look of the notification centre (Settings > Panels & notifications)
         notifLayout: null,         // the notification box builder's layout (NotifLayout.js); null = the default box
         notifIcon: "symbol",       // symbol | app | pfp : a plain symbol in the accent colour (default), the app's own icon, or your profile picture
         connErrOnly: false,        // Wi-Fi / Bluetooth: false = a notification for every connect / disconnect, true = only when connecting fails (scripts/wifi-connect.sh, bt-set.sh read the flag conn-errors-only)
@@ -572,6 +573,14 @@ ShellRoot {
     readonly property bool chatOnly: opt.consoleMode === "chat" || opt.consoleMode === "luna" || opt.consoleLuna === true
     // what the console corner (Desktop builder > "Top-left corner shows") opens: terminal | chat | music | off
     readonly property string cornerMode: opt.consoleMode === "off" ? "off" : (opt.consoleMode === "music" ? "music" : (chatOnly ? "chat" : "terminal"))
+    // switching what the corner is for must not leave the old box hanging open (a music box left out when it is set to Terminal, a console
+    // left out when it is set to Music or Nothing): close every box that is not the one the corner is set to now
+    onCornerModeChanged: {
+        if (cornerMode !== "music" && quickMusic.open) quickMusic.close()
+        if (cornerMode === "music" || cornerMode === "off") { if (quickTerm.open) quickTerm.close(); if (quickChat.open) quickChat.close() }
+        else if (cornerMode === "chat") { if (quickTerm.open) quickTerm.close() }
+        else if (quickChat.open) quickChat.close()
+    }
     readonly property string sysmode: stats.sysmode || ""
     // Settings window (all remembered): look + motion + behaviour
     property real glassShift: 0
@@ -748,6 +757,7 @@ ShellRoot {
         avIdle: root.avIdle
         osdOn: root.osdOn
         theme: root.theme
+        themeAuto: root.opt.themeAuto === true
         compactWs: root.compactWs
         hoverAction: root.hoverAction
         barScroll: root.barScroll
@@ -1186,7 +1196,7 @@ ShellRoot {
     // classic (rings, specs, disks) on the island and the notch
     readonly property string perfLookNow: {
         var l = String(opt.perfLook || "auto")
-        if (l === "auto") return railOn ? "sky" : "classic"
+        if (l === "auto" || ["sky", "tiles", "editorial", "classic"].indexOf(l) < 0) return railOn ? "sky" : "classic"     // a look that was removed (orbit, pulse, sea, ...) falls back to auto
         return l
     }
     // a rail bar: the music window (pointer near the top of the rail) and the performance window (near the bottom) come out sideways
@@ -1273,7 +1283,7 @@ ShellRoot {
         usePfp: root.opt.notifIcon === "pfp"
         iconMode: root.opt.notifIcon === "app" || root.opt.notifIcon === "pfp" ? root.opt.notifIcon : "symbol"
         layout: root.opt.notifLayout
-        look: root.opt.notifStyle === "timeline" || root.opt.notifStyle === "grouped" ? root.opt.notifStyle : "stack"
+        look: root.opt.notifStyle === "timeline" || root.opt.notifStyle === "grouped" || root.opt.notifStyle === "constellation" ? root.opt.notifStyle : "stack"
         spot: root.opt.notifSpot === "corner" ? "corner" : "edge"
         cornerId: (root.boxSpots && root.boxSpots.notif) || "tr"
         origin: DS.originOf(root.opt, "notif", (root.boxSpots && root.boxSpots.notif) || "tr")
@@ -1312,6 +1322,9 @@ ShellRoot {
         sysmode: root.sysmode
         clickMode: root.termClick
         chatMode: root.chatOnly
+        cornerMode: root.cornerMode
+        onMusicHover: on => quickMusic.setHover(on)
+        onMusicTap: quickMusic.cornerTap()
         onChatRequested: (tog, corner) => { if (!tog) quickChat.summon(); else if (corner) quickChat.cornerToggle(); else quickChat.toggle() }
         autoHide: root.autoHide
         starData: root.starData
@@ -1828,7 +1841,7 @@ ShellRoot {
         if (overviewOpen) { overviewOpen = false; return true }
         if (spotHost.open) { spotHost.hide(); return true }
         if (cmdTree.open) { cmdTree.hide(); return true }
-        if (quickMusic.open && quickMusic.pinned) { quickMusic.close(); return true }
+        if (quickMusic.open) { quickMusic.close(); return true }
         if (quickChat.open && (quickChat.pinned || quickChat.focused)) { quickChat.close(); return true }
         if (quickTerm.open && (quickTerm.pinned || quickTerm.focused)) { quickTerm.close(); return true }
         if (notifs.centerOpen) { notifs.toggleCenter(); return true }
@@ -1956,12 +1969,33 @@ ShellRoot {
 
     // ---- theme: the island follows `pal.light`; Hyprland's borders and GTK/portal apps are told separately
     function setTheme(t) {
-        theme = t === "light" ? "light" : "dark"
+        var auto = t === "auto"
+        if (auto !== (opt.themeAuto === true)) setOpt("themeAuto", auto)
+        theme = auto ? autoWanted() : (t === "light" ? "light" : "dark")
         themeTouched = true
         saveSettings()
         applyThemeApps()
         hyprKick.restart()
     }
+    // Theme = Auto: a bright wallpaper gets the light theme, a dark one the dark theme. Between 0.40 and 0.55 nothing changes (so a
+    // medium picture does not flip back and forth), and a change waits 1.2 s after the wallpaper stops changing.
+    function autoWanted() {
+        var l = palObj ? palObj.wallLum : 0.3
+        return l > 0.55 ? "light" : (l < 0.40 ? "dark" : theme)
+    }
+    function applyAutoTheme() {
+        if (opt.themeAuto !== true) return
+        var w = autoWanted()
+        if (w === theme) return
+        theme = w
+        themeTouched = true
+        saveSettings()
+        applyThemeApps()
+        hyprKick.restart()
+    }
+    readonly property real wallLumNow: palObj ? palObj.wallLum : 0.3
+    onWallLumNowChanged: if (opt.themeAuto === true) autoThemeT.restart()
+    Timer { id: autoThemeT; interval: 1200; onTriggered: root.applyAutoTheme() }
     function toggleTheme() { setTheme(theme === "light" ? "dark" : "light") }
     function applyThemeApps() {
         Quickshell.execDetached(["bash", Quickshell.env("HOME") + "/.config/Halcyon/scripts/theme.sh", theme])
@@ -2432,11 +2466,7 @@ ShellRoot {
         case "wallpaper-back": wallpaperLayer.back(); break
         case "wallpaper-keep": wallpaperLayer.keep(); break
         case "wallgallery": settingsWin.toggleGallery(); break
-        case "barbuilder": settingsWin.toggleBuilder(); break
-        case "notifbuilder": settingsWin.toggleNotifBuilder(); break
-        case "desktopbuilder": settingsWin.toggleDesktopBuilder("desktop"); break
-        case "widgetbuilder": settingsWin.openWidgetBuilder("", "desktop"); break
-        case "lockwidgetbuilder": settingsWin.openWidgetBuilder("", "lock"); break
+        case "builder": settingsWin.toggleBuilderHub(); break
         case "desktopedit": deskEditTarget = "desktop"; deskEditing = !deskEditing; break
         case "lockdesktopedit": deskEditTarget = "lock"; deskEditing = !deskEditing; break
         case "bartoggle": setOpt("barStyle", opt.barStyle === "off" ? "island" : "off"); break
@@ -2737,6 +2767,11 @@ ShellRoot {
         onExited: code => { if (code !== 0 && Date.now() - root.leanAt > 4000) root.netLegacy = true }
     }
     Timer { interval: 10000; running: !root.netLegacy && !root.netSeen && !root.lean; onTriggered: root.netLegacy = true }
+    // wakes the feed above when an interface or address changes (USB tethering in / out, a cable, Wi-Fi), so the bar never waits for its timer
+    Process {
+        running: !root.lean
+        command: ["bash", root.cfg + "/island/scripts/net-watch.sh"]
+    }
     Process {
         running: root.netLegacy && !root.lean
         command: ["bash", root.cfg + "/island/scripts/net.sh", "4"]
@@ -3233,18 +3268,14 @@ ShellRoot {
         function cmdlist(): void { cmdTree.toggle() }                // SUPER+ALT+/ (does nothing without sysmode)
         function edgemode(): void { root.toggleEdgeMode() }
         function settings(): void { settingsWin.toggle() }
-        function barbuilder(): void { settingsWin.toggleBuilder() }
-        function notifbuilder(): void { settingsWin.toggleNotifBuilder() }
-        function desktopbuilder(): void { settingsWin.toggleDesktopBuilder("desktop") }
-        function widgetbuilder(): void { settingsWin.openWidgetBuilder("", "desktop") }
-        function lockwidgetbuilder(): void { settingsWin.openWidgetBuilder("", "lock") }
         function desktopedit(): void { root.deskEditTarget = "desktop"; root.deskEditing = !root.deskEditing }
         function lockdesktopedit(): void { root.deskEditTarget = "lock"; root.deskEditing = !root.deskEditing }
+        function builder(): void { settingsWin.toggleBuilderHub() }
         function bar(): void { root.setOpt("barStyle", root.opt.barStyle === "off" ? "island" : "off") }      // the top bar on / off
         function setopt(key: string, json: string): void { try { root.setOpt(key, JSON.parse(json)) } catch (e) {} }     // any opt.* by hand / from scripts: setopt hideHints true
         // preview a Performance tab look: `qs ipc call island perfLook forecast` (or auto); returns the name, or an error with the valid names
         function perfLook(name: string): string {
-            var ok = ["auto", "sky", "orbit", "pulse", "tiles", "sea", "forecast", "radar", "cockpit", "recorder", "editorial", "stars", "classic"]
+            var ok = ["auto", "sky", "tiles", "editorial", "classic"]
             var n = String(name).trim().toLowerCase()
             if (ok.indexOf(n) < 0) return "error: unknown look '" + name + "'. Valid: " + ok.join(", ")
             root.setOpt("perfLook", n)

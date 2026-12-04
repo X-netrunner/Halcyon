@@ -52,7 +52,7 @@ Item {
     }
 
     // the centre's name; the pill slides over it
-    Text {
+    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
         id: nameT
         anchors { left: star.right; leftMargin: 12; verticalCenter: star.verticalCenter }
         width: Math.max(0, hb.width - 56)

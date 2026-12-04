@@ -36,6 +36,7 @@ Item {
     property int frameR: 22
     signal frameEdited(string key, var value)
     signal closed()
+    signal tabPicked(string k)        // the tab strip: Settings.qml (switchBuilder) opens that builder
 
     readonly property var cur: BL.normalize(layout)
     readonly property var spare: {
@@ -215,7 +216,7 @@ Item {
     // backdrop
     Rectangle {
         anchors.fill: parent
-        color: Qt.alpha(root.pal.bg, 0.45)
+        color: Qt.alpha(root.pal.bg, root.pal.bwScrim)
         MouseArea { anchors.fill: parent; onClicked: root.closed() }
     }
 
@@ -257,7 +258,7 @@ Item {
                     required property var modelData
                     width: root.icoH + 4
                     height: root.barH
-                    Text {
+                    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                         anchors.centerIn: parent
                         text: String.fromCodePoint(parent.modelData)
                         color: parent.index === 0 ? root.pal.accent : Qt.alpha(root.pal.text, 0.5)
@@ -276,7 +277,7 @@ Item {
         }
     }
     Component { id: mClock
-        Text {
+        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
             height: root.barH
             verticalAlignment: Text.AlignVCenter
             text: root.nowTime
@@ -287,7 +288,7 @@ Item {
         }
     }
     Component { id: mDate
-        Text {
+        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
             height: root.barH
             verticalAlignment: Text.AlignVCenter
             text: root.nowDate
@@ -306,8 +307,8 @@ Item {
                     required property var modelData
                     spacing: 4
                     anchors.verticalCenter: parent ? parent.verticalCenter : undefined
-                    Text { text: modelData.k; color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: root.pal.tCap; font.weight: Font.Medium; anchors.verticalCenter: parent.verticalCenter }
-                    Text { text: modelData.v; color: root.pal.text; font.family: root.pal.uiFont; font.pixelSize: root.pal.tBody; font.weight: Font.Medium; anchors.verticalCenter: parent.verticalCenter }
+                    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; text: modelData.k; color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: root.pal.tCap; font.weight: Font.Medium; anchors.verticalCenter: parent.verticalCenter }
+                    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; text: modelData.v; color: root.pal.text; font.family: root.pal.uiFont; font.pixelSize: root.pal.tBody; font.weight: Font.Medium; anchors.verticalCenter: parent.verticalCenter }
                 }
             }
         }
@@ -328,7 +329,7 @@ Item {
                         required property int index
                         required property var modelData
                         width: root.rm.icoCell; height: root.barH
-                        Text {
+                        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                             anchors.centerIn: parent
                             text: String.fromCodePoint(parent.modelData)
                             color: parent.index === 0 ? Qt.alpha(root.pal.accent, 0.40) : root.pal.accent
@@ -368,7 +369,7 @@ Item {
         Item {
             height: root.barH
             implicitWidth: btT.implicitWidth
-            Text { id: btT; anchors.centerIn: parent; text: String.fromCodePoint(0xF00AF); color: root.pal.accent; font.family: root.pal.font; font.pixelSize: root.icoH }
+            Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; id: btT; anchors.centerIn: parent; text: String.fromCodePoint(0xF00AF); color: root.pal.accent; font.family: root.pal.font; font.pixelSize: root.icoH }
         }
     }
     Component { id: mBattery
@@ -396,7 +397,7 @@ Item {
                     color: root.pal.accent
                 }
             }
-            Text {
+            Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                 id: pctT
                 visible: root.showBatPct
                 x: bat.bw + 5
@@ -414,7 +415,7 @@ Item {
         Item {
             height: root.barH
             implicitWidth: cafT.implicitWidth
-            Text { id: cafT; anchors.centerIn: parent; text: String.fromCodePoint(0xF0176); color: root.pal.accent; font.family: root.pal.font; font.pixelSize: root.icoH }
+            Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; id: cafT; anchors.centerIn: parent; text: String.fromCodePoint(0xF0176); color: root.pal.accent; font.family: root.pal.font; font.pixelSize: root.icoH }
         }
     }
     Component { id: mNumLock
@@ -428,7 +429,7 @@ Item {
                 height: Math.round(root.textPx * 1.35)
                 radius: height / 2
                 color: root.pal.accent
-                Text { id: nlText; anchors.centerIn: parent; text: "123"; color: root.pal.bg; font.family: root.pal.uiFont; font.pixelSize: Math.max(9, root.textPx - 4); font.weight: Font.Medium }
+                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; id: nlText; anchors.centerIn: parent; text: "123"; color: root.pal.bg; font.family: root.pal.uiFont; font.pixelSize: Math.max(9, root.textPx - 4); font.weight: Font.Medium }
             }
         }
     }
@@ -440,8 +441,8 @@ Item {
                 id: focusRow
                 anchors.centerIn: parent
                 spacing: 4
-                Text { text: String.fromCodePoint(0xF051B); color: root.pal.accent; font.family: root.pal.font; font.pixelSize: root.icoH; anchors.verticalCenter: parent.verticalCenter }
-                Text { text: "24:10"; color: root.pal.text; font.family: root.pal.uiFont; font.pixelSize: Math.max(10, root.textPx - 2); font.weight: Font.Medium; anchors.verticalCenter: parent.verticalCenter }
+                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; text: String.fromCodePoint(0xF051B); color: root.pal.accent; font.family: root.pal.font; font.pixelSize: root.icoH; anchors.verticalCenter: parent.verticalCenter }
+                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; text: "24:10"; color: root.pal.text; font.family: root.pal.uiFont; font.pixelSize: Math.max(10, root.textPx - 2); font.weight: Font.Medium; anchors.verticalCenter: parent.verticalCenter }
             }
         }
     }
@@ -453,8 +454,8 @@ Item {
                 id: bgRow
                 anchors.verticalCenter: parent.verticalCenter
                 spacing: 4
-                Text { text: String.fromCodePoint(0xF003B); color: root.pal.accent; font.family: root.pal.font; font.pixelSize: root.icoH; anchors.verticalCenter: parent.verticalCenter }
-                Text { text: "3"; color: root.pal.text; font.family: root.pal.uiFont; font.pixelSize: Math.max(10, root.textPx - 2); font.weight: Font.Medium; anchors.verticalCenter: parent.verticalCenter }
+                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; text: String.fromCodePoint(0xF003B); color: root.pal.accent; font.family: root.pal.font; font.pixelSize: root.icoH; anchors.verticalCenter: parent.verticalCenter }
+                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; text: "3"; color: root.pal.text; font.family: root.pal.uiFont; font.pixelSize: Math.max(10, root.textPx - 2); font.weight: Font.Medium; anchors.verticalCenter: parent.verticalCenter }
             }
         }
     }
@@ -494,11 +495,10 @@ Item {
         id: card
         pal: root.pal
         anchors.centerIn: parent
-        width: Math.min(parent.width - 120, 1040)
-        // as tall as what is in it (it used to be a fixed 780 px with half-empty panels)
-        height: Math.min(parent.height - 80, bbCol.implicitHeight + 72)
+        width: Math.min(parent.width - root.pal.bwSideGap * 2, root.pal.bwMaxW)
+        height: Math.min(parent.height - root.pal.bwVertGap, root.pal.bwMaxH)
         radius: root.pal.rXl
-        opacityBody: root.pal.solid ? 1 : 0.78
+        opacityBody: root.pal.solid ? 1 : root.pal.bwBody
         border.color: root.pal.calm ? root.pal.line : Qt.alpha(root.pal.accent, 0.35)
         scale: root.open ? 1 : 0.96
         Behavior on scale { NumberAnimation { duration: root.pal.dSlow; easing.type: Easing.BezierSpline; easing.bezierCurve: root.pal.curve } }
@@ -510,8 +510,8 @@ Item {
         ColumnLayout {
             id: bbCol
             anchors.fill: parent
-            anchors.margins: 36
-            spacing: 20
+            anchors.margins: root.pal.bwPad
+            spacing: root.pal.bwGap
 
             // ---- header (WinHeader: the same in every window)
             WinHeader {
@@ -530,6 +530,8 @@ Item {
                 onClosed: root.closed()
             }
 
+            BuilderTabs { pal: root.pal; current: "bar"; onPicked: k => root.tabPicked(k) }
+
             // ---- the bar, as it looks on the screen
             Rectangle {
                 id: stage
@@ -543,7 +545,7 @@ Item {
 
                 // the top edge of the screen
                 Rectangle { visible: !root.isl && !root.vert; anchors.top: parent.top; anchors.left: parent.left; anchors.right: parent.right; height: 2; color: Qt.alpha(root.pal.accent, 0.35) }
-                Text {
+                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                     anchors.left: parent.left; anchors.bottom: parent.bottom; anchors.margins: 14
                     font.letterSpacing: root.pal.zen ? 0 : 0.8
                     text: (root.pal.zen ? "Preview  ×" : "PREVIEW  ×") + (root.vert ? root.zoomV : root.zoom).toFixed(1) + (root.vert ? "  ·  " + root.cur.side + " edge" : "")
@@ -784,19 +786,19 @@ Item {
                     }
 
                     // what each place is called, written on the screen side of the bar (to its right on a Left bar)
-                    Text {
+                    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                         text: root.nameL
                         x: root.cur.side === "left" ? vZoom.x + vZoom.width + 12 : vZoom.x - 12 - width
                         y: vZoom.y + (zoneT.y + 6) * root.zoomV
                         color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: 10
                     }
-                    Text {
+                    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                         text: BL.zoneTitle(root.cur, "center")
                         x: root.cur.side === "left" ? vZoom.x + vZoom.width + 12 : vZoom.x - 12 - width
                         y: vZoom.y + (zoneM.y + zoneM.height / 2) * root.zoomV - height / 2
                         color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: 10
                     }
-                    Text {
+                    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                         text: root.nameR
                         x: root.cur.side === "left" ? vZoom.x + vZoom.width + 12 : vZoom.x - 12 - width
                         y: vZoom.y + (zoneB.y + zoneB.height - 6) * root.zoomV - height
@@ -819,7 +821,7 @@ Item {
                     width: 1; height: stage.height
                     color: Qt.alpha(root.pal.accent, 0.4)
                 }
-                Text {
+                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                     visible: root.dragId !== "" && !root.vert
                     anchors.horizontalCenter: parent.horizontalCenter
                     anchors.bottom: parent.bottom
@@ -850,7 +852,7 @@ Item {
                         x: 22; y: 20
                         width: parent.width - 44
                         spacing: 6
-                        Text { text: root.pal.cap("SHAPE AND PLACE"); color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: root.pal.calm ? 12 : 10; font.letterSpacing: root.pal.calm ? 0.2 : 0.8; bottomPadding: 4 }
+                        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; text: root.pal.cap("SHAPE AND PLACE"); color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: root.pal.calm ? 12 : 10; font.letterSpacing: root.pal.calm ? 0.2 : 0.8; bottomPadding: 4 }
                         BbRow {
                             bb: root; label: "Shape"
                             SegSwitch { pal: root.pal; options: [{ k: "notch", t: "Notch" }, { k: "island", t: "Island" }, { k: "rail", t: "Rail" }]; current: root.cur.shape; onPicked: k => root.edited(BL.setShape(root.cur, k)) }
@@ -874,12 +876,12 @@ Item {
                             SegSwitch { pal: root.pal; options: [{ k: "bar", t: "Beside" }, { k: "over", t: "Over workspaces" }]; current: root.cur.spMode === "over" ? "over" : "bar"; onPicked: k => root.edited(BL.setSpMode(root.cur, k)) }
                         }
                         Rectangle { width: parent.width; height: 1; color: root.pal.lineSoft }
-                        Text { text: root.pal.cap("SPACING"); color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: root.pal.calm ? 12 : 10; font.letterSpacing: root.pal.calm ? 0.2 : 0.8; topPadding: 4; bottomPadding: 4 }
+                        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; text: root.pal.cap("SPACING"); color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: root.pal.calm ? 12 : 10; font.letterSpacing: root.pal.calm ? 0.2 : 0.8; topPadding: 4; bottomPadding: 4 }
                         BbRow { bb: root; label: "From the edge"; BbNumBox { bb: root; value: root.cur.edge; shown: root.sp.edge; maxV: BL.padMax.edge; onCommit: v => root.edited(BL.setNum(root.cur, "edge", v)) } }
                         BbRow { bb: root; label: "Between widgets"; BbNumBox { bb: root; value: root.cur.gap; shown: root.sp.gap; maxV: BL.padMax.gap; onCommit: v => root.edited(BL.setNum(root.cur, "gap", v)) } }
                         BbRow { bb: root; label: "Centre gap"; BbNumBox { bb: root; value: root.cur.clear; shown: root.sp.clear; maxV: BL.padMax.clear; onCommit: v => root.edited(BL.setNum(root.cur, "clear", v)) } }
                         Rectangle { width: parent.width; height: 1; color: root.pal.lineSoft }
-                        Text { text: root.pal.cap("SCREEN BORDER"); color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: root.pal.calm ? 12 : 10; font.letterSpacing: root.pal.calm ? 0.2 : 0.8; topPadding: 4; bottomPadding: 4 }
+                        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; text: root.pal.cap("SCREEN BORDER"); color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: root.pal.calm ? 12 : 10; font.letterSpacing: root.pal.calm ? 0.2 : 0.8; topPadding: 4; bottomPadding: 4 }
                         BbRow {
                             bb: root; label: "Border"
                             Toggle { pal: root.pal; on: root.frameOn; onToggled: root.frameEdited("opt:frame", !root.frameOn) }
@@ -904,9 +906,9 @@ Item {
                         x: 22; y: 20
                         width: parent.width - 44
                         spacing: 12
-                        Text { text: root.pal.cap("BALANCE"); color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: root.pal.calm ? 12 : 10; font.letterSpacing: root.pal.calm ? 0.2 : 0.8 }
+                        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; text: root.pal.cap("BALANCE"); color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: root.pal.calm ? 12 : 10; font.letterSpacing: root.pal.calm ? 0.2 : 0.8 }
                         // while a widget is carried: what the drop would do; at rest: the three sizes as small tiles
-                        Text {
+                        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                             visible: root.dragId !== ""
                             width: parent.width
                             elide: Text.ElideRight
@@ -933,13 +935,13 @@ Item {
                                     Column {
                                         anchors.centerIn: parent
                                         spacing: 4
-                                        Text { anchors.horizontalCenter: parent.horizontalCenter; text: modelData.t; color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: root.pal.tCap }
-                                        Text { anchors.horizontalCenter: parent.horizontalCenter; text: root.px(modelData.v); color: root.pal.text; font.family: root.pal.uiFont; font.pixelSize: root.pal.tBody + 1; font.weight: Font.Medium }
+                                        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; anchors.horizontalCenter: parent.horizontalCenter; text: modelData.t; color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: root.pal.tCap }
+                                        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; anchors.horizontalCenter: parent.horizontalCenter; text: root.px(modelData.v); color: root.pal.text; font.family: root.pal.uiFont; font.pixelSize: root.pal.tBody + 1; font.weight: Font.Medium }
                                     }
                                 }
                             }
                         }
-                        Text {
+                        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                             visible: root.dragId === ""
                             width: parent.width
                             wrapMode: Text.WordWrap
@@ -976,7 +978,7 @@ Item {
                             visible: root.sel !== ""
                             width: parent.width
                             spacing: 12
-                            Text { height: 28; verticalAlignment: Text.AlignVCenter; text: root.sel !== "" ? BL.nameOf(root.sel) : ""; color: root.pal.text; font.family: root.pal.uiFont; font.pixelSize: root.pal.tBody; font.weight: Font.Medium }
+                            Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; height: 28; verticalAlignment: Text.AlignVCenter; text: root.sel !== "" ? BL.nameOf(root.sel) : ""; color: root.pal.text; font.family: root.pal.uiFont; font.pixelSize: root.pal.tBody; font.weight: Font.Medium }
                             BbNumBox {
                                 bb: root
                                 label: "Padding"
@@ -1011,8 +1013,8 @@ Item {
                     spacing: 14
                     Row {
                         spacing: 10
-                        Text { text: "Not on the bar"; color: root.pal.text; font.family: root.pal.uiFont; font.pixelSize: root.pal.tBody; font.weight: Font.Medium }
-                        Text { visible: !(root.pal.zen && root.pal.hideHints) || (root.dragId !== "" && root.dragFrom !== "tray"); text: root.dragId !== "" && root.dragFrom !== "tray" ? "drop here to take it off" : "drag one up to the bar"; color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: 10; anchors.verticalCenter: parent.verticalCenter }
+                        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; text: "Not on the bar"; color: root.pal.text; font.family: root.pal.uiFont; font.pixelSize: root.pal.tBody; font.weight: Font.Medium }
+                        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; visible: !(root.pal.zen && root.pal.hideHints) || (root.dragId !== "" && root.dragFrom !== "tray"); text: root.dragId !== "" && root.dragFrom !== "tray" ? "drop here to take it off" : "drag one up to the bar"; color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: 10; anchors.verticalCenter: parent.verticalCenter }
                     }
                     Flow {
                         width: parent.width
@@ -1022,7 +1024,7 @@ Item {
                             delegate: BbChip { bb: root; required property string modelData; required property int index; wid: modelData; idx: index }
                         }
                     }
-                    Text {
+                    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                         visible: root.spare.length === 0
                         text: "Everything is on the bar"
                         color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: root.pal.tCap; font.italic: true
@@ -1031,7 +1033,7 @@ Item {
             }
 
             // ---- what the widget under the pointer does
-            Text {
+            Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                 Layout.fillWidth: true
                 // the new style: only what the widget under the pointer does, nothing at rest
                 text: root.hint !== "" ? root.hint : (root.pal.zen && root.pal.hideHints ? "" : "Right-click a widget to take it off. The middle always stays centred.")
@@ -1061,7 +1063,7 @@ Item {
         border.color: root.pal.accent
         Rectangle { anchors.fill: parent; anchors.margins: -6; radius: parent.radius + 6; color: root.pal.accent; opacity: 0.1; z: -1 }
         Rectangle { x: 11; anchors.verticalCenter: parent.verticalCenter; width: 6; height: 6; radius: 3; color: root.pal.accent }
-        Text {
+        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
             id: ghostT
             x: 24
             anchors.verticalCenter: parent.verticalCenter

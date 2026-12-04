@@ -156,7 +156,7 @@ Item {
         color: root.lit >= 1 ? root.tint : Qt.alpha(root.tint, 0.28)
     }
     // cable
-    Text {
+    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
         visible: root.showWifi && root.wired
         anchors.centerIn: parent
         text: String.fromCodePoint(0xF0200)
@@ -180,11 +180,11 @@ Item {
             radius: root.dotD / 2
             antialiasing: true
             color: on ? root.btTint : Qt.alpha(root.btTint, 0.32)
-            Behavior on color { ColorAnimation { duration: root.pal.dMed; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
+            Behavior on color { ColorAnimation { duration: 250; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
         }
     }
 
-    Text {
+    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
         id: pctText
         visible: root.pctShown
         x: root.size + Math.round(root.size * 0.2)

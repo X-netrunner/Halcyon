@@ -37,7 +37,7 @@ Item {
         id: col
         width: t.lifted ? 0 : t.width
         spacing: 1
-        Text {
+        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
             id: tt
             width: t.lifted ? implicitWidth : Math.min(implicitWidth, t.width)
             x: t.place(width)
@@ -49,7 +49,7 @@ Item {
             horizontalAlignment: t.centred ? Text.AlignHCenter : Text.AlignLeft
             wrapMode: Text.Wrap
         }
-        Text {
+        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
             id: st
             visible: text !== "" && !(t.subIsHint && t.pal.hideHints)
             width: t.lifted ? implicitWidth : Math.min(implicitWidth, t.width)

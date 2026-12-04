@@ -11,7 +11,7 @@ Rectangle {
     radius: pal.rSm
     color: on ? Qt.alpha(pal.accent, 0.18) : (ma.containsMouse ? Qt.alpha(pal.text, 0.10) : Qt.alpha(pal.text, 0.06))
     Behavior on color { ColorAnimation { duration: root.pal.dFast; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
-    Text {
+    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
         anchors.centerIn: parent
         text: root.glyph
         color: root.on ? root.pal.accent : root.pal.muted

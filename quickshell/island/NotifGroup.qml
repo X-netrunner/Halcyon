@@ -61,7 +61,7 @@ Rectangle {
                 size: 30
                 tone: g.tone
             }
-            Text {
+            Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                 Layout.fillWidth: true
                 text: g.app
                 color: g.pal.text
@@ -91,7 +91,7 @@ Rectangle {
                 color: xAll.containsMouse ? Qt.alpha(g.pal.text, 0.12) : "transparent"
                 opacity: ghov.hovered ? 1 : 0
                 Behavior on opacity { NumberAnimation { duration: g.pal.dFast; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
-                Text { anchors.centerIn: parent; text: "✕"; color: xAll.containsMouse ? g.pal.text : g.pal.muted; font.pixelSize: 10 }
+                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; anchors.centerIn: parent; text: "✕"; color: xAll.containsMouse ? g.pal.text : g.pal.muted; font.pixelSize: 10 }
                 MouseArea { id: xAll; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: g.dismissAll() }
             }
         }
@@ -130,7 +130,7 @@ Rectangle {
                     RowLayout {
                         Layout.fillWidth: true
                         spacing: 8
-                        Text {
+                        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                             Layout.fillWidth: true
                             text: it.n ? it.n.summary : ""
                             color: g.pal.text
@@ -139,14 +139,14 @@ Rectangle {
                             font.weight: Font.Medium
                             wrapMode: Text.Wrap
                         }
-                        Text {
+                        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                             text: g.rel(it.n ? it.n.id : 0)
                             color: Qt.alpha(g.pal.muted, 0.9)
                             font.family: g.pal.uiFont
                             font.pixelSize: g.pal.tCap
                         }
                     }
-                    Text {
+                    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                         id: nbody0
                         Layout.fillWidth: true
                         visible: text !== ""

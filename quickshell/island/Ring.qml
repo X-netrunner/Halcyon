@@ -41,7 +41,7 @@ Item {
     Column {
         anchors.centerIn: parent
         spacing: 0
-        Text {
+        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
             anchors.horizontalCenter: parent.horizontalCenter
             text: root.text
             color: root.pal.text
@@ -49,7 +49,7 @@ Item {
             font.pixelSize: root.pal.tTitle
             font.weight: Font.Medium
         }
-        Text {
+        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
             anchors.horizontalCenter: parent.horizontalCenter
             text: root.label
             color: root.pal.muted

@@ -37,8 +37,7 @@ RowLayout {
     BoxTitle {
         pal: hd.pal
         title: "Notifications"
-        sub: hd.count === 0 ? ""          // the empty list already says "All caught up"
-            : hd.count + (hd.count === 1 ? " notification" : " notifications") + (hd.dnd ? "  ·  muted" : "") + (hd.plane && hd.airplane ? "  ·  airplane mode" : "")
+        sub: hd.count === 0 ? "" : String(hd.count)      // just the number: the switch beside it already shows muted / airplane
     }
     Chip {
         Layout.preferredWidth: 32

@@ -489,25 +489,25 @@ Item {
         Rectangle {
             height: 26; width: nameT.implicitWidth + 20; radius: 13
             color: Qt.alpha(host.pal.bg, 0.92); border.width: 1; border.color: Qt.alpha(host.pal.accent, 0.6)
-            Text { id: nameT; anchors.centerIn: parent; text: WD.nameOf(host.type) + (host.linked ? "  ·  linked to " + WD.nameOf(host.linkHost.type) : ""); color: host.pal.text; font.family: host.pal.uiFont; font.pixelSize: 12; font.weight: Font.Medium }
+            Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; id: nameT; anchors.centerIn: parent; text: WD.nameOf(host.type) + (host.linked ? "  ·  linked to " + WD.nameOf(host.linkHost.type) : ""); color: host.pal.text; font.family: host.pal.uiFont; font.pixelSize: 12; font.weight: Font.Medium }
         }
         Rectangle {
             height: 26; width: styleT.implicitWidth + 20; radius: 13
             color: Qt.alpha(host.pal.accent, 0.9)
-            Text { id: styleT; anchors.centerIn: parent; text: "Style and look"; color: host.pal.bg; font.family: host.pal.uiFont; font.pixelSize: 12; font.weight: Font.Medium }
+            Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; id: styleT; anchors.centerIn: parent; text: "Style and look"; color: host.pal.bg; font.family: host.pal.uiFont; font.pixelSize: 12; font.weight: Font.Medium }
             MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: host.openRequested(host.uid) }
         }
         Rectangle {
             height: 26; width: offT.implicitWidth + 20; radius: 13
             color: host.off ? Qt.alpha(host.pal.warn, 0.92) : Qt.alpha(host.pal.bg, 0.92)
             border.width: 1; border.color: Qt.alpha(host.pal.text, 0.35)
-            Text { id: offT; anchors.centerIn: parent; text: host.off ? "Switch on" : "Switch off"; color: host.off ? host.pal.bg : host.pal.text; font.family: host.pal.uiFont; font.pixelSize: 12; font.weight: Font.Medium }
+            Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; id: offT; anchors.centerIn: parent; text: host.off ? "Switch on" : "Switch off"; color: host.off ? host.pal.bg : host.pal.text; font.family: host.pal.uiFont; font.pixelSize: 12; font.weight: Font.Medium }
             MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: host.toggleOffRequested(host.uid) }
         }
         Rectangle {
             height: 26; width: 26; radius: 13
             color: Qt.alpha(host.pal.bad, 0.9)
-            Text { anchors.centerIn: parent; text: "✕"; color: host.pal.bg; font.family: host.pal.uiFont; font.pixelSize: 12; font.weight: Font.DemiBold }
+            Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; anchors.centerIn: parent; text: "✕"; color: host.pal.bg; font.family: host.pal.uiFont; font.pixelSize: 12; font.weight: Font.DemiBold }
             MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: host.removeRequested(host.uid) }
         }
     }

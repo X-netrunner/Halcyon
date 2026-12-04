@@ -902,7 +902,7 @@ Glass {
         }
 
         // power mode
-        Text { visible: root.classic && root.shown("Power"); text: root.pal.cap("POWER MODE"); color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: root.pal.calm ? 12 : 10; font.weight: Font.Medium; font.letterSpacing: root.pal.calm ? 0.2 : 1.4; Layout.topMargin: 10 }
+        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; visible: root.classic && root.shown("Power"); text: root.pal.cap("POWER MODE"); color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: root.pal.calm ? 12 : 10; font.weight: Font.Medium; font.letterSpacing: root.pal.calm ? 0.2 : 1.4; Layout.topMargin: 10 }
         RowLayout {
             HoverRaise {}
             Layout.fillWidth: true
@@ -916,7 +916,7 @@ Glass {
 
         // power mode as four named tiles (Tiles); the words used to be in the hover bubble only, which made the row read as four
         // unlabelled glyphs. Split keeps its own block, the classic style its four pills above.
-        Text {
+        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
             visible: root.tiles && root.shown("Power")
             text: root.pal.capOf("Power mode")
             color: root.pal.muted
@@ -952,7 +952,7 @@ Glass {
             visible: !root.classic
             Layout.topMargin: 2
             spacing: 6
-            Text {
+            Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                 Layout.fillWidth: true
                 text: root.pal.capOf("Quick actions")
                 color: root.pal.muted

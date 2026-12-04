@@ -76,7 +76,7 @@ Item {
                 Layout.fillWidth: true
                 Layout.alignment: Qt.AlignVCenter
                 spacing: 4
-                Text {
+                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                     text: "↓  " + root.rate(root.stats.down)
                     color: root.pal.text
                     font.family: root.pal.uiFont
@@ -84,7 +84,7 @@ Item {
                     Layout.fillWidth: true
                     elide: Text.ElideRight
                 }
-                Text {
+                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                     text: "↑  " + root.rate(root.stats.up)
                     color: root.pal.muted
                     font.family: root.pal.uiFont
@@ -93,7 +93,7 @@ Item {
                     elide: Text.ElideRight
                 }
                 // the power mode that is active right now (read-only; change it in the bottom-right panel)
-                Text {
+                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                     text: "power · " + root.profileLabel + (root.autoPower ? " (auto" + (root.autoNote !== "" ? ", " + root.autoNote : "") + ")" : "")
                     color: root.pal.accent2
                     font.family: root.pal.uiFont
@@ -101,7 +101,7 @@ Item {
                     Layout.fillWidth: true
                     elide: Text.ElideRight
                 }
-                Text {
+                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                     visible: !!(root.stats && (root.stats.hasBat || root.stats.bat > 0 || (root.stats.batEst && root.stats.batEst !== "")))
                     text: "battery · " + root.stats.bat + "%" + (root.stats.batEst ? " (" + root.stats.batEst + ")" : "") + (root.stats.charging ? " · charging" : "")
                     color: root.pal.good
@@ -112,7 +112,7 @@ Item {
                     elide: Text.ElideRight
                 }
                 // active sysmode profile (read-only; switch with the `sysmode` CLI). Colours match `sysmode status`.
-                Text {
+                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                     text: "sysmode · " + (root.sysmode !== "" ? root.sysmode : "not set")
                     color: root.pal.modeColor[root.sysmode] || root.pal.muted
                     font.family: root.pal.uiFont
@@ -147,7 +147,7 @@ Item {
                     required property var modelData
                     width: root.diskUsage.length > 1 ? (parent.width - 26 * (root.diskUsage.length - 1)) / root.diskUsage.length : parent.width
                     spacing: 4
-                    Text {
+                    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                         width: parent.width
                         text: modelData.label + "  ·  " + modelData.text
                         elide: Text.ElideRight
@@ -162,7 +162,7 @@ Item {
                             width: parent.width * Math.min(1, Math.max(0.02, modelData.frac))
                             height: parent.height; radius: 2
                             color: modelData.frac > 0.9 ? root.pal.bad : (modelData.frac > 0.75 ? root.pal.warn : root.pal.accent)
-                            Behavior on width { NumberAnimation { duration: root.pal.dSlow; easing.type: Easing.OutCubic } }
+                            Behavior on width { NumberAnimation { duration: 400; easing.type: Easing.OutCubic } }
                         }
                     }
                 }

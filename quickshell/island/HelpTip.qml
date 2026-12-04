@@ -21,7 +21,7 @@ Item {
         border.color: h.hovered ? h.pal.accent : Qt.alpha(h.pal.muted, 0.7)   // (only shown in the styles that keep the ?)
         Behavior on color { ColorAnimation { duration: h.pal.dFast; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
         Behavior on border.color { ColorAnimation { duration: h.pal.dFast; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
-        Text {
+        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
             anchors.centerIn: parent
             text: "?"
             color: h.hovered ? h.pal.accent : h.pal.muted

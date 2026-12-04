@@ -544,7 +544,7 @@ Scope {
         color: ma.containsMouse ? Qt.alpha(root.pal.surfaceHi, 0.95) : Qt.alpha(root.pal.surface, 0.8)
         border.width: root.pal.calm ? 0 : 1; border.color: root.pal.line
         Behavior on color { ColorAnimation { duration: root.pal.dFast; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
-        Text {
+        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
             id: gl
             anchors.centerIn: parent
             text: ib.glyph
@@ -567,7 +567,7 @@ Scope {
         border.width: primary ? 0 : 1; border.color: root.pal.line
         Behavior on color { ColorAnimation { duration: root.pal.dFast; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
         Behavior on scale { NumberAnimation { duration: root.pal.dFast; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
-        Text { id: t; anchors.centerIn: parent; text: pl.label; color: pl.primary ? root.pal.bg : root.pal.text; font.family: root.pal.uiFont; font.pixelSize: root.pal.tBody; font.weight: Font.Medium }
+        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; id: t; anchors.centerIn: parent; text: pl.label; color: pl.primary ? root.pal.bg : root.pal.text; font.family: root.pal.uiFont; font.pixelSize: root.pal.tBody; font.weight: Font.Medium }
         MouseArea { id: ma2; anchors.fill: parent; hoverEnabled: true; onClicked: pl.clicked() }
     }
 
@@ -634,11 +634,11 @@ Scope {
                         y: 22
                         spacing: 8
                         readonly property bool hot: titleMa.containsMouse || root.monthPick
-                        Text {
+                        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                             text: root.ready ? Qt.formatDate(new Date(root.viewY, root.viewM, 1), "MMMM yyyy") : "Calendar"
                             color: monthTitle.hot && root.pal.zen ? root.pal.chosenText : root.pal.text; font.family: root.pal.uiFont; font.pixelSize: 20; font.weight: Font.Medium
                         }
-                        Text {
+                        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                             visible: root.pal.zen && root.ready
                             anchors.verticalCenter: parent.verticalCenter
                             text: "▾"
@@ -682,7 +682,7 @@ Scope {
                             Item {
                                 width: parent.width; height: 30
                                 IconBtn { anchors.left: parent.left; anchors.verticalCenter: parent.verticalCenter; glyph: "‹"; onClicked: root.pickYear-- }
-                                Text {
+                                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                     anchors.centerIn: parent
                                     text: root.pickYear
                                     color: root.pal.text; font.family: root.pal.uiFont; font.pixelSize: root.pal.tBody + 2; font.weight: Font.Medium
@@ -703,7 +703,7 @@ Scope {
                                         width: (mmCol.width - 12) / 4; height: 36; radius: 18
                                         color: shown ? root.pal.chosenFill : (mcMa.containsMouse ? root.pal.fillHover : "transparent")
                                         Behavior on color { ColorAnimation { duration: root.pal.dFast; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
-                                        Text {
+                                        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                             anchors.centerIn: parent
                                             text: mcell.modelData
                                             color: mcell.shown ? root.pal.chosenText : (mcell.now ? root.pal.accent : root.pal.text)
@@ -724,8 +724,8 @@ Scope {
                         id: head
                         anchors { left: parent.left; right: parent.right; top: parent.top; margins: 24; topMargin: 24 }   // one header row: the centred month, sync status and buttons share it
                         spacing: 10
-                        Text { visible: !root.pal.zen; text: String.fromCodePoint(0xF00ED); color: root.pal.accent; font.family: root.pal.font; font.pixelSize: 22 }
-                        Text {
+                        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; visible: !root.pal.zen; text: String.fromCodePoint(0xF00ED); color: root.pal.accent; font.family: root.pal.font; font.pixelSize: 22 }
+                        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                             visible: !root.pal.centred
                             text: root.ready ? Qt.formatDate(new Date(root.viewY, root.viewM, 1), "MMMM yyyy") : "Calendar"
                             color: root.pal.text; font.family: root.pal.uiFont; font.pixelSize: 20; font.weight: Font.Medium
@@ -767,7 +767,7 @@ Scope {
                             }
                         }
                         Item { Layout.fillWidth: true }
-                        Text {
+                        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                             visible: root.cfg.configured && !root.holidayModalOpen && !root.bdayModalOpen
                             text: root.syncing ? "syncing..." : (root.cfg.error ? "offline · " + root.ago(root.cfg.synced) : root.ago(root.cfg.synced))
                             color: root.cfg.error && !root.syncing ? root.pal.accent2 : (syncMa.containsMouse ? root.pal.text : root.pal.muted)
@@ -820,7 +820,7 @@ Scope {
                                 spacing: 0
                                 Repeater {
                                     model: ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
-                                    delegate: Text {
+                                    delegate: Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                         required property string modelData
                                         width: grid.cw; height: 22
                                         horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter
@@ -857,7 +857,7 @@ Scope {
                                             border.color: cell.isSel ? root.pal.accent : Qt.alpha(root.pal.accent, 0.6)
                                             Behavior on color { ColorAnimation { duration: root.pal.dFast; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
                                         }
-                                        Text {
+                                        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                             anchors.horizontalCenter: parent.horizontalCenter
                                             y: 7
                                             text: cell.d.getDate()
@@ -900,14 +900,14 @@ Scope {
                                 Column {
                                     id: nextCol
                                     x: 16; y: 14; width: parent.width - 32; spacing: 4
-                                    Text { text: root.pal.cap("NEXT UP"); color: root.pal.accent; font.family: root.pal.uiFont; font.pixelSize: root.pal.calm ? 12 : 10; font.weight: Font.DemiBold; font.letterSpacing: root.pal.calm ? 0.2 : 1.2 }
-                                    Text {
+                                    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; text: root.pal.cap("NEXT UP"); color: root.pal.accent; font.family: root.pal.uiFont; font.pixelSize: root.pal.calm ? 12 : 10; font.weight: Font.DemiBold; font.letterSpacing: root.pal.calm ? 0.2 : 1.2 }
+                                    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                         width: parent.width
                                         text: root.nextUp ? root.nextUp.title : "Nothing coming up"
                                         color: root.pal.text; font.family: root.pal.uiFont; font.pixelSize: root.pal.tBody + 1; font.weight: Font.Medium
                                         wrapMode: Text.Wrap
                                     }
-                                    Text {
+                                    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                         width: parent.width
                                         visible: !!root.nextUp
                                         text: root.nextUp ? root.rel(root.nextUp) + (root.nextUp.loc ? "  ·  " + root.nextUp.loc : "") : ""
@@ -925,11 +925,11 @@ Scope {
                             Column {
                                 id: dayHead
                                 width: parent.width; spacing: 2
-                                Text {
+                                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                     text: Qt.formatDate(root.sel, "dddd d MMMM")
                                     color: root.pal.text; font.family: root.pal.uiFont; font.pixelSize: 18; font.weight: Font.Medium
                                 }
-                                Text {
+                                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                     visible: root.selEvents.length > 0       // an empty day already says "Nothing planned" below
                                     text: root.selEvents.length + (root.selEvents.length === 1 ? " event" : " events")
                                     color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: root.pal.tCap
@@ -946,7 +946,7 @@ Scope {
                                 Row {
                                     id: bb
                                     x: 14; y: 12; width: parent.width - 28; spacing: 12
-                                    Text {
+                                    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                         width: parent.width - fixBtn.width - 12
                                         anchors.verticalCenter: parent.verticalCenter
                                         wrapMode: Text.WordWrap
@@ -991,7 +991,7 @@ Scope {
                                             Row {
                                                 id: rc
                                                 x: 18; y: 12; width: parent.width - 32 - 90; spacing: 14
-                                                Text {
+                                                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                                     width: 70
                                                     text: modelData.allDay ? "all day" : root.clock(modelData.start)
                                                     color: row.live ? root.pal.accent : root.pal.muted
@@ -999,21 +999,21 @@ Scope {
                                                 }
                                                 Column {
                                                     width: parent.width - 84; spacing: 4
-                                                    Text {
+                                                    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                                         width: parent.width
                                                         text: modelData.title
                                                         font.strikeout: root.isDone(modelData)
                                                         color: root.pal.text; font.family: root.pal.uiFont; font.pixelSize: root.pal.tBody + 1; font.weight: Font.Medium
                                                         wrapMode: Text.WordWrap
                                                     }
-                                                    Text {
+                                                    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                                         width: parent.width
                                                         visible: text !== ""
                                                         text: (modelData.allDay ? "" : root.clock(modelData.start) + " – " + root.clock(modelData.end) + (root.dur(modelData) ? "  ·  " + root.dur(modelData) : "")) + (modelData.loc ? (modelData.allDay ? "" : "  ·  ") + modelData.loc : "")
                                                         color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: root.pal.tCap
                                                         wrapMode: Text.WordWrap
                                                     }
-                                                    Text {
+                                                    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                                         width: parent.width
                                                         visible: modelData.desc !== ""
                                                         text: modelData.desc
@@ -1025,7 +1025,7 @@ Scope {
                                         }
                                     }
                                 }
-                                Text {
+                                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                     visible: root.selEvents.length === 0
                                     anchors.centerIn: parent
                                     text: "Nothing planned"
@@ -1050,7 +1050,7 @@ Scope {
                                 anchors.horizontalCenter: parent.horizontalCenter
                                 spacing: 4
 
-                                Text {
+                                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                     width: parent.width
                                     text: root.busyOnly ? "Reconnect your calendar" : (root.cfg.configured ? "Your calendar" : "Connect Google Calendar")
                                     color: root.pal.text; font.family: root.pal.uiFont; font.pixelSize: 20; font.weight: Font.Medium
@@ -1062,7 +1062,7 @@ Scope {
                                     Pill { label: "Birthdays" + (root.bdayList.length > 0 ? " (" + root.bdayList.length + ")" : ""); height: 30; width: 136; onClicked: { root.bdayModalMsg = ""; root.setupOpen = false; root.holidayModalOpen = false; root.bdayModalOpen = true; root.loadBdayList() } }
                                     Pill { label: "Holidays"; height: 30; width: 110; onClicked: { root.holidayModalMsg = ""; root.setupOpen = false; root.bdayModalOpen = false; root.holidayModalOpen = true } }
                                 }
-                                Text {
+                                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                     width: parent.width; bottomPadding: 10
                                     wrapMode: Text.WordWrap
                                     color: root.busyOnly ? root.pal.accent2 : root.pal.muted
@@ -1091,7 +1091,7 @@ Scope {
                                     Pill { label: "Manage birthdays"; onClicked: { root.setupOpen = false; root.bdayModalOpen = true; root.loadBdayList() } }
                                 }
 
-                                Text {
+                                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                     topPadding: 12; width: parent.width
                                     text: root.cfg.configured ? "Add another calendar (Holidays, Birthdays, Work, or any iCal feed)" : "or paste the address here"
                                     color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: root.pal.tCap
@@ -1102,13 +1102,13 @@ Scope {
                                         width: parent.width - 100; height: 38; radius: 19
                                         color: root.pal.zen ? root.pal.field : Qt.alpha(root.pal.bg, 0.55)
                                         border.width: root.pal.zen && !urlIn.activeFocus ? 0 : 1; border.color: urlIn.activeFocus ? root.pal.lineFocus : root.pal.line
-                                        Text {
+                                        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                             anchors.left: parent.left; anchors.leftMargin: 16; anchors.verticalCenter: parent.verticalCenter
                                             visible: urlIn.text === ""
                                             text: "https://calendar.google.com/calendar/ical/.../basic.ics"
                                             color: root.pal.muted; font.family: root.pal.mono; font.pixelSize: root.pal.tCap
                                         }
-                                        TextInput {
+                                        TextInput { font.hintingPreference: Font.PreferNoHinting;
                                             id: urlIn
                                             anchors.fill: parent; anchors.leftMargin: 16; anchors.rightMargin: 16
                                             verticalAlignment: TextInput.AlignVCenter
@@ -1152,7 +1152,7 @@ Scope {
                                         }
                                     }
                                 }
-                                Text {
+                                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                     width: parent.width; visible: root.setupMsg !== ""
                                     text: root.setupMsg; wrapMode: Text.WordWrap
                                     color: (root.setupMsg === "Connecting..." || root.setupMsg === "Reading the clipboard...") ? root.pal.muted : root.pal.accent2
@@ -1164,8 +1164,8 @@ Scope {
                                     width: parent.width; spacing: 10; topPadding: 14
                                     visible: root.cfg.configured
                                     Rectangle { width: parent.width; height: 1; color: root.pal.line }
-                                    Text { text: "Reminders"; color: root.pal.text; font.family: root.pal.uiFont; font.pixelSize: root.pal.tBody + 1; font.weight: Font.Medium }
-                                    Text {
+                                    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; text: "Reminders"; color: root.pal.text; font.family: root.pal.uiFont; font.pixelSize: root.pal.tBody + 1; font.weight: Font.Medium }
+                                    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                         width: parent.width; wrapMode: Text.WordWrap
                                         color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: root.pal.tCap
                                         text: "Minutes before an event starts (0 = at the start). All-day events notify at 08:00."
@@ -1187,7 +1187,7 @@ Scope {
                                                 color: on ? Qt.alpha(root.pal.accent, 0.2) : (rm.containsMouse ? Qt.alpha(root.pal.surfaceHi, 0.95) : Qt.alpha(root.pal.surface, 0.85))
                                                 border.width: 1; border.color: on ? root.pal.accent : root.pal.line
                                                 Behavior on color { ColorAnimation { duration: root.pal.dFast; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
-                                                Text { id: rt; anchors.centerIn: parent; text: rb.modelData.label; color: rb.on ? root.pal.accent : root.pal.text; font.family: root.pal.uiFont; font.pixelSize: root.pal.tCap }
+                                                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; id: rt; anchors.centerIn: parent; text: rb.modelData.label; color: rb.on ? root.pal.accent : root.pal.text; font.family: root.pal.uiFont; font.pixelSize: root.pal.tCap }
                                                 MouseArea { id: rm; anchors.fill: parent; hoverEnabled: true; onClicked: root.setRemind(rb.modelData.spec) }
                                             }
                                         }
@@ -1219,11 +1219,11 @@ Scope {
                                     Column {
                                         Layout.fillWidth: true
                                         spacing: 2
-                                        Text {
+                                        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                             text: "Holidays & Feasts"
                                             color: root.pal.text; font.family: root.pal.uiFont; font.pixelSize: 20; font.weight: Font.Medium
                                         }
-                                        Text {
+                                        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                             text: "Holidays, your own dates and birthdays."
                                             color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: root.pal.tCap
                                         }
@@ -1244,7 +1244,7 @@ Scope {
                                     border.width: 1; border.color: root.pal.accent
                                     Row {
                                         anchors.centerIn: parent; spacing: 8
-                                        Text {
+                                        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                             text: root.holidayModalMsg
                                             color: root.pal.accent; font.family: root.pal.uiFont; font.pixelSize: root.pal.tBody; font.weight: Font.Medium
                                         }
@@ -1254,11 +1254,11 @@ Scope {
                                 // Section 1: One-click National Feeds
                                 Column {
                                     width: parent.width; spacing: 8
-                                    Text {
+                                    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                         text: "1-Click Country Feeds"
                                         color: root.pal.text; font.family: root.pal.uiFont; font.pixelSize: 15; font.weight: Font.Medium
                                     }
-                                    Text {
+                                    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                         text: "Add a country's public holidays:"
                                         color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: root.pal.tCap
                                     }
@@ -1288,7 +1288,7 @@ Scope {
                                                 width: cTxt.implicitWidth + 24
                                                 color: cMa.containsMouse ? Qt.alpha(root.pal.surfaceHi, 0.95) : Qt.alpha(root.pal.surface, 0.7)
                                                 border.width: 1; border.color: cMa.containsMouse ? root.pal.accent : root.pal.line
-                                                Text {
+                                                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                                     id: cTxt
                                                     anchors.centerIn: parent
                                                     text: cBtn.modelData.label
@@ -1316,7 +1316,7 @@ Scope {
                                             width: adTxt.implicitWidth + 24
                                             color: adMa.containsMouse ? Qt.alpha(root.pal.accent, 0.3) : Qt.alpha(root.pal.accent, 0.15)
                                             border.width: 1; border.color: root.pal.accent
-                                            Text {
+                                            Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                                 id: adTxt
                                                 anchors.centerIn: parent
                                                 text: "Auto-Detect My Region"
@@ -1346,11 +1346,11 @@ Scope {
                                 // Section 2: Quick Custom Holiday Input
                                 Column {
                                     width: parent.width; spacing: 8
-                                    Text {
+                                    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                         text: "Add Custom Holiday or Celebration"
                                         color: root.pal.text; font.family: root.pal.uiFont; font.pixelSize: 15; font.weight: Font.Medium
                                     }
-                                    Text {
+                                    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                         text: "Quickly record an annual or one-off holiday (e.g. 10-24 or 2026-12-25):"
                                         color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: root.pal.tCap
                                     }
@@ -1360,13 +1360,13 @@ Scope {
                                             Layout.preferredWidth: 140; height: 38; radius: 19
                                             color: root.pal.zen ? root.pal.field : Qt.alpha(root.pal.bg, 0.55)
                                             border.width: root.pal.zen && !hDateIn.activeFocus ? 0 : 1; border.color: hDateIn.activeFocus ? root.pal.lineFocus : root.pal.line
-                                            Text {
+                                            Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                                 anchors.left: parent.left; anchors.leftMargin: 14; anchors.verticalCenter: parent.verticalCenter
                                                 visible: hDateIn.text === ""
                                                 text: "MM-DD (e.g. 12-25)"
                                                 color: root.pal.muted; font.family: root.pal.mono; font.pixelSize: root.pal.tCap
                                             }
-                                            TextInput {
+                                            TextInput { font.hintingPreference: Font.PreferNoHinting;
                                                 id: hDateIn
                                                 anchors.fill: parent; anchors.leftMargin: 14; anchors.rightMargin: 14
                                                 verticalAlignment: TextInput.AlignVCenter
@@ -1379,13 +1379,13 @@ Scope {
                                             Layout.fillWidth: true; height: 38; radius: 19
                                             color: root.pal.zen ? root.pal.field : Qt.alpha(root.pal.bg, 0.55)
                                             border.width: root.pal.zen && !hNameIn.activeFocus ? 0 : 1; border.color: hNameIn.activeFocus ? root.pal.lineFocus : root.pal.line
-                                            Text {
+                                            Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                                 anchors.left: parent.left; anchors.leftMargin: 14; anchors.verticalCenter: parent.verticalCenter
                                                 visible: hNameIn.text === ""
                                                 text: "Holiday Name (e.g. Diwali, Anniversary, Summer Break)"
                                                 color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: root.pal.tCap
                                             }
-                                            TextInput {
+                                            TextInput { font.hintingPreference: Font.PreferNoHinting;
                                                 id: hNameIn
                                                 anchors.fill: parent; anchors.leftMargin: 14; anchors.rightMargin: 14
                                                 verticalAlignment: TextInput.AlignVCenter
@@ -1427,11 +1427,11 @@ Scope {
                                     width: parent.width; spacing: 10
                                     Column {
                                         Layout.fillWidth: true; Layout.minimumWidth: 160; spacing: 2
-                                        Text {
+                                        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                             text: "Edit the text file"
                                             color: root.pal.text; font.family: root.pal.uiFont; font.pixelSize: 14; font.weight: Font.Medium
                                         }
-                                        Text {
+                                        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                             width: parent.width; wrapMode: Text.WordWrap
                                             text: "Plain text files in ~/.config/Halcyon/. For birthdays, export contacts.vcf from contacts.google.com and press Import."
                                             color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: root.pal.tCap
@@ -1481,11 +1481,11 @@ Scope {
                                     Column {
                                         Layout.fillWidth: true
                                         spacing: 2
-                                        Text {
+                                        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                             text: "Google Contacts & Calendar Birthdays"
                                             color: root.pal.text; font.family: root.pal.uiFont; font.pixelSize: 20; font.weight: Font.Medium
                                         }
-                                        Text {
+                                        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                             text: "Import from Google Contacts, or add them here."
                                             color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: root.pal.tCap
                                         }
@@ -1505,7 +1505,7 @@ Scope {
                                     border.width: 1; border.color: root.pal.accent
                                     Row {
                                         anchors.centerIn: parent; spacing: 8
-                                        Text {
+                                        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                             text: root.bdayModalMsg
                                             color: root.pal.accent; font.family: root.pal.uiFont; font.pixelSize: root.pal.tBody; font.weight: Font.Medium
                                         }
@@ -1515,11 +1515,11 @@ Scope {
                                 // Section 1: 2-Click Google Contacts Auto-Sync
                                 Column {
                                     width: parent.width; spacing: 8
-                                    Text {
+                                    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                         text: "Why Google Calendar & Google Contacts Birthdays Differ — Fixed in 2 Clicks"
                                         color: root.pal.text; font.family: root.pal.uiFont; font.pixelSize: 15; font.weight: Font.Medium
                                     }
-                                    Text {
+                                    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                         width: parent.width; wrapMode: Text.WordWrap
                                         text: "Press '1. Open Google Contacts', then Export in your browser (any format). Halcyon picks the file up from ~/Downloads with birth years."
                                         color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: root.pal.tCap
@@ -1551,11 +1551,11 @@ Scope {
                                 // Section 2: Quick Add Birthday in UI
                                 Column {
                                     width: parent.width; spacing: 8
-                                    Text {
+                                    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                         text: "Add a birthday"
                                         color: root.pal.text; font.family: root.pal.uiFont; font.pixelSize: 15; font.weight: Font.Medium
                                     }
-                                    Text {
+                                    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                         text: "Add one (05-12, or 1998-05-12 to show the age):"
                                         color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: root.pal.tCap
                                     }
@@ -1565,13 +1565,13 @@ Scope {
                                             Layout.preferredWidth: 165; height: 38; radius: 19
                                             color: root.pal.zen ? root.pal.field : Qt.alpha(root.pal.bg, 0.55)
                                             border.width: root.pal.zen && !bDateIn.activeFocus ? 0 : 1; border.color: bDateIn.activeFocus ? root.pal.lineFocus : root.pal.line
-                                            Text {
+                                            Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                                 anchors.left: parent.left; anchors.leftMargin: 14; anchors.verticalCenter: parent.verticalCenter
                                                 visible: bDateIn.text === ""
                                                 text: "MM-DD or YYYY-MM-DD"
                                                 color: root.pal.muted; font.family: root.pal.mono; font.pixelSize: root.pal.tCap
                                             }
-                                            TextInput {
+                                            TextInput { font.hintingPreference: Font.PreferNoHinting;
                                                 id: bDateIn
                                                 anchors.fill: parent; anchors.leftMargin: 14; anchors.rightMargin: 14
                                                 verticalAlignment: TextInput.AlignVCenter
@@ -1584,13 +1584,13 @@ Scope {
                                             Layout.fillWidth: true; height: 38; radius: 19
                                             color: root.pal.zen ? root.pal.field : Qt.alpha(root.pal.bg, 0.55)
                                             border.width: root.pal.zen && !bNameIn.activeFocus ? 0 : 1; border.color: bNameIn.activeFocus ? root.pal.lineFocus : root.pal.line
-                                            Text {
+                                            Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                                 anchors.left: parent.left; anchors.leftMargin: 14; anchors.verticalCenter: parent.verticalCenter
                                                 visible: bNameIn.text === ""
                                                 text: "Person's Name (e.g. Alex Rivera)"
                                                 color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: root.pal.tCap
                                             }
-                                            TextInput {
+                                            TextInput { font.hintingPreference: Font.PreferNoHinting;
                                                 id: bNameIn
                                                 anchors.fill: parent; anchors.leftMargin: 14; anchors.rightMargin: 14
                                                 verticalAlignment: TextInput.AlignVCenter
@@ -1630,7 +1630,7 @@ Scope {
                                     width: parent.width; spacing: 6
                                     RowLayout {
                                         width: parent.width
-                                        Text {
+                                        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                             text: "Upcoming Birthdays (" + root.bdayList.length + ")"
                                             color: root.pal.text; font.family: root.pal.uiFont; font.pixelSize: 15; font.weight: Font.Medium
                                         }
@@ -1650,21 +1650,21 @@ Scope {
                                             border.width: root.pal.calm ? 0 : 1; border.color: root.pal.line
                                             RowLayout {
                                                 anchors.fill: parent; anchors.leftMargin: 12; anchors.rightMargin: 12; spacing: 10
-                                                Text {
+                                                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                                     text: modelData.name
                                                     color: root.pal.text; font.family: root.pal.uiFont; font.pixelSize: root.pal.tBody; font.weight: Font.Medium
                                                     Layout.fillWidth: true; elide: Text.ElideRight
                                                 }
-                                                Text {
+                                                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                                     text: modelData.mmdd + (modelData.year ? (" (" + modelData.year + ")") : "")
                                                     color: root.pal.muted; font.family: root.pal.mono; font.pixelSize: root.pal.tCap
                                                 }
-                                                Text {
+                                                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                                     text: (modelData.daysUntil === 0 ? "Today" : ("in " + modelData.daysUntil + "d")) + (modelData.ageNext ? (" · turns " + modelData.ageNext) : "")
                                                     color: modelData.daysUntil === 0 ? root.pal.accent : root.pal.accent2
                                                     font.family: root.pal.uiFont; font.pixelSize: root.pal.tCap; font.weight: Font.Medium
                                                 }
-                                                Text {
+                                                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                                     text: "✕"
                                                     color: delBdayMa.containsMouse ? root.pal.accent2 : root.pal.muted
                                                     font.family: root.pal.uiFont; font.pixelSize: 13

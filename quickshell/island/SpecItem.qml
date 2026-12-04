@@ -18,7 +18,7 @@ Item {
         color: Qt.alpha(root.pal.accent, 0.12)
         border.width: root.pal.calm ? 0 : 1
         border.color: root.pal.line
-        Text {
+        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
             anchors.centerIn: parent
             text: root.glyph
             color: root.pal.accent
@@ -31,14 +31,14 @@ Item {
         id: body
         anchors { left: tile.right; leftMargin: 12; right: parent.right; top: parent.top }
         spacing: 1
-        Text {
+        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
             text: (root.pal.calm ? root.label : root.label.toUpperCase())
             color: root.pal.muted
             font.family: root.pal.uiFont
             font.pixelSize: root.pal.calm ? 11 : 9
             font.letterSpacing: root.pal.calm ? 0.2 : (1.1)
         }
-        Text {
+        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
             width: parent.width
             text: root.value
             color: root.pal.text
@@ -57,7 +57,7 @@ Item {
                     width: root.usage.length > 1 ? (body.width - 22 * (root.usage.length - 1)) / root.usage.length : body.width
                     topPadding: 4
                     spacing: 4
-                    Text {
+                    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                         width: parent.width
                         text: modelData.label + "  ·  " + modelData.text
                         elide: Text.ElideRight
@@ -72,7 +72,7 @@ Item {
                             width: parent.width * Math.min(1, Math.max(0.02, modelData.frac))
                             height: parent.height; radius: 2
                             color: modelData.frac > 0.9 ? root.pal.bad : (modelData.frac > 0.75 ? root.pal.warn : root.pal.accent)
-                            Behavior on width { NumberAnimation { duration: root.pal.dSlow; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.88, 0.34, 1, 1, 1] } }
+                            Behavior on width { NumberAnimation { duration: 400; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.88, 0.34, 1, 1, 1] } }
                         }
                     }
                 }

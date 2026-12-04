@@ -39,7 +39,7 @@ Item {
         x: root.pad; y: root.pad
         width: root.cw * 2 + root.gap
         height: root.ch * 2 + root.gap
-        Text {
+        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
             id: agTitle
             x: 16; y: 14
             text: "Today"
@@ -48,7 +48,7 @@ Item {
             font.pixelSize: root.pal.tTitle
             font.weight: Font.Medium
         }
-        Text {
+        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
             anchors { right: parent.right; rightMargin: 16; baseline: agTitle.baseline }
             text: Qt.formatDate(root.nowD, "ddd d MMM")
             color: root.pal.muted
@@ -80,7 +80,7 @@ Item {
                         x: 14
                         width: parent.width - 24
                         anchors.verticalCenter: parent.verticalCenter
-                        Text {
+                        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                             width: parent.width
                             elide: Text.ElideRight
                             text: row.modelData.title
@@ -89,7 +89,7 @@ Item {
                             font.pixelSize: root.pal.tBody - 1
                             font.weight: Font.Medium
                         }
-                        Text {
+                        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                             width: parent.width
                             elide: Text.ElideRight
                             text: row.modelData.allDay ? "All day" : root.cal.clock(row.modelData.start) + " – " + root.cal.clock(row.modelData.end)
@@ -101,7 +101,7 @@ Item {
                 }
             }
         }
-        Text {
+        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
             visible: root.events.length === 0
             x: 16; y: 58
             text: root.linked ? "Nothing planned" : "Calendar not connected"
@@ -109,7 +109,7 @@ Item {
             font.family: root.pal.uiFont
             font.pixelSize: root.pal.tBody
         }
-        Text {
+        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
             anchors { left: parent.left; leftMargin: 16; bottom: parent.bottom; bottomMargin: 12 }
             text: root.events.length > 4 ? "+" + (root.events.length - 4) + " more · open calendar" : "Open calendar"
             color: agMa.containsMouse ? root.pal.accent : root.pal.muted
@@ -138,7 +138,7 @@ Item {
             width: 56; height: 56
             radius: root.pal.rSm
             color: Qt.alpha(root.pal.accent2, 0.16)
-            Text {
+            Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                 anchors.centerIn: parent
                 text: String.fromCodePoint(0xF075A)
                 color: root.pal.accent2
@@ -151,7 +151,7 @@ Item {
             width: parent.width - x - 104 - 20
             anchors.verticalCenter: parent.verticalCenter
             spacing: 2
-            Text {
+            Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                 width: parent.width
                 elide: Text.ElideRight
                 text: root.has ? (root.player.trackTitle || "Unknown track") : "Nothing playing"
@@ -160,7 +160,7 @@ Item {
                 font.pixelSize: root.pal.tBody
                 font.weight: Font.Medium
             }
-            Text {
+            Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                 width: parent.width
                 elide: Text.ElideRight
                 text: root.has ? (root.player.trackArtist || "") : "Now playing"
@@ -210,14 +210,14 @@ Item {
             x: cpuRing.x + cpuRing.width + 6
             anchors.verticalCenter: parent.verticalCenter
             spacing: 1
-            Text {
+            Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                 text: (root.stats.memGb || "0.0") + " GB"
                 color: root.pal.text
                 font.family: root.pal.uiFont
                 font.pixelSize: root.pal.tBody
                 font.weight: Font.Medium
             }
-            Text {
+            Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                 text: "RAM"
                 color: root.pal.muted
                 font.family: root.pal.uiFont

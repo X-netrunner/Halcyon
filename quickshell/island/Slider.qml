@@ -17,7 +17,7 @@ Item {
 
     implicitHeight: 32
 
-    Text {
+    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
         id: ico
         anchors.left: parent.left
         anchors.verticalCenter: parent.verticalCenter
@@ -28,7 +28,7 @@ Item {
         font.pixelSize: 17
         MouseArea { anchors.fill: parent; anchors.margins: -4; onClicked: root.glyphClicked() }
     }
-    Text {
+    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
         id: pct
         anchors.right: parent.right
         anchors.verticalCenter: parent.verticalCenter

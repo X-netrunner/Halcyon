@@ -53,7 +53,7 @@ you can add one later by running the installer again). [How ai-antivirus differs
 
 ## Make it yours
 
-Every part has a builder with a live preview, so you can see a change before you keep it.
+Every part has a builder with a live preview, so you can see a change before you keep it. Type `>builder` (or `halcyon builder`): one window with a tab for Bar, Desktop, Widgets and Notifications.
 
 | | |
 |---|---|

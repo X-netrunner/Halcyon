@@ -40,11 +40,11 @@ ok("Popups: Stay for, At once, Urgent ones hide after (drop-downs), Picture", ()
   assert(l.slice(0, 3).every(x => /\bdrop: true\b/.test(x)))
   assert(/o\("symbol", "Symbol"\), o\("app", "App icon"\), o\("pfp", "Profile picture"\)/.test(l[3]))
 })
-ok("Centre: Header switch (Do not disturb / Airplane mode), Notification style (Stack / Timeline), Keeps (drop-down), Opens from", () => {
+ok("Centre: Header switch (Do not disturb / Airplane mode), Notification style (Stack / Timeline / Grouped / Constellation), Keeps (drop-down), Opens from", () => {
   const l = groupLines("notifcentre")
   assert.deepStrictEqual(l.map(labelOf), ["Header switch", "Notification style", "Keeps", "Opens from"])
   assert.deepStrictEqual(keysOf(l), ["opt:notifQuick", "opt:notifStyle", "notifHistoryMax", "opt:notifSpot"])
-  assert(/o\("stack", "Stack"\), o\("timeline", "Timeline"\)\]/.test(l[1]) && !/grouped/.test(l[1].split("desc:")[0]))
+  assert(/o\("stack", "Stack"\), o\("timeline", "Timeline"\), o\("grouped", "Grouped"\), o\("constellation", "Constellation"\)\]/.test(l[1]))
   assert(/o\("dnd", "Do not disturb"\), o\("airplane", "Airplane mode"\)\]/.test(l[0]))
   assert(/\bdrop: true\b/.test(l[2]))
 })

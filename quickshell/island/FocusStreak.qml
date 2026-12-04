@@ -151,7 +151,7 @@ Scope {
                             spacing: 28
                             Item {
                                 Layout.preferredWidth: 120; Layout.preferredHeight: 120
-                                Text {
+                                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                     anchors.centerIn: parent
                                     text: String.fromCodePoint(0xF0238)
                                     font.family: root.pal.font
@@ -164,20 +164,20 @@ Scope {
                             ColumnLayout {
                                 Layout.fillWidth: true
                                 spacing: 2
-                                Text { Layout.alignment: root.pal.centred ? Qt.AlignHCenter : Qt.AlignLeft; text: root.pal.cap("FOCUS STREAK"); color: root.pal.accent; font.family: root.pal.uiFont; font.pixelSize: 12; font.letterSpacing: root.pal.calm ? 0.2 : 2.5; font.weight: Font.Medium }
+                                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; Layout.alignment: root.pal.centred ? Qt.AlignHCenter : Qt.AlignLeft; text: root.pal.cap("FOCUS STREAK"); color: root.pal.accent; font.family: root.pal.uiFont; font.pixelSize: 12; font.letterSpacing: root.pal.calm ? 0.2 : 2.5; font.weight: Font.Medium }
                                 Row {
                                     spacing: 12
-                                    Text { id: big; text: Math.round(root.streak * stage.t); color: root.pal.text; font.family: root.pal.uiFont; font.pixelSize: 72; font.weight: Font.Light }
-                                    Text { text: root.streak === 1 ? "day in a row" : "days in a row"; color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: 18; anchors.baseline: big.baseline }
+                                    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; id: big; text: Math.round(root.streak * stage.t); color: root.pal.text; font.family: root.pal.uiFont; font.pixelSize: 72; font.weight: Font.Light }
+                                    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; text: root.streak === 1 ? "day in a row" : "days in a row"; color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: 18; anchors.baseline: big.baseline }
                                 }
-                                Text {
+                                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                     Layout.fillWidth: true
                                     text: "Best " + root.best + (root.best === 1 ? " day" : " days")
                                           + (root.nextMile > 0 ? "   ·   next milestone " + root.nextMile + " (" + (root.nextMile - root.streak) + " to go)" : "   ·   every milestone reached")
                                           + "   ·   " + Math.round(root.total / 60) + " h focused in all"
                                     color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: 13; wrapMode: Text.WordWrap
                                 }
-                                Text { Layout.fillWidth: true; Layout.topMargin: 6; text: root.mood; color: root.pal.text; font.family: root.pal.uiFont; font.pixelSize: 15; wrapMode: Text.WordWrap }
+                                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; Layout.fillWidth: true; Layout.topMargin: 6; text: root.mood; color: root.pal.text; font.family: root.pal.uiFont; font.pixelSize: 15; wrapMode: Text.WordWrap }
                             }
                             // today's ring
                             Item {
@@ -201,8 +201,8 @@ Scope {
                                 }
                                 Column {
                                     anchors.centerIn: parent
-                                    Text { anchors.horizontalCenter: parent.horizontalCenter; text: root.fst.on ? (root.env ? root.env.focusText : "") : String(root.todayMin); color: root.pal.text; font.family: root.pal.uiFont; font.pixelSize: root.fst.on ? 28 : 34; font.weight: Font.Light }
-                                    Text { anchors.horizontalCenter: parent.horizontalCenter; text: root.fst.on ? (root.fst.paused ? "paused" : "focusing") : "/ " + root.goal + " min today"; color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: 11 }
+                                    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; anchors.horizontalCenter: parent.horizontalCenter; text: root.fst.on ? (root.env ? root.env.focusText : "") : String(root.todayMin); color: root.pal.text; font.family: root.pal.uiFont; font.pixelSize: root.fst.on ? 28 : 34; font.weight: Font.Light }
+                                    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; anchors.horizontalCenter: parent.horizontalCenter; text: root.fst.on ? (root.fst.paused ? "paused" : "focusing") : "/ " + root.goal + " min today"; color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: 11 }
                                 }
                             }
                         }
@@ -220,7 +220,7 @@ Scope {
 
                         // ---- the last 14 days
                         // (the goal is said here: written at the end of the line it sat on top of today's bar)
-                        Text { text: root.pal.capOf("THE LAST 14 DAYS") + "   ·   goal " + root.goal + " min a day, the faint line"; color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: root.pal.zen ? 12 : 11; font.letterSpacing: root.pal.zen ? 0 : 2 }
+                        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; text: root.pal.capOf("THE LAST 14 DAYS") + "   ·   goal " + root.goal + " min a day, the faint line"; color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: root.pal.zen ? 12 : 11; font.letterSpacing: root.pal.zen ? 0 : 2 }
                         Item {
                             id: plot
                             Layout.fillWidth: true
@@ -244,7 +244,7 @@ Scope {
                                              : (bar.modelData.m > 0 ? Qt.alpha(root.pal.accent, bm.containsMouse ? 0.6 : 0.4) : Qt.alpha(root.pal.text, bm.containsMouse ? 0.16 : 0.08))
                                         border.width: bar.modelData.today ? 1 : 0; border.color: root.pal.text
                                     }
-                                    Text { anchors.horizontalCenter: parent.horizontalCenter; anchors.bottom: parent.bottom; text: bar.modelData.day; color: bar.modelData.today ? root.pal.text : root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: 11 }
+                                    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; anchors.horizontalCenter: parent.horizontalCenter; anchors.bottom: parent.bottom; text: bar.modelData.day; color: bar.modelData.today ? root.pal.text : root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: 11 }
                                     // what the hovered day was: a small bubble ABOVE the bar (the bare text used to sit on top of the
                                     // accent bar, the same colour family, and could not be read)
                                     z: bm.containsMouse ? 10 : 0
@@ -256,7 +256,7 @@ Scope {
                                         width: Math.max(52, tipT.implicitWidth + 20); height: 22; radius: 11
                                         color: root.pal.surfaceHi
                                         border.width: 1; border.color: root.pal.line
-                                        Text {
+                                        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                             id: tipT
                                             anchors.centerIn: parent
                                             text: bar.modelData.m > 0 ? bar.modelData.m + " min" : "none"
@@ -280,7 +280,7 @@ Scope {
                             spacing: 32
                             ColumnLayout {
                                 spacing: 8
-                                Text { text: root.pal.capOf("12 WEEKS"); color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: root.pal.zen ? 12 : 11; font.letterSpacing: root.pal.zen ? 0 : 2 }
+                                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; text: root.pal.capOf("12 WEEKS"); color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: root.pal.zen ? 12 : 11; font.letterSpacing: root.pal.zen ? 0 : 2 }
                                 Row {
                                     spacing: 4
                                     Repeater {
@@ -309,7 +309,7 @@ Scope {
                             ColumnLayout {
                                 Layout.fillWidth: true
                                 spacing: 8
-                                Text { text: root.pal.cap("MILESTONES"); color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: 11; font.letterSpacing: root.pal.calm ? 0.2 : 2 }
+                                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; text: root.pal.cap("MILESTONES"); color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: 11; font.letterSpacing: root.pal.calm ? 0.2 : 2 }
                                 Flow {
                                     Layout.fillWidth: true
                                     spacing: 10
@@ -324,13 +324,13 @@ Scope {
                                             scale: got ? 1 + 0.04 * Math.sin(stage.flick * 2 + modelData) : 1
                                             Column {
                                                 anchors.centerIn: parent
-                                                Text { anchors.horizontalCenter: parent.horizontalCenter; text: String.fromCodePoint(parent.parent.got ? 0xF0538 : 0xF04CE); font.family: root.pal.font; font.pixelSize: 20; color: parent.parent.got ? root.pal.accent : Qt.alpha(root.pal.muted, 0.5) }
-                                                Text { anchors.horizontalCenter: parent.horizontalCenter; text: parent.parent.modelData + " days"; font.family: root.pal.uiFont; font.pixelSize: 11; color: parent.parent.got ? root.pal.text : root.pal.muted }
+                                                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; anchors.horizontalCenter: parent.horizontalCenter; text: String.fromCodePoint(parent.parent.got ? 0xF0538 : 0xF04CE); font.family: root.pal.font; font.pixelSize: 20; color: parent.parent.got ? root.pal.accent : Qt.alpha(root.pal.muted, 0.5) }
+                                                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; anchors.horizontalCenter: parent.horizontalCenter; text: parent.parent.modelData + " days"; font.family: root.pal.uiFont; font.pixelSize: 11; color: parent.parent.got ? root.pal.text : root.pal.muted }
                                             }
                                         }
                                     }
                                 }
-                                Text { Layout.fillWidth: true; text: "A day counts from " + root.goal + " minutes of focus (change it in the Widget builder > Focus widgets > Minutes that count as a focus day)."; color: Qt.alpha(root.pal.muted, 0.85); font.family: root.pal.uiFont; font.pixelSize: 10; wrapMode: Text.WordWrap }
+                                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; Layout.fillWidth: true; text: "A day counts from " + root.goal + " minutes of focus (change it in the Widget builder > Focus widgets > Minutes that count as a focus day)."; color: Qt.alpha(root.pal.muted, 0.85); font.family: root.pal.uiFont; font.pixelSize: 10; wrapMode: Text.WordWrap }
                             }
                         }
                     }

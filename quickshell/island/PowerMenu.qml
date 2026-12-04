@@ -78,7 +78,7 @@ Scope {
             Column {
                 anchors.centerIn: parent
                 spacing: 32
-                Text {
+                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                     anchors.horizontalCenter: parent.horizontalCenter
                     text: root.clock
                     color: root.pal.text
@@ -110,7 +110,7 @@ Scope {
                                 border.color: Qt.alpha(root.pal.accent, hot ? 0.95 : 0.35)
                                 Behavior on color { ColorAnimation { duration: root.pal.dFast; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
                                 Behavior on border.color { ColorAnimation { duration: root.pal.dFast; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
-                                Text {
+                                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                     anchors.centerIn: parent
                                     text: String.fromCodePoint(modelData.glyph)
                                     color: root.pal.zen && sure ? root.pal.primaryText : hot ? (root.pal.zen ? root.pal.chosenText : root.pal.accent) : root.pal.text
@@ -118,7 +118,7 @@ Scope {
                                     font.pixelSize: 36
                                 }
                             }
-                            Text {
+                            Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                 anchors.top: node.bottom
                                 anchors.topMargin: 14
                                 anchors.horizontalCenter: parent.horizontalCenter
@@ -137,7 +137,7 @@ Scope {
                         }
                     }
                 }
-                Text {
+                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                     anchors.horizontalCenter: parent.horizontalCenter
                     text: "Esc to cancel"
                     color: Qt.alpha(root.pal.muted, 0.7)

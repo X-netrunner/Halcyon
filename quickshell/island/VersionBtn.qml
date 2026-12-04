@@ -18,7 +18,7 @@ Rectangle {
     Behavior on color { ColorAnimation { duration: b.pal.dFast; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
     Behavior on opacity { NumberAnimation { duration: b.pal.dFast } }
     Behavior on scale { NumberAnimation { duration: b.pal.dFast; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
-    Text {
+    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
         id: bTxt
         anchors.centerIn: parent
         text: b.label

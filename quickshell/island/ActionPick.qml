@@ -42,7 +42,7 @@ ColumnLayout {
     RowLayout {
         Layout.fillWidth: true
         spacing: 10
-        Text {
+        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
             visible: root.icon !== ""
             Layout.preferredWidth: 22
             horizontalAlignment: Text.AlignHCenter
@@ -50,7 +50,7 @@ ColumnLayout {
             color: root.action === "none" ? root.pal.muted : root.pal.accent
             font.family: root.pal.uiFont; font.pixelSize: 17
         }
-        Text {
+        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
             Layout.preferredWidth: root.titleWidth
             text: root.title
             elide: Text.ElideRight
@@ -64,7 +64,7 @@ ColumnLayout {
             border.width: root.pal.zen && !(root.unfolded) ? 0 : 1
             border.color: root.unfolded ? Qt.alpha(root.pal.accent, 0.4) : root.pal.lineSoft
             Behavior on color { ColorAnimation { duration: root.pal.dFast; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
-            Text {
+            Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                 anchors.left: parent.left; anchors.leftMargin: 16
                 anchors.right: arrow.left; anchors.rightMargin: 8
                 anchors.verticalCenter: parent.verticalCenter
@@ -73,7 +73,7 @@ ColumnLayout {
                 color: root.action === "none" ? root.pal.muted : root.pal.text
                 font.family: root.pal.uiFont; font.pixelSize: root.pal.tBody; font.weight: Font.Medium
             }
-            Text {
+            Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                 id: arrow
                 anchors.right: parent.right; anchors.rightMargin: 14
                 anchors.verticalCenter: parent.verticalCenter
@@ -122,7 +122,7 @@ ColumnLayout {
                     required property string modelData
                     Layout.fillWidth: true
                     spacing: 6
-                    Text {
+                    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                         text: grp.modelData
                         color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: root.pal.tCap; font.weight: Font.Medium
                     }
@@ -152,7 +152,7 @@ ColumnLayout {
                 Layout.fillWidth: true
                 visible: root.action === "app"
                 spacing: 6
-                Text {
+                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                     Layout.fillWidth: true
                     text: root.cmd !== "" ? "Now: " + root.cmd : "Pick the app to open"
                     wrapMode: Text.WrapAtWordBoundaryOrAnywhere
@@ -182,7 +182,7 @@ ColumnLayout {
                     Layout.fillWidth: true; Layout.preferredHeight: 34; radius: 17
                     color: root.pal.zen ? root.pal.field : Qt.alpha(root.pal.bg, 0.5); border.width: root.pal.zen && !cmdIn.activeFocus ? 0 : 1
                     border.color: cmdIn.activeFocus ? root.pal.accent : root.pal.lineSoft
-                    TextInput {
+                    TextInput { font.hintingPreference: Font.PreferNoHinting;
                         id: cmdIn
                         anchors.fill: parent; anchors.leftMargin: 14; anchors.rightMargin: 14
                         verticalAlignment: TextInput.AlignVCenter
@@ -190,7 +190,7 @@ ColumnLayout {
                         clip: true; selectByMouse: true
                         text: root.cmd
                         onAccepted: root.chosen("cmd", text.trim())
-                        Text {
+                        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                             visible: !parent.text && !parent.activeFocus
                             anchors.verticalCenter: parent.verticalCenter
                             text: "a shell command, e.g. foot -e btop"

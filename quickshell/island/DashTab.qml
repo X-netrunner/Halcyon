@@ -21,7 +21,7 @@ Item {
         scale: root.current ? 1.06 : 1
         Behavior on opacity { NumberAnimation { duration: root.pal.dMed; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
         Behavior on scale { NumberAnimation { duration: root.pal.dMed; easing.type: Easing.BezierSpline; easing.bezierCurve: root.pal.curve } }
-        Text {
+        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
             id: ico
             anchors.horizontalCenter: parent.horizontalCenter
             text: root.glyph
@@ -30,7 +30,7 @@ Item {
             font.pixelSize: 18
             Behavior on color { ColorAnimation { duration: root.pal.dFast; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
         }
-        Text {
+        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
             id: lbl
             anchors.horizontalCenter: parent.horizontalCenter
             text: root.label

@@ -266,7 +266,7 @@ Scope {
                         id: hopAnim
                         running: false
                         NumberAnimation { to: 1; duration: 90; easing.type: Easing.OutQuad }
-                        NumberAnimation { to: 0; duration: root.pal.dSlow; easing.type: Easing.OutCubic }
+                        NumberAnimation { to: 0; duration: 380; easing.type: Easing.OutCubic }
                     }
                     transform: Translate { y: -6 * card.hop }
                     property int typed: 0
@@ -302,7 +302,7 @@ Scope {
                             color: Qt.alpha(root.pal.accent, 0.16)
                             border.width: 1; border.color: Qt.alpha(root.pal.accent, 0.55)
                         }
-                        Text {
+                        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                             anchors.centerIn: parent
                             text: "✦"
                             rotation: hal.spin + 8 * Math.sin(hal.bob * 0.5)
@@ -319,7 +319,7 @@ Scope {
                             x: hal.width - 4; y: -10
                             width: sayText.implicitWidth + 18; height: 24; radius: 12
                             color: root.pal.accent
-                            Text { id: sayText; anchors.centerIn: parent; text: speech.say; color: root.pal.bg; font.family: root.pal.uiFont; font.pixelSize: 11; font.weight: Font.Medium }
+                            Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; id: sayText; anchors.centerIn: parent; text: speech.say; color: root.pal.bg; font.family: root.pal.uiFont; font.pixelSize: 11; font.weight: Font.Medium }
                         }
                     }
 
@@ -332,7 +332,7 @@ Scope {
                         NumberAnimation on t { id: burstAnim; running: false; from: 0; to: 1; duration: 900; easing.type: Easing.OutCubic }
                         Repeater {
                             model: 16
-                            delegate: Text {
+                            delegate: Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                 required property int index
                                 readonly property real ang: index / 16 * 2 * Math.PI + (index % 2) * 0.2
                                 readonly property real dist: (60 + (index % 3) * 34) * burstBox.t
@@ -365,7 +365,7 @@ Scope {
                                     color: Qt.alpha(root.pal.accent, 0.18)
                                     border.width: 1
                                     border.color: Qt.alpha(root.pal.accent, 0.5)
-                                    Text {
+                                    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                         id: badgeText
                                         anchors.centerIn: parent
                                         text: root.mode === "new" ? "What's new" : "Tour"
@@ -376,7 +376,7 @@ Scope {
                                         font.letterSpacing: 0
                                     }
                                 }
-                                Text {
+                                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                     visible: root.challenges > 0
                                     anchors.verticalCenter: parent.verticalCenter
                                     text: "✦ " + root.stars + " / " + root.challenges
@@ -386,7 +386,7 @@ Scope {
                                     font.weight: Font.Medium
                                 }
                             }
-                            Text {
+                            Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                 anchors.right: parent.right
                                 anchors.verticalCenter: parent.verticalCenter
                                 text: (root.index + 1) + " / " + root.steps.length
@@ -396,7 +396,7 @@ Scope {
                             }
                         }
 
-                        Text {
+                        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                             width: parent.width
                             text: root.last && root.challenges > 0 ? "You found " + root.stars + " of " + root.challenges + " stars" : (root.step ? root.step.title : "")
                             color: root.pal.text
@@ -405,7 +405,7 @@ Scope {
                             font.weight: Font.Medium
                             wrapMode: Text.WordWrap
                         }
-                        Text {
+                        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                             visible: root.last && root.challenges > 0
                             width: parent.width
                             text: root.rank + (root.stars < root.challenges ? ". Replay with >tour to catch the rest." : ". All of them.")
@@ -416,7 +416,7 @@ Scope {
                             wrapMode: Text.WordWrap
                         }
                         // the big line, typed in
-                        Text {
+                        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                             width: parent.width
                             text: root.leadOf(root.step).substring(0, card.typed)
                             color: root.pal.text
@@ -426,7 +426,7 @@ Scope {
                             wrapMode: Text.WordWrap
                         }
                         // the rest, only when asked for
-                        Text {
+                        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                             visible: card.more && root.restOf(root.step) !== ""
                             width: parent.width
                             text: root.restOf(root.step)
@@ -436,7 +436,7 @@ Scope {
                             lineHeight: 1.25
                             wrapMode: Text.WordWrap
                         }
-                        Text {
+                        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                             visible: root.restOf(root.step) !== ""
                             text: card.more ? "Less ▴" : "More ▾"
                             color: moreMa.containsMouse ? root.pal.text : root.pal.accent
@@ -459,7 +459,7 @@ Scope {
                                 x: 12; y: 10
                                 width: parent.width - 24
                                 spacing: 8
-                                Text {
+                                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                     width: parent.width
                                     text: root.waiting ? (root.pal.zen ? "Your turn  ·  " : "YOUR TURN  ·  ") + (root.step && root.step.try ? root.step.try.say : "")
                                                        : "✦  +1 star. That's exactly it."
@@ -478,7 +478,7 @@ Scope {
                                         delegate: keyCap
                                     }
                                 }
-                                Text {
+                                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                     visible: root.waiting
                                     text: "Show me instead"
                                     color: showMa.containsMouse ? root.pal.text : root.pal.muted
@@ -542,7 +542,7 @@ Scope {
                             id: btns
                             width: parent.width; height: 34
                             readonly property bool chooser: root.index === 0 && root.mode === "welcome" && root.quickCount < root.steps.length
-                            Text {
+                            Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                 anchors.left: parent.left
                                 anchors.verticalCenter: parent.verticalCenter
                                 text: root.last ? "" : "Skip  ·  Esc"
@@ -562,7 +562,7 @@ Scope {
                                     color: backMa.containsMouse ? Qt.alpha(root.pal.surfaceHi, 0.95) : Qt.alpha(root.pal.surface, 0.9)
                                     border.width: root.pal.calm ? 0 : 1; border.color: root.pal.line
                                     Behavior on color { ColorAnimation { duration: root.pal.dFast; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
-                                    Text { id: backText; anchors.centerIn: parent; text: btns.chooser ? "Everything (" + root.steps.length + ")" : "Back"; color: root.pal.text; font.family: root.pal.uiFont; font.pixelSize: root.pal.tBody }
+                                    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; id: backText; anchors.centerIn: parent; text: btns.chooser ? "Everything (" + root.steps.length + ")" : "Back"; color: root.pal.text; font.family: root.pal.uiFont; font.pixelSize: root.pal.tBody }
                                     MouseArea { id: backMa; anchors.fill: parent; hoverEnabled: true; onClicked: btns.chooser ? root.next() : root.back() }
                                 }
                                 Rectangle {
@@ -572,7 +572,7 @@ Scope {
                                     color: nextMa.containsMouse ? Qt.alpha(root.pal.accent, 0.95) : Qt.alpha(root.pal.accent, 0.85)
                                     Behavior on color { ColorAnimation { duration: root.pal.dFast; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
                                     Behavior on scale { NumberAnimation { duration: root.pal.dFast; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
-                                    Text {
+                                    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                         id: nextText
                                         anchors.centerIn: parent
                                         text: btns.chooser ? "Quick tour (" + root.quickCount + ")" : (root.last ? "Done" : (root.waiting ? "Skip it" : (root.index === 0 ? "Start" : "Next")))
@@ -594,7 +594,7 @@ Scope {
                         required property var modelData
                         required property int index
                         spacing: 6
-                        Text {
+                        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                             visible: index > 0
                             anchors.verticalCenter: parent.verticalCenter
                             text: "+"
@@ -614,7 +614,7 @@ Scope {
                                 height: 2; radius: 1
                                 color: Qt.alpha(root.pal.text, 0.12)
                             }
-                            Text {
+                            Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                 id: capText
                                 anchors.centerIn: parent
                                 anchors.verticalCenterOffset: -1

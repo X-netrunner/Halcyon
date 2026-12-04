@@ -32,10 +32,10 @@ ColumnLayout {
     RowLayout {
         Layout.fillWidth: true
         spacing: 12
-        Text { Layout.preferredWidth: 110; text: "Name"; color: pf.pal.muted; font.family: pf.pal.uiFont; font.pixelSize: pf.pal.tBody }
+        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; Layout.preferredWidth: 110; text: "Name"; color: pf.pal.muted; font.family: pf.pal.uiFont; font.pixelSize: pf.pal.tBody }
         Field {
             pal: pf.pal
-            TextInput {
+            TextInput { font.hintingPreference: Font.PreferNoHinting;
                 id: nameIn
                 anchors.fill: parent
                 verticalAlignment: TextInput.AlignVCenter
@@ -44,17 +44,17 @@ ColumnLayout {
                 selectionColor: Qt.alpha(pf.pal.accent, 0.4)
                 font.family: pf.pal.uiFont; font.pixelSize: pf.pal.tBody
                 Keys.onReturnPressed: pf.save()
-                Text { anchors.verticalCenter: parent.verticalCenter; visible: nameIn.text === ""; text: Quickshell.env("USER"); color: pf.pal.muted; font: nameIn.font }
+                Text {  anchors.verticalCenter: parent.verticalCenter; visible: nameIn.text === ""; text: Quickshell.env("USER"); color: pf.pal.muted; font: nameIn.font }
             }
         }
     }
     RowLayout {
         Layout.fillWidth: true
         spacing: 12
-        Text { Layout.preferredWidth: 110; text: "Picture"; color: pf.pal.muted; font.family: pf.pal.uiFont; font.pixelSize: pf.pal.tBody }
+        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; Layout.preferredWidth: 110; text: "Picture"; color: pf.pal.muted; font.family: pf.pal.uiFont; font.pixelSize: pf.pal.tBody }
         Field {
             pal: pf.pal
-            TextInput {
+            TextInput { font.hintingPreference: Font.PreferNoHinting;
                 id: avIn
                 anchors.fill: parent
                 verticalAlignment: TextInput.AlignVCenter
@@ -63,7 +63,7 @@ ColumnLayout {
                 selectionColor: Qt.alpha(pf.pal.accent, 0.4)
                 font.family: pf.pal.uiFont; font.pixelSize: pf.pal.tBody
                 Keys.onReturnPressed: pf.save()
-                Text { anchors.verticalCenter: parent.verticalCenter; visible: avIn.text === ""; text: "~/.face"; color: pf.pal.muted; font: avIn.font }
+                Text {  anchors.verticalCenter: parent.verticalCenter; visible: avIn.text === ""; text: "~/.face"; color: pf.pal.muted; font: avIn.font }
             }
         }
         Chip { pal: pf.pal; label: "Browse"; onClicked: pf.root.browseImage(avIn.text.trim() !== "" ? avIn.text.trim() : Quickshell.env("HOME") + "/Pictures", function (p) { avIn.text = p }) }

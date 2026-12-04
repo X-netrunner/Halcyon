@@ -1,6 +1,7 @@
 import QtQuick
 import Quickshell
 import Quickshell.Wayland
+import Quickshell.Hyprland
 import "DeskSpots.js" as DS
 
 // The music box: what the console corner opens when Desktop builder > "Top-left corner" is set to Music.
@@ -9,6 +10,9 @@ import "DeskSpots.js" as DS
 //   hover mode: the pointer on the corner opens it, it closes a moment after the pointer leaves the corner and the box
 //   click mode: a click on the corner opens it and keeps it open, a second click (or Esc) closes it
 //   the console key (SUPER+backtick), `quickterm` and the IPC calls toggle it like they toggle the console
+// It closes four ways, whichever way it was opened: the small close button on the box, a click anywhere outside it (a click-away
+// grab while it is held open by a click or the key), a click on the empty margin around it, and Esc (shell.qml closeOverlay).
+// Hover-opened, it folds by itself a moment after the pointer leaves the corner and the box.
 // Nothing runs while it is closed: the window is a LazyLoader-style `visible` PanelWindow that is only mapped while it slides.
 Scope {
     id: root
@@ -40,15 +44,19 @@ Scope {
     Timer { id: lingerT; interval: root.pal.dSlow + 160; onTriggered: root.linger = false }
     Timer { id: closeT; interval: 550; onTriggered: if (!root.zoneHover && !root.pinned) root.close() }
 
-    function close() { closeT.stop(); open = false; pinned = false }
-    function toggle() { if (open) close(); else { closeT.stop(); open = true; pinned = true } }
-    function cornerTap() { toggle() }
+    // a click that closed it (outside click / close button) must not be turned into a re-open by the corner under that same click
+    property double blockUntil: 0
+    function isBlocked() { return Date.now() < blockUntil }          // a function, not a binding: the clock is not observed
+    function close() { closeT.stop(); open = false; pinned = false; zoneHover = false; blockUntil = Date.now() + 600 }
+    function toggle() { if (open) close(); else { closeT.stop(); open = true; pinned = true } }     // the console key: always goes through
+    function cornerTap() { if (open) close(); else if (!isBlocked()) { closeT.stop(); open = true; pinned = clickMode } }
     // the pointer is on the corner (hover mode): open it; it closes once the pointer is off the corner and off the box
     function setHover(on) {
         if (clickMode) return
-        if (on) { closeT.stop(); open = true }
+        if (on) { if (isBlocked() && !open) return; closeT.stop(); open = true }
         else if (!pinned) closeT.restart()
     }
+    onFsActiveChanged: if (fsActive && open && !pinned) close()
 
     PanelWindow {
         id: win
@@ -63,6 +71,13 @@ Scope {
         WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
 
         mask: Region { item: zone }
+
+        // held open by a click or the key: a click anywhere outside closes it (hover-opened, it folds by itself)
+        HyprlandFocusGrab {
+            windows: [win]
+            active: root.open && (root.pinned || root.clickMode)
+            onCleared: root.close()
+        }
 
         Item {
             id: zone
@@ -79,6 +94,15 @@ Scope {
                     root.zoneHover = hovered
                     if (hovered) closeT.stop()
                     else if (!root.pinned && !root.clickMode) closeT.restart()
+                }
+            }
+            // the empty margin around the box (it also covers the corner trigger while the box is out): a click there closes it
+            MouseArea {
+                anchors.fill: parent
+                acceptedButtons: Qt.LeftButton
+                onClicked: m => {
+                    var q = mapToItem(box, m.x, m.y)
+                    if (q.x < 0 || q.y < 0 || q.x > box.width || q.y > box.height) root.close()
                 }
             }
 
@@ -117,6 +141,27 @@ Scope {
                     player: root.player
                     visible: root.open
                     onOpenMusic: tab => root.openMusic(tab)
+                }
+
+                // always-there way out: a small round close button in the box's top corner
+                Rectangle {
+                    id: xBtn
+                    width: 24; height: 24; radius: 12
+                    anchors.top: parent.top; anchors.right: parent.right
+                    anchors.topMargin: 10; anchors.rightMargin: 10
+                    color: xMa.containsMouse ? Qt.alpha(root.pal.accent, 0.28) : Qt.alpha(root.pal.text, 0.08)
+                    opacity: (xMa.containsMouse || root.zoneHover || root.pinned || root.clickMode) ? 1 : 0
+                    Behavior on opacity { NumberAnimation { duration: root.pal.dFast } }
+                    Behavior on color { ColorAnimation { duration: root.pal.dFast } }
+                    Text {
+                        anchors.centerIn: parent
+                        text: String.fromCodePoint(0x2715)
+                        color: root.pal.text
+                        font.family: root.pal.uiFont
+                        font.pixelSize: 11
+                        renderType: Text.QtRendering
+                    }
+                    MouseArea { id: xMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.close() }
                 }
             }
         }

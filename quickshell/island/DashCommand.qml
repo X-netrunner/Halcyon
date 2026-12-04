@@ -87,7 +87,7 @@ Item {
         radius: root.pal.rMd
         color: barMa.containsMouse ? Qt.alpha(root.pal.text, 0.09) : Qt.alpha(root.pal.text, 0.06)
         Behavior on color { ColorAnimation { duration: root.pal.dFast; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
-        Text {
+        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
             id: mag
             x: 16; anchors.verticalCenter: parent.verticalCenter
             text: String.fromCodePoint(0xF0349)
@@ -95,7 +95,7 @@ Item {
             font.family: root.pal.font
             font.pixelSize: 18
         }
-        Text {
+        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
             x: mag.x + mag.width + 10
             anchors.verticalCenter: parent.verticalCenter
             text: "Search apps, files, settings, commands"
@@ -108,7 +108,7 @@ Item {
             width: hint.implicitWidth + 14; height: 22
             radius: 7
             color: Qt.alpha(root.pal.text, 0.07)
-            Text {
+            Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                 id: hint
                 anchors.centerIn: parent
                 text: "Super"
@@ -156,7 +156,7 @@ Item {
         x: root.pad; y: sw.y + sw.height + 12
         width: root.listW
         spacing: 0
-        Text {
+        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
             leftPadding: 10
             height: 22
             text: "Go to"
@@ -176,7 +176,7 @@ Item {
                 radius: root.pal.rSm
                 color: li.lit ? Qt.alpha(root.pal.accent, 0.14) : "transparent"
                 Behavior on color { ColorAnimation { duration: root.pal.dFast; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
-                Text {
+                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                     id: lg
                     x: 10; anchors.verticalCenter: parent.verticalCenter
                     width: 22
@@ -185,7 +185,7 @@ Item {
                     font.family: root.pal.font
                     font.pixelSize: 16
                 }
-                Text {
+                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                     x: lg.x + lg.width + 8
                     anchors.verticalCenter: parent.verticalCenter
                     text: li.modelData.t
@@ -211,7 +211,7 @@ Item {
         x: root.pad + root.listW + 10; y: sw.y + sw.height + 12
         width: root.innerW - root.listW - 10
         height: root.listH
-        Text {
+        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
             x: 14; y: 12
             text: "Next up"
             color: root.pal.muted
@@ -222,7 +222,7 @@ Item {
             x: 14; y: 32
             width: parent.width - 28
             spacing: 2
-            Text {
+            Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                 width: parent.width
                 elide: Text.ElideRight
                 text: root.upcoming ? root.upcoming.title : (root.linked ? "Nothing planned" : "Calendar not connected")
@@ -231,7 +231,7 @@ Item {
                 font.pixelSize: root.pal.tBody
                 font.weight: Font.Medium
             }
-            Text {
+            Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                 visible: root.upcoming !== null
                 width: parent.width
                 elide: Text.ElideRight
@@ -252,7 +252,7 @@ Item {
             width: parent.width - 28; height: 1
             color: root.pal.line
         }
-        Text {
+        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
             x: 14; y: 108
             text: "Now playing"
             color: root.pal.muted
@@ -268,7 +268,7 @@ Item {
             on: root.has && root.player.isPlaying
             onClicked: { if (root.has && root.player.canTogglePlaying) root.player.togglePlaying() }
         }
-        Text {
+        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
             x: pp.x + pp.width + 10
             width: parent.width - x - 14
             anchors.verticalCenter: pp.verticalCenter

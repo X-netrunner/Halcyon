@@ -63,7 +63,7 @@ Item {
                                   : (sMa.containsMouse && !seg.off ? nav.pal.fillHover : "transparent")
                     Behavior on color { ColorAnimation { duration: nav.pal.dFast; easing.type: Easing.BezierSpline; easing.bezierCurve: nav.pal.curveCalm } }
                 }
-                Text {
+                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                     anchors.centerIn: parent
                     text: String.fromCodePoint(seg.modelData.glyph || 0)
                     color: seg.on ? nav.pal.accent : (sMa.containsMouse ? nav.pal.text : nav.pal.muted)
@@ -104,7 +104,7 @@ Item {
                             color: Qt.alpha(nav.pal.surfaceHi, 0.97)
                             border.width: 1
                             border.color: nav.pal.lineSoft
-                            Text {
+                            Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                 id: tipTxt
                                 anchors.centerIn: parent
                                 text: seg.modelData.label
@@ -120,7 +120,7 @@ Item {
         }
     }
 
-    Text {
+    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.top: bar.bottom
         anchors.topMargin: 4

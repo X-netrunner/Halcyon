@@ -558,7 +558,7 @@ PanelWindow {
                 visible: show
                 width: win.vert ? notch.bh : (show ? win.icoH + 4 : 0)
                 height: win.vert ? (show ? win.icoH + 4 : 0) : notch.bh
-                Text {
+                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                     anchors.centerIn: parent
                     text: String.fromCodePoint(spItem.modelData.glyph)
                     color: spItem.lit ? win.ac : Qt.alpha(win.pal.text, spMa.containsMouse ? 0.8 : 0.5)
@@ -622,7 +622,7 @@ PanelWindow {
                 id: clkBox
                 implicitWidth: win.vert ? notch.bh : clkH.implicitWidth
                 implicitHeight: win.vert ? clkV.implicitHeight : notch.bh
-                Text {
+                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                     id: clkH
                     visible: !win.vert
                     height: notch.bh
@@ -638,7 +638,7 @@ PanelWindow {
                     visible: win.vert
                     anchors.centerIn: parent
                     spacing: win.rail ? 3 : 0
-                    Text {
+                    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                         visible: win.rail
                         width: notch.bh
                         horizontalAlignment: Text.AlignHCenter
@@ -649,11 +649,11 @@ PanelWindow {
                     }
                     Column {
                         spacing: 0
-                        Text { width: notch.bh; horizontalAlignment: Text.AlignHCenter; text: notch.hourStr; color: win.rail ? notch.railTint : win.pal.text; font.family: win.pal.uiFont; font.pixelSize: win.rail ? win.rm.clockPx : win.textPx; font.weight: Font.Medium; lineHeight: win.rail ? 0.92 : 1.0; lineHeightMode: Text.ProportionalHeight }
-                        Text { width: notch.bh; horizontalAlignment: Text.AlignHCenter; text: notch.minStr; color: win.rail ? notch.railTint : win.pal.text; font.family: win.pal.uiFont; font.pixelSize: win.rail ? win.rm.clockPx : win.textPx; font.weight: Font.Medium; lineHeight: win.rail ? 0.92 : 1.0; lineHeightMode: Text.ProportionalHeight }
-                        Text { visible: win.showSeconds; width: notch.bh; horizontalAlignment: Text.AlignHCenter; text: notch.secStr; color: win.rail ? Qt.alpha(notch.railTint, 0.7) : win.pal.muted; font.family: win.pal.uiFont; font.pixelSize: win.rail ? win.rm.smallPx : Math.max(9, win.textPx - 3); lineHeight: win.rail ? 0.92 : 1.0; lineHeightMode: Text.ProportionalHeight }
+                        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; width: notch.bh; horizontalAlignment: Text.AlignHCenter; text: notch.hourStr; color: win.rail ? notch.railTint : win.pal.text; font.family: win.pal.uiFont; font.pixelSize: win.rail ? win.rm.clockPx : win.textPx; font.weight: Font.Medium; lineHeight: win.rail ? 0.92 : 1.0; lineHeightMode: Text.ProportionalHeight }
+                        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; width: notch.bh; horizontalAlignment: Text.AlignHCenter; text: notch.minStr; color: win.rail ? notch.railTint : win.pal.text; font.family: win.pal.uiFont; font.pixelSize: win.rail ? win.rm.clockPx : win.textPx; font.weight: Font.Medium; lineHeight: win.rail ? 0.92 : 1.0; lineHeightMode: Text.ProportionalHeight }
+                        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; visible: win.showSeconds; width: notch.bh; horizontalAlignment: Text.AlignHCenter; text: notch.secStr; color: win.rail ? Qt.alpha(notch.railTint, 0.7) : win.pal.muted; font.family: win.pal.uiFont; font.pixelSize: win.rail ? win.rm.smallPx : Math.max(9, win.textPx - 3); lineHeight: win.rail ? 0.92 : 1.0; lineHeightMode: Text.ProportionalHeight }
                     }
-                    Text { visible: !win.clock24; width: notch.bh; horizontalAlignment: Text.AlignHCenter; text: win.rail ? notch.apStr.toLowerCase() : notch.apStr; color: win.rail ? Qt.alpha(notch.railTint, 0.75) : win.pal.muted; font.family: win.pal.uiFont; font.pixelSize: win.rail ? win.rm.smallPx : Math.max(9, win.textPx - 4) }
+                    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; visible: !win.clock24; width: notch.bh; horizontalAlignment: Text.AlignHCenter; text: win.rail ? notch.apStr.toLowerCase() : notch.apStr; color: win.rail ? Qt.alpha(notch.railTint, 0.75) : win.pal.muted; font.family: win.pal.uiFont; font.pixelSize: win.rail ? win.rm.smallPx : Math.max(9, win.textPx - 4) }
                 }
                 TapHandler { acceptedButtons: Qt.LeftButton; onTapped: { if (win.calClock) win.clockClicked(); else win.statusTap() } }
                 TapHandler { acceptedButtons: Qt.RightButton; onTapped: win.clockToggled("24h") }
@@ -666,7 +666,7 @@ PanelWindow {
                 id: dateBox
                 implicitWidth: win.vert ? notch.bh : dateH.implicitWidth
                 implicitHeight: win.vert ? dateV.implicitHeight : notch.bh
-                Text {
+                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                     id: dateH
                     visible: !win.vert
                     height: notch.bh
@@ -680,9 +680,9 @@ PanelWindow {
                     id: dateV
                     visible: win.vert
                     anchors.centerIn: parent
-                    Text { width: notch.bh; horizontalAlignment: Text.AlignHCenter; text: notch.dayStr; color: win.rail ? Qt.alpha(notch.railTint, 0.75) : win.pal.muted; font.family: win.pal.uiFont; font.pixelSize: win.rail ? win.rm.smallPx : Math.max(9, win.textPx - 3) }
-                    Text { width: notch.bh; horizontalAlignment: Text.AlignHCenter; text: notch.dayNumStr; color: win.rail ? notch.railTint : win.pal.text; font.family: win.pal.uiFont; font.pixelSize: win.rail ? win.rm.clockPx : Math.max(10, win.textPx - 1); font.weight: Font.Medium }
-                    Text { width: notch.bh; horizontalAlignment: Text.AlignHCenter; text: notch.monStr; color: win.rail ? Qt.alpha(notch.railTint, 0.75) : win.pal.muted; font.family: win.pal.uiFont; font.pixelSize: win.rail ? win.rm.smallPx : Math.max(9, win.textPx - 3) }
+                    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; width: notch.bh; horizontalAlignment: Text.AlignHCenter; text: notch.dayStr; color: win.rail ? Qt.alpha(notch.railTint, 0.75) : win.pal.muted; font.family: win.pal.uiFont; font.pixelSize: win.rail ? win.rm.smallPx : Math.max(9, win.textPx - 3) }
+                    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; width: notch.bh; horizontalAlignment: Text.AlignHCenter; text: notch.dayNumStr; color: win.rail ? notch.railTint : win.pal.text; font.family: win.pal.uiFont; font.pixelSize: win.rail ? win.rm.clockPx : Math.max(10, win.textPx - 1); font.weight: Font.Medium }
+                    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; width: notch.bh; horizontalAlignment: Text.AlignHCenter; text: notch.monStr; color: win.rail ? Qt.alpha(notch.railTint, 0.75) : win.pal.muted; font.family: win.pal.uiFont; font.pixelSize: win.rail ? win.rm.smallPx : Math.max(9, win.textPx - 3) }
                 }
             }
         }
@@ -709,8 +709,8 @@ PanelWindow {
                             required property var modelData
                             spacing: 4
                             anchors.verticalCenter: parent ? parent.verticalCenter : undefined
-                            Text { text: modelData.k; color: win.pal.muted; font.family: win.pal.uiFont; font.pixelSize: win.pal.tCap; font.weight: Font.Medium; anchors.verticalCenter: parent.verticalCenter }
-                            Text { text: modelData.v; color: modelData.frac > 0.9 ? win.pal.bad : (modelData.frac > 0.75 ? win.pal.warn : win.pal.text); font.family: win.pal.uiFont; font.pixelSize: win.pal.tBody; font.weight: Font.Medium; anchors.verticalCenter: parent.verticalCenter }
+                            Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; text: modelData.k; color: win.pal.muted; font.family: win.pal.uiFont; font.pixelSize: win.pal.tCap; font.weight: Font.Medium; anchors.verticalCenter: parent.verticalCenter }
+                            Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; text: modelData.v; color: modelData.frac > 0.9 ? win.pal.bad : (modelData.frac > 0.75 ? win.pal.warn : win.pal.text); font.family: win.pal.uiFont; font.pixelSize: win.pal.tBody; font.weight: Font.Medium; anchors.verticalCenter: parent.verticalCenter }
                         }
                     }
                 }
@@ -724,8 +724,8 @@ PanelWindow {
                         delegate: Column {
                             required property var modelData
                             width: notch.bh
-                            Text { width: parent.width; horizontalAlignment: Text.AlignHCenter; text: modelData.k; color: win.pal.muted; font.family: win.pal.uiFont; font.pixelSize: Math.max(8, win.pal.tCap - 1); font.weight: Font.Medium }
-                            Text { width: parent.width; horizontalAlignment: Text.AlignHCenter; text: modelData.v; color: modelData.frac > 0.9 ? win.pal.bad : (modelData.frac > 0.75 ? win.pal.warn : win.pal.text); font.family: win.pal.uiFont; font.pixelSize: win.pal.tBody; font.weight: Font.Medium }
+                            Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; width: parent.width; horizontalAlignment: Text.AlignHCenter; text: modelData.k; color: win.pal.muted; font.family: win.pal.uiFont; font.pixelSize: Math.max(8, win.pal.tCap - 1); font.weight: Font.Medium }
+                            Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; width: parent.width; horizontalAlignment: Text.AlignHCenter; text: modelData.v; color: modelData.frac > 0.9 ? win.pal.bad : (modelData.frac > 0.75 ? win.pal.warn : win.pal.text); font.family: win.pal.uiFont; font.pixelSize: win.pal.tBody; font.weight: Font.Medium }
                         }
                     }
                 }
@@ -862,7 +862,7 @@ PanelWindow {
                 implicitWidth: win.vert ? notch.bh : aLen
                 implicitHeight: win.vert ? aLen : notch.bh
                 clip: true
-                Text {
+                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                     id: btText
                     anchors.centerIn: parent
                     text: String.fromCodePoint(0xF00AF)
@@ -903,7 +903,7 @@ PanelWindow {
                         Behavior on width { NumberAnimation { duration: win.pal.dMed; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
                     }
                 }
-                Text {
+                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                     id: pctText
                     visible: win.showBatPct
                     x: win.vert ? Math.round((notch.bh - implicitWidth) / 2) : bat.bw + 5
@@ -927,7 +927,7 @@ PanelWindow {
                 implicitWidth: win.vert ? notch.bh : aLen
                 implicitHeight: win.vert ? aLen : notch.bh
                 clip: true
-                Text { id: cafText; anchors.centerIn: parent; text: String.fromCodePoint(0xF0176); color: win.ac; font.family: win.pal.font; font.pixelSize: win.icoH }
+                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; id: cafText; anchors.centerIn: parent; text: String.fromCodePoint(0xF0176); color: win.ac; font.family: win.pal.font; font.pixelSize: win.icoH }
             }
         }
 
@@ -944,7 +944,7 @@ PanelWindow {
                     width: win.rm.icoCell + 6; height: win.rm.icoCell + 6; radius: width / 2
                     color: win.numLock ? Qt.alpha(win.ac, 0.20) : (nlRailMa.containsMouse ? Qt.alpha(win.ac, 0.12) : "transparent")
                     Behavior on color { ColorAnimation { duration: win.pal.dFast; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
-                    Text {
+                    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                         anchors.centerIn: parent
                         text: String.fromCodePoint(0xF0313)
                         color: win.numLock ? win.ac : Qt.alpha(win.ac, nlRailMa.containsMouse ? 0.65 : 0.40)
@@ -971,7 +971,7 @@ PanelWindow {
                     border.width: win.numLock ? 0 : 1
                     border.color: Qt.alpha(win.pal.text, nlMa.containsMouse ? 0.45 : 0.28)
                     Behavior on color { ColorAnimation { duration: win.pal.dFast; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
-                    Text {
+                    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                         id: nlText
                         anchors.centerIn: parent
                         text: "123"
@@ -1007,16 +1007,16 @@ PanelWindow {
                     visible: !win.vert
                     anchors.centerIn: parent
                     spacing: 4
-                    Text { text: String.fromCodePoint(0xF051B); color: win.ac; font.family: win.pal.font; font.pixelSize: win.icoH; anchors.verticalCenter: parent.verticalCenter }
-                    Text { text: win.focusText; color: win.pal.text; font.family: win.pal.uiFont; font.pixelSize: Math.max(10, win.textPx - 2); font.weight: Font.Medium; anchors.verticalCenter: parent.verticalCenter }
+                    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; text: String.fromCodePoint(0xF051B); color: win.ac; font.family: win.pal.font; font.pixelSize: win.icoH; anchors.verticalCenter: parent.verticalCenter }
+                    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; text: win.focusText; color: win.pal.text; font.family: win.pal.uiFont; font.pixelSize: Math.max(10, win.textPx - 2); font.weight: Font.Medium; anchors.verticalCenter: parent.verticalCenter }
                 }
                 Column {
                     id: focusCol
                     visible: win.vert
                     anchors.centerIn: parent
                     spacing: 2
-                    Text { width: notch.bh; horizontalAlignment: Text.AlignHCenter; text: String.fromCodePoint(0xF051B); color: win.ac; font.family: win.pal.font; font.pixelSize: win.icoH }
-                    Text { width: notch.bh; horizontalAlignment: Text.AlignHCenter; text: win.focusText; color: win.pal.text; font.family: win.pal.uiFont; font.pixelSize: Math.max(9, win.textPx - 4); font.weight: Font.Medium }
+                    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; width: notch.bh; horizontalAlignment: Text.AlignHCenter; text: String.fromCodePoint(0xF051B); color: win.ac; font.family: win.pal.font; font.pixelSize: win.icoH }
+                    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; width: notch.bh; horizontalAlignment: Text.AlignHCenter; text: win.focusText; color: win.pal.text; font.family: win.pal.uiFont; font.pixelSize: Math.max(9, win.textPx - 4); font.weight: Font.Medium }
                 }
             }
         }
@@ -1033,7 +1033,7 @@ PanelWindow {
                     anchors.centerIn: parent
                     width: bgIco.implicitWidth
                     height: bgIco.implicitHeight
-                    Text { id: bgIco; text: String.fromCodePoint(0xF003B); color: win.ac; font.family: win.pal.font; font.pixelSize: win.icoH }
+                    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; id: bgIco; text: String.fromCodePoint(0xF003B); color: win.ac; font.family: win.pal.font; font.pixelSize: win.icoH }
                     // a dot on the icon's corner: something is running in the background (click to see what)
                     Rectangle {
                         readonly property int d: Math.max(6, Math.round(win.icoH * 0.38))
@@ -1061,7 +1061,7 @@ PanelWindow {
                     radius: width / 2
                     color: logoMa.containsMouse ? Qt.alpha(win.ac, 0.16) : "transparent"
                     Behavior on color { ColorAnimation { duration: win.pal.dFast; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
-                    Text {
+                    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                         anchors.centerIn: parent
                         text: String.fromCodePoint(0xF08C7)
                         color: logoMa.containsMouse ? win.ac : (win.rail ? notch.railTint : Qt.alpha(win.pal.text, 0.85))
@@ -1097,7 +1097,7 @@ PanelWindow {
                     border.color: Qt.alpha(pwrBox.errCol, 0.45)
                     Behavior on color { ColorAnimation { duration: win.pal.dFast; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
                     Behavior on border.color { ColorAnimation { duration: win.pal.dFast; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
-                    Text {
+                    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                         anchors.centerIn: parent
                         text: String.fromCodePoint(0xF0425)
                         color: pwrBox.errCol

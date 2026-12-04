@@ -13,7 +13,7 @@ Rectangle {
     Column {
         anchors.centerIn: parent
         spacing: 1
-        Text {
+        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
             anchors.horizontalCenter: parent.horizontalCenter
             text: rt.value
             color: rt.tone
@@ -21,7 +21,7 @@ Rectangle {
             font.pixelSize: (rt.pal ? rt.pal.tTitle : 15) + 6
             font.weight: Font.Medium
         }
-        Text {
+        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
             anchors.horizontalCenter: parent.horizontalCenter
             text: rt.caption
             color: rt.pal ? rt.pal.muted : "#aaaaaa"

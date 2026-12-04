@@ -23,14 +23,14 @@ Rectangle {
         anchors.top: parent.top
         anchors.margins: 12
         spacing: 4
-        Text {
+        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
             text: tl.label
             color: tl.pal.muted
             font.family: tl.pal.uiFont
             font.pixelSize: tl.pal.tCap
             font.weight: Font.Medium
         }
-        Text {
+        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
             Layout.fillWidth: true
             text: tl.value
             elide: Text.ElideRight
@@ -39,7 +39,7 @@ Rectangle {
             font.pixelSize: tl.pal.tTitle
             font.weight: Font.Medium
         }
-        Text {
+        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
             Layout.fillWidth: true
             visible: tl.sub !== ""
             text: tl.sub

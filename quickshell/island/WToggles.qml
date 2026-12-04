@@ -65,7 +65,7 @@ WBase {
 
     implicitWidth: grid.implicitWidth
     implicitHeight: Math.max(grid.implicitHeight, 30)
-    Text {
+    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
         visible: root.items.length === 0
         anchors.centerIn: parent
         text: root.isShort ? "Add buttons in the Widget builder" : "Pick buttons in the Widget builder"

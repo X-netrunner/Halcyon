@@ -23,7 +23,7 @@ ColumnLayout {
                 implicitHeight: 24
                 radius: 8
                 color: tgMa.containsMouse ? vc.pal.fillHover : vc.pal.fill
-                Text { id: tgTxt; anchors.centerIn: parent; text: modelData.tag; color: vc.pal.text; font.family: vc.pal.mono; font.pixelSize: vc.pal.tCap }
+                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; id: tgTxt; anchors.centerIn: parent; text: modelData.tag; color: vc.pal.text; font.family: vc.pal.mono; font.pixelSize: vc.pal.tCap }
                 MouseArea { id: tgMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; enabled: !vc.locked; onClicked: vc.ask("install", card.comp.id, modelData.tag, modelData.tag) }
             }
         }
@@ -44,7 +44,7 @@ ColumnLayout {
                 anchors { fill: parent; leftMargin: 10; rightMargin: 8 }
                 spacing: 12
                 VersionText { pal: vc.pal; kind: "mono"; text: cr.modelData.short; color: vc.pal.accent; Layout.preferredWidth: 64 }
-                Text {
+                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                     Layout.fillWidth: true
                     text: cr.modelData.subject
                     color: vc.pal.text

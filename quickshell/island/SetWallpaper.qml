@@ -19,7 +19,7 @@ ColumnLayout {
         Rectangle {
             Layout.fillWidth: true; Layout.preferredHeight: 36; radius: 18
             color: root.pal.zen ? root.pal.field : Qt.alpha(root.pal.bg, 0.5); border.width: root.pal.zen && !wpQueryIn.activeFocus ? 0 : 1; border.color: wpQueryIn.activeFocus ? root.pal.accent : root.pal.lineSoft
-            TextInput {
+            TextInput { font.hintingPreference: Font.PreferNoHinting;
                 id: wpQueryIn
                 anchors.fill: parent; anchors.leftMargin: 14; anchors.rightMargin: 14
                 verticalAlignment: TextInput.AlignVCenter
@@ -28,7 +28,7 @@ ColumnLayout {
                 text: root.opt.wpQuery || ""
                 onEditingFinished: root.change("opt:wpQuery", text.trim())
                 onAccepted: { root.change("opt:wpQuery", text.trim()); wpFetchSoon.restart() }
-                Text { visible: !parent.text && !parent.activeFocus; anchors.verticalCenter: parent.verticalCenter; text: "Search word, e.g. cyberpunk, mountains, gengar"; color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: root.pal.tBody }
+                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; visible: !parent.text && !parent.activeFocus; anchors.verticalCenter: parent.verticalCenter; text: "Search word, e.g. cyberpunk, mountains, gengar"; color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: root.pal.tBody }
             }
         }
         ActionChip { pal: root.pal; glyph: String.fromCodePoint(0xF0976); label: "Fetch"; onClicked: { root.change("opt:wpQuery", wpQueryIn.text.trim()); wpFetchSoon.restart() } }
@@ -37,14 +37,14 @@ ColumnLayout {
         Layout.fillWidth: true
         visible: !wpCol.onlineOnly
         spacing: 14
-        Text { text: String.fromCodePoint(0xF024B); color: root.pal.accent; font.family: root.pal.font; font.pixelSize: 16 }
-        Text {
+        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; text: String.fromCodePoint(0xF024B); color: root.pal.accent; font.family: root.pal.font; font.pixelSize: 16 }
+        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
             Layout.fillWidth: true
             text: root.wp.dir !== "" ? root.wp.dir : "~/Pictures/Wallpapers"
             elide: Text.ElideMiddle
             color: root.pal.text; font.family: root.pal.mono; font.pixelSize: root.pal.tBody
         }
-        Text { text: (root.wp.files ? root.wp.files.length : 0) + " images"; color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: root.pal.tCap }
+        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; text: (root.wp.files ? root.wp.files.length : 0) + " images"; color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: root.pal.tCap }
     }
     Flow {
         Layout.fillWidth: true
@@ -93,20 +93,20 @@ ColumnLayout {
                         visible: th.now
                         anchors { right: parent.right; top: parent.top; margins: 6 }
                         width: 18; height: 18; radius: 9; color: root.pal.accent
-                        Text { anchors.centerIn: parent; text: "✓"; color: root.pal.bg; font.pixelSize: 11; font.weight: Font.DemiBold }
+                        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; anchors.centerIn: parent; text: "✓"; color: root.pal.bg; font.pixelSize: 11; font.weight: Font.DemiBold }
                     }
                     MouseArea { id: thMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.pickWallpaper(th.modelData.path) }
                 }
             }
         }
     }
-    Text {
+    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
         Layout.fillWidth: true
         visible: !wpCol.onlineOnly
         text: root.wp.files && root.wp.files.length > 0 ? "Click one to use it. Drop more images into the folder (or Add wallpapers) and they show up here." : "No images in that folder yet. Use Add wallpapers, or open the folder and drop .jpg / .png / .webp files in."
         color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: 10; wrapMode: Text.WordWrap
     }
-    Text {
+    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
         Layout.fillWidth: true
         visible: wpCol.onlineOnly
         text: "Online: Next wallpaper fetches a new " + (root.opt.wpCat || "nature") + " picture. The next one is downloaded in the background, so it is instant. Keep this one saves the current picture into your folder. Switch Source to Local or Mixed to use your own folder again."

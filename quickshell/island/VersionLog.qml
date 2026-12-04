@@ -23,10 +23,10 @@ Rectangle {
         RowLayout {
             visible: card.mine
             Layout.fillWidth: true
-            Text { text: vc.opStep !== "" ? vc.opStep : "Taking care of it…"; color: vc.pal.text; font.family: vc.pal.uiFont; font.pixelSize: vc.pal.tBody - 1; font.weight: Font.Normal; Layout.fillWidth: true; elide: Text.ElideRight }
+            Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; text: vc.opStep !== "" ? vc.opStep : "Taking care of it…"; color: vc.pal.text; font.family: vc.pal.uiFont; font.pixelSize: vc.pal.tBody - 1; font.weight: Font.Normal; Layout.fillWidth: true; elide: Text.ElideRight }
             VersionBtn { pal: vc.pal; label: "Cancel"; onClicked: vc.cancelOp() }
         }
-        Text {
+        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
             visible: card.mine && vc.opLines.length > 0
             Layout.fillWidth: true
             text: vc.lastLines(7)
@@ -37,7 +37,7 @@ Rectangle {
             maximumLineCount: 7
             wrapMode: Text.NoWrap
         }
-        Text {
+        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
             visible: !card.mine && card.res !== null
             Layout.fillWidth: true
             wrapMode: Text.WordWrap
@@ -47,7 +47,7 @@ Rectangle {
             font.family: vc.pal.uiFont
             font.pixelSize: vc.pal.tBody - 1
         }
-        Text {
+        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
             visible: !card.mine && card.res !== null && !!card.res.restored
             Layout.fillWidth: true
             wrapMode: Text.WordWrap

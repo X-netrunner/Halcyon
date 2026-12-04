@@ -26,7 +26,7 @@ ColumnLayout {
     width: parent ? parent.width : 0
     spacing: 12
 
-    Text {
+    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
         visible: !bb.editable
         Layout.fillWidth: true
         wrapMode: Text.WordWrap
@@ -68,7 +68,7 @@ ColumnLayout {
                             height: 20
                             radius: 10
                             color: Qt.alpha(bb.pal.accent, 0.20)
-                            Text {
+                            Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                 id: pvT
                                 anchors.centerIn: parent
                                 text: BL.shortOf(parent.modelData)
@@ -78,7 +78,7 @@ ColumnLayout {
                             }
                         }
                     }
-                    Text {
+                    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                         visible: bb.cur[pvZone.modelData.k].length === 0
                         text: "empty"
                         color: bb.pal.muted

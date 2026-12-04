@@ -10,7 +10,7 @@ Rectangle {
     implicitWidth: lab.implicitWidth + 14
     radius: 9
     color: Qt.alpha(tone, 0.14)
-    Text {
+    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
         id: lab
         anchors.centerIn: parent
         text: pill.text

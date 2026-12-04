@@ -62,7 +62,7 @@ ColumnLayout {
                 RowLayout {
                     Layout.fillWidth: true
                     spacing: 8
-                    Text {
+                    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                         Layout.fillWidth: true
                         elide: Text.ElideRight
                         text: row.modelData.title
@@ -81,7 +81,7 @@ ColumnLayout {
                             color: Qt.alpha(dv.pal.text, 0.07)
                             border.width: dv.pal.bw
                             border.color: Qt.alpha(dv.pal.text, 0.12)
-                            Text { id: kt; anchors.centerIn: parent; text: modelData; color: dv.pal.muted; font.family: dv.pal.mono || dv.pal.font; font.pixelSize: 10 }
+                            Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; id: kt; anchors.centerIn: parent; text: modelData; color: dv.pal.muted; font.family: dv.pal.mono || dv.pal.font; font.pixelSize: 10 }
                         }
                     }
                     Rectangle {
@@ -90,10 +90,10 @@ ColumnLayout {
                         implicitHeight: 20
                         radius: 10
                         color: Qt.alpha(dv.pal.accent, 0.2)
-                        Text { id: nt; anchors.centerIn: parent; text: "New"; color: dv.pal.accent; font.family: dv.pal.uiFont; font.pixelSize: 10; font.weight: Font.Medium }
+                        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; id: nt; anchors.centerIn: parent; text: "New"; color: dv.pal.accent; font.family: dv.pal.uiFont; font.pixelSize: 10; font.weight: Font.Medium }
                     }
                 }
-                Text {
+                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                     Layout.fillWidth: true
                     // the new style lists the titles only; a click opens the whole text
                     visible: row.expanded || !(dv.pal.zen && dv.pal.hideHints)

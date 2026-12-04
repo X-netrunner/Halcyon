@@ -1,4 +1,5 @@
 import QtQuick
+import QtQuick.Effects
 import QtQuick.Layouts
 import Quickshell
 import Quickshell.Wayland
@@ -215,7 +216,7 @@ Scope {
         color: Qt.alpha(tint, dim ? 0.06 : 0.14)
         border.width: 1
         border.color: Qt.alpha(tint, dim ? 0.18 : 0.38)
-        Text {
+        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
             id: capText
             anchors.centerIn: parent
             text: cap.label
@@ -239,13 +240,13 @@ Scope {
         color: fld.pal.zen ? fld.pal.field : Qt.alpha(fld.pal.bg, 0.55)
         border.width: fld.pal.zen && !inp.activeFocus ? 0 : 1
         border.color: inp.activeFocus ? fld.pal.lineFocus : fld.pal.line
-        Text {
+        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
             anchors.left: parent.left; anchors.leftMargin: 10; anchors.verticalCenter: parent.verticalCenter
             visible: inp.text === "" && !inp.activeFocus
             text: fld.placeholder
             color: fld.pal.muted; font.family: fld.pal.uiFont; font.pixelSize: fld.pal.tBody
         }
-        TextInput {
+        TextInput { font.hintingPreference: Font.PreferNoHinting;
             id: inp
             anchors.fill: parent; anchors.leftMargin: 10; anchors.rightMargin: 10
             verticalAlignment: TextInput.AlignVCenter
@@ -310,7 +311,7 @@ Scope {
                     id: head
                     anchors { left: parent.left; right: parent.right; top: parent.top; margins: 24 }
                     spacing: 14
-                    Text { visible: !root.pal.zen; text: String.fromCodePoint(0xF030C); color: root.pal.accent; font.family: root.pal.font; font.pixelSize: 22 }
+                    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; visible: !root.pal.zen; text: String.fromCodePoint(0xF030C); color: root.pal.accent; font.family: root.pal.font; font.pixelSize: 22 }
                     BoxTitle { pal: root.pal; size: 20; title: "Shortcuts" }
                     RoundBtn { pal: root.pal; glyph: "✕"; size: 32; onClicked: root.hide() }
                 }
@@ -328,13 +329,13 @@ Scope {
                         color: root.pal.zen ? root.pal.field : Qt.alpha(root.pal.bg, 0.55)
                         border.width: root.pal.zen && !search.activeFocus ? 0 : 1
                         border.color: search.activeFocus ? root.pal.lineFocus : root.pal.line
-                        Text {
+                        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                             anchors.left: parent.left; anchors.leftMargin: 14; anchors.verticalCenter: parent.verticalCenter
                             visible: search.text === ""
                             text: root.pal.zen ? "Search shortcuts" : String.fromCodePoint(0xF0349) + "  search shortcuts"
                             color: root.pal.muted; font.family: root.pal.zen ? root.pal.uiFont : root.pal.font; font.pixelSize: root.pal.tBody
                         }
-                        TextInput {
+                        TextInput { font.hintingPreference: Font.PreferNoHinting;
                             id: search
                             anchors.fill: parent; anchors.leftMargin: 14; anchors.rightMargin: 14
                             verticalAlignment: TextInput.AlignVCenter
@@ -353,7 +354,7 @@ Scope {
                             Keys.onEnterPressed: { if (root.editId !== "") root.saveEdit() }
                         }
                     }
-                    Text {
+                    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                         visible: !root.pal.zen
                         text: root.shownCount + " shown  ·  click one to change it"
                         color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: root.pal.tCap
@@ -363,6 +364,7 @@ Scope {
                 }
 
                 // ---------------- pages layout: the menu of groups
+                RoundMask { id: menuMask; width: menu.width; height: menu.height; topRadius: root.pal.rMd; bottomRadius: root.pal.rMd }
                 Flickable {
                     id: menu
                     visible: root.pagesMode
@@ -371,6 +373,8 @@ Scope {
                     contentWidth: width
                     contentHeight: menuCol.height
                     clip: true
+                    layer.enabled: true         // curved edges: the content is cut by menuMask (RoundMask.qml), not by a straight line
+                    layer.effect: MultiEffect { maskEnabled: true; maskSource: menuMask; maskThresholdMin: 0.5; maskSpreadAtMin: 1.0 }
                     boundsBehavior: Flickable.StopAtBounds
                     Column {
                         id: menuCol
@@ -389,14 +393,14 @@ Scope {
                                 border.width: mi.cur ? 1 : 0
                                 border.color: root.pal.calm ? root.pal.line : Qt.alpha(root.pal.accent, 0.45)
                                 Behavior on color { ColorAnimation { duration: root.pal.dFast; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
-                                Text {
+                                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                     anchors.left: parent.left; anchors.leftMargin: 14; anchors.verticalCenter: parent.verticalCenter
                                     text: mi.modelData.title
                                     color: mi.cur ? root.pal.text : root.pal.muted
                                     font.family: root.pal.uiFont; font.pixelSize: root.pal.tBody
                                     font.weight: mi.cur ? Font.Medium : Font.Normal
                                 }
-                                Text {
+                                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                     anchors.right: parent.right; anchors.rightMargin: 14; anchors.verticalCenter: parent.verticalCenter
                                     text: mi.modelData.items.length
                                     color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: root.pal.tCap
@@ -414,12 +418,15 @@ Scope {
                 }
 
                 // ---------------- the tree (tree layout) / the list of the page (pages layout)
+                RoundMask { id: scrollMask; width: scroll.width; height: scroll.height; topRadius: root.pal.rMd; bottomRadius: root.pal.rMd }
                 Flickable {
                     id: scroll
                     anchors { left: root.pagesMode ? menu.right : parent.left; right: parent.right; top: head.bottom; bottom: foot.top; margins: 24; topMargin: 20; bottomMargin: 16; leftMargin: root.pagesMode ? 22 : 26 }
                     contentWidth: width
                     contentHeight: tree.height + 12
                     clip: true
+                    layer.enabled: true         // curved edges: the content is cut by scrollMask (RoundMask.qml), not by a straight line
+                    layer.effect: MultiEffect { maskEnabled: true; maskSource: scrollMask; maskThresholdMin: 0.5; maskSpreadAtMin: 1.0 }
                     boundsBehavior: Flickable.StopAtBounds
 
                     Item {
@@ -464,9 +471,9 @@ Scope {
                                 id: rootRow
                                 anchors.centerIn: parent
                                 spacing: 10
-                                Text { text: String.fromCodePoint(0xF030C); color: root.pal.accent; font.family: root.pal.font; font.pixelSize: 17; anchors.verticalCenter: parent.verticalCenter }
-                                Text { text: "Halcyon"; color: root.pal.text; font.family: root.pal.uiFont; font.pixelSize: root.pal.tTitle; font.weight: Font.Medium; anchors.verticalCenter: parent.verticalCenter }
-                                Text { text: Binds.countAll(root.customs, root.hasSysmode) + " things you can do"; color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: root.pal.tCap; anchors.verticalCenter: parent.verticalCenter }
+                                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; text: String.fromCodePoint(0xF030C); color: root.pal.accent; font.family: root.pal.font; font.pixelSize: 17; anchors.verticalCenter: parent.verticalCenter }
+                                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; text: "Halcyon"; color: root.pal.text; font.family: root.pal.uiFont; font.pixelSize: root.pal.tTitle; font.weight: Font.Medium; anchors.verticalCenter: parent.verticalCenter }
+                                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; text: Binds.countAll(root.customs, root.hasSysmode) + " things you can do"; color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: root.pal.tCap; anchors.verticalCenter: parent.verticalCenter }
                             }
                         }
 
@@ -549,7 +556,7 @@ Scope {
                                                 border.color: root.pal.accent
                                                 Rectangle { anchors.centerIn: parent; width: 5; height: 5; radius: 2.5; color: root.pal.accent }
                                             }
-                                            Text {
+                                            Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                                 x: root.pagesMode ? 4 : 28; anchors.verticalCenter: parent.verticalCenter
                                                 text: (root.pal.calm ? grp.modelData.title : grp.modelData.title.toUpperCase())
                                                 color: root.pal.accent
@@ -624,7 +631,7 @@ Scope {
                                                             anchors.right: keyRow.left; anchors.rightMargin: 12
                                                             anchors.verticalCenter: parent.verticalCenter
                                                             spacing: 8
-                                                            Text {
+                                                            Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                                                 Layout.fillWidth: !leaf.isCustom
                                                                 text: leaf.modelData.label
                                                                 elide: Text.ElideRight
@@ -632,7 +639,7 @@ Scope {
                                                                 font.family: root.pal.uiFont
                                                                 font.pixelSize: root.roomy ? root.pal.tBody + 1 : root.pal.tBody
                                                             }
-                                                            Text {
+                                                            Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                                                 visible: leaf.isCustom
                                                                 Layout.fillWidth: true
                                                                 text: leaf.modelData.cmd
@@ -732,7 +739,7 @@ Scope {
                                                                             onClicked: root.toggleMod(modelData.m)
                                                                         }
                                                                     }
-                                                                    Text { text: "+"; color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: 15; height: 30; verticalAlignment: Text.AlignVCenter }
+                                                                    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; text: "+"; color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: 15; height: 30; verticalAlignment: Text.AlignVCenter }
                                                                     // press-a-key box: click, then press the key
                                                                     Rectangle {
                                                                         id: capBox
@@ -741,7 +748,7 @@ Scope {
                                                                         border.width: root.pal.zen && !(root.capturing) ? 0 : 1
                                                                         border.color: root.capturing ? root.pal.accent : root.pal.line
                                                                         focus: root.capturing
-                                                                        Text {
+                                                                        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                                                             anchors.centerIn: parent
                                                                             text: root.capturing ? "press a key…" : (root.editKey !== "" ? Binds.parts(root.editKey).join("") : "click, then press a key")
                                                                             color: root.capturing || root.editKey === "" ? root.pal.muted : root.pal.text
@@ -773,7 +780,7 @@ Scope {
                                                                     }
                                                                 }
 
-                                                                Text {
+                                                                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                                                     visible: root.editError !== ""
                                                                     Layout.fillWidth: true
                                                                     text: root.editError
@@ -782,7 +789,7 @@ Scope {
                                                                     font.family: root.pal.uiFont
                                                                     font.pixelSize: root.pal.tCap
                                                                 }
-                                                                Text {
+                                                                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                                                     Layout.fillWidth: true
                                                                     visible: root.editError === ""
                                                                     text: "Will be: " + (root.editKey !== "" ? Binds.parts(Binds.build(root.editMods, root.editKey)).join(" + ") : "…") + (leaf.isCustom || root.editId === "custom:new" ? "" : "     (default: " + Binds.parts(leaf.modelData.def).join(" + ") + ")")
@@ -831,7 +838,7 @@ Scope {
                                                 Rectangle {
                                                     x: root.lx; y: 1; width: leaves.width - root.lx; height: 30; radius: 9
                                                     color: addMa.containsMouse || addLeaf.addEditing ? Qt.alpha(root.pal.surfaceHi, 0.8) : "transparent"
-                                                    Text {
+                                                    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                                         anchors.left: parent.left; anchors.leftMargin: 8; anchors.verticalCenter: parent.verticalCenter
                                                         text: "+  Add a shortcut"
                                                         color: root.pal.accent
@@ -915,7 +922,7 @@ Scope {
                                                                         onClicked: root.toggleMod(modelData.m)
                                                                     }
                                                                 }
-                                                                Text { text: "+"; color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: 15; height: 30; verticalAlignment: Text.AlignVCenter }
+                                                                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; text: "+"; color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: 15; height: 30; verticalAlignment: Text.AlignVCenter }
                                                                 Rectangle {
                                                                     id: capBox2
                                                                     width: 170; height: 30; radius: 15
@@ -923,7 +930,7 @@ Scope {
                                                                     border.width: root.pal.zen && !(root.capturing) ? 0 : 1
                                                                     border.color: root.capturing ? root.pal.accent : root.pal.line
                                                                     focus: root.capturing
-                                                                    Text {
+                                                                    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                                                         anchors.centerIn: parent
                                                                         text: root.capturing ? "press a key…" : (root.editKey !== "" ? Binds.parts(root.editKey).join("") : "click, then press a key")
                                                                         color: root.capturing || root.editKey === "" ? root.pal.muted : root.pal.text
@@ -949,7 +956,7 @@ Scope {
                                                                     }
                                                                 }
                                                             }
-                                                            Text {
+                                                            Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                                                 Layout.fillWidth: true
                                                                 text: root.editError !== "" ? root.editError : "Will be: " + (root.editKey !== "" ? Binds.parts(Binds.build(root.editMods, root.editKey)).join(" + ") : "…")
                                                                 wrapMode: Text.WordWrap

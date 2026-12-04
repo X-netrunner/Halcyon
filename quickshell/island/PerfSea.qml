@@ -206,13 +206,13 @@ PerfBase {
             x: 0; y: root.height - 40; width: root.width; height: 40
             color: Qt.alpha(root.pal.bg, 0.55)
             opacity: root.seg(0.4, 1.0)
-            Text {
+            Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                 x: 20; anchors.verticalCenter: parent.verticalCenter
                 text: "↓ " + root.rate(root.stats.down) + "     ↑ " + root.rate(root.stats.up)
                 color: root.pal.text
                 font.family: root.pal.uiFont; font.pixelSize: root.pal.tCap + 2
             }
-            Text {
+            Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                 anchors.right: parent.right; anchors.rightMargin: 20; anchors.verticalCenter: parent.verticalCenter
                 text: root.profileLabel + (root.sysmode !== "" ? " · " + root.sysmode : "")
                 color: root.pal.muted
@@ -233,14 +233,14 @@ PerfBase {
             width: 120; height: 52
             opacity: e
             transform: Translate { y: (1 - lab.e) * -10 }
-            Text {
+            Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                 width: parent.width; horizontalAlignment: Text.AlignHCenter
                 text: lab.ln.name
                 color: root.pal.muted
                 font.family: root.pal.uiFont; font.pixelSize: root.pal.tCap - 1; font.letterSpacing: 0
                 font.capitalization: Font.MixedCase
             }
-            Text {
+            Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                 y: 14
                 width: parent.width; horizontalAlignment: Text.AlignHCenter; elide: Text.ElideRight
                 text: lab.ln.value
@@ -251,7 +251,7 @@ PerfBase {
     }
 
     // the battery's number under the sun / moon (red only at 20 % or less, green while charging)
-    Text {
+    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
         visible: root.hasBat
         opacity: root.seg(0.3, 0.8)
         x: 580; y: 100; width: 80

@@ -60,7 +60,7 @@ WBase {
     // measured outside the loader so implicitWidth never depends on the loaded item
     Row { id: slim; visible: false; spacing: root.sz(8); Repeater { model: root.toggles; delegate: Item { width: root.sz(40); height: 1 } } Item { visible: root.showVol; width: root.sz(110); height: 1 } Item { visible: root.showBri; width: root.sz(110); height: 1 } }
     Row { id: icons; visible: false; spacing: root.sz(10); Repeater { model: root.apps; delegate: Item { width: root.sz(36); height: 1 } } }
-    Text { id: cnt; visible: false; text: root.apps.length + (root.apps.length === 1 ? " app" : " apps") + " in the background"; font.pixelSize: root.sz(14); font.family: root.face }
+    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; id: cnt; visible: false; text: root.apps.length + (root.apps.length === 1 ? " app" : " apps") + " in the background"; font.pixelSize: root.sz(14); font.family: root.face }
 
     function press(id) {
         if (!env) return

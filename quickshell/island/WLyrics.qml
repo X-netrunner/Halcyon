@@ -124,7 +124,7 @@ WBase {
             Behavior on scale { NumberAnimation { duration: 420; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
 
             // the glow under the lit line, then the line itself (dim), then the lit copy that is swept in for karaoke
-            Text {
+            Text { 
                 visible: row.on && root.style !== "karaoke"
                 anchors.fill: txt
                 text: txt.text; font: txt.font; wrapMode: txt.wrapMode; horizontalAlignment: txt.horizontalAlignment
@@ -132,7 +132,7 @@ WBase {
                 style: Text.Outline
                 styleColor: Qt.alpha(root.accent, 0.38)
             }
-            Text {
+            Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                 id: txt
                 width: parent.width - root.fsz
                 x: root.fsz / 2
@@ -152,7 +152,7 @@ WBase {
                 width: txt.width * root.prog; height: txt.height
                 clip: true
                 Behavior on width { NumberAnimation { duration: 260; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
-                Text {
+                Text { 
                     width: txt.width; height: txt.height
                     text: txt.text; font: txt.font; wrapMode: txt.wrapMode
                     color: root.accent
@@ -162,7 +162,7 @@ WBase {
     }
 
     // nothing to light: say why, softly
-    Text {
+    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
         visible: !root.synced
         width: root.lw
         anchors.verticalCenter: parent.verticalCenter

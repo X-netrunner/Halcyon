@@ -59,7 +59,7 @@ Item {
     HoverHandler { id: hov }
     MouseArea { anchors.fill: parent; onClicked: { row.runDefault() } }
 
-    Text {
+    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
         x: 0; y: 3; width: 38
         horizontalAlignment: Text.AlignRight
         text: row.rel()
@@ -84,7 +84,7 @@ Item {
         RowLayout {
             Layout.fillWidth: true
             spacing: 6
-            Text {
+            Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                 Layout.fillWidth: true
                 text: row.notif && row.notif.appName ? row.notif.appName : ""
                 color: row.tone
@@ -98,11 +98,11 @@ Item {
                 color: xMa.containsMouse ? Qt.alpha(row.pal.text, 0.12) : "transparent"
                 opacity: hov.hovered ? 1 : 0
                 Behavior on opacity { NumberAnimation { duration: row.pal.dFast; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
-                Text { anchors.centerIn: parent; text: "✕"; color: xMa.containsMouse ? row.pal.text : row.pal.muted; font.pixelSize: 10 }
+                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; anchors.centerIn: parent; text: "✕"; color: xMa.containsMouse ? row.pal.text : row.pal.muted; font.pixelSize: 10 }
                 MouseArea { id: xMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: row.dismissRequested() }
             }
         }
-        Text {
+        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
             Layout.fillWidth: true
             visible: text !== ""
             text: row.notif ? row.notif.summary : ""
@@ -112,7 +112,7 @@ Item {
             font.weight: Font.Medium
             wrapMode: Text.Wrap
         }
-        Text {
+        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
             id: nbody0
             Layout.fillWidth: true
             visible: text !== ""

@@ -26,7 +26,7 @@ Rectangle {
     Behavior on opacity { NumberAnimation { duration: bb.pal.dFast; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
 
     Rectangle { x: 11; anchors.verticalCenter: parent.verticalCenter; width: 6; height: 6; radius: 3; color: hot ? bb.pal.accent : bb.pal.muted; opacity: 0.7 }
-    Text {
+    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
         id: lbl
         x: 24
         anchors.verticalCenter: parent.verticalCenter

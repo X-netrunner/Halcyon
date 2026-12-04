@@ -21,7 +21,7 @@ ColumnLayout {
     readonly property int widgetCount: WD.normalize(opt ? opt.deskWidgets : null).items.length
     readonly property string barName: (opt && opt.barStyle === "off") ? "top bar off" : "top bar on"
 
-    Text {
+    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
         Layout.fillWidth: true
         text: "Wallpaper, blur, stars, where widgets sit and which corner each box opens from, with a live preview."
         color: db.pal.muted
@@ -30,7 +30,7 @@ ColumnLayout {
         lineHeight: 1.3
         wrapMode: Text.WordWrap
     }
-    Text {
+    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
         Layout.fillWidth: true
         text: (db.wallOn ? ("Wallpaper on" + (db.opt && db.opt.deskBlur > 0 ? ", blurred " + db.opt.deskBlur + " %" : "")) : "Wallpaper off")
               + "  ·  " + (db.opt && db.opt.deskStars === true ? "Moving stars on" : "Moving stars off")

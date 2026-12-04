@@ -59,7 +59,8 @@ Scope {
     property int idleDim: 3
     property int avIdle: 99
     property bool osdOn: true
-    property string theme: "dark"          // dark | light
+    property string theme: "dark"          // dark | light (what is on right now)
+    property bool themeAuto: false          // Theme = Auto: it follows the wallpaper (shell.qml autoWanted)
     property bool compactWs: true          // windows on workspace 3 move to 1 when nothing is before them
     property string hoverAction: "none"    // what hovering the bar does: none | perf | media | stats
     property string barScroll: "medium"    // how far you scroll / swipe on the bar to change page: low | medium | high
@@ -624,8 +625,22 @@ Scope {
     property bool builderLoaded: false
     Timer { id: builderUnload; interval: 320; onTriggered: { root.builderLoaded = false; settingsGc.restart() } }
     Timer { id: settingsGc; interval: 2500; onTriggered: gc() }
-    onBuilderOpenChanged: { if (builderOpen) { builderUnload.stop(); builderLoaded = true } else builderUnload.restart() }
+    onBuilderOpenChanged: { if (builderOpen) { lastBuilder = "bar"; builderUnload.stop(); builderLoaded = true } else builderUnload.restart() }
     function openBuilder() { builderOpen = true }
+    // ONE builder window with four tabs (BuilderTabs.qml): >builder opens it on the tab you used last; a tab opens that builder and closes this one
+    property string lastBuilder: "bar"          // bar | desktop | widget | notif
+    readonly property bool anyBuilderOpen: builderOpen || dbOpen || wbOpen || nbOpen
+    function switchBuilder(k) {
+        if (k !== "bar") builderOpen = false
+        if (k !== "desktop") dbOpen = false
+        if (k !== "widget") { wbOpen = false; wbPick = "" }
+        if (k !== "notif") nbOpen = false
+        if (k === "bar") builderOpen = true
+        else if (k === "desktop") dbOpen = true
+        else if (k === "widget") wbOpen = true
+        else if (k === "notif") nbOpen = true
+    }
+    function toggleBuilderHub() { if (anyBuilderOpen) { builderOpen = false; dbOpen = false; wbOpen = false; nbOpen = false } else switchBuilder(lastBuilder) }
     // the notification box builder window (Settings > Panels & notifications > Notification box builder)
     function openNotifBuilder() { nbOpen = true }
     // the desktop builder window (Settings > Appearance > Desktop builder): wallpaper on / off + blur, moving stars, the corner each box opens from
@@ -636,17 +651,17 @@ Scope {
     property bool wbLoaded: false
     property string wbPick: ""
     Timer { id: wbUnload; interval: 320; onTriggered: { root.wbLoaded = false; settingsGc.restart() } }
-    onWbOpenChanged: { if (wbOpen) { wbUnload.stop(); wbLoaded = true } else wbUnload.restart() }
+    onWbOpenChanged: { if (wbOpen) { lastBuilder = "widget"; wbUnload.stop(); wbLoaded = true } else wbUnload.restart() }
     property string wbTarget: "desktop"        // which screen's widgets the builder shapes: "desktop" or "lock"
     function openWidgetBuilder(uid, target) { wbPick = uid; wbTarget = (target === "lock") ? "lock" : "desktop"; wbOpen = true }
     property bool dbOpen: false
     property bool dbLoaded: false
     Timer { id: dbUnload; interval: 320; onTriggered: { root.dbLoaded = false; settingsGc.restart() } }
-    onDbOpenChanged: { if (dbOpen) { dbUnload.stop(); dbLoaded = true } else dbUnload.restart() }
+    onDbOpenChanged: { if (dbOpen) { lastBuilder = "desktop"; dbUnload.stop(); dbLoaded = true } else dbUnload.restart() }
     property bool nbOpen: false
     property bool nbLoaded: false
     Timer { id: nbUnload; interval: 320; onTriggered: { root.nbLoaded = false; settingsGc.restart() } }
-    onNbOpenChanged: { if (nbOpen) { nbUnload.stop(); nbLoaded = true } else nbUnload.restart() }
+    onNbOpenChanged: { if (nbOpen) { lastBuilder = "notif"; nbUnload.stop(); nbLoaded = true } else nbUnload.restart() }
     // the Startup & processes window (StartupWindow.qml): what starts with the desktop and what is running, with RAM and CPU
     property bool startupOpen: false
     property bool startupLoaded: false
@@ -730,7 +745,7 @@ Scope {
         { id: "look", title: "Look", section: "Appearance", items: [
             { type: "seg", adv: true, key: "opt:keysStyle", label: "Shortcuts layout", desc: "Tree: every shortcut on a branching tree. Pages: a menu of groups on the left and one group at a time. Same shortcuts in both; the chip in the Shortcuts header switches too.", opts: [o("tree", "Tree"), o("pages", "Pages")] },
             { type: "toggle", key: "opt:hideHints", label: "Hide explanations", desc: "Once you know your way around: the explanations under settings, the key hints at the bottom of the boxes and the help lines in widgets shrink to a small ? on the side. Hover it (or click it here) to read them again." },
-            { type: "seg", key: "theme", label: "Theme", desc: "Island, panels, lock screen, window borders and apps (GTK / Qt) follow it. Colours still come from the wallpaper.", opts: [o("dark", "Dark"), o("light", "Light")] },
+            { type: "seg", key: "theme", label: "Theme", desc: "Island, panels, lock screen, window borders and apps (GTK / Qt) follow it. Colours still come from the wallpaper. Auto: light on a bright wallpaper, dark on a dark one.", opts: [o("dark", "Dark"), o("light", "Light"), o("auto", "Auto")] },
             { type: "toggle", key: "opt:boxShadow", label: "Soft shadow around boxes", desc: "The faint dark glow the notification box, utility box, console and the windows cast on the wallpaper. Off = none; the boxes keep their frosted glass." },
             { type: "seg", drop: true, key: "opt:surface", label: "Box background", desc: "What every box, the bar and this window are filled with. Wallpaper tint: dark, coloured by the wallpaper and a little see-through. Match wallpaper accent: the same, but the boxes and their outlines take the accent colour of the wallpaper clearly (and follow it while the accent cycles). Matte black: dark grey, solid. Pitch black: true black, solid (best on OLED). The little stars and drifting dots turn up their brightness and keep the accent colour so they still show on black. Dark theme only.", opts: [o("tint", "Wallpaper tint"), o("match", "Match accent"), o("matte", "Matte black"), o("black", "Pitch black")], when: "theme=dark" },
             { type: "slider", key: "rounding", label: "Corner rounding", desc: "Window corners", min: 0, max: 28, step: 1, unit: " px", glyph: 0xF0A39 },
@@ -856,7 +871,7 @@ Scope {
             { type: "seg", adv: true, drop: true, key: "opt:scrollLinger", label: "Page stays after scrolling", desc: "When you open the performance / media page by scrolling or two-finger swiping the bar, how long it stays after the pointer leaves the bar.", opts: [o(1500, "Short"), o(3000, "Normal"), o(6000, "Long"), o(12000, "Very long")] },
             { type: "seg", drop: true, key: "opt:dashStyle", label: "Dashboard style", desc: "The box that drops from the top middle of the screen beside a Rail bar. Tabs: Media, Calendar and Performance, one page at a time (Left / Right switch). Bento: no tabs, today's agenda, what is playing, CPU and memory and four quick switches in one grid. Command: a search bar that opens the launcher, five quick switches, a short list of places and what is next.", opts: [o("tabs", "Tabs"), o("bento", "Bento"), o("command", "Command")], when: "bl:isRail=true" },
             { type: "toggle", adv: true, key: "opt:dashStrip", label: "Stat strip under the calendar", desc: "Tabs style: CPU, memory, GPU, temperature and what is playing, in a row under the Calendar page.", when: "bl:isRail=true&opt:dashStyle=tabs" },
-            { type: "seg", adv: true, drop: true, key: "opt:perfLook", label: "Performance tab look", desc: "How the Performance tab is drawn, on every bar (rail dashboard, island and notch page). Auto: Sky beside a rail, Classic on the island and the notch. Classic: rings, spec rows and disk bars. Sky: a constellation, every part a star, the battery is Halcyon's star. Orbit: four rings round one centre. Pulse: five lanes with a glowing wave each, the battery a tank of light. Tiles: a bento of soft tiles, a gauge, blocks, a dot ring, a donut and two network waves. Sea: a calm sea with a buoy for each part, a sun on the light theme and a moon and stars on the dark one (also the battery). Forecast: one short sentence (All calm, Getting busy, Running hot), the temperature and five tiles with a bar each. Radar: a pentagon of the five parts with the last minute's average as a dashed shape behind it. Cockpit: instruments, a big CPU dial with a temperature arc, four small rings and a row of indicator lamps. Recorder: the last five minutes on one graph, with the power and sysmode changes marked; rest the pointer on it to read the values. Editorial: one huge number, the load of the busiest part, with a quiet table of the rest beside it. Stars: six live four-point stars that drift and twinkle, brighter and bigger with more load, dimmer with less. Same numbers in all of them.", opts: [o("auto", "Auto"), o("sky", "Sky"), o("orbit", "Orbit"), o("pulse", "Pulse"), o("tiles", "Tiles"), o("sea", "Sea"), o("forecast", "Forecast"), o("radar", "Radar"), o("cockpit", "Cockpit"), o("recorder", "Recorder"), o("editorial", "Editorial"), o("stars", "Stars"), o("classic", "Classic")] },
+            { type: "seg", adv: true, drop: true, key: "opt:perfLook", label: "Performance tab look", desc: "How the Performance tab is drawn, on every bar. Auto: Sky beside a rail, Classic on the island and the notch. Classic: rings, spec rows and disk bars. Sky: a constellation, every part a star. Tiles: a bento of soft tiles. Editorial: one big number and a quiet table. Same numbers in all of them.", opts: [o("auto", "Auto"), o("sky", "Sky"), o("tiles", "Tiles"), o("editorial", "Editorial"), o("classic", "Classic")] },
             { type: "seg", adv: true, drop: true, key: "opt:pageClose", label: "Performance / media page closes", desc: "How long the page stays after the pointer leaves the bar. Instant folds back at once.", opts: [o(150, "Instant"), o(600, "Fast"), o(1500, "Normal"), o(4000, "Slow")], when: "hoverAction=perf|media" },
         ] },
         { id: "notifquiet", title: "Quiet", section: "Bar & panels", items: [
@@ -871,7 +886,7 @@ Scope {
         ] },
         { id: "notifcentre", title: "Centre", section: "Bar & panels", items: [
             { type: "seg", adv: true, key: "opt:notifQuick", label: "Header switch", desc: "The round button at the left of the notification box's title. Do not disturb: stops the popups. Airplane mode: switches Wi-Fi and Bluetooth off (and back on).", opts: [o("dnd", "Do not disturb"), o("airplane", "Airplane mode")] },
-            { type: "seg", key: "opt:notifStyle", label: "Notification style", desc: "How the notification centre lists what you got. Stack: one card each. Timeline: a thin rail with a dot per notification, under Just now / Earlier today / Yesterday. (\"Grouped by app\" is still in the Notification builder.)", opts: [o("stack", "Stack"), o("timeline", "Timeline")] },
+            { type: "seg", key: "opt:notifStyle", label: "Notification style", desc: "How the notification centre lists what you got. Stack: one card each. Timeline: a thin rail with a dot per notification, under Just now / Earlier today / Yesterday. Grouped: one block per app, the newest on top. Constellation: the newest one large, the rest per app on a rail of stars that fold open.", opts: [o("stack", "Stack"), o("timeline", "Timeline"), o("grouped", "Grouped"), o("constellation", "Constellation")] },
             { type: "seg", adv: true, drop: true, key: "notifHistoryMax", label: "Keeps", desc: "How many notifications the centre holds. When it is full the oldest goes.", opts: [o(10, "10 notifications"), o(20, "20 notifications"), o(30, "30 notifications"), o(50, "50 notifications"), o(100, "100 notifications")] },
             { type: "seg", adv: true, key: "opt:notifSpot", label: "Opens from", desc: "Where you touch (or click) to open the notification centre. Right edge: a strip on the right edge of the screen, upper part. Top-right corner: a small spot in the very corner. The centre itself slides out in the same place either way. Hover or click: see Edge boxes below.", opts: [o("edge", "Right edge"), o("corner", "Top-right corner")] },
         ] },
@@ -1103,6 +1118,7 @@ Scope {
     // ---- reading and formatting values
     function get(key) {
         if (!key || typeof key !== "string") return undefined
+        if (key === "theme") return themeAuto ? "auto" : theme
         if (key === "opt:tilingLayout") return (opt && opt.floatAll) ? "off" : (hyCur && hyCur.layout ? hyCur.layout : "dwindle")
         if (key.indexOf("opt:") === 0) return opt ? opt[key.substring(4)] : undefined
         if (key.indexOf("hy:") === 0) return hyCur ? hyCur[key.substring(3)] : undefined
@@ -1270,11 +1286,15 @@ Scope {
         { head: "Tools", ids: ["Productivity & AI"] },
         { head: "System", ids: ["Battery & memory", "Input", "System", "Debug / Advanced"] }
     ]
+    function pageIcon(id) {
+        return { "Discover": "discover", "Appearance": "look", "Desktop": "desk", "Bar": "bar", "Notifications & panels": "bell", "Input": "mouse",
+                 "Lock, login & power": "lock", "Productivity & AI": "spark", "Battery & memory": "batt", "System": "chip", "Debug / Advanced": "term" }[id] || "discover"
+    }
     function navHeadOf(id) { for (var h = 0; h < navHeads.length; h++) if (navHeads[h].ids.indexOf(id) >= 0) return navHeads[h].head; return "" }
     readonly property var navRows: {
         var out = []
         for (var h = 0; h < navHeads.length; h++) {
-            out.push({ id: "", head: navHeads[h].head })
+            // (no headings: the menu is just the pages)
             for (var i = 0; i < navHeads[h].ids.length; i++) out.push({ id: navHeads[h].ids[i], head: "" })
         }
         return out
@@ -1546,13 +1566,13 @@ Scope {
                         id: askCol
                         anchors.fill: parent; anchors.margins: 20
                         spacing: 14
-                        Text {
+                        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                             width: parent.width
                             text: "Turn the screen border off too?"
                             color: root.pal.text; wrapMode: Text.WordWrap
                             font.family: root.pal.uiFont; font.pixelSize: 15; font.weight: Font.Medium
                         }
-                        Text {
+                        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                             width: parent.width
                             text: "The bar is off, but the frame around the screen is still on. It was drawn in the bar's colour and the boxes slide out from under it."
                             color: root.pal.muted; wrapMode: Text.WordWrap
@@ -1563,13 +1583,13 @@ Scope {
                             Rectangle {
                                 width: 170; height: 34; radius: 10
                                 color: Qt.alpha(root.pal.accent, 0.22); border.width: 1; border.color: Qt.alpha(root.pal.accent, 0.7)
-                                Text { anchors.centerIn: parent; text: "Turn the border off"; color: root.pal.text; font.family: root.pal.uiFont; font.pixelSize: 12 }
+                                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; anchors.centerIn: parent; text: "Turn the border off"; color: root.pal.text; font.family: root.pal.uiFont; font.pixelSize: 12 }
                                 MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: { root.setting("opt:frame", false); root.borderAsk = false } }
                             }
                             Rectangle {
                                 width: 150; height: 34; radius: 10
                                 color: "transparent"; border.width: 1; border.color: root.pal.line
-                                Text { anchors.centerIn: parent; text: "Keep the border"; color: root.pal.text; font.family: root.pal.uiFont; font.pixelSize: 12 }
+                                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; anchors.centerIn: parent; text: "Keep the border"; color: root.pal.text; font.family: root.pal.uiFont; font.pixelSize: 12 }
                                 MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: root.borderAsk = false }
                             }
                         }
@@ -1628,25 +1648,19 @@ Scope {
                     id: head
                     anchors { left: parent.left; right: parent.right; top: parent.top; margins: 36 }
                     spacing: 16
-                    Text { visible: !root.pal.zen; text: String.fromCodePoint(0xF0493); color: root.pal.accent; font.family: root.pal.font; font.pixelSize: 22 }
-                    BoxTitle { pal: root.pal; size: 20; overlay: true; title: "Settings" }
+                    
+                    
                     Rectangle {
-                        Layout.fillWidth: true
-                        Layout.maximumWidth: 380
-                        implicitHeight: root.pal.zen ? 38 : 34
-                        radius: 10
-                        color: root.pal.zen ? root.pal.field : Qt.alpha(root.pal.bg, 0.55)
-                        border.width: root.pal.zen ? 0 : 1
+                        Layout.preferredWidth: pagesNav.width      // as wide as the menu below it
+                        implicitHeight: 40
+                        radius: 12
+                        color: root.pal.field
+                        border.width: search.activeFocus ? 1 : 0
                         border.color: search.activeFocus ? root.pal.lineFocus : root.pal.line
-                        Text {
-                            anchors.left: parent.left; anchors.leftMargin: 14; anchors.verticalCenter: parent.verticalCenter
-                            visible: search.text === ""
-                            text: root.pal.zen ? "Search settings" : String.fromCodePoint(0xF0349) + "  search settings"
-                            color: root.pal.muted; font.family: root.pal.zen ? root.pal.uiFont : root.pal.font; font.pixelSize: root.pal.tBody
-                        }
-                        TextInput {
+                        ShotIcon { x: 13; anchors.verticalCenter: parent.verticalCenter; name: "search"; size: 18; color: search.activeFocus ? root.pal.accent : root.pal.muted }   // no hint text: just the magnifier
+                        TextInput { font.hintingPreference: Font.PreferNoHinting;
                             id: search
-                            anchors.fill: parent; anchors.leftMargin: 14; anchors.rightMargin: 14
+                            anchors.fill: parent; anchors.leftMargin: 42; anchors.rightMargin: 14
                             verticalAlignment: TextInput.AlignVCenter
                             color: root.pal.text
                             selectionColor: Qt.alpha(root.pal.accent, 0.4)
@@ -1658,7 +1672,7 @@ Scope {
                             Keys.onEscapePressed: { if (text !== "") text = ""; else root.hide() }
                         }
                     }
-                    Text { visible: !root.pal.zen || root.query !== ""; text: root.shownCount + " settings"; color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: root.pal.tCap }
+                    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; visible: root.query !== ""; text: root.shownCount + " settings"; color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: root.pal.tCap }
                     Item { Layout.fillWidth: true }
                                         RoundBtn { pal: root.pal; glyph: "✕"; size: 32; onClicked: root.hide() }
                 }
@@ -1692,10 +1706,10 @@ Scope {
                     // the trunk: one node per page
                     Item {
                         id: pagesNav
-                        width: 190
+                        width: 214
                         anchors { left: parent.left; top: parent.top; bottom: parent.bottom }
                         opacity: root.query === "" ? 1 : 0.45
-                        Rectangle { visible: !root.pal.calm; x: 5; y: 14; width: 1; height: navCol.height - 28; color: Qt.alpha(root.pal.accent, 0.4) }
+                        Rectangle { visible: false; x: 5; y: 14; width: 1; height: navCol.height - 28; color: Qt.alpha(root.pal.accent, 0.4) }
                         Column {
                             id: navCol
                             width: parent.width
@@ -1709,7 +1723,7 @@ Scope {
                                     readonly property bool curHead: isHead && root.query === "" && root.navHeadOf(root.page) === navItem.modelData.head      // the heading the open page sits under
                                     width: navCol.width
                                     height: isHead ? 34 : (root.pal.calm ? 38 : 40)
-                                    Text {
+                                    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                         visible: navItem.isHead
                                         x: 16; anchors { bottom: parent.bottom; bottomMargin: 4 }
                                         text: navItem.modelData.head
@@ -1719,28 +1733,34 @@ Scope {
                                     // calm: a soft pill under the current page instead of the trunk and its dots
                                     // the open page is in the spotlight: a filled pill with an accent edge (calm: the soft pill); hover shows a lighter one
                                     Rectangle {
-                                        visible: !navItem.isHead && (root.pal.calm || navItem.cur || navMa.containsMouse)
-                                        anchors { fill: parent; topMargin: 2; bottomMargin: 2; rightMargin: 14 }
-                                        radius: 8
-                                        border.width: navItem.cur && !root.pal.calm ? 1 : 0; border.color: Qt.alpha(root.pal.accent, 0.25)
-                                        color: navItem.cur ? (root.pal.calm ? root.pal.chosenFill : Qt.alpha(root.pal.accent, 0.1)) : (navMa.containsMouse ? root.pal.fill : "transparent")
+                                        visible: !navItem.isHead && (navItem.cur || navMa.containsMouse)
+                                        anchors { fill: parent; topMargin: 1; bottomMargin: 1; rightMargin: 0 }
+                                        radius: 12
+                                        border.width: navItem.cur ? 1 : 0; border.color: Qt.alpha(root.pal.accent, 0.45)
+                                        color: navItem.cur ? Qt.alpha(root.pal.accent, 0.15) : root.pal.fill
                                         Behavior on color { ColorAnimation { duration: root.pal.dFast; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
                                     }
                                     Rectangle {
-                                        visible: !root.pal.calm && !navItem.isHead
+                                        visible: false
                                         x: 1; anchors.verticalCenter: parent.verticalCenter
                                         width: 9; height: 9; radius: 4.5
                                         color: navItem.cur ? root.pal.accent : root.pal.bg
                                         border.width: navItem.cur ? 0 : 1; border.color: root.pal.muted
                                         Rectangle { visible: navItem.cur; anchors.centerIn: parent; width: 17; height: 17; radius: 8.5; color: "transparent"; border.width: 4; border.color: Qt.alpha(root.pal.accent, 0.2) }
                                     }
-                                    Text {
+                                    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                         visible: !navItem.isHead
-                                        x: root.pal.calm ? 16 : 28; anchors.verticalCenter: parent.verticalCenter
+                                        x: 44; anchors.verticalCenter: parent.verticalCenter
                                         text: navItem.modelData.id
                                         color: navItem.cur ? (root.pal.zen ? root.pal.chosenText : root.pal.text) : (navMa.containsMouse ? Qt.alpha(root.pal.text, 0.8) : Qt.alpha(root.pal.text, 0.5))
                                         font.family: root.pal.uiFont; font.pixelSize: root.pal.tBody + 1
                                         font.weight: navItem.cur ? Font.Medium : Font.Normal
+                                    }
+                                    ShotIcon {
+                                        visible: !navItem.isHead
+                                        x: 14; anchors.verticalCenter: parent.verticalCenter
+                                        name: root.pageIcon(navItem.modelData.id); size: 18
+                                        color: navItem.cur ? root.pal.accent : (navMa.containsMouse ? root.pal.text : root.pal.muted)
                                     }
                                     MouseArea { id: navMa; enabled: !navItem.isHead; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: { if (search.text !== "") search.text = ""; root.query = ""; root.page = navItem.modelData.id; pscroll.contentY = 0 } }
                                 }
@@ -1748,8 +1768,8 @@ Scope {
                         }
                     }
 
-                    // the page is cut at the bottom with a curved edge, not a straight line (RoundMask.qml)
-                    RoundMask { id: pscrollMask; anchors.fill: pscroll; bottomRadius: root.pal.rMd }
+                    // the page is cut with curved edges, top and bottom, not a straight line (RoundMask.qml)
+                    RoundMask { id: pscrollMask; anchors.fill: pscroll; topRadius: root.pal.rMd; bottomRadius: root.pal.rMd }
                     Flickable {
                         id: pscroll
                         anchors { left: pagesNav.right; leftMargin: 28; right: parent.right; top: parent.top; bottom: parent.bottom }
@@ -1765,7 +1785,7 @@ Scope {
                         readonly property real maxY: Math.max(0, contentHeight - height)
                         onContentYChanged: { root.scrolling = true; settleT.restart() }
                         onMovementStarted: pwheelAnim.stop()
-                        NumberAnimation { id: pwheelAnim; target: pscroll; property: "contentY"; duration: root.pal.dMed; easing.type: Easing.OutCubic }
+                        NumberAnimation { id: pwheelAnim; target: pscroll; property: "contentY"; duration: 230; easing.type: Easing.OutCubic }
                         WheelHandler {
                             acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
                             onWheel: event => {
@@ -1784,15 +1804,17 @@ Scope {
                             id: pcol
                             width: pscroll.width - 6
                             spacing: 0
-                            Text {
+                            Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
+                                visible: root.query !== ""      // the open page is already lit in the menu: no title over it
+                                height: visible ? implicitHeight : 0
                                 text: root.query === "" ? root.page : "Search results"
                                 bottomPadding: root.pal.zen && root.pal.hideHints && root.query === "" ? 22 : 0
                                 color: root.pal.text; font.family: root.pal.uiFont; font.pixelSize: 24; font.weight: Font.Medium
                             }
-                            Text {
+                            Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                 width: parent.width
                                 topPadding: 6; bottomPadding: 24
-                                visible: !(root.pal.zen && root.pal.hideHints && root.query === "")
+                                visible: root.query !== ""      // no description line under a page
                                 text: root.query === "" ? root.pageInfo(root.page).sub + "  Rarely used options are on the Debug / Advanced page." : root.shownCount + " settings match, from every page."
                                 color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: root.pal.tBody; wrapMode: Text.WordWrap
                             }
@@ -1805,7 +1827,7 @@ Scope {
                                     width: pcol.width
                                     bottomPadding: 24
                                     spacing: 10
-                                    Text {
+                                    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                         leftPadding: 4
                                         text: (root.pal.calm ? pg.modelData.title : pg.modelData.title.toUpperCase()) + (root.query !== "" ? "   \u00b7   " + root.pageOf(pg.modelData.id) : "")
                                         color: root.pal.zen ? root.pal.muted : root.pal.calm ? Qt.alpha(root.pal.text, 0.72) : root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: root.pal.zen ? 12 : root.pal.calm ? 13 : 11; font.weight: root.pal.calm ? Font.Medium : Font.Medium; font.letterSpacing: root.pal.calm ? 0.2 : (1.6)
@@ -1839,7 +1861,13 @@ Scope {
                                                     height: body.implicitHeight + (root.pal.zen ? 36 : root.pal.calm ? 34 : 28)
 
                                                     Rectangle { visible: pr.index > 0; x: 18; width: parent.width - 36; height: 1; color: root.pal.lineSoft }
-                                                    Rectangle { anchors.fill: parent; color: prMa.containsMouse ? Qt.alpha(root.pal.surfaceHi, 0.35) : "transparent" }
+                                                    Rectangle {      // the hover: a soft rounded wash that fades in and out (it was a square box that snapped on and off, and light on the light theme)
+                                                        anchors { fill: parent; leftMargin: 8; rightMargin: 8; topMargin: 2; bottomMargin: 2 }
+                                                        radius: 14
+                                                        color: Qt.alpha(root.pal.text, 0.045)
+                                                        opacity: prMa.containsMouse ? 1 : 0
+                                                        Behavior on opacity { NumberAnimation { duration: 160; easing.type: Easing.OutCubic } }
+                                                    }
                                                     MouseArea { id: prMa; anchors.fill: parent; hoverEnabled: true; acceptedButtons: Qt.NoButton }
                                                     // a disabled row: greyed out (see isOff), nothing in it can be clicked, hovering says what to turn on
                                                     MouseArea { id: disMa; z: 20; anchors.fill: parent; visible: pr.m.dis !== undefined; enabled: pr.m.dis !== undefined; hoverEnabled: true; cursorShape: Qt.ForbiddenCursor }
@@ -1864,7 +1892,7 @@ Scope {
                                                                 RowLayout {
                                                                     Layout.fillWidth: true
                                                                     spacing: 8
-                                                                    Text {
+                                                                    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                                                         Layout.maximumWidth: Math.max(60, body.width - 120)
                                                                         text: pr.m.type === "divider" ? (root.pal.calm ? (pr.m.label || "") : (pr.m.label || "").toUpperCase()) : (pr.m.label || "")
                                                                         color: pr.m.type === "divider" ? root.pal.muted : root.pal.text; font.family: root.pal.uiFont; font.pixelSize: pr.m.type === "divider" ? 11 : root.pal.tBody + 1; font.weight: pr.m.type === "divider" ? Font.Medium : Font.Medium; font.letterSpacing: root.pal.calm ? 0.2 : (pr.m.type === "divider" ? 1.6 : 0); wrapMode: Text.WordWrap
@@ -1874,12 +1902,12 @@ Scope {
                                                                         Layout.preferredWidth: 18; Layout.preferredHeight: 18; radius: 9
                                                                         color: pr.descOpen ? Qt.alpha(root.pal.accent, 0.22) : "transparent"
                                                                         border.width: 1; border.color: pr.descOpen ? Qt.alpha(root.pal.accent, 0.5) : root.pal.lineSoft
-                                                                        Text { anchors.centerIn: parent; text: "?"; color: pr.descOpen ? root.pal.accent : root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: 11; font.weight: Font.Medium }
+                                                                        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; anchors.centerIn: parent; text: "?"; color: pr.descOpen ? root.pal.accent : root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: 11; font.weight: Font.Medium }
                                                                         MouseArea { anchors.fill: parent; anchors.margins: -4; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onContainsMouseChanged: pr.descPeek = containsMouse; onClicked: pr.descOpen = !pr.descOpen }
                                                                     }
                                                                     Item { Layout.fillWidth: true }
                                                                 }
-                                                                Text {
+                                                                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                                                     Layout.fillWidth: true
                                                                     // always the whole text; Hide explanations folds it behind the ? (shown while it is hovered or clicked open)
                                                                     visible: text !== "" && (!pr.longDesc || pr.descOpen || pr.descPeek || (pr.m.dis !== undefined && disMa.containsMouse))
@@ -1997,7 +2025,7 @@ Scope {
                                                 width: rowsCol.width
                                                 height: visible ? 46 : 0
                                                 Rectangle { x: 18; y: 0; width: parent.width - 36; height: 1; color: root.pal.lineSoft }
-                                                Text {
+                                                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                                     x: 20; anchors.verticalCenter: parent.verticalCenter
                                                     text: (pg.modelData.advShow ? "\u25be  Hide advanced" : "\u25b8  Advanced  \u00b7  " + pg.modelData.advN)
                                                     color: advPMa.containsMouse ? root.pal.text : root.pal.muted
@@ -2033,7 +2061,7 @@ Scope {
                     Timer { id: settleT; interval: 200; onTriggered: root.scrolling = false }
 
                     // mouse wheel: glide to the target instead of jumping a notch at a time
-                    NumberAnimation { id: wheelAnim; target: scroll; property: "contentY"; duration: root.pal.dMed; easing.type: Easing.OutCubic }
+                    NumberAnimation { id: wheelAnim; target: scroll; property: "contentY"; duration: 230; easing.type: Easing.OutCubic }
                     WheelHandler {
                         acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
                         onWheel: event => {
@@ -2089,9 +2117,9 @@ Scope {
                                 id: rootRow
                                 anchors.centerIn: parent
                                 spacing: 10
-                                Text { text: String.fromCodePoint(0xF0493); color: root.pal.accent; font.family: root.pal.font; font.pixelSize: 17; anchors.verticalCenter: parent.verticalCenter }
-                                Text { text: "Halcyon"; color: root.pal.text; font.family: root.pal.uiFont; font.pixelSize: root.pal.tTitle; font.weight: Font.Medium; anchors.verticalCenter: parent.verticalCenter }
-                                Text { text: root.groupsNow.length + " branches  ·  everything applies at once"; color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: root.pal.tCap; anchors.verticalCenter: parent.verticalCenter }
+                                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; text: String.fromCodePoint(0xF0493); color: root.pal.accent; font.family: root.pal.font; font.pixelSize: 17; anchors.verticalCenter: parent.verticalCenter }
+                                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; text: "Halcyon"; color: root.pal.text; font.family: root.pal.uiFont; font.pixelSize: root.pal.tTitle; font.weight: Font.Medium; anchors.verticalCenter: parent.verticalCenter }
+                                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; text: root.groupsNow.length + " branches  ·  everything applies at once"; color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: root.pal.tCap; anchors.verticalCenter: parent.verticalCenter }
                             }
                         }
                         Rectangle { visible: root.groupsNow.length > 0; x: tree.width / 2; y: rootNode.height; width: 1; height: tree.barY - rootNode.height; color: Qt.alpha(root.pal.accent, 0.45) }
@@ -2169,7 +2197,7 @@ Scope {
                                                 border.color: root.pal.accent
                                                 Rectangle { anchors.centerIn: parent; width: 5; height: 5; radius: 2.5; color: root.pal.accent }
                                             }
-                                            Text {
+                                            Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                                 id: groupTitle
                                                 x: 28; anchors.verticalCenter: parent.verticalCenter
                                                 text: (root.pal.calm ? grp.modelData.title : grp.modelData.title.toUpperCase())
@@ -2179,7 +2207,7 @@ Scope {
                                                 font.weight: Font.Medium
                                                 font.letterSpacing: root.pal.calm ? 0.2 : (1.6)
                                             }
-                                            Text {
+                                            Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                                 x: 28 + groupTitle.implicitWidth + 12; anchors.verticalCenter: parent.verticalCenter
                                                 visible: root.section === "" || root.query !== ""
                                                 text: (grp.modelData.section || "").toLowerCase()
@@ -2188,7 +2216,7 @@ Scope {
                                                 font.pixelSize: 10
                                                 opacity: 0.75
                                             }
-                                            Text {
+                                            Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                                 anchors.right: parent.right; anchors.rightMargin: 8
                                                 anchors.verticalCenter: parent.verticalCenter
                                                 text: grp.modelData.items.length + "  " + (grp.shut ? "▸" : "▾")
@@ -2241,7 +2269,7 @@ Scope {
                                                         Rectangle {
                                                             anchors { fill: content; margins: -10; rightMargin: -8 }
                                                             radius: 12
-                                                            color: leafMa.containsMouse ? Qt.alpha(root.pal.surfaceHi, 0.45) : "transparent"
+                                                            color: leafMa.containsMouse ? Qt.alpha(root.pal.text, 0.05) : "transparent"
                                                             Behavior on color { ColorAnimation { duration: root.pal.dFast; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
                                                         }
                                                         MouseArea { id: leafMa; anchors.fill: content; hoverEnabled: true; acceptedButtons: Qt.NoButton }
@@ -2266,7 +2294,7 @@ Scope {
                                                                     RowLayout {
                                                                         Layout.fillWidth: true
                                                                         spacing: 8
-                                                                        Text {
+                                                                        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                                                             Layout.maximumWidth: Math.max(60, content.width - 140)
                                                                             text: leaf.m.type === "divider" ? (root.pal.calm ? (leaf.m.label || "") : (leaf.m.label || "").toUpperCase()) : (leaf.m.label || "")
                                                                             color: leaf.m.type === "divider" ? root.pal.muted : root.pal.text
@@ -2283,12 +2311,12 @@ Scope {
                                                                             color: leaf.descOpen ? Qt.alpha(root.pal.accent, 0.22) : (qMa.containsMouse ? Qt.alpha(root.pal.surfaceHi, 0.9) : "transparent")
                                                                             border.width: root.pal.zen && !(leaf.descOpen) ? 0 : 1
                                                                             border.color: leaf.descOpen ? Qt.alpha(root.pal.accent, 0.5) : root.pal.lineSoft
-                                                                            Text { anchors.centerIn: parent; text: "?"; color: leaf.descOpen ? root.pal.accent : root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: 11; font.weight: Font.Medium }
+                                                                            Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; anchors.centerIn: parent; text: "?"; color: leaf.descOpen ? root.pal.accent : root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: 11; font.weight: Font.Medium }
                                                                             MouseArea { id: qMa; anchors.fill: parent; anchors.margins: -4; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onContainsMouseChanged: leaf.descPeek = containsMouse; onClicked: leaf.descOpen = !leaf.descOpen }
                                                                         }
                                                                         Item { Layout.fillWidth: true }
                                                                     }
-                                                                    Text {
+                                                                    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                                                         Layout.fillWidth: true
                                                                         // always the whole text; Hide explanations folds it behind the ? (shown while it is hovered or clicked open)
                                                                         visible: text !== "" && (!leaf.longDesc || leaf.descOpen || leaf.descPeek || (leaf.m.dis !== undefined && leafDisMa.containsMouse))
@@ -2411,8 +2439,8 @@ Scope {
                                                             id: advRow
                                                             anchors.centerIn: parent
                                                             spacing: 8
-                                                            Text { text: grp.modelData.advShow ? "▾" : "▸"; color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: 11; anchors.verticalCenter: parent.verticalCenter }
-                                                            Text { text: grp.modelData.advShow ? "Hide advanced" : "Advanced  ·  " + grp.modelData.advN; color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: 11; anchors.verticalCenter: parent.verticalCenter }
+                                                            Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; text: grp.modelData.advShow ? "▾" : "▸"; color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: 11; anchors.verticalCenter: parent.verticalCenter }
+                                                            Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; text: grp.modelData.advShow ? "Hide advanced" : "Advanced  ·  " + grp.modelData.advN; color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: 11; anchors.verticalCenter: parent.verticalCenter }
                                                         }
                                                         MouseArea { id: advMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.toggleAdv(grp.modelData.id) }
                                                     }
@@ -2498,6 +2526,7 @@ Scope {
                 profileStars: root.profileStars
                 movingStars: root.opt.starsBar !== false
                 onClosed: root.builderOpen = false
+                onTabPicked: k => root.switchBuilder(k)
                 onEdited: l => root.setting("opt:barLayout", l)
                 frameOn: root.get("opt:frame") === true
                 frameW: root.get("opt:frameW") !== undefined ? Number(root.get("opt:frameW")) : 12
@@ -2536,6 +2565,7 @@ Scope {
                 stars: root.opt.stars !== false && root.opt.starsNotifs !== false
                 movingStars: root.opt.starsBar !== false
                 onClosed: root.nbOpen = false
+                onTabPicked: k => root.switchBuilder(k)
                 onEdited: l => root.setting("opt:notifLayout", l)
                 onLookChosen: v => root.setting("opt:notifStyle", v)
             }
@@ -2569,6 +2599,7 @@ Scope {
                 target: root.dbTarget
                 onTargetPicked: t => root.dbTarget = (t === "lock") ? "lock" : "desktop"
                 onClosed: root.dbOpen = false
+                onTabPicked: k => root.switchBuilder(k)
                 onOpenWidgets: t => { root.dbOpen = false; root.openWidgetBuilder("", t) }
                 onEditDesktop: t => { root.dbOpen = false; root.editOnDesktop(t) }
                 onChanged: (k, v) => root.setting("opt:" + k, v)
@@ -2604,6 +2635,7 @@ Scope {
                 target: root.wbTarget
                 onTargetPicked: t => root.wbTarget = t
                 onClosed: { root.wbOpen = false; root.wbPick = "" }
+                onTabPicked: k => root.switchBuilder(k)
                 onEditOnDesktop: t => { root.wbOpen = false; root.editOnDesktop(t) }
                 onChanged: (k, v) => root.setting("opt:" + k, v)
             }

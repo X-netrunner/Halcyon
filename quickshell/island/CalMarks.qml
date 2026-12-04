@@ -19,7 +19,7 @@ Row {
         color: m.done ? m.pal.accent : (ca.containsMouse ? Qt.alpha(m.pal.surfaceHi, 0.95) : "transparent")
         border.width: 1.5; border.color: m.done ? m.pal.accent : Qt.alpha(m.pal.text, 0.45)
         Behavior on color { ColorAnimation { duration: m.pal.dFast; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
-        Text {
+        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
             anchors.centerIn: parent; text: "✓"; visible: m.done || ca.containsMouse
             color: m.done ? m.pal.bg : Qt.alpha(m.pal.text, 0.6)
             font.family: m.pal.uiFont; font.pixelSize: 14; font.weight: Font.DemiBold
@@ -32,7 +32,7 @@ Row {
         color: m.task ? Qt.alpha(m.pal.accent, 0.20) : (ta.containsMouse ? Qt.alpha(m.pal.surfaceHi, 0.95) : "transparent")
         border.width: 1; border.color: m.task ? m.pal.accent : m.pal.line
         Behavior on color { ColorAnimation { duration: m.pal.dFast; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
-        Text {
+        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
             id: tl; anchors.centerIn: parent; text: "Task"
             color: m.task ? m.pal.accent : m.pal.muted
             font.family: m.pal.uiFont; font.pixelSize: m.pal.tCap

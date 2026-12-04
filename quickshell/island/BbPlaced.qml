@@ -85,7 +85,7 @@ Item {
         anchors.top: parent.top
         width: 12; height: 12; radius: 6
         color: xma.containsMouse ? bb.pal.accent : Qt.alpha(bb.pal.surfaceHi, 0.95)
-        Text { anchors.centerIn: parent; text: "×"; color: xma.containsMouse ? bb.pal.bg : bb.pal.text; font.family: bb.pal.uiFont; font.pixelSize: 10 }
+        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; anchors.centerIn: parent; text: "×"; color: xma.containsMouse ? bb.pal.bg : bb.pal.text; font.family: bb.pal.uiFont; font.pixelSize: 10 }
         MouseArea { id: xma; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: bb.edited(BL.remove(bb.cur, sl.wid)) }
     }
 }

@@ -19,7 +19,7 @@ ColumnLayout {
     Layout.preferredWidth: 0
     spacing: 4
 
-    Text {
+    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
         text: (sec.pal.calm ? sec.label : sec.label.toUpperCase())
         color: Qt.alpha(sec.pal.muted, 0.75)
         font.family: sec.pal.uiFont
@@ -27,7 +27,7 @@ ColumnLayout {
         font.letterSpacing: sec.pal.calm ? 0.2 : (1.3)
         font.weight: Font.Medium
     }
-    Text {
+    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
         id: bodyText
         Layout.fillWidth: true
         text: sec.body
@@ -47,7 +47,7 @@ ColumnLayout {
             onStopped: bodyText.opacity = 1
         }
     }
-    Text {
+    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
         visible: sec.collapsedLines > 0 && (bodyText.truncated || sec.expanded)
         text: sec.expanded ? "Show less" : "Show all"
         color: moreMa.containsMouse ? sec.pal.accent : sec.pal.muted

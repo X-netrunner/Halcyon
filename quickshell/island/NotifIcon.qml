@@ -143,7 +143,7 @@ Item {
         radius: root.tile ? root.tileR : width / 2
         color: Qt.alpha(root.tone, root.urgent ? 0.22 : 0.14)
         antialiasing: true
-        Text {
+        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
             anchors.centerIn: parent
             visible: !root.halMark
             text: String.fromCodePoint(root.component ? root.pal.iconFor(root.component) : root.glyph)
@@ -240,7 +240,7 @@ Item {
             asynchronous: true
             visible: !root.isHal && status === Image.Ready
         }
-        Text {
+        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
             anchors.centerIn: parent
             visible: !ico.visible && !mark.visible && !root.pfpOn
             text: String.fromCodePoint(root.component ? root.pal.iconFor(root.component) : 0xF009A)

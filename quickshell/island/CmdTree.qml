@@ -66,12 +66,9 @@ Scope {
         { title: "Halcyon windows", items: [
             { cmd: "halcyon launcher", put: "halcyon launcher", sudo: false, desc: "app menu and commands" },
             { cmd: "halcyon settings", put: "halcyon settings", sudo: false, desc: "Settings" },
-            { cmd: "bar-builder", put: "bar-builder", sudo: false, desc: "bar builder" },
-            { cmd: "desktop-builder", put: "desktop-builder", sudo: false, desc: "desktop builder: widget places & box activation zones" },
-            { cmd: "widget-builder", put: "widget-builder", sudo: false, desc: "widget builder: layout & look of each desktop widget" },
+            { cmd: "builder", put: "builder", sudo: false, desc: "the builders: Bar, Desktop, Widgets and Notifications, one window with tabs" },
             { cmd: "desktop-edit", put: "desktop-edit", sudo: false, desc: "drag your widgets around right on the desktop" },
             { cmd: "halcyon bar", put: "halcyon bar", sudo: false, desc: "top bar on / off (toggle)" },
-            { cmd: "notification-builder", put: "notification-builder", sudo: false, desc: "notification box builder" },
             { cmd: "wallpaper-gallery", put: "wallpaper-gallery", sudo: false, desc: "wallpaper gallery" },
             { cmd: "startup-view", put: "startup-view", sudo: false, desc: "startup and processes" },
             { cmd: "halcyon notifications", put: "halcyon notifications", sudo: false, desc: "notification centre" },
@@ -161,7 +158,7 @@ Scope {
                         id: head
                         anchors { left: parent.left; right: parent.right; top: parent.top; margins: 24 }
                         spacing: 14
-                        Text { visible: !root.pal.zen; text: String.fromCodePoint(0xF0489); color: root.pal.accent; font.family: root.pal.font; font.pixelSize: 22 }
+                        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; visible: !root.pal.zen; text: String.fromCodePoint(0xF0489); color: root.pal.accent; font.family: root.pal.font; font.pixelSize: 22 }
                         BoxTitle { pal: root.pal; size: 20; title: "Console commands" }
                         RoundBtn { pal: root.pal; glyph: "✕"; size: 32; onClicked: root.hide() }
                     }
@@ -179,13 +176,13 @@ Scope {
                             color: root.pal.zen ? root.pal.field : Qt.alpha(root.pal.bg, 0.55)
                             border.width: root.pal.zen && !search.activeFocus ? 0 : 1
                             border.color: search.activeFocus ? root.pal.lineFocus : root.pal.line
-                            Text {
+                            Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                 anchors.left: parent.left; anchors.leftMargin: 14; anchors.verticalCenter: parent.verticalCenter
                                 visible: search.text === ""
                                 text: root.pal.zen ? "Search commands" : String.fromCodePoint(0xF0349) + "  search commands"
                                 color: root.pal.muted; font.family: root.pal.zen ? root.pal.uiFont : root.pal.font; font.pixelSize: root.pal.tBody
                             }
-                            TextInput {
+                            TextInput { font.hintingPreference: Font.PreferNoHinting;
                                 id: search
                                 anchors.fill: parent; anchors.leftMargin: 14; anchors.rightMargin: 14
                                 verticalAlignment: TextInput.AlignVCenter
@@ -199,7 +196,7 @@ Scope {
                                 Keys.onEscapePressed: root.hide()
                             }
                         }
-                        Text {
+                        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                             visible: !(root.pal.zen && root.pal.hideHints)
                             text: root.shownCount + " shown  ·  click one to put it in the console"
                             color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: root.pal.tCap
@@ -269,9 +266,9 @@ Scope {
                                     id: rootRow
                                     anchors.centerIn: parent
                                     spacing: 10
-                                    Text { text: String.fromCodePoint(0xF0489); color: root.pal.accent; font.family: root.pal.font; font.pixelSize: 17; anchors.verticalCenter: parent.verticalCenter }
-                                    Text { text: "Console"; color: root.pal.text; font.family: root.pal.uiFont; font.pixelSize: root.pal.tTitle; font.weight: Font.Medium; anchors.verticalCenter: parent.verticalCenter }
-                                    Text { text: root.totalCount + " commands"; color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: root.pal.tCap; anchors.verticalCenter: parent.verticalCenter }
+                                    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; text: String.fromCodePoint(0xF0489); color: root.pal.accent; font.family: root.pal.font; font.pixelSize: 17; anchors.verticalCenter: parent.verticalCenter }
+                                    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; text: "Console"; color: root.pal.text; font.family: root.pal.uiFont; font.pixelSize: root.pal.tTitle; font.weight: Font.Medium; anchors.verticalCenter: parent.verticalCenter }
+                                    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; text: root.totalCount + " commands"; color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: root.pal.tCap; anchors.verticalCenter: parent.verticalCenter }
                                 }
                             }
 
@@ -342,7 +339,7 @@ Scope {
                                                     border.color: root.pal.accent
                                                     Rectangle { anchors.centerIn: parent; width: 5; height: 5; radius: 2.5; color: root.pal.accent }
                                                 }
-                                                Text {
+                                                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                                     x: 28; anchors.verticalCenter: parent.verticalCenter
                                                     text: (root.pal.calm ? grp.modelData.title : grp.modelData.title.toUpperCase())
                                                     color: root.pal.accent
@@ -400,7 +397,7 @@ Scope {
                                                                     color: Qt.alpha(root.pal.accent2, 0.14)
                                                                     border.width: 1
                                                                     border.color: Qt.alpha(root.pal.accent2, 0.38)
-                                                                    Text {
+                                                                    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                                                         id: cmdText
                                                                         anchors.verticalCenter: parent.verticalCenter
                                                                         anchors.left: parent.left; anchors.right: parent.right
@@ -412,7 +409,7 @@ Scope {
                                                                         font.pixelSize: 12
                                                                     }
                                                                 }
-                                                                Text {
+                                                                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                                                     Layout.fillWidth: true
                                                                     Layout.alignment: Qt.AlignVCenter
                                                                     text: leaf.modelData.desc
@@ -423,7 +420,7 @@ Scope {
                                                                     font.pixelSize: root.pal.tBody
                                                                 }
                                                                 // asks for the password in the console
-                                                                Text {
+                                                                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                                                     visible: leaf.modelData.sudo
                                                                     text: "sudo"
                                                                     color: root.pal.warn

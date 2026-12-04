@@ -32,7 +32,7 @@ Item {
             Column {
                 anchors.centerIn: parent
                 spacing: 1
-                Text {
+                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                     anchors.horizontalCenter: parent.horizontalCenter
                     text: modelData.v
                     color: root.pal.text
@@ -40,7 +40,7 @@ Item {
                     font.pixelSize: root.pal.tBody + 2
                     font.weight: Font.Medium
                 }
-                Text {
+                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                     anchors.horizontalCenter: parent.horizontalCenter
                     text: modelData.k
                     color: root.pal.muted
@@ -70,7 +70,7 @@ Item {
             width: parent.width - x - 10
             anchors.verticalCenter: parent.verticalCenter
             spacing: 1
-            Text {
+            Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                 width: parent.width
                 elide: Text.ElideRight
                 text: root.has ? (root.player.trackTitle || "Unknown track") : "Nothing playing"
@@ -79,7 +79,7 @@ Item {
                 font.pixelSize: root.pal.tBody
                 font.weight: Font.Medium
             }
-            Text {
+            Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                 width: parent.width
                 elide: Text.ElideRight
                 text: root.has ? (root.player.trackArtist || "") : "Now playing"

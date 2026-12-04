@@ -38,12 +38,12 @@ ColumnLayout {
                     ColumnLayout {
                         Layout.fillWidth: true
                         spacing: 2
-                        Text {
+                        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                             text: "Focus"
                             color: root.pal.text
                             font.family: root.pal.uiFont; font.pixelSize: root.pal.tTitle; font.weight: Font.Medium
                         }
-                        Text {
+                        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                             Layout.fillWidth: true
                             text: "A timer with do-not-disturb"
                             elide: Text.ElideRight
@@ -73,7 +73,7 @@ ColumnLayout {
                                     radius: 10
                                     color: sel ? root.pal.accent : (lenMa.containsMouse ? Qt.alpha(root.pal.text, 0.10) : "transparent")
                                     Behavior on color { ColorAnimation { duration: root.pal.dFast; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
-                                    Text {
+                                    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                         anchors.centerIn: parent
                                         text: lenTile.modelData + " min"
                                         color: lenTile.sel ? root.pal.bg : root.pal.text
@@ -98,12 +98,12 @@ ColumnLayout {
                         ColumnLayout {
                             Layout.fillWidth: true
                             spacing: 1
-                            Text {
+                            Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                 text: "Pomodoro"
                                 color: root.pal.text
                                 font.family: root.pal.uiFont; font.pixelSize: root.pal.tBody; font.weight: Font.Medium
                             }
-                            Text {
+                            Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                 Layout.fillWidth: true
                                 text: "Rounds with short breaks in between"
                                 elide: Text.ElideRight
@@ -128,7 +128,7 @@ ColumnLayout {
                     Item {
                         Layout.fillWidth: true
                         Layout.preferredHeight: 22
-                        Text {
+                        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                             anchors.centerIn: parent
                             text: root.focusBlocked > 0 ? "Blocked apps · " + root.focusBlocked + "   ›" : "Choose apps to block   ›"
                             color: blkMa.containsMouse ? root.pal.text : root.pal.muted
@@ -165,7 +165,7 @@ ColumnLayout {
                     RowLayout {
                         Layout.fillWidth: true
                         spacing: 10
-                        Text {
+                        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                             text: root.focusText
                             color: root.pal.text
                             font.family: root.pal.uiFont; font.pixelSize: 30; font.weight: Font.Medium
@@ -174,14 +174,14 @@ ColumnLayout {
                         ColumnLayout {
                             Layout.fillWidth: true
                             spacing: 1
-                            Text {
+                            Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                 Layout.fillWidth: true
                                 elide: Text.ElideRight
                                 text: root.focusInfo.paused ? "Paused" : (root.focusInfo.phase === "work" ? "Focusing" : (root.focusInfo.phase === "long" ? "Long break" : "Break"))
                                 color: root.pal.accent
                                 font.family: root.pal.uiFont; font.pixelSize: root.pal.tBody; font.weight: Font.Medium
                             }
-                            Text {
+                            Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                 Layout.fillWidth: true
                                 elide: Text.ElideRight
                                 text: (root.focusInfo.pomodoro ? "Round " + root.focusInfo.cycle + " of " + root.focusInfo.cycles + " · " : "")

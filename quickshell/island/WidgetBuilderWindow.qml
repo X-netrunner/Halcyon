@@ -5,7 +5,7 @@ import Quickshell.Widgets
 import QtQuick.Layouts
 import "WidgetData.js" as WD
 
-// The widget builder window (Settings > Appearance > Widget builder, or `widget-builder`). It is about ONE widget at a time:
+// The widget builder window (Settings > Appearance > Widget builder, or the Widgets tab of `>builder`). It is about ONE widget at a time:
 //   Left:    your widgets (click one to work on it) and "Add a widget" with every kind there is.
 //   Middle:  the picked widget, life size, exactly as it will look on the desktop.
 //   Right:   its layout (style), its options, its size, its look (box, colours, font, text size), saved styles of your own,
@@ -24,6 +24,7 @@ Item {
     readonly property string pvBack: (opt && opt.wbPreviewBack) || "soft"
     signal changed(string key, var value)
     signal closed()
+    signal tabPicked(string k)        // the tab strip: Settings.qml (switchBuilder) opens that builder
     signal editOnDesktop(string which)         // which = "desktop" or "lock": the screen to place the widgets on
     signal targetPicked(string t)
     property string target: "desktop"          // "desktop" or "lock" (Settings wbTarget)
@@ -162,7 +163,7 @@ Item {
 
     Rectangle {
         anchors.fill: parent
-        color: Qt.alpha(root.pal.bg, 0.5)
+        color: Qt.alpha(root.pal.bg, root.pal.bwScrim)
         MouseArea { anchors.fill: parent; onClicked: root.closed() }
     }
 
@@ -170,10 +171,10 @@ Item {
         id: card
         pal: root.pal
         anchors.centerIn: parent
-        width: Math.min(parent.width - 100, 1280)
-        height: Math.min(parent.height - 70, 800)
+        width: Math.min(parent.width - root.pal.bwSideGap * 2, root.pal.bwMaxW)
+        height: Math.min(parent.height - root.pal.bwVertGap, root.pal.bwMaxH)
         radius: root.pal.rXl
-        opacityBody: root.pal.solid ? 1 : 0.8
+        opacityBody: root.pal.solid ? 1 : root.pal.bwBody
         border.color: root.pal.calm ? root.pal.line : Qt.alpha(root.pal.accent, 0.35)
         scale: root.open ? 1 : 0.96
         Behavior on scale { NumberAnimation { duration: root.pal.dSlow; easing.type: Easing.BezierSpline; easing.bezierCurve: root.pal.curve } }
@@ -181,8 +182,8 @@ Item {
 
         ColumnLayout {
             anchors.fill: parent
-            anchors.margins: 32
-            spacing: 20
+            anchors.margins: root.pal.bwPad
+            spacing: root.pal.bwGap
 
             // ---- header (WinHeader: the same in every window)
             WinHeader {
@@ -208,6 +209,8 @@ Item {
                 onClosed: root.closed()
             }
 
+            BuilderTabs { pal: root.pal; current: "widget"; onPicked: k => root.tabPicked(k) }
+
             RowLayout {
                 Layout.fillWidth: true
                 Layout.fillHeight: true
@@ -225,7 +228,7 @@ Item {
                         anchors.fill: parent
                         anchors.margins: 14
                         spacing: 10
-                        Text { text: "Your widgets  ·  " + root.layout.items.length; color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: 12; font.weight: Font.Medium }
+                        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; text: "Your widgets  ·  " + root.layout.items.length; color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: 12; font.weight: Font.Medium }
                         Flickable {
                             Layout.fillWidth: true
                             Layout.fillHeight: true
@@ -237,7 +240,7 @@ Item {
                                 id: lst
                                 width: parent.width
                                 spacing: 6
-                                Text {
+                                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                     visible: root.layout.items.length === 0
                                     width: parent.width
                                     text: root.lockT ? "Nothing on the lock screen yet. Add a widget below." : "Nothing on the desktop yet. Add a widget below."
@@ -259,8 +262,8 @@ Item {
                                         Row {
                                             visible: rowD.hdr > 0
                                             height: 18; spacing: 6
-                                            Text { text: String.fromCodePoint(0xF0337); color: rowD.grpCol; font.family: root.pal.font; font.pixelSize: 13; anchors.verticalCenter: parent.verticalCenter }
-                                            Text { text: rowD.modelData.label + "  ·  " + rowD.modelData.n + " linked"; color: rowD.grpCol; font.family: root.pal.uiFont; font.pixelSize: 10; font.letterSpacing: 0; font.weight: Font.Medium; anchors.verticalCenter: parent.verticalCenter }
+                                            Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; text: String.fromCodePoint(0xF0337); color: rowD.grpCol; font.family: root.pal.font; font.pixelSize: 13; anchors.verticalCenter: parent.verticalCenter }
+                                            Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; text: rowD.modelData.label + "  ·  " + rowD.modelData.n + " linked"; color: rowD.grpCol; font.family: root.pal.uiFont; font.pixelSize: 10; font.letterSpacing: 0; font.weight: Font.Medium; anchors.verticalCenter: parent.verticalCenter }
                                         }
                                         Rectangle {
                                             visible: rowD.grouped
@@ -276,12 +279,12 @@ Item {
                                             Row {
                                                 anchors.fill: parent; anchors.leftMargin: 12; anchors.rightMargin: 10
                                                 spacing: 10
-                                                Text { text: String.fromCodePoint(WD.iconOf(rowD.itm.type)); color: rowD.on ? root.pal.accent : root.pal.muted; font.family: root.pal.font; font.pixelSize: 18; anchors.verticalCenter: parent.verticalCenter }
+                                                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; text: String.fromCodePoint(WD.iconOf(rowD.itm.type)); color: rowD.on ? root.pal.accent : root.pal.muted; font.family: root.pal.font; font.pixelSize: 18; anchors.verticalCenter: parent.verticalCenter }
                                                 Column {
                                                     anchors.verticalCenter: parent.verticalCenter
                                                     width: parent.width - 40
-                                                    Text { width: parent.width; text: WD.nameOf(rowD.itm.type); elide: Text.ElideRight; color: root.pal.text; font.family: root.pal.uiFont; font.pixelSize: root.pal.tBody; font.weight: Font.Medium }
-                                                    Text { width: parent.width; text: (rowD.modelData.rel !== "" ? rowD.modelData.rel : WD.spotName(rowD.itm)) + (rowD.itm.off === true ? "  ·  switched off" : ""); elide: Text.ElideRight; color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: 10 }
+                                                    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; width: parent.width; text: WD.nameOf(rowD.itm.type); elide: Text.ElideRight; color: root.pal.text; font.family: root.pal.uiFont; font.pixelSize: root.pal.tBody; font.weight: Font.Medium }
+                                                    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; width: parent.width; text: (rowD.modelData.rel !== "" ? rowD.modelData.rel : WD.spotName(rowD.itm)) + (rowD.itm.off === true ? "  ·  switched off" : ""); elide: Text.ElideRight; color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: 10 }
                                                 }
                                             }
                                             MouseArea { id: lm; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.select(rowD.itm.uid) }
@@ -312,7 +315,7 @@ Item {
                         RowLayout {
                             Layout.fillWidth: true
                             spacing: 10
-                            Text { Layout.fillWidth: true; text: root.lockT ? "All lock screen widgets" : "All desktop widgets"; color: root.pal.text; font.family: root.pal.uiFont; font.pixelSize: root.pal.tBody; elide: Text.ElideRight }
+                            Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; Layout.fillWidth: true; text: root.lockT ? "All lock screen widgets" : "All desktop widgets"; color: root.pal.text; font.family: root.pal.uiFont; font.pixelSize: root.pal.tBody; elide: Text.ElideRight }
                             Toggle { pal: root.pal; on: WD.isOn(root.opt, root.target); onToggled: root.put(WD.onKeyOf(root.target), !WD.isOn(root.opt, root.target)) }
                         }
                     }
@@ -333,7 +336,7 @@ Item {
                         anchors.left: parent.left; anchors.bottom: parent.bottom; anchors.margins: 14
                         width: capT.implicitWidth + 20; height: 24; radius: 12
                         color: Qt.alpha(root.pal.bg, 0.7)
-                        Text { id: capT; anchors.centerIn: parent; text: root.adding ? "Add a widget" : "Live preview · life size"; color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: 11 }
+                        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; id: capT; anchors.centerIn: parent; text: root.adding ? "Add a widget" : "Live preview · life size"; color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: 11 }
                     }
 
                     // the backdrop: your wallpaper, dimmed the way the desktop dims it (Settings > Widget builder > Dim the wallpaper),
@@ -401,7 +404,7 @@ Item {
                                         readonly property bool on: root.pvBack === modelData[0]
                                         width: pbT.implicitWidth + 20; height: 24; radius: 12
                                         color: on ? Qt.alpha(root.pal.accent, 0.22) : (pbMa.containsMouse ? Qt.alpha(root.pal.text, 0.08) : "transparent")
-                                        Text { id: pbT; anchors.centerIn: parent; text: pbB.modelData[1]; color: pbB.on ? root.pal.accent : root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: 11; font.weight: pbB.on ? Font.Medium : Font.Normal }
+                                        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; id: pbT; anchors.centerIn: parent; text: pbB.modelData[1]; color: pbB.on ? root.pal.accent : root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: 11; font.weight: pbB.on ? Font.Medium : Font.Normal }
                                         MouseArea { id: pbMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.changed("wbPreviewBack", pbB.modelData[0]) }
                                     }
                                 }
@@ -426,7 +429,7 @@ Item {
                             shown: root.open
                         }
                     }
-                    Text {
+                    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                         visible: !root.adding && root.cur === null
                         anchors.centerIn: parent
                         text: "Add a widget to start"
@@ -446,7 +449,7 @@ Item {
                             id: cat
                             width: parent.width
                             spacing: 14
-                            Text {
+                            Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                 visible: root.lockT
                                 width: cat.width
                                 wrapMode: Text.WordWrap
@@ -478,10 +481,10 @@ Item {
                                                     spacing: 4
                                                     Row {
                                                         spacing: 8
-                                                        Text { text: String.fromCodePoint(modelData.icon); color: root.pal.accent; font.family: root.pal.font; font.pixelSize: 17 }
-                                                        Text { text: modelData.name; color: root.pal.text; font.family: root.pal.uiFont; font.pixelSize: root.pal.tBody; font.weight: Font.Medium; elide: Text.ElideRight; width: 106 }
+                                                        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; text: String.fromCodePoint(modelData.icon); color: root.pal.accent; font.family: root.pal.font; font.pixelSize: 17 }
+                                                        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; text: modelData.name; color: root.pal.text; font.family: root.pal.uiFont; font.pixelSize: root.pal.tBody; font.weight: Font.Medium; elide: Text.ElideRight; width: 106 }
                                                     }
-                                                    Text {
+                                                    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                                         width: parent.width
                                                         readonly property string priv: root.lockT ? WD.lockPrivateOf(modelData.id) : ""
                                                         text: priv !== "" ? "Private: " + priv : modelData.hint
@@ -511,12 +514,12 @@ Item {
                     RowLayout {
                         Layout.fillWidth: true
                         spacing: 12
-                        Text { text: root.cur ? String.fromCodePoint(WD.iconOf(root.cur.type)) : ""; color: root.pal.accent; font.family: root.pal.font; font.pixelSize: 22 }
+                        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; text: root.cur ? String.fromCodePoint(WD.iconOf(root.cur.type)) : ""; color: root.pal.accent; font.family: root.pal.font; font.pixelSize: 22 }
                         Column {
                             Layout.fillWidth: true
                             spacing: 1
-                            Text { text: root.cur ? WD.nameOf(root.cur.type) : ""; color: root.pal.text; font.family: root.pal.uiFont; font.pixelSize: 16; font.weight: Font.Medium }
-                            Text { text: root.cur && root.cur.off === true ? "Switched off: not drawn, nothing runs for it" : (root.lockT ? "Shown on the lock screen" : "Shown on the desktop"); color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: 11 }
+                            Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; text: root.cur ? WD.nameOf(root.cur.type) : ""; color: root.pal.text; font.family: root.pal.uiFont; font.pixelSize: 16; font.weight: Font.Medium }
+                            Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; text: root.cur && root.cur.off === true ? "Switched off: not drawn, nothing runs for it" : (root.lockT ? "Shown on the lock screen" : "Shown on the desktop"); color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: 11 }
                         }
                         Toggle { pal: root.pal; on: root.cur !== null && root.cur.off !== true; onToggled: root.edit(WD.setOff(root.layout, root.sel, root.cur !== null && root.cur.off !== true), false) }
                     }
@@ -574,7 +577,7 @@ Item {
                                             id: oToggle
                                             RowLayout {
                                                 spacing: 14
-                                                Text { Layout.fillWidth: true; text: ol.o.label; color: root.pal.text; font.family: root.pal.uiFont; font.pixelSize: root.pal.tBody; wrapMode: Text.WordWrap; lineHeight: 1.15 }
+                                                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; Layout.fillWidth: true; text: ol.o.label; color: root.pal.text; font.family: root.pal.uiFont; font.pixelSize: root.pal.tBody; wrapMode: Text.WordWrap; lineHeight: 1.15 }
                                                 Toggle { Layout.alignment: Qt.AlignVCenter; pal: root.pal; on: ol.val === true; onToggled: root.setOptV(ol.o.k, !(ol.val === true), false) }
                                             }
                                         }
@@ -599,7 +602,7 @@ Item {
                                             id: oMulti
                                             Column {
                                                 spacing: 8
-                                                Text { width: parent.width; text: ol.o.label; color: root.pal.text; font.family: root.pal.uiFont; font.pixelSize: root.pal.tBody; wrapMode: Text.WordWrap }
+                                                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; width: parent.width; text: ol.o.label; color: root.pal.text; font.family: root.pal.uiFont; font.pixelSize: root.pal.tBody; wrapMode: Text.WordWrap }
                                                 Flow {
                                                     width: parent.width
                                                     spacing: 8
@@ -619,7 +622,7 @@ Item {
                                             id: oText
                                             Column {
                                                 spacing: 8
-                                                Text { width: parent.width; text: ol.o.label; color: root.pal.text; font.family: root.pal.uiFont; font.pixelSize: root.pal.tBody; wrapMode: Text.WordWrap }
+                                                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; width: parent.width; text: ol.o.label; color: root.pal.text; font.family: root.pal.uiFont; font.pixelSize: root.pal.tBody; wrapMode: Text.WordWrap }
                                                 WbText {
                                                     width: parent.width
                                                     pal: root.pal; text: String(ol.val); hintText: ol.o.hintText || ""
@@ -662,7 +665,7 @@ Item {
                                                 width: (240 - 20 - 12) / 3; height: (150 - 20 - 12) / 3; radius: 9
                                                 color: spm.containsMouse ? Qt.alpha(root.pal.accent, 0.25) : Qt.alpha(root.pal.surface, 0.55)
                                                 border.width: 1; border.color: spm.containsMouse ? Qt.alpha(root.pal.accent, 0.6) : "transparent"
-                                                Behavior on color { ColorAnimation { duration: root.pal.dFast; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
+                                                Behavior on color { ColorAnimation { duration: 120; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
                                                 Rectangle { anchors.centerIn: parent; width: 14; height: 6; radius: 3; color: spm.containsMouse ? root.pal.accent : Qt.alpha(root.pal.muted, 0.6) }
                                                 MouseArea { id: spm; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.edit(WD.placeAt(root.layout, root.sel, parent.modelData[0]), false) }
                                                 HoverHandler { onHoveredChanged: if (hovered) spotTip.text = parent.modelData[1] }
@@ -670,7 +673,7 @@ Item {
                                         }
                                     }
                                 }
-                                Text { id: spotTip; Layout.alignment: Qt.AlignHCenter; visible: root.curLinkTo === ""; text: "Click a spot"; color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: 11 }
+                                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; id: spotTip; Layout.alignment: Qt.AlignHCenter; visible: root.curLinkTo === ""; text: "Click a spot"; color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: 11 }
                             }
                             WbSection {
                                 visible: root.tab === "place"
@@ -714,8 +717,8 @@ Item {
                                     Column {
                                         Layout.fillWidth: true
                                         spacing: 2
-                                        Text { width: parent.width; text: "Same colours as its group"; color: root.pal.text; font.family: root.pal.uiFont; font.pixelSize: root.pal.tBody }
-                                        Text { width: parent.width; text: "Takes the colours of the first widget of the group and reads the wallpaper behind the whole group, so linked widgets never split into different colours."; color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: 11; wrapMode: Text.WordWrap; lineHeight: 1.15 }
+                                        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; width: parent.width; text: "Same colours as its group"; color: root.pal.text; font.family: root.pal.uiFont; font.pixelSize: root.pal.tBody }
+                                        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; width: parent.width; text: "Takes the colours of the first widget of the group and reads the wallpaper behind the whole group, so linked widgets never split into different colours."; color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: 11; wrapMode: Text.WordWrap; lineHeight: 1.15 }
                                     }
                                     Toggle { pal: root.pal; on: root.curLook.groupColours; onToggled: root.setLookV("groupColours", !root.curLook.groupColours) }
                                 }
@@ -786,8 +789,8 @@ Item {
                                     Column {
                                         Layout.fillWidth: true
                                         spacing: 2
-                                        Text { width: parent.width; text: "Follow the wallpaper accent"; color: root.pal.text; font.family: root.pal.uiFont; font.pixelSize: root.pal.tBody }
-                                        Text { width: parent.width; text: "Text, bars and box change with every wallpaper."; color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: 11; wrapMode: Text.WordWrap }
+                                        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; width: parent.width; text: "Follow the wallpaper accent"; color: root.pal.text; font.family: root.pal.uiFont; font.pixelSize: root.pal.tBody }
+                                        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; width: parent.width; text: "Text, bars and box change with every wallpaper."; color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: 11; wrapMode: Text.WordWrap }
                                     }
                                     Toggle { pal: root.pal; on: root.curLook.match; onToggled: root.setLookV("match", !root.curLook.match) }
                                 }
@@ -869,7 +872,7 @@ Item {
                                         required property var modelData
                                         Layout.fillWidth: true
                                         spacing: 14
-                                        Text { Layout.fillWidth: true; text: modelData[1]; color: root.pal.text; font.family: root.pal.uiFont; font.pixelSize: root.pal.tBody }
+                                        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; Layout.fillWidth: true; text: modelData[1]; color: root.pal.text; font.family: root.pal.uiFont; font.pixelSize: root.pal.tBody }
                                         Toggle { pal: root.pal; on: root.curLook[modelData[0]] !== false; onToggled: root.setLookV(modelData[0], root.curLook[modelData[0]] === false) }
                                     }
                                 }
@@ -903,7 +906,7 @@ Item {
                                             Chip { pal: root.pal; implicitHeight: 32; label: modelData.name; on: true; onClicked: root.applyStyleLook(modelData.look) }
                                             Rectangle {
                                                 width: 32; height: 32; radius: 16; color: dm.containsMouse ? Qt.alpha(root.pal.bad, 0.3) : Qt.alpha(root.pal.surface, 0.8); border.width: root.pal.calm ? 0 : 1; border.color: root.pal.lineSoft
-                                                Text { anchors.centerIn: parent; text: "✕"; color: root.pal.text; font.pixelSize: 11 }
+                                                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; anchors.centerIn: parent; text: "✕"; color: root.pal.text; font.pixelSize: 11 }
                                                 MouseArea { id: dm; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.dropStyle(parent.parent.modelData.name) }
                                             }
                                         }
@@ -936,7 +939,7 @@ Item {
             border.color: Qt.alpha(root.pal.accent, 0.5)
             x: Math.max(12, Math.min(card.width - width - 12, root.tipCx - width / 2))
             y: root.tipBottom + 10 + height > card.height - 8 ? root.tipTop - height - 10 : root.tipBottom + 10
-            Text {
+            Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                 id: tipBody
                 x: 12; y: 11
                 width: parent.width - 24

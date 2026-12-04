@@ -22,14 +22,14 @@ Rectangle {
         id: pbRow
         anchors.centerIn: parent
         spacing: 6
-        Text {
+        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
             anchors.verticalCenter: parent.verticalCenter
             text: String.fromCodePoint(pb.popped ? 0xF0141 : 0xF03CC)
             color: pbMa.containsMouse ? pb.pal.text : pb.pal.muted
             font.family: pb.pal.font
             font.pixelSize: 16
         }
-        Text {
+        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
             visible: !pb.compact
             anchors.verticalCenter: parent.verticalCenter
             text: pb.popped ? "Back to overlay" : "Pop out"

@@ -58,7 +58,7 @@ Rectangle {
             Row {
                 visible: root.scanning || root.loading
                 spacing: 4
-                Text {
+                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                     anchors.verticalCenter: parent.verticalCenter
                     text: String.fromCodePoint(0xF0450)
                     color: root.pal.accent
@@ -70,7 +70,7 @@ Rectangle {
                         from: 0; to: 360; duration: 1200; loops: Animation.Infinite
                     }
                 }
-                Text {
+                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                     anchors.verticalCenter: parent.verticalCenter
                     text: root.loading ? "Checking" : "Scanning"
                     color: root.pal.muted
@@ -108,7 +108,7 @@ Rectangle {
             RowLayout {
                 anchors { fill: parent; leftMargin: 12; rightMargin: 6 }
                 spacing: 8
-                TextInput {
+                TextInput { font.hintingPreference: Font.PreferNoHinting;
                     id: pwIn
                     Layout.fillWidth: true
                     echoMode: TextInput.Password
@@ -120,7 +120,7 @@ Rectangle {
                     Keys.onReturnPressed: root.passwordSubmitted(text)
                     Keys.onEnterPressed: root.passwordSubmitted(text)
                     Keys.onEscapePressed: root.askCancelled()
-                    Text {
+                    Text { 
                         visible: pwIn.text === ""
                         anchors.verticalCenter: parent.verticalCenter
                         text: "Password for " + root.askFor
@@ -151,7 +151,7 @@ Rectangle {
                 anchors { left: parent.left; right: parent.right; top: parent.top; leftMargin: 12; rightMargin: 6; topMargin: 4 }
                 height: 26
                 spacing: 6
-                Text {
+                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                     visible: root.logBusy
                     text: String.fromCodePoint(0xF0450)
                     color: root.pal.accent
@@ -159,7 +159,7 @@ Rectangle {
                     font.pixelSize: 12
                     NumberAnimation on rotation { running: root.logBusy && logBox.visible; from: 0; to: 360; duration: 1200; loops: Animation.Infinite }
                 }
-                Text {
+                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                     Layout.fillWidth: true
                     elide: Text.ElideRight
                     text: root.logBusy ? "Connecting to " + root.logTitle : root.logTitle
@@ -167,7 +167,7 @@ Rectangle {
                     font.family: root.pal.uiFont
                     font.pixelSize: 11
                 }
-                Text {
+                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                     visible: !root.logBusy
                     text: "✕"
                     color: xma.containsMouse ? root.pal.text : root.pal.muted
@@ -195,7 +195,7 @@ Rectangle {
                             required property var modelData
                             width: logCol.width
                             spacing: 8
-                            Text {
+                            Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                 width: 30
                                 horizontalAlignment: Text.AlignRight
                                 text: modelData.secs + "s"
@@ -203,7 +203,7 @@ Rectangle {
                                 font.family: root.pal.mono
                                 font.pixelSize: 10
                             }
-                            Text {
+                            Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                 width: parent.width - 38
                                 wrapMode: Text.Wrap
                                 text: (modelData.lvl === "o" ? "\u2713 " : (modelData.lvl === "e" ? "\u2717 " : (modelData.lvl === "w" ? "! " : "\u00b7 "))) + modelData.text
@@ -217,7 +217,7 @@ Rectangle {
             }
         }
 
-        Text {
+        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
             visible: root.realCount === 0 || root.loading
             Layout.fillWidth: true
             Layout.topMargin: 4
@@ -253,7 +253,7 @@ Rectangle {
                         width: list.width
                         height: heading ? 26 : 42
 
-                        Text {
+                        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                             visible: row.heading
                             anchors { left: parent.left; leftMargin: 6; bottom: parent.bottom; bottomMargin: 4 }
                             text: root.pal.calm ? String(row.modelData.section || "") : String(row.modelData.section || "").toUpperCase()     // ordinary rows have no section
@@ -271,12 +271,12 @@ Rectangle {
                                  : (ma.containsMouse ? Qt.alpha(root.pal.accent, 0.09) : "transparent")
                             border.width: row.modelData.active ? 1 : 0
                             border.color: root.pal.calm ? root.pal.line : Qt.alpha(root.pal.accent, 0.45)
-                            Behavior on color { ColorAnimation { duration: root.pal.dFast; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
+                            Behavior on color { ColorAnimation { duration: 120; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
 
                             Row {
                                 anchors { fill: parent; leftMargin: 10; rightMargin: 10 }
                                 spacing: 10
-                                Text {
+                                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                     anchors.verticalCenter: parent.verticalCenter
                                     width: 22
                                     text: row.modelData.glyph || ""
@@ -288,7 +288,7 @@ Rectangle {
                                     anchors.verticalCenter: parent.verticalCenter
                                     width: parent.width - 22 - 22 - 20
                                     spacing: 0
-                                    Text {
+                                    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                         width: parent.width
                                         text: row.modelData.title || ""
                                         elide: Text.ElideRight
@@ -297,7 +297,7 @@ Rectangle {
                                         font.pixelSize: 12
                                         font.weight: row.modelData.active ? Font.Medium : Font.Normal
                                     }
-                                    Text {
+                                    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                         visible: !!row.modelData.sub
                                         width: parent.width
                                         text: row.modelData.sub || ""
@@ -307,7 +307,7 @@ Rectangle {
                                         font.pixelSize: 10
                                     }
                                 }
-                                Text {
+                                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                     anchors.verticalCenter: parent.verticalCenter
                                     width: 22
                                     horizontalAlignment: Text.AlignRight
@@ -330,7 +330,7 @@ Rectangle {
             }
         }
 
-        Text {
+        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
             visible: root.footer !== ""
             Layout.alignment: Qt.AlignHCenter
             Layout.topMargin: 2

@@ -19,13 +19,13 @@ Row {
     onValueChanged: fld.text = value === null ? "" : String(value)
     Component.onCompleted: fld.text = value === null ? "" : String(value)
 
-    Text { anchors.verticalCenter: parent.verticalCenter; width: nb.labelW > 0 ? nb.labelW : implicitWidth; text: nb.label; color: bb.pal.muted; font.family: bb.pal.uiFont; font.pixelSize: bb.pal.tCap }
+    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; anchors.verticalCenter: parent.verticalCenter; width: nb.labelW > 0 ? nb.labelW : implicitWidth; text: nb.label; color: bb.pal.muted; font.family: bb.pal.uiFont; font.pixelSize: bb.pal.tCap }
     Rectangle {
         width: 26; height: 28; radius: 8
         anchors.verticalCenter: parent.verticalCenter
         color: mma.containsMouse ? Qt.alpha(bb.pal.surfaceHi, 0.9) : Qt.alpha(bb.pal.surface, 0.8)
         border.width: bb.pal.calm ? 0 : 1; border.color: bb.pal.lineSoft
-        Text { anchors.centerIn: parent; text: "−"; color: bb.pal.text; font.family: bb.pal.uiFont; font.pixelSize: 14 }
+        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; anchors.centerIn: parent; text: "−"; color: bb.pal.text; font.family: bb.pal.uiFont; font.pixelSize: 14 }
         MouseArea { id: mma; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: nb.commit(Math.max(0, nb.now() - 1)) }
     }
     Rectangle {
@@ -34,7 +34,7 @@ Row {
         color: bb.pal.zen ? bb.pal.field : Qt.alpha(bb.pal.surface, 0.8)
         border.width: bb.pal.zen && !fld.activeFocus ? 0 : 1
         border.color: fld.activeFocus ? bb.pal.accent : Qt.alpha(bb.pal.accent, nb.value === null ? 0.25 : 0.45)
-        TextInput {
+        TextInput { font.hintingPreference: Font.PreferNoHinting;
             id: fld
             anchors.fill: parent
             anchors.leftMargin: 8
@@ -51,7 +51,7 @@ Row {
             validator: IntValidator { bottom: 0; top: nb.maxV }
             onEditingFinished: { nb.commit(text === "" ? null : parseInt(text)); bb.forceActiveFocus() }
         }
-        Text {
+        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
             visible: fld.text === "" && !fld.activeFocus
             anchors.centerIn: parent
             text: nb.autoWord + " · " + nb.shown
@@ -66,11 +66,11 @@ Row {
         anchors.verticalCenter: parent.verticalCenter
         color: pma.containsMouse ? Qt.alpha(bb.pal.surfaceHi, 0.9) : Qt.alpha(bb.pal.surface, 0.8)
         border.width: bb.pal.calm ? 0 : 1; border.color: bb.pal.lineSoft
-        Text { anchors.centerIn: parent; text: "+"; color: bb.pal.text; font.family: bb.pal.uiFont; font.pixelSize: 14 }
+        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; anchors.centerIn: parent; text: "+"; color: bb.pal.text; font.family: bb.pal.uiFont; font.pixelSize: 14 }
         MouseArea { id: pma; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: nb.commit(Math.min(nb.maxV, nb.now() + 1)) }
     }
-    Text { anchors.verticalCenter: parent.verticalCenter; text: "px"; color: bb.pal.muted; font.family: bb.pal.uiFont; font.pixelSize: bb.pal.tCap }
-    Text {
+    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; anchors.verticalCenter: parent.verticalCenter; text: "px"; color: bb.pal.muted; font.family: bb.pal.uiFont; font.pixelSize: bb.pal.tCap }
+    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
         visible: nb.value !== null && nb.autoWord === "auto"
         anchors.verticalCenter: parent.verticalCenter
         text: "↺ auto"

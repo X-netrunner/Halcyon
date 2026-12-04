@@ -46,7 +46,7 @@ Item {
         Behavior on border.color { ColorAnimation { duration: arrow.pal.dFast; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
         Behavior on scale { NumberAnimation { duration: arrow.pal.dFast; easing.type: Easing.BezierSpline; easing.bezierCurve: arrow.pal.curve } }
 
-        Text {
+        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
             anchors.centerIn: parent
             text: arrow.glyph
             color: arrow.lit ? arrow.pal.accent : arrow.pal.text
@@ -128,7 +128,7 @@ Item {
                         anchors.verticalCenter: parent.verticalCenter
                         width: 20
                         height: 20
-                        Text {
+                        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                             anchors.centerIn: parent
                             // the bell shows "off" while Do not disturb is on
                             text: (tab.index === 1 && root.dnd) ? String.fromCodePoint(0xF009B) : tab.modelData.glyph
@@ -147,7 +147,7 @@ Item {
                             cap: 9
                         }
                     }
-                    Text {
+                    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                         anchors.verticalCenter: parent.verticalCenter
                         text: tab.modelData.label
                         color: tab.ink

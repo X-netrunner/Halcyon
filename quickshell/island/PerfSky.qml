@@ -429,7 +429,7 @@ Item {
     }
 
     // the key to the star trails
-    Text {
+    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
         x: 22; y: 212
         opacity: root.seg(0.35, 0.8)
         text: "Last minute"
@@ -446,19 +446,19 @@ Item {
         Row {
             spacing: 4
             Rectangle { width: 6; height: 6; radius: 3; color: root.pal.accent; anchors.verticalCenter: parent.verticalCenter }
-            Text { text: "CPU"; color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: root.pal.tCap - 1 }
+            Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; text: "CPU"; color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: root.pal.tCap - 1 }
         }
         Row {
             visible: root.hasGpu
             spacing: 4
             Rectangle { width: 6; height: 6; radius: 3; color: root.pal.accent2; anchors.verticalCenter: parent.verticalCenter }
-            Text { text: "GPU"; color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: root.pal.tCap - 1 }
+            Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; text: "GPU"; color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: root.pal.tCap - 1 }
         }
     }
 
     // ---- the right column: the star's charge, the power mode and the sysmode
     Rectangle { x: 598; y: 16; width: 1; height: (root.height - 32) * root.seg(0.2, 0.7); color: root.pal.line }
-    Text {
+    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
         visible: root.hasBat
         opacity: root.seg(0.5, 0.95)
         x: 604; y: 80; width: 88
@@ -469,7 +469,7 @@ Item {
         font.pixelSize: 20
         font.weight: Font.Medium
     }
-    Text {
+    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
         visible: root.hasBat
         opacity: root.seg(0.55, 1.0)
         x: 604; y: 106; width: 88
