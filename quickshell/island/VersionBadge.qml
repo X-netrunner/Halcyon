@@ -18,6 +18,6 @@ Rectangle {
         anchors.centerIn: parent
         spacing: 6
         Rectangle { visible: tg.dot; width: 6; height: 6; radius: 3; color: tg.tone; anchors.verticalCenter: parent.verticalCenter }
-        Text { text: tg.label; color: tg.tone; font.family: tg.pal.uiFont; font.pixelSize: tg.fs; font.weight: Font.Normal }
+        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; text: tg.label; color: tg.tone; font.family: tg.pal.uiFont; font.pixelSize: tg.fs; font.weight: Font.Normal }
     }
 }

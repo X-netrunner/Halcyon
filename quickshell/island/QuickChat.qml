@@ -476,7 +476,7 @@ Scope {
                                     width: 6; height: 6; radius: 3
                                     color: root.ready[dRow.modelData.id] ? root.pal.good : Qt.alpha(root.pal.muted, 0.5)
                                 }
-                                Text {
+                                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                     anchors { left: dDot.right; leftMargin: 8; right: dNote.left; rightMargin: 6; verticalCenter: parent.verticalCenter }
                                     text: dRow.modelData.name
                                     elide: Text.ElideRight
@@ -485,7 +485,7 @@ Scope {
                                     font.pixelSize: 11
                                     font.weight: dRow.cur ? Font.Medium : Font.Normal
                                 }
-                                Text {
+                                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                     id: dNote
                                     anchors { right: parent.right; rightMargin: 10; verticalCenter: parent.verticalCenter }
                                     text: dRow.cur ? "in use" : (dRow.modelData.id === "luna" && !root.luna.installed ? "not installed" : (root.ready[dRow.modelData.id] ? "" : "needs setup"))
@@ -510,7 +510,7 @@ Scope {
                         spacing: 14
                         QcBtn { pal: root.pal; text: root.pinned ? "pinned" : "pin"; hot: root.pinned; onClicked: root.setPinned(!root.pinned) }
                     }
-                    Text {
+                    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                         anchors.centerIn: parent
                         visible: !root.busy
                         text: "❯ chat"
@@ -519,7 +519,7 @@ Scope {
                         font.pixelSize: 13
                         font.weight: Font.Medium
                     }
-                    Text {
+                    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                         anchors.centerIn: parent
                         visible: root.busy
                         text: root.phase + " · Esc stops"
@@ -545,7 +545,7 @@ Scope {
                         color: root.ddOpen ? root.pal.chosenFill : (pillHov.hovered ? root.pal.fillHover : root.pal.fill)
                         border.width: 1
                         border.color: root.ddOpen ? root.pal.lineFocus : root.pal.lineSoft
-                        Text {
+                        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                             id: pillText
                             anchors { left: parent.left; leftMargin: 10; right: caret.left; rightMargin: 4; verticalCenter: parent.verticalCenter }
                             elide: Text.ElideRight
@@ -555,7 +555,7 @@ Scope {
                             font.pixelSize: 11
                             font.weight: Font.Medium
                         }
-                        Text {
+                        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                             id: caret
                             anchors { right: parent.right; rightMargin: 8; verticalCenter: parent.verticalCenter }
                             text: root.ddOpen ? "▴" : "▾"
@@ -588,7 +588,7 @@ Scope {
                             width: parent.width
                             spacing: 8
                             visible: root.provider === "luna"
-                            Text {
+                            Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                 width: parent.width
                                 wrapMode: Text.WordWrap
                                 text: !root.luna.installed ? "Luna is not installed. Run ./install.sh --luna, or pick another provider."
@@ -615,7 +615,7 @@ Scope {
                             RowLayout {
                                 width: parent.width
                                 spacing: 8
-                                Text { text: "host"; color: root.pal.muted; font.family: root.mono; font.pixelSize: 11; Layout.preferredWidth: 38 }
+                                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; text: "host"; color: root.pal.muted; font.family: root.mono; font.pixelSize: 11; Layout.preferredWidth: 38 }
                                 QcField {
                                     Layout.fillWidth: true
                                     pal: root.pal
@@ -625,7 +625,7 @@ Scope {
                                     onEscaped: root.panelOpen = false
                                 }
                             }
-                            Text {
+                            Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                 visible: !root.ollamaUp
                                 width: parent.width
                                 wrapMode: Text.WordWrap
@@ -662,7 +662,7 @@ Scope {
                                 width: parent.width
                                 spacing: 8
                                 visible: root.provider === "custom"
-                                Text { text: "endpoint"; color: root.pal.muted; font.family: root.mono; font.pixelSize: 11; Layout.preferredWidth: 52 }
+                                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; text: "endpoint"; color: root.pal.muted; font.family: root.mono; font.pixelSize: 11; Layout.preferredWidth: 52 }
                                 QcField {
                                     Layout.fillWidth: true
                                     pal: root.pal
@@ -691,7 +691,7 @@ Scope {
                                 width: parent.width
                                 spacing: 8
                                 visible: hosted.on
-                                Text { text: "model"; color: root.pal.muted; font.family: root.mono; font.pixelSize: 11; Layout.preferredWidth: hosted.on && root.provider === "custom" ? 52 : 38 }
+                                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; text: "model"; color: root.pal.muted; font.family: root.mono; font.pixelSize: 11; Layout.preferredWidth: hosted.on && root.provider === "custom" ? 52 : 38 }
                                 QcField {
                                     Layout.fillWidth: true
                                     pal: root.pal
@@ -705,7 +705,7 @@ Scope {
                                 width: parent.width
                                 spacing: 8
                                 visible: hosted.on
-                                Text { text: "key"; color: root.pal.muted; font.family: root.mono; font.pixelSize: 11; Layout.preferredWidth: hosted.on && root.provider === "custom" ? 52 : 38 }
+                                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; text: "key"; color: root.pal.muted; font.family: root.mono; font.pixelSize: 11; Layout.preferredWidth: hosted.on && root.provider === "custom" ? 52 : 38 }
                                 QcField {
                                     id: keyField
                                     Layout.fillWidth: true
@@ -737,20 +737,20 @@ Scope {
                         anchors { left: parent.left; right: parent.right; top: parent.top }
                         spacing: 4
                         visible: mm.count === 0
-                        Text {
+                        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                             width: parent.width
                             text: "ask anything"
                             color: "#f3f4f6"
                             font.family: root.mono; font.pixelSize: 13; font.weight: Font.Medium
                         }
-                        Text {
+                        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                             width: parent.width
                             wrapMode: Text.WordWrap
                             text: "answered by " + root.curLabel + (root.chosen === "auto" && root.provider === "luna" ? "  (automatic: Luna is installed)" : "")
                             color: Qt.lighter(root.pal.muted, 1.35)
                             font.family: root.mono; font.pixelSize: 11
                         }
-                        Text {
+                        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                             topPadding: 6
                             width: parent.width
                             wrapMode: Text.WordWrap
@@ -793,7 +793,7 @@ Scope {
                                 spacing: 4
 
                                 // your question, like a command in the console
-                                Text {
+                                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                     visible: row.role === "you"
                                     width: parent.width
                                     wrapMode: Text.WrapAtWordBoundaryOrAnywhere
@@ -804,7 +804,7 @@ Scope {
                                     font.family: root.mono; font.pixelSize: 12; font.weight: Font.Medium
                                 }
                                 // what Luna ran
-                                Text {
+                                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                     visible: row.role === "ai" && row.tools !== ""
                                     width: parent.width
                                     leftPadding: 14
@@ -830,7 +830,7 @@ Scope {
                                     visible: row.role === "ai" && !row.live && row.text !== ""
                                     leftPadding: 14
                                     spacing: 12
-                                    Text {
+                                    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                         text: row.meta
                                         visible: row.meta !== ""
                                         color: root.pal.muted
@@ -857,7 +857,7 @@ Scope {
                     anchors { left: parent.left; right: parent.right; bottom: parent.bottom; leftMargin: 20; rightMargin: 20; bottomMargin: 16 }
                     height: 22
                     TapHandler { onTapped: root.takeFocus() }
-                    Text {
+                    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                         id: prompt
                         anchors.verticalCenter: parent.verticalCenter
                         text: "❯"
@@ -866,7 +866,7 @@ Scope {
                         style: Text.Outline
                         styleColor: Qt.rgba(0, 0, 0, 0.70)
                     }
-                    TextInput {
+                    TextInput { font.hintingPreference: Font.PreferNoHinting;
                         id: input
                         anchors { left: prompt.right; leftMargin: 8; right: act.left; rightMargin: 12; verticalCenter: parent.verticalCenter }
                         color: "#ffffff"
@@ -898,7 +898,7 @@ Scope {
                         }
                         onAccepted: { var l = text; text = ""; root.send(l) }
                     }
-                    Text {
+                    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                         anchors { left: input.left; verticalCenter: parent.verticalCenter }
                         visible: input.text === "" && !root.busy
                         text: "ask " + root.curInfo.name.toLowerCase()

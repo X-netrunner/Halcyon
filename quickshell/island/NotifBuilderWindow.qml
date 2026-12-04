@@ -22,6 +22,7 @@ Item {
     signal edited(var layout)
     signal lookChosen(string look)
     signal closed()
+    signal tabPicked(string k)        // the tab strip: Settings.qml (switchBuilder) opens that builder
 
     readonly property var cur: NL.normalize(layout)
     // the same test the box uses: a band with no constellation to draw is left out
@@ -72,7 +73,7 @@ Item {
 
     Rectangle {
         anchors.fill: parent
-        color: Qt.alpha(root.pal.bg, 0.45)
+        color: Qt.alpha(root.pal.bg, root.pal.bwScrim)
         MouseArea { anchors.fill: parent; onClicked: root.closed() }
     }
 
@@ -81,10 +82,10 @@ Item {
         id: card
         pal: root.pal
         anchors.centerIn: parent
-        width: Math.min(parent.width - 120, 1120)
-        height: Math.min(parent.height - 80, 800)
+        width: Math.min(parent.width - root.pal.bwSideGap * 2, root.pal.bwMaxW)
+        height: Math.min(parent.height - root.pal.bwVertGap, root.pal.bwMaxH)
         radius: root.pal.rXl
-        opacityBody: root.pal.solid ? 1 : 0.78
+        opacityBody: root.pal.solid ? 1 : root.pal.bwBody
         border.color: root.pal.calm ? root.pal.line : Qt.alpha(root.pal.accent, 0.35)
         scale: root.open ? 1 : 0.96
         Behavior on scale { NumberAnimation { duration: root.pal.dSlow; easing.type: Easing.BezierSpline; easing.bezierCurve: root.pal.curve } }
@@ -92,8 +93,8 @@ Item {
 
         ColumnLayout {
             anchors.fill: parent
-            anchors.margins: 32
-            spacing: 20
+            anchors.margins: root.pal.bwPad
+            spacing: root.pal.bwGap
 
             // ---- header (WinHeader: the same in every window)
             WinHeader {
@@ -107,6 +108,8 @@ Item {
                 ]
                 onClosed: root.closed()
             }
+
+            BuilderTabs { pal: root.pal; current: "notif"; onPicked: k => root.tabPicked(k) }
 
             RowLayout {
                 Layout.fillWidth: true
@@ -165,11 +168,13 @@ Item {
 
                         // look
                         NbCap { pal: root.pal; text: root.pal.cap("LOOK OF THE LIST") }
-                        Row {
+                        Flow {
+                            width: parent.width
                             spacing: 8
                             Chip { pal: root.pal; implicitHeight: 30; glyph: String.fromCodePoint(0xF0570); label: "Stack"; on: root.look === "stack"; onClicked: root.lookChosen("stack") }
                             Chip { pal: root.pal; implicitHeight: 30; glyph: String.fromCodePoint(0xF0BD1); label: "Timeline"; on: root.look === "timeline"; onClicked: root.lookChosen("timeline") }
                             Chip { pal: root.pal; implicitHeight: 30; glyph: String.fromCodePoint(0xF0331); label: "Grouped"; on: root.look === "grouped"; onClicked: root.lookChosen("grouped") }
+                            Chip { pal: root.pal; implicitHeight: 30; glyph: String.fromCodePoint(0xF06B0); label: "Constellation"; on: root.look === "constellation"; onClicked: root.lookChosen("constellation") }
                         }
 
                         Rectangle { Layout.fillWidth: true; height: 1; color: root.pal.lineSoft }
@@ -197,7 +202,7 @@ Item {
                                     height: 30
                                     spacing: 8
                                     Behavior on y { enabled: partsBox.ready; NumberAnimation { duration: root.pal.dSlow; easing.type: Easing.BezierSpline; easing.bezierCurve: root.pal.curve } }
-                                    Text {
+                                    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                         Layout.fillWidth: true
                                         text: NL.names[br.modelData] + (br.modelData === "sky" && br.blk.on && root.skyEmpty ? "  (no constellation to draw, so no space)" : "")
                                         color: br.blk.on ? root.pal.text : root.pal.muted
@@ -216,7 +221,7 @@ Item {
 
                         // constellations
                         NbCap { pal: root.pal; text: root.pal.cap("CONSTELLATIONS AND STARS") }
-                        Text {
+                        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                             visible: !root.stars
                             Layout.fillWidth: true
                             text: "Constellations are off for the notification centre (Settings > Constellations)."
@@ -302,14 +307,14 @@ Item {
                             ColumnLayout {
                                 Layout.fillWidth: true
                                 spacing: 8
-                                Text {
+                                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                     text: "Corner placement"
                                     color: root.pal.text
                                     font.family: root.pal.uiFont
                                     font.pixelSize: root.pal.tBody
                                     font.weight: Font.Medium
                                 }
-                                Text {
+                                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                     text: "The corner is set in the Desktop builder."
                                     color: root.pal.muted
                                     font.family: root.pal.uiFont
@@ -317,7 +322,7 @@ Item {
                                     wrapMode: Text.WordWrap
                                     Layout.fillWidth: true
                                 }
-                                Text {
+                                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                     text: "Activation trigger area"
                                     color: root.pal.text
                                     font.family: root.pal.uiFont

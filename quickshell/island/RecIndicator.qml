@@ -91,7 +91,7 @@ Scope {
                             NumberAnimation { to: 1.0; duration: 850; easing.type: Easing.InOutSine }
                         }
                     }
-                    Text {
+                    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                         anchors.verticalCenter: parent.verticalCenter
                         text: "REC"
                         color: root.pal.bad
@@ -100,14 +100,14 @@ Scope {
                         font.weight: Font.DemiBold
                         font.letterSpacing: 1.2
                     }
-                    Text {
+                    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                         anchors.verticalCenter: parent.verticalCenter
                         text: root.fmt(root.secs)
                         color: root.pal.text
                         font.family: root.pal.mono
                         font.pixelSize: root.pal.tCap + 1
                     }
-                    Text {
+                    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                         anchors.verticalCenter: parent.verticalCenter
                         text: String.fromCodePoint(0xF04DB)
                         color: Qt.alpha(root.pal.muted, 0.9)

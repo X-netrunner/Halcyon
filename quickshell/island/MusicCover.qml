@@ -36,7 +36,7 @@ Item {
             anchors.centerIn: root
             rotation: index * 360 / root.n
             property real lvl: root.level(index)
-            Behavior on lvl { NumberAnimation { duration: root.pal.dFast } }
+            Behavior on lvl { NumberAnimation { duration: 110 } }
             Rectangle {
                 x: root.cover / 2 + 9
                 y: -1.5
@@ -60,7 +60,7 @@ Item {
             asynchronous: true
             sourceSize: Qt.size(root.cover * 2, root.cover * 2)      // shown at 148 px: decode at 2x
         }
-        Text {
+        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
             anchors.centerIn: parent
             visible: !root.has || root.player.trackArtUrl === ""
             text: String.fromCodePoint(0xF075A)

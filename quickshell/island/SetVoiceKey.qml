@@ -34,13 +34,13 @@ ColumnLayout {
         shell.setBind(bindId, Binds.norm(keys) === Binds.norm(defKeys) ? "" : keys)
     }
 
-    Text {
+    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
         text: "Voice note hotkey"
         color: root && root.pal ? root.pal.text : "#ffffff"
         font.family: root && root.pal ? root.pal.uiFont : "sans-serif"
         font.pixelSize: root && root.pal ? root.pal.tBody : 13
     }
-    Text {
+    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
         Layout.fillWidth: true
         wrapMode: Text.WordWrap
         text: "Press it once to start recording, again to save the voice note (and write it down when speech-to-text is installed). It also works without the Notes panel open. Click the box, then press the keys you want, for example Super + Alt + V."
@@ -62,7 +62,7 @@ ColumnLayout {
             border.width: root.pal.zen && !(vk.capturing) ? 0 : 1
             border.color: vk.capturing ? root.pal.accent : root.pal.line
             focus: vk.capturing
-            Text {
+            Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                 anchors.centerIn: parent
                 text: vk.capturing ? "press the keys\u2026" : (vk.isOff ? "Off  (click to set a key)" : Binds.parts(vk.current).join(" + "))
                 color: vk.capturing || vk.isOff ? root.pal.muted : root.pal.text
@@ -100,7 +100,7 @@ ColumnLayout {
             height: 30; radius: 15; width: resetTxt.implicitWidth + 28
             color: resetMa.containsMouse ? Qt.alpha(root.pal.surfaceHi, 1) : Qt.alpha(root.pal.surface, 0.8)
             border.width: root.pal.calm ? 0 : 1; border.color: root.pal.line
-            Text {
+            Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                 id: resetTxt
                 anchors.centerIn: parent
                 text: "Reset to " + Binds.parts(vk.defKeys).join(" + ")
@@ -113,7 +113,7 @@ ColumnLayout {
             height: 30; radius: 15; width: offTxt.implicitWidth + 28
             color: offMa.containsMouse ? Qt.alpha(root.pal.surfaceHi, 1) : Qt.alpha(root.pal.surface, 0.8)
             border.width: root.pal.calm ? 0 : 1; border.color: root.pal.line
-            Text {
+            Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                 id: offTxt
                 anchors.centerIn: parent
                 text: "Turn off"
@@ -124,7 +124,7 @@ ColumnLayout {
         Item { Layout.fillWidth: true }
     }
 
-    Text {
+    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
         visible: vk.error !== ""
         Layout.fillWidth: true
         wrapMode: Text.WordWrap

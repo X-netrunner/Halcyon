@@ -255,7 +255,7 @@ Scope {
                 anchors.fill: parent
                 readonly property bool ready: root.useWall && wallImg.status === Image.Ready
                 property real fadeIn: ready ? 1 : 0
-                Behavior on fadeIn { NumberAnimation { duration: root.pal.dSlow; easing.type: Easing.OutCubic } }
+                Behavior on fadeIn { NumberAnimation { duration: 450; easing.type: Easing.OutCubic } }
                 visible: fadeIn > 0.001
                 opacity: surf.appear * fadeIn
                 layer.enabled: ready
@@ -357,7 +357,7 @@ Scope {
                     anchors.horizontalCenter: parent.horizontalCenter
                     width: bigTime.implicitWidth
                     height: bigTime.implicitHeight
-                    Text {
+                    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                         id: bigTime
                         text: root.clock24 ? Qt.formatDateTime(clock.date, "HH:mm") : Qt.formatDateTime(clock.date, "h:mm AP").replace(/\s*[AP]M$/i, "")
                         color: root.pal.text
@@ -366,7 +366,7 @@ Scope {
                         font.weight: Font.Light
                         font.letterSpacing: 2
                     }
-                    Text {
+                    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                         visible: !root.clock24
                         anchors.left: bigTime.right
                         anchors.leftMargin: 10
@@ -379,7 +379,7 @@ Scope {
                         font.letterSpacing: 1
                     }
                 }
-                Text {
+                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                     anchors.horizontalCenter: parent.horizontalCenter
                     text: Qt.formatDateTime(clock.date, "dddd, d MMMM")
                     color: root.pal.muted
@@ -464,7 +464,7 @@ Scope {
                     }
                     Item { id: avMask; width: 92; height: 92; visible: false; layer.enabled: true
                         Rectangle { anchors.fill: parent; radius: width / 2; color: "black" } }
-                    Text {
+                    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                         anchors.centerIn: parent
                         visible: avImg.status !== Image.Ready
                         text: (root.name || "?").charAt(0).toUpperCase()
@@ -474,7 +474,7 @@ Scope {
                         font.weight: Font.Medium
                     }
                 }
-                Text {
+                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                     anchors.horizontalCenter: parent.horizontalCenter
                     text: root.name
                     color: root.pal.text
@@ -512,8 +512,8 @@ Scope {
                         opacity: 0
                         ParallelAnimation {
                             id: ringAnim
-                            NumberAnimation { target: ring; property: "scale"; from: 1.0; to: 1.14; duration: root.pal.dSlow; easing.type: Easing.OutCubic }
-                            NumberAnimation { target: ring; property: "opacity"; from: 0.55; to: 0; duration: root.pal.dSlow; easing.type: Easing.OutQuad }
+                            NumberAnimation { target: ring; property: "scale"; from: 1.0; to: 1.14; duration: 440; easing.type: Easing.OutCubic }
+                            NumberAnimation { target: ring; property: "opacity"; from: 0.55; to: 0; duration: 440; easing.type: Easing.OutQuad }
                         }
                     }
                     Connections { target: root; function onKickTickChanged() { ringAnim.restart() } }
@@ -531,14 +531,14 @@ Scope {
                                 required property int index
                                 width: 9; height: 9; radius: 4.5
                                 color: root.failure !== "" ? root.pal.bad : root.pal.text
-                                NumberAnimation on scale { from: 0.2; to: 1; duration: root.pal.dMed; easing.type: Easing.OutCubic }
-                                NumberAnimation on opacity { from: 0; to: 1; duration: root.pal.dFast }
+                                NumberAnimation on scale { from: 0.2; to: 1; duration: 240; easing.type: Easing.OutCubic }
+                                NumberAnimation on opacity { from: 0; to: 1; duration: 150 }
                                 transform: Translate { y: root.busy ? -4 * Math.sin(pill.wave - index * 0.7) : 0 }
                             }
                         }
                     }
 
-                    TextInput {
+                    TextInput { font.hintingPreference: Font.PreferNoHinting;
                         id: input
                         anchors.fill: parent
                         anchors.leftMargin: 24; anchors.rightMargin: 24
@@ -574,7 +574,7 @@ Scope {
                             onTriggered: input.forceActiveFocus()
                         }
                     }
-                    Text {
+                    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                         anchors.centerIn: parent
                         visible: root.buffer === "" && !root.busy
                         text: "Password"
@@ -584,7 +584,7 @@ Scope {
                     }
                 }
 
-                Text {
+                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                     anchors.horizontalCenter: parent.horizontalCenter
                     height: 18
                     text: root.busy ? "Checking…" : (root.failure !== "" ? root.failure : (root.capsOn ? "Caps Lock is on" : ""))
@@ -619,14 +619,14 @@ Scope {
                         anchors.centerIn: parent
                         spacing: 6
                         IconGlyph { pal: root.pal; code: 0xF009A; color: root.pal.accent; font.pixelSize: 14; anchors.verticalCenter: parent.verticalCenter }
-                        Text { text: root.notifCount > 99 ? "99+" : root.notifCount; color: root.pal.accent; font.family: root.pal.uiFont; font.pixelSize: root.pal.tCap + 1; font.weight: Font.Medium; anchors.verticalCenter: parent.verticalCenter }
+                        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; text: root.notifCount > 99 ? "99+" : root.notifCount; color: root.pal.accent; font.family: root.pal.uiFont; font.pixelSize: root.pal.tCap + 1; font.weight: Font.Medium; anchors.verticalCenter: parent.verticalCenter }
                     }
                 }
                 Row {
                     visible: root.ssid !== "" && root.deskTypes.net !== true
                     spacing: 6
                     IconGlyph { pal: root.pal; code: 0xF05A9; font.pixelSize: 15; anchors.verticalCenter: parent.verticalCenter }
-                    Text { text: root.ssid; color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: root.pal.tCap + 2; anchors.verticalCenter: parent.verticalCenter }
+                    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; text: root.ssid; color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: root.pal.tCap + 2; anchors.verticalCenter: parent.verticalCenter }
                 }
                 Row {
                     visible: root.hasBat && root.deskTypes.battery !== true
@@ -639,7 +639,7 @@ Scope {
                         font.pixelSize: 15
                         anchors.verticalCenter: parent.verticalCenter
                     }
-                    Text { text: root.batPct + "%"; color: parent.low ? root.pal.bad : root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: root.pal.tCap + 2; anchors.verticalCenter: parent.verticalCenter }
+                    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; text: root.batPct + "%"; color: parent.low ? root.pal.bad : root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: root.pal.tCap + 2; anchors.verticalCenter: parent.verticalCenter }
                 }
             }
 
@@ -661,7 +661,7 @@ Scope {
                     anchors.verticalCenter: parent.verticalCenter
                     width: parent.width - 160
                     spacing: 2
-                    Text {
+                    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                         width: parent.width
                         elide: Text.ElideRight
                         text: root.player ? (root.player.trackTitle || "") : ""
@@ -670,7 +670,7 @@ Scope {
                         font.pixelSize: root.pal.tBody
                         font.weight: Font.Medium
                     }
-                    Text {
+                    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                         width: parent.width
                         elide: Text.ElideRight
                         text: root.player ? (root.player.trackArtist || "") : ""
@@ -689,7 +689,7 @@ Scope {
                         delegate: Rectangle {
                             width: 38; height: 38; radius: 19
                             color: mediaMa.containsMouse ? Qt.alpha(root.pal.accent, 0.25) : "transparent"
-                            Text {
+                            Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                 anchors.centerIn: parent
                                 text: modelData.t
                                 color: root.pal.text
@@ -734,7 +734,7 @@ Scope {
                                 delegate: Rectangle {
                                     width: swList.width; height: 34; radius: 10
                                     color: swMa.containsMouse ? Qt.alpha(root.pal.accent, 0.2) : "transparent"
-                                    Text {
+                                    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                         anchors.verticalCenter: parent.verticalCenter
                                         x: 10
                                         text: modelData.user + (modelData.tty !== "" ? "  ·  " + modelData.tty : "")
@@ -748,7 +748,7 @@ Scope {
                             Rectangle {
                                 width: swList.width; height: 34; radius: 10
                                 color: swNewMa.containsMouse ? Qt.alpha(root.pal.accent, 0.2) : "transparent"
-                                Text {
+                                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                     anchors.verticalCenter: parent.verticalCenter
                                     x: 10
                                     text: "Log in as someone else"
@@ -765,7 +765,7 @@ Scope {
                         color: swChipMa.containsMouse || root.switchOpen ? Qt.alpha(root.pal.accent, 0.22) : Qt.alpha(root.pal.surface, 0.7)
                         border.width: root.pal.bw
                         border.color: root.pal.line
-                        Text {
+                        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                             anchors.centerIn: parent
                             text: "Switch user"
                             color: root.pal.text
@@ -819,7 +819,7 @@ Scope {
                                     color: armed ? Qt.alpha(root.pal.bad, 0.28) : (pwMa.containsMouse ? Qt.alpha(root.pal.accent, 0.2) : "transparent")
                                     Behavior on color { ColorAnimation { duration: root.pal.dFast } }
                                     IconGlyph { pal: root.pal; x: 10; anchors.verticalCenter: parent.verticalCenter; code: modelData.g; font.pixelSize: 16; color: armed ? root.pal.bad : root.pal.accent }
-                                    Text {
+                                    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                         x: 38; anchors.verticalCenter: parent.verticalCenter
                                         text: armed ? "Click again to confirm" : modelData.t
                                         color: armed ? root.pal.bad : root.pal.text
@@ -851,7 +851,7 @@ Scope {
             }
 
             // sysmode tag, bottom centre
-            Text {
+            Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                 anchors.horizontalCenter: parent.horizontalCenter
                 anchors.bottom: parent.bottom
                 anchors.bottomMargin: 36

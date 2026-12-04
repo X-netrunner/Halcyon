@@ -65,7 +65,7 @@ PerfBase {
         x: 36; y: 44; width: 440; height: 52
         opacity: root.seg(0.0, 0.5)
         transform: Translate { y: (1 - root.seg(0.0, 0.5)) * 10 }
-        Text {
+        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
             width: parent.width
             text: root.textA
             color: root.tintA
@@ -73,7 +73,7 @@ PerfBase {
             Behavior on opacity { NumberAnimation { duration: 200 } }
             font.family: root.pal.uiFont; font.pixelSize: 40; font.weight: Font.Medium
         }
-        Text {
+        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
             width: parent.width
             text: root.textB
             color: root.tintB
@@ -84,7 +84,7 @@ PerfBase {
     }
 
     // ---- the temperature and the battery
-    Text {
+    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
         visible: root.temp > 0
         opacity: root.seg(0.05, 0.55)
         anchors.right: parent.right; anchors.rightMargin: 36
@@ -100,7 +100,7 @@ PerfBase {
         x: root.width - 36 - width
         y: root.temp > 0 ? 88 : 40
         color: Qt.alpha(root.batTint, 0.16)
-        Text {
+        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
             id: pillText
             anchors.centerIn: parent
             text: Math.round(root.sBat) + "%"
@@ -124,14 +124,14 @@ PerfBase {
             height: 112
             x: 36 + index * (width + 14)
             y: 140
-            Text {
+            Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                 x: 14; y: 14
                 text: tl.ln.name
                 color: root.pal.muted
                 font.family: root.pal.uiFont; font.pixelSize: root.pal.tCap - 1; font.letterSpacing: 0
                 font.capitalization: Font.MixedCase
             }
-            Text {
+            Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                 x: 14; y: tl.li === 4 ? 42 : 34
                 width: tl.width - 28; elide: Text.ElideRight
                 text: tl.li === 2 ? (root.hasGpu ? (root.gpuOn ? tl.ln.value : "asleep") : "—") : tl.ln.value
@@ -150,7 +150,7 @@ PerfBase {
     }
 
     // ---- the tiny line
-    Text {
+    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
         x: 36; y: 276
         opacity: root.seg(0.4, 1.0)
         text: root.profileLabel + (root.sysmode !== "" ? " · " + root.sysmode : "")

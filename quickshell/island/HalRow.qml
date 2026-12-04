@@ -11,7 +11,7 @@ Item {
     width: 240
     height: main ? 20 : 17
 
-    Text {
+    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
         x: 0
         anchors.verticalCenter: parent.verticalCenter
         text: hr.main ? "✦" : "✧"
@@ -20,7 +20,7 @@ Item {
         font.family: hr.pal.uiFont
         font.pixelSize: hr.main ? 11 : 9
     }
-    Text {
+    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
         x: 19
         anchors.verticalCenter: parent.verticalCenter
         width: Math.max(0, parent.width - 19 - valT.implicitWidth - 8)
@@ -31,7 +31,7 @@ Item {
         font.family: hr.main ? hr.pal.uiFont : hr.pal.font
         font.pixelSize: hr.main ? 12 : 10
     }
-    Text {
+    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
         id: valT
         anchors.right: parent.right
         anchors.verticalCenter: parent.verticalCenter

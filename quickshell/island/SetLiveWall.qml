@@ -58,7 +58,7 @@ ColumnLayout {
                             GradientStop { position: 0; color: Qt.tint(lw.root.pal.bg, Qt.alpha(lw.root.pal.accent, 0.18)) }
                             GradientStop { position: 1; color: lw.root.pal.bg }
                         }
-                        Text { anchors.centerIn: parent; anchors.verticalCenterOffset: -6; text: "✦"; color: lw.root.pal.text; font.pixelSize: 26 }
+                        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; anchors.centerIn: parent; anchors.verticalCenterOffset: -6; text: "✦"; color: lw.root.pal.text; font.pixelSize: 26 }
                     }
                     Image {
                         visible: tile.modelData.thumb !== ""
@@ -69,7 +69,7 @@ ColumnLayout {
                         asynchronous: true
                         cache: false
                     }
-                    Text {
+                    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                         visible: tile.modelData.path !== "sky" && tile.modelData.thumb === ""
                         anchors.centerIn: parent; anchors.verticalCenterOffset: -6
                         text: String.fromCodePoint(0xF0567); color: lw.root.pal.muted; font.family: lw.root.pal.font; font.pixelSize: 22
@@ -78,7 +78,7 @@ ColumnLayout {
                         anchors { left: parent.left; right: parent.right; bottom: parent.bottom; margins: 4 }
                         height: 20; radius: 8
                         color: Qt.alpha("black", 0.45)
-                        Text {
+                        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                             anchors.fill: parent; anchors.leftMargin: 8; anchors.rightMargin: 8
                             verticalAlignment: Text.AlignVCenter
                             text: tile.modelData.name; elide: Text.ElideRight
@@ -89,7 +89,7 @@ ColumnLayout {
                         visible: tile.now
                         anchors { right: parent.right; top: parent.top; margins: 6 }
                         width: 18; height: 18; radius: 9; color: lw.root.pal.accent
-                        Text { anchors.centerIn: parent; text: "✓"; color: lw.root.pal.bg; font.pixelSize: 11; font.weight: Font.DemiBold }
+                        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; anchors.centerIn: parent; text: "✓"; color: lw.root.pal.bg; font.pixelSize: 11; font.weight: Font.DemiBold }
                     }
                     MouseArea { anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: lw.pickIt(tile.modelData.path) }
                 }
@@ -103,7 +103,7 @@ ColumnLayout {
             onClicked: { lw.root.hide(); Quickshell.execDetached(["sh", "-c", "d=$(bash \"$0\" dirs | head -n1) && xdg-open \"$d\"", lw.script]) } }
         ActionChip { pal: lw.root.pal; glyph: String.fromCodePoint(0xF0450); label: "Look again"; onClicked: { lw.loading = true; listProc.running = true } }
     }
-    Text {
+    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
         Layout.fillWidth: true
         text: lw.loading ? "Looking for live wallpapers…"
             : (lw.files.length === 0 ? "Put videos (.mp4 .webm .mkv .mov) or GIFs in ~/Pictures/Wallpapers/live (or ~/Pictures/Live) and press Look again. "

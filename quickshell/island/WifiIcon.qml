@@ -25,7 +25,7 @@ Item {
     implicitWidth: glyphMode ? glyph.implicitWidth : (look === "bars" ? 4 * bw + 3 * gap : 4 * dot + 3 * gap)
     implicitHeight: size
 
-    Text {
+    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
         id: glyph
         visible: root.glyphMode
         anchors.centerIn: parent
@@ -45,7 +45,7 @@ Item {
             radius: width / 2
             antialiasing: true
             color: index < root.lit ? root.tint : Qt.alpha(root.tint, 0.28)
-            Behavior on color { ColorAnimation { duration: root.pal.dMed; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
+            Behavior on color { ColorAnimation { duration: 250; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
         }
     }
     Repeater {
@@ -59,7 +59,7 @@ Item {
             radius: width / 2
             antialiasing: true
             color: index < root.lit ? root.tint : Qt.alpha(root.tint, 0.28)
-            Behavior on color { ColorAnimation { duration: root.pal.dMed; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
+            Behavior on color { ColorAnimation { duration: 250; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
         }
     }
 }

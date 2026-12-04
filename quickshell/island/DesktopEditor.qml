@@ -83,13 +83,13 @@ PanelWindow {
                 x: (parent.width - width) / 2; y: parent.height * 0.16
                 width: 360; height: 170; radius: 16
                 color: "transparent"; border.width: 1; border.color: Qt.alpha(win.pal.text, 0.25)
-                Text { anchors.centerIn: parent; text: "clock and date"; color: Qt.alpha(win.pal.text, 0.4); font.family: win.pal.uiFont; font.pixelSize: 12 }
+                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; anchors.centerIn: parent; text: "clock and date"; color: Qt.alpha(win.pal.text, 0.4); font.family: win.pal.uiFont; font.pixelSize: 12 }
             }
             Rectangle {
                 x: (parent.width - width) / 2; y: parent.height * 0.52
                 width: 340; height: 210; radius: 16
                 color: "transparent"; border.width: 1; border.color: Qt.alpha(win.pal.text, 0.25)
-                Text { anchors.centerIn: parent; text: "your picture and the password box"; color: Qt.alpha(win.pal.text, 0.4); font.family: win.pal.uiFont; font.pixelSize: 12 }
+                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; anchors.centerIn: parent; text: "your picture and the password box"; color: Qt.alpha(win.pal.text, 0.4); font.family: win.pal.uiFont; font.pixelSize: 12 }
             }
         }
 
@@ -132,7 +132,7 @@ PanelWindow {
                     id: shelf
                     width: parent.width
                     spacing: 12
-                    Text {
+                    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                         visible: win.lockT
                         width: shelf.width
                         wrapMode: Text.WordWrap
@@ -184,7 +184,7 @@ PanelWindow {
                 id: vb
                 anchors.centerIn: parent
                 spacing: 8
-                Text { text: "View"; color: win.pal.muted; font.family: win.pal.uiFont; font.pixelSize: 11; font.letterSpacing: 0; Layout.rightMargin: 2 }
+                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; text: "View"; color: win.pal.muted; font.family: win.pal.uiFont; font.pixelSize: 11; font.letterSpacing: 0; Layout.rightMargin: 2 }
                 Chip { pal: win.pal; implicitHeight: 30; label: "Grid"; on: win.gridOn; onClicked: win.optToggled("deskGrid", !win.gridOn) }
                 Repeater {
                     model: win.gridOn ? WD.gridSizes : []
@@ -225,8 +225,8 @@ PanelWindow {
                 spacing: 8
                 Item {
                     width: parent.width; height: 20
-                    Text { text: "How to place widgets"; color: win.pal.text; font.family: win.pal.uiFont; font.pixelSize: 13; font.weight: Font.Medium; anchors.verticalCenter: parent.verticalCenter }
-                    Text {
+                    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; text: "How to place widgets"; color: win.pal.text; font.family: win.pal.uiFont; font.pixelSize: 13; font.weight: Font.Medium; anchors.verticalCenter: parent.verticalCenter }
+                    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                         anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter
                         text: "✕"; color: hx.containsMouse ? win.pal.text : win.pal.muted; font.family: win.pal.uiFont; font.pixelSize: 13
                         MouseArea { id: hx; anchors.fill: parent; anchors.margins: -6; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: win.helpOpen = false }
@@ -241,7 +241,7 @@ PanelWindow {
                         "Switch off hides a widget without deleting it.",
                         "H or ? shows / hides this card, Esc leaves."
                     ].concat(win.lockT ? ["Lock screen: the outlines are the clock and the password box, keep widgets off them. Widgets there only show things, nothing on them can be clicked while it is locked (the music buttons stay)."] : [])
-                    delegate: Text {
+                    delegate: Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                         required property string modelData
                         width: helpCol.width
                         text: "·  " + modelData
@@ -268,7 +268,7 @@ PanelWindow {
                 id: tb
                 anchors.centerIn: parent
                 spacing: 12
-                Text { Layout.alignment: Qt.AlignVCenter; text: win.lockT ? "Place your lock screen widgets" : "Place your widgets"; color: win.pal.text; font.family: win.pal.uiFont; font.pixelSize: 13; font.weight: Font.Medium }
+                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; Layout.alignment: Qt.AlignVCenter; text: win.lockT ? "Place your lock screen widgets" : "Place your widgets"; color: win.pal.text; font.family: win.pal.uiFont; font.pixelSize: 13; font.weight: Font.Medium }
                 SegSwitch {
                     Layout.alignment: Qt.AlignVCenter
                     pal: win.pal
@@ -281,7 +281,7 @@ PanelWindow {
                     Layout.preferredWidth: 26; Layout.preferredHeight: 26; radius: 13
                     color: win.helpOpen ? Qt.alpha(win.pal.accent, 0.22) : (hq.containsMouse ? Qt.alpha(win.pal.surfaceHi, 0.9) : Qt.alpha(win.pal.surface, 0.8))
                     border.width: 1; border.color: win.helpOpen ? win.pal.accent : win.pal.lineSoft
-                    Text { anchors.centerIn: parent; text: "?"; color: win.helpOpen ? win.pal.accent : win.pal.muted; font.family: win.pal.uiFont; font.pixelSize: 13; font.weight: Font.DemiBold }
+                    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; anchors.centerIn: parent; text: "?"; color: win.helpOpen ? win.pal.accent : win.pal.muted; font.family: win.pal.uiFont; font.pixelSize: 13; font.weight: Font.DemiBold }
                     MouseArea { id: hq; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: win.helpOpen = !win.helpOpen }
                 }
                 ActionChip { pal: win.pal; label: win.adding ? "Close" : "Add a widget"; primary: !win.adding; onClicked: win.adding = !win.adding }

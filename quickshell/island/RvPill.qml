@@ -10,7 +10,7 @@ Rectangle {
     implicitHeight: 20
     radius: 10
     color: Qt.alpha(tone, 0.16)
-    Text {
+    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
         id: rpT
         anchors.centerIn: parent
         text: rp.text

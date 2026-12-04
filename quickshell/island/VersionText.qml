@@ -1,7 +1,7 @@
 import QtQuick
 
 // Small texts of the Version Center: kind "label" (muted, medium), "small" (muted, elides), "mono" (the commit ids).
-Text {
+Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
     property var pal
     property string kind: "small"
     color: kind === "mono" ? pal.text : pal.muted

@@ -42,14 +42,14 @@ Item {
         id: row
         anchors.centerIn: parent
         spacing: 8
-        Text {
+        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
             anchors.verticalCenter: parent.verticalCenter
             text: String.fromCodePoint(b.glyph)
             color: b.primary ? b.pal.primaryText : b.danger ? b.pal.bad : b.active ? b.pal.accent : (ma.containsMouse ? b.pal.text : (b.quiet ? b.pal.muted : b.pal.text))
             font.family: b.pal.font
             font.pixelSize: Math.round(b.size * 0.45)
         }
-        Text {
+        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
             visible: b.label !== ""
             anchors.verticalCenter: parent.verticalCenter
             text: b.label
@@ -86,7 +86,7 @@ Item {
                 color: Qt.alpha(b.pal.surfaceHi, 0.97)
                 border.width: 1
                 border.color: b.pal.lineSoft
-                Text {
+                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                     id: tipTxt
                     anchors.centerIn: parent
                     text: b.tip

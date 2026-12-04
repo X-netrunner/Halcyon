@@ -44,7 +44,7 @@ Rectangle {
         id: content
         anchors.centerIn: parent
         spacing: 8
-        Text {
+        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
             id: glyphText
             visible: root.flashing || root.glyph !== ""
             text: root.flashing ? "✓" : root.glyph
@@ -54,7 +54,7 @@ Rectangle {
             font.weight: Font.DemiBold
             anchors.verticalCenter: parent.verticalCenter
         }
-        Text {
+        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
             id: lbl
             text: root.flashing && root.doneLabel !== "" ? root.doneLabel : root.label
             width: Math.max(0, Math.min(implicitWidth, root.maxLabel, root.width - 32 - root.glyphW))

@@ -62,8 +62,8 @@ Item {
         outAnim.to = dir * width * 1.1
         outAnim.start()
     }
-    NumberAnimation { id: outAnim; target: row; property: "swipeX"; duration: row.pal.dMed; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1]; onFinished: row.dismissRequested() }
-    NumberAnimation { id: backAnim; target: row; property: "swipeX"; to: 0; duration: row.pal.dMed; easing.type: Easing.BezierSpline; easing.bezierCurve: row.pal.curve }
+    NumberAnimation { id: outAnim; target: row; property: "swipeX"; duration: 180; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1]; onFinished: row.dismissRequested() }
+    NumberAnimation { id: backAnim; target: row; property: "swipeX"; to: 0; duration: 260; easing.type: Easing.BezierSpline; easing.bezierCurve: row.pal.curve }
 
     // what shows underneath while you drag: an accent wash + a cross on the side you are pulling towards
     Rectangle {
@@ -73,7 +73,7 @@ Item {
         border.width: 1
         border.color: Qt.alpha(row.pal.accent, 0.5 * row.swipeP)
         visible: row.swipeP > 0.02
-        Text {
+        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
             anchors.verticalCenter: parent.verticalCenter
             x: row.swipeX > 0 ? 16 : parent.width - width - 16
             text: "✕"
@@ -162,7 +162,7 @@ Item {
                 RowLayout {
                     Layout.fillWidth: true
                     spacing: 6
-                    Text {
+                    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                         text: row.notif && row.notif.appName ? row.notif.appName : ""
                         color: row.pal.accent
                         font.family: row.pal.uiFont
@@ -172,7 +172,7 @@ Item {
                         Layout.maximumWidth: 150
                     }
                     Rectangle { visible: row.rel() !== ""; width: 3; height: 3; radius: 1.5; color: Qt.alpha(row.pal.muted, 0.7) }
-                    Text {
+                    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                         Layout.fillWidth: true
                         text: row.rel()
                         color: Qt.alpha(row.pal.muted, 0.9)
@@ -188,7 +188,7 @@ Item {
                         opacity: hov.hovered ? 1 : 0
                         Behavior on opacity { NumberAnimation { duration: row.pal.dFast; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
                         Behavior on color { ColorAnimation { duration: row.pal.dFast; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
-                        Text {
+                        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                             anchors.centerIn: parent
                             text: "✕"
                             color: xMa.containsMouse ? row.pal.text : row.pal.muted
@@ -203,7 +203,7 @@ Item {
                         }
                     }
                 }
-                Text {
+                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                     Layout.fillWidth: true
                     visible: text !== ""
                     text: row.notif ? row.notif.summary : ""
@@ -213,7 +213,7 @@ Item {
                     font.weight: Font.Medium
                     wrapMode: Text.Wrap
                 }
-                Text {
+                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                     Layout.fillWidth: true
                     visible: text !== ""
                     text: row.notif && row.notif.body ? row.notif.body.replace(/\n/g, "<br>") : ""

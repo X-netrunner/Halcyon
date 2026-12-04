@@ -65,8 +65,8 @@ Item {
         swipeAnim.to = dir * width * 1.1
         swipeAnim.start()
     }
-    NumberAnimation { id: swipeAnim; target: card; property: "swipeX"; duration: card.pal.dMed; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1]; onFinished: collapse.start() }
-    NumberAnimation { id: swipeBack; target: card; property: "swipeX"; to: 0; duration: card.pal.dMed; easing.type: Easing.BezierSpline; easing.bezierCurve: card.pal.curve }
+    NumberAnimation { id: swipeAnim; target: card; property: "swipeX"; duration: 180; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1]; onFinished: collapse.start() }
+    NumberAnimation { id: swipeBack; target: card; property: "swipeX"; to: 0; duration: 260; easing.type: Easing.BezierSpline; easing.bezierCurve: card.pal.curve }
     property bool closing: false
     property bool expired: false
 
@@ -242,7 +242,7 @@ Item {
                     Layout.fillWidth: true
                     Layout.rightMargin: 24
                     spacing: 0
-                    Text {
+                    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                         Layout.maximumWidth: 170
                         text: (card.notif && card.notif.appName) ? card.notif.appName : ""
                         color: Qt.alpha(card.pal.muted, 0.95)
@@ -250,7 +250,7 @@ Item {
                         font.pixelSize: 11
                         elide: Text.ElideRight
                     }
-                    Text {
+                    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                         visible: card.critical
                         text: " · urgent"
                         color: card.pal.bad
@@ -258,7 +258,7 @@ Item {
                         font.pixelSize: 11
                         font.weight: Font.Medium
                     }
-                    Text {
+                    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                         visible: card.timeText !== ""
                         Layout.fillWidth: true
                         text: " · " + card.timeText
@@ -268,7 +268,7 @@ Item {
                         elide: Text.ElideRight
                     }
                 }
-                Text {
+                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                     Layout.fillWidth: true
                     visible: text !== ""
                     text: (card.notif && card.notif.summary) ? card.notif.summary : ""
@@ -278,7 +278,7 @@ Item {
                     font.weight: Font.Medium
                     wrapMode: Text.Wrap
                 }
-                Text {
+                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                     id: nbody0
                     Layout.fillWidth: true
                     visible: text !== ""
@@ -322,14 +322,14 @@ Item {
                         id: moreRow
                         spacing: 4
                         anchors.verticalCenter: parent.verticalCenter
-                        Text {
+                        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                             text: card.groupOpen ? "Show less" : "+" + card.more + " more"
                             color: moreMa.containsMouse ? card.pal.text : card.tone
                             font.family: card.pal.uiFont
                             font.pixelSize: 11
                             font.weight: Font.Medium
                         }
-                        Text {
+                        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                             text: card.groupOpen ? "▴" : "▾"
                             color: moreMa.containsMouse ? card.pal.text : card.pal.muted
                             font.pixelSize: 10
@@ -351,7 +351,7 @@ Item {
                 radius: 11
                 color: xMa.containsMouse ? Qt.alpha(card.pal.text, 0.12) : "transparent"
             }
-            Text {
+            Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                 anchors.centerIn: parent
                 text: "✕"
                 color: xMa.containsMouse ? card.pal.text : Qt.alpha(card.pal.muted, hov.hovered ? 1 : 0.7)

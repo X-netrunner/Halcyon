@@ -108,7 +108,7 @@ Item {
             x: 14; y: 16
             width: parent.width - 28
             spacing: 4
-            Text {
+            Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                 visible: cs.optionsLabel !== ""
                 bottomPadding: 4
                 leftPadding: 6
@@ -136,14 +136,14 @@ Item {
                     Row {
                         anchors { left: parent.left; leftMargin: 16; verticalCenter: parent.verticalCenter }
                         spacing: 14
-                        Text {
+                        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                             anchors.verticalCenter: parent.verticalCenter
                             text: String.fromCodePoint(orow.modelData.glyph)
                             color: orow.on ? cs.pal.accent : cs.pal.muted
                             font.family: cs.pal.font
                             font.pixelSize: 18
                         }
-                        Text {
+                        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                             anchors.verticalCenter: parent.verticalCenter
                             text: orow.modelData.label
                             color: orow.on ? cs.pal.text : cs.pal.muted
@@ -160,7 +160,7 @@ Item {
         Column {
             anchors { left: parent.left; right: parent.right; bottom: parent.bottom; leftMargin: 20; rightMargin: 20; bottomMargin: 20 }
             spacing: 4
-            Text {
+            Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                 width: parent.width
                 visible: cs.status !== ""
                 wrapMode: Text.Wrap
@@ -172,7 +172,7 @@ Item {
                 font.pixelSize: cs.pal.tCap + 1
                 lineHeight: 1.2
             }
-            Text {
+            Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                 width: parent.width
                 visible: cs.footnote !== ""
                 wrapMode: Text.Wrap
@@ -197,7 +197,7 @@ Item {
         readonly property real avail: width - plusW - 8
         readonly property real tabW: Math.max(120, Math.min(220, avail / Math.max(1, cs.tabs.length)))
 
-        Text {
+        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
             visible: cs.tabs.length === 0
             // after the + button (it sits where the first tab would be), not under it
             anchors { left: parent.left; leftMargin: (cs.addVisible ? parent.plusW : 0) + 12; verticalCenter: parent.verticalCenter }
@@ -252,7 +252,7 @@ Item {
                     onClicked: if (!td.ren) cs.tabClicked(td.modelData.id)
                     onDoubleClicked: if (!td.ren) cs.tabRenameRequested(td.modelData.id)
                 }
-                Text {
+                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                     id: tIcon
                     x: 14
                     anchors.verticalCenter: parent.verticalCenter
@@ -261,7 +261,7 @@ Item {
                     font.family: cs.pal.font
                     font.pixelSize: 18
                 }
-                Text {
+                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                     visible: !td.ren
                     anchors { left: tIcon.right; leftMargin: 10; right: tAct.left; rightMargin: 4; verticalCenter: parent.verticalCenter }
                     elide: Text.ElideRight
@@ -271,7 +271,7 @@ Item {
                     font.pixelSize: cs.pal.tBody
                     font.weight: td.on ? Font.Medium : Font.Medium
                 }
-                TextInput {
+                TextInput { font.hintingPreference: Font.PreferNoHinting;
                     id: renIn
                     visible: td.ren
                     anchors { left: tIcon.right; leftMargin: 10; right: tAct.left; rightMargin: 4; verticalCenter: parent.verticalCenter }
@@ -294,13 +294,13 @@ Item {
                         width: 36; height: 36; radius: 18
                         visible: td.ask
                         color: okMa.containsMouse ? Qt.alpha(cs.pal.bad, 0.22) : "transparent"
-                        Text { anchors.centerIn: parent; text: String.fromCodePoint(0xF012C); color: cs.pal.bad; font.family: cs.pal.font; font.pixelSize: 16 }
+                        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; anchors.centerIn: parent; text: String.fromCodePoint(0xF012C); color: cs.pal.bad; font.family: cs.pal.font; font.pixelSize: 16 }
                         MouseArea { id: okMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: cs.tabConfirmed(td.modelData.id) }
                     }
                     Rectangle {
                         width: 36; height: 36; radius: 18
                         color: xMa.containsMouse ? Qt.alpha(cs.pal.text, 0.1) : "transparent"
-                        Text { anchors.centerIn: parent; text: String.fromCodePoint(0xF0156); color: xMa.containsMouse ? cs.pal.text : cs.pal.muted; font.family: cs.pal.font; font.pixelSize: 15 }
+                        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; anchors.centerIn: parent; text: String.fromCodePoint(0xF0156); color: xMa.containsMouse ? cs.pal.text : cs.pal.muted; font.family: cs.pal.font; font.pixelSize: 15 }
                         MouseArea { id: xMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: cs.tabClosed(td.modelData.id) }
                     }
                 }
@@ -314,7 +314,7 @@ Item {
             width: 38; height: 38; radius: 19
             color: plusMa.containsMouse ? cs.pal.fillHover : "transparent"
             Behavior on color { ColorAnimation { duration: cs.pal.dFast; easing.type: Easing.BezierSpline; easing.bezierCurve: cs.pal.curveCalm } }
-            Text { anchors.centerIn: parent; text: String.fromCodePoint(0xF0415); color: plusMa.containsMouse ? cs.pal.text : cs.pal.muted; font.family: cs.pal.font; font.pixelSize: 20 }
+            Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; anchors.centerIn: parent; text: String.fromCodePoint(0xF0415); color: plusMa.containsMouse ? cs.pal.text : cs.pal.muted; font.family: cs.pal.font; font.pixelSize: 20 }
             MouseArea { id: plusMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: cs.addClicked() }
         }
     }

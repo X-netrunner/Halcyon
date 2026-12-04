@@ -376,19 +376,19 @@ Scope {
     }
 
     // ---------------------------------------------------------------- pieces
-    component Label: Text {
+    component Label: Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
         color: root.pal.muted
         font.family: root.pal.uiFont
         font.pixelSize: root.pal.tCap
         font.weight: Font.Medium
     }
-    component Small: Text {
+    component Small: Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
         color: root.pal.muted
         font.family: root.pal.uiFont
         font.pixelSize: root.pal.tCap + 1
         elide: Text.ElideRight
     }
-    component Mono: Text {
+    component Mono: Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
         color: root.pal.text
         font.family: root.pal.mono
         font.pixelSize: root.pal.tCap + 1
@@ -409,7 +409,7 @@ Scope {
         Behavior on color { ColorAnimation { duration: root.pal.dFast; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
         Behavior on opacity { NumberAnimation { duration: root.pal.dFast } }
         Behavior on scale { NumberAnimation { duration: root.pal.dFast; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
-        Text {
+        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
             id: bTxt
             anchors.centerIn: parent
             text: b.label
@@ -427,7 +427,7 @@ Scope {
         implicitHeight: 20
         radius: 10
         color: Qt.alpha(tone, 0.16)
-        Text { id: tagTxt; anchors.centerIn: parent; text: parent.label; color: parent.tone; font.family: root.pal.uiFont; font.pixelSize: root.pal.tCap; font.weight: Font.Normal }
+        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; id: tagTxt; anchors.centerIn: parent; text: parent.label; color: parent.tone; font.family: root.pal.uiFont; font.pixelSize: root.pal.tCap; font.weight: Font.Normal }
     }
 
     // ---------------------------------------------------------------- the window
@@ -530,7 +530,7 @@ Scope {
                         }
 
                         // an "Update all" run is summed up here
-                        Text {
+                        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                             visible: !root.busy && root.opResult !== null && !!root.opResult.results
                             Layout.fillWidth: true
                             wrapMode: Text.WordWrap
@@ -540,7 +540,7 @@ Scope {
                             font.family: root.pal.uiFont
                             font.pixelSize: root.pal.tBody - 1
                         }
-                        Text {
+                        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                             visible: !root.busy && root.opResult !== null && root.opFor === "all" && !root.opResult.results && !!root.opResult.error
                             Layout.fillWidth: true
                             wrapMode: Text.WordWrap
@@ -564,10 +564,10 @@ Scope {
                                 spacing: 8
                                 RowLayout {
                                     Layout.fillWidth: true
-                                    Text { text: root.opStep !== "" ? root.opStep : "Taking care of it…"; color: root.pal.text; font.family: root.pal.uiFont; font.pixelSize: root.pal.tBody - 1; font.weight: Font.Normal; Layout.fillWidth: true; elide: Text.ElideRight }
+                                    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; text: root.opStep !== "" ? root.opStep : "Taking care of it…"; color: root.pal.text; font.family: root.pal.uiFont; font.pixelSize: root.pal.tBody - 1; font.weight: Font.Normal; Layout.fillWidth: true; elide: Text.ElideRight }
                                     Btn { label: "Cancel"; onClicked: opProc.running = false }
                                 }
-                                Text { Layout.fillWidth: true; text: root.lastLines(7); color: root.pal.muted; font.family: root.pal.mono; font.pixelSize: root.pal.tCap; elide: Text.ElideRight; maximumLineCount: 7 }
+                                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; Layout.fillWidth: true; text: root.lastLines(7); color: root.pal.muted; font.family: root.pal.mono; font.pixelSize: root.pal.tCap; elide: Text.ElideRight; maximumLineCount: 7 }
                             }
                         }
 
@@ -596,7 +596,7 @@ Scope {
                                     Layout.fillWidth: true
                                     Layout.leftMargin: 4
                                     Layout.rightMargin: 4
-                                    Text {
+                                    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                         text: "Companions"
                                         color: root.pal.muted
                                         font.family: root.pal.uiFont
@@ -638,7 +638,7 @@ Scope {
                                             }
                                             VersionCard { id: vcard; x: 18; width: slot.width - 36; vc: root; comp: root.byId(slot.modelData) }
                                         }
-                                    Text {
+                                    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                         visible: !root.loaded
                                         anchors.centerIn: parent
                                         text: "Checking versions…"
@@ -681,7 +681,7 @@ Scope {
                                 readonly property var d: root.dlg
                                 readonly property var p: d ? d.plan : null
 
-                                Text {
+                                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                     Layout.fillWidth: true
                                     wrapMode: Text.WordWrap
                                     lineHeight: 1.2
@@ -698,7 +698,7 @@ Scope {
                                         : "Install " + dcol.d.label + " of " + (root.byId(dcol.d.id) ? root.byId(dcol.d.id).name : "") + "?")
                                 }
                                 // from -> to
-                                Text {
+                                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                     visible: !!(dcol.p && dcol.p.to)
                                     Layout.fillWidth: true
                                     wrapMode: Text.WordWrap
@@ -708,7 +708,7 @@ Scope {
                                     font.pixelSize: root.pal.tCap + 1
                                     text: dcol.p && dcol.p.to ? ((dcol.p.from ? dcol.p.from.short : "?") + "  →  " + dcol.p.to.short + "   " + dcol.p.to.subject + (dcol.p.commits_between !== null && dcol.p.commits_between !== undefined ? "   (" + dcol.p.commits_between + " commits)" : "")) : ""
                                 }
-                                Text {
+                                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                     visible: !!(dcol.p && dcol.p.diffstat)
                                     Layout.fillWidth: true
                                     wrapMode: Text.WordWrap
@@ -721,7 +721,7 @@ Scope {
                                 // what an Update all will touch
                                 Repeater {
                                     model: dcol.d && dcol.d.targets ? dcol.d.targets : []
-                                    delegate: Text {
+                                    delegate: Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                         required property var modelData
                                         Layout.fillWidth: true
                                         text: modelData.name + ":  " + (modelData.installed ? modelData.installed.short : "?") + "  →  " + (modelData.latest ? modelData.latest.short : "?")
@@ -730,7 +730,7 @@ Scope {
                                         font.pixelSize: root.pal.tCap + 1
                                     }
                                 }
-                                Text {
+                                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                     visible: !!(dcol.d && dcol.d.kind === "updateall" && dcol.d.targets.length === 0)
                                     Layout.fillWidth: true
                                     text: "Everything that is not pinned is already up to date. Nothing to do."
@@ -738,7 +738,7 @@ Scope {
                                     font.family: root.pal.uiFont
                                     font.pixelSize: root.pal.tBody - 1
                                 }
-                                Text {
+                                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                     visible: !!(dcol.d && dcol.d.kind === "updateall")
                                     Layout.fillWidth: true
                                     wrapMode: Text.WordWrap
@@ -748,7 +748,7 @@ Scope {
                                     font.family: root.pal.uiFont
                                     font.pixelSize: root.pal.tCap + 1
                                 }
-                                Text {
+                                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                     visible: !!(dcol.d && dcol.d.kind === "install-new")
                                     Layout.fillWidth: true
                                     wrapMode: Text.WordWrap
@@ -758,7 +758,7 @@ Scope {
                                     font.family: root.pal.uiFont
                                     font.pixelSize: root.pal.tCap + 1
                                 }
-                                Text {
+                                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                     visible: !!(dcol.d && dcol.d.kind === "unpin")
                                     Layout.fillWidth: true
                                     wrapMode: Text.WordWrap
@@ -771,7 +771,7 @@ Scope {
                                 // warnings: an older version is said loudly, with what is done about it
                                 Repeater {
                                     model: dcol.p ? dcol.p.warnings : []
-                                    delegate: Text {
+                                    delegate: Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                         required property var modelData
                                         Layout.fillWidth: true
                                         wrapMode: Text.WordWrap
@@ -782,7 +782,7 @@ Scope {
                                         font.pixelSize: root.pal.tCap + 1
                                     }
                                 }
-                                Text {
+                                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                     visible: !!(dcol.p && dcol.p.backups && dcol.p.backups.length > 0 && dcol.d.kind !== "unpin")
                                     Layout.fillWidth: true
                                     wrapMode: Text.WordWrap
@@ -792,7 +792,7 @@ Scope {
                                     font.family: root.pal.uiFont
                                     font.pixelSize: root.pal.tCap + 1
                                 }
-                                Text {
+                                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                     visible: !!(dcol.d && dcol.d.kind !== "updateall" && dcol.d.kind !== "install-new" && dcol.d.kind !== "unpin" && dcol.d.kind !== "restore")
                                     Layout.fillWidth: true
                                     wrapMode: Text.WordWrap
@@ -811,7 +811,7 @@ Scope {
                                     color: root.pal.zen ? root.pal.field : root.pal.box(Qt.alpha(root.pal.surface, 0.8))
                                     border.width: 1
                                     border.color: pwIn.activeFocus ? Qt.alpha(root.pal.accent, 0.5) : root.pal.lineSoft
-                                    TextInput {
+                                    TextInput { font.hintingPreference: Font.PreferNoHinting;
                                         id: pwIn
                                         anchors.fill: parent
                                         anchors.leftMargin: 16; anchors.rightMargin: 16
@@ -825,7 +825,7 @@ Scope {
                                         text: root.dlgPw
                                         onTextEdited: root.dlgPw = text
                                         onAccepted: root.confirmDialog()
-                                        Text {
+                                        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                             visible: !parent.text && !parent.activeFocus
                                             anchors.verticalCenter: parent.verticalCenter
                                             text: "your admin password (asked once, never stored)"
@@ -835,7 +835,7 @@ Scope {
                                         }
                                     }
                                 }
-                                Text {
+                                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                     visible: !!(dcol.d && dcol.d.err !== "")
                                     text: dcol.d ? dcol.d.err : ""
                                     color: root.pal.bad

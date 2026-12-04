@@ -238,7 +238,7 @@ RowLayout {
                         color: (!wsItem.cur && wsMa.containsMouse) ? row.pal.surface : "transparent"
                         Behavior on color { ColorAnimation { duration: row.pal.dFast; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
                     }
-                    Text {
+                    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                         anchors.centerIn: parent
                         text: wsItem.modelData.id
                         color: wsItem.cur ? row.pal.bg : row.pal.muted
@@ -267,7 +267,7 @@ RowLayout {
                         color: spItem.lit ? row.pal.accent2 : (spMa.containsMouse ? row.pal.surface : "transparent")
                         Behavior on color { ColorAnimation { duration: row.pal.dFast; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
                     }
-                    Text {
+                    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                         anchors.centerIn: parent
                         text: String.fromCodePoint(spItem.modelData.glyph)
                         color: spItem.lit ? row.pal.bg : row.pal.muted
@@ -299,7 +299,7 @@ RowLayout {
         Layout.alignment: Qt.AlignVCenter
         spacing: 10
         visible: row.showTime || row.clockDate
-        Text {
+        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
             id: timeText
             visible: row.showTime
             text: Qt.formatDateTime(clock.date, (row.clock24 ? "HH:mm" : "hh:mm") + (row.clockSeconds ? ":ss" : "") + (row.clock24 ? "" : " AP"))
@@ -311,7 +311,7 @@ RowLayout {
             TapHandler { acceptedButtons: Qt.RightButton; onTapped: row.clockToggled("24h") }
             TapHandler { acceptedButtons: Qt.MiddleButton; onTapped: row.clockToggled("seconds") }
         }
-        Text {
+        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
             visible: !row.showTime && row.clockDate
             text: Qt.formatDateTime(clock.date, "ddd") + "  " + Qt.formatDateTime(clock.date, "d MMM")
             color: row.pal.text
@@ -335,7 +335,7 @@ RowLayout {
             anchors.verticalCenter: parent.verticalCenter
             x: Math.round((row.rightSlotW - row.statusW - width) / 2)
             spacing: 0
-            Text {
+            Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                 id: dateText
                 visible: row.clockDate && row.showTime
                 anchors.verticalCenter: parent.verticalCenter
@@ -368,8 +368,8 @@ RowLayout {
                         delegate: Row {
                             required property var modelData
                             spacing: 4
-                            Text { text: modelData.k; color: row.pal.muted; font.family: row.pal.uiFont; font.pixelSize: row.pal.tCap; font.weight: Font.Medium; anchors.verticalCenter: parent.verticalCenter }
-                            Text { text: modelData.v; color: modelData.frac > 0.9 ? row.pal.bad : (modelData.frac > 0.75 ? row.pal.warn : row.pal.text); font.family: row.pal.uiFont; font.pixelSize: row.pal.tBody; font.weight: Font.Medium; anchors.verticalCenter: parent.verticalCenter }
+                            Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; text: modelData.k; color: row.pal.muted; font.family: row.pal.uiFont; font.pixelSize: row.pal.tCap; font.weight: Font.Medium; anchors.verticalCenter: parent.verticalCenter }
+                            Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; text: modelData.v; color: modelData.frac > 0.9 ? row.pal.bad : (modelData.frac > 0.75 ? row.pal.warn : row.pal.text); font.family: row.pal.uiFont; font.pixelSize: row.pal.tBody; font.weight: Font.Medium; anchors.verticalCenter: parent.verticalCenter }
                         }
                     }
                 }
@@ -403,7 +403,7 @@ RowLayout {
                         id: bgRow
                         spacing: 4
                         anchors.verticalCenter: parent.verticalCenter
-                        Text {
+                        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                             text: String.fromCodePoint(0xF003B)
                             color: row.pal.accent
                             font.family: row.pal.font
@@ -426,13 +426,13 @@ RowLayout {
                     spacing: 4
                     anchors.verticalCenter: parent.verticalCenter
                     opacity: row.focusPaused ? 0.55 : 1
-                    Text {
+                    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                         text: String.fromCodePoint(0xF051B)
                         color: row.pal.accent
                         font.family: row.pal.font; font.pixelSize: 14
                         anchors.verticalCenter: parent.verticalCenter
                     }
-                    Text {
+                    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                         text: row.focusText
                         color: row.pal.text
                         font.family: row.pal.uiFont; font.pixelSize: row.pal.tCap; font.weight: Font.Medium
@@ -440,7 +440,7 @@ RowLayout {
                     }
                 }
                 // caffeine is on: the screen will not sleep or lock
-                Text {
+                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                     visible: row.showCaffeine && row.caffeine
                     text: String.fromCodePoint(0xF0176)
                     color: row.pal.accent2
@@ -483,7 +483,7 @@ RowLayout {
                     size: 14
                     MouseArea { anchors.fill: parent; anchors.margins: -5; cursorShape: Qt.PointingHandCursor; onClicked: row.statusPopup("wifi", parent) }
                 }
-                Text {
+                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                     visible: row.btShown && !row.combo
                     text: row.icoBt
                     color: row.net.btdev !== "" ? row.pal.accent2 : row.pal.muted
@@ -515,7 +515,7 @@ RowLayout {
                         }
                         Rectangle { x: 21.5; y: 4; width: 2; height: 4; radius: 1; color: row.pal.text }
                     }
-                    Text {
+                    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                         visible: row.showBatPct
                         text: row.stats.bat + "%" + (row.stats.batEst ? " (" + row.stats.batEst + ")" : "")
                         color: row.pal.text

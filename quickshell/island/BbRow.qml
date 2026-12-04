@@ -11,7 +11,7 @@ Item {
     width: parent ? parent.width : 0
     implicitHeight: Math.max(32, slot.implicitHeight)
 
-    Text {
+    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
         anchors.verticalCenter: parent.verticalCenter
         width: r.labelW
         text: r.label

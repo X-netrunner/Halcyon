@@ -318,7 +318,7 @@ Scope {
                                 onPicked: k => root.pick(k)
                             }
                             Item { Layout.fillWidth: true }
-                            Text {
+                            Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                 text: root.counter
                                 color: root.pal.muted
                                 font.family: root.pal.uiFont
@@ -340,7 +340,7 @@ Scope {
                         }
 
                         // which song this is about
-                        Text {
+                        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                             Layout.fillWidth: true
                             visible: text !== ""
                             text: root.subject
@@ -377,7 +377,7 @@ Scope {
                             contentHeight: aiTxt.implicitHeight
                             clip: true
                             boundsBehavior: Flickable.StopAtBounds
-                            Text {
+                            Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                 id: aiTxt
                                 width: aiFlick.width - 12
                                 wrapMode: Text.Wrap
@@ -409,7 +409,7 @@ Scope {
                             highlightMoveVelocity: -1
                             // a new song starts at the top
                             onModelChanged: contentY = 0
-                            delegate: Text {
+                            delegate: Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                 id: lyrRow
                                 required property var modelData
                                 required property int index
@@ -429,9 +429,9 @@ Scope {
                                 font.pixelSize: root.pal.tTitle + 1
                                 font.weight: sung ? Font.Medium : Font.Normal
                                 lineHeight: 1.1
-                                Behavior on opacity { NumberAnimation { duration: root.pal.dSlow; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
-                                Behavior on scale { NumberAnimation { duration: root.pal.dSlow; easing.type: Easing.BezierSpline; easing.bezierCurve: root.pal.curve } }
-                                Behavior on color { ColorAnimation { duration: root.pal.dMed; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
+                                Behavior on opacity { NumberAnimation { duration: 420; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
+                                Behavior on scale { NumberAnimation { duration: 420; easing.type: Easing.BezierSpline; easing.bezierCurve: root.pal.curve } }
+                                Behavior on color { ColorAnimation { duration: 300; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
                             }
                         }
 
@@ -458,7 +458,7 @@ Scope {
                                 RowLayout {
                                     anchors { fill: parent; leftMargin: 12; rightMargin: 12 }
                                     spacing: 10
-                                    Text {
+                                    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                         Layout.preferredWidth: 22
                                         horizontalAlignment: Text.AlignRight
                                         text: qrow.index + 1
@@ -469,7 +469,7 @@ Scope {
                                     ColumnLayout {
                                         Layout.fillWidth: true
                                         spacing: 0
-                                        Text {
+                                        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                             Layout.fillWidth: true
                                             text: qrow.modelData.title
                                             elide: Text.ElideRight
@@ -478,7 +478,7 @@ Scope {
                                             font.family: root.pal.uiFont
                                             font.pixelSize: root.pal.tBody
                                         }
-                                        Text {
+                                        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                             Layout.fillWidth: true
                                             visible: text !== ""
                                             text: qrow.modelData.artist
@@ -489,7 +489,7 @@ Scope {
                                             font.pixelSize: root.pal.tCap
                                         }
                                     }
-                                    Text {
+                                    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                         text: root.clock(qrow.modelData.ms)
                                         color: root.pal.muted
                                         font.family: root.pal.uiFont
@@ -504,7 +504,7 @@ Scope {
                             Layout.fillWidth: true
                             visible: root.tab === "queue" && root.queLoaded && root.que.source === "ncspot" && (root.que.ok || root.que.running === false)
                             spacing: 10
-                            Text {
+                            Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                 Layout.fillWidth: true
                                 visible: root.que.ok && (root.que.message || "") !== ""
                                 text: root.que.message || ""
@@ -529,7 +529,7 @@ Scope {
                             visible: (root.busy || !root.cur.ok) && !(root.tab === "lyrics" && root.aiView !== "")
                             spacing: 14
                             Item { Layout.fillHeight: true }
-                            Text {
+                            Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                 Layout.fillWidth: true
                                 horizontalAlignment: Text.AlignHCenter
                                 wrapMode: Text.Wrap
@@ -539,7 +539,7 @@ Scope {
                                 font.family: root.pal.uiFont
                                 font.pixelSize: root.pal.tBody
                             }
-                            Text {
+                            Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                 Layout.fillWidth: true
                                 visible: root.busy && root.tab === "queue"
                                 horizontalAlignment: Text.AlignHCenter

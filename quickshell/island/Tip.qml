@@ -22,7 +22,7 @@ LazyLoader {
             color: Qt.alpha(tip.pal.surfaceHi, 0.97)
             border.width: 1
             border.color: tip.pal.lineSoft
-            Text {
+            Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                 id: tipTxt
                 anchors.centerIn: parent
                 text: tip.text

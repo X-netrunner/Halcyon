@@ -285,7 +285,7 @@ Scope {
                     color: Qt.alpha(root.pal.bg, 0.88)
                     border.width: 1
                     border.color: root.pal.line
-                    Text {
+                    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                         id: sizeTxt
                         anchors.centerIn: parent
                         text: Math.round(stage.sel.w * (win.modelData.devicePixelRatio || 1)) + " \u00d7 " + Math.round(stage.sel.h * (win.modelData.devicePixelRatio || 1))
@@ -294,7 +294,7 @@ Scope {
                         font.pixelSize: 11
                     }
                 }
-                Text {          // Window mode with nothing under the pointer yet
+                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;          // Window mode with nothing under the pointer yet
                     visible: root.mode === "window" && root.boxesLoaded && root.boxes.length === 0 && win.mine
                     anchors.centerIn: parent
                     text: "No window to pick here"

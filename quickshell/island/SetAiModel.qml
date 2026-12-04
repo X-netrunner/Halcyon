@@ -24,7 +24,7 @@ ColumnLayout {
         return r
     }
 
-    Text {
+    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
         text: "AI advisor model"
         color: root && root.pal ? root.pal.text : "#ffffff"
         font.family: root && root.pal ? root.pal.uiFont : "sans-serif"
@@ -39,7 +39,7 @@ ColumnLayout {
             color: root && root.pal ? Qt.alpha(root.pal.surface, 0.8) : "#1c1c1c"
             border.width: 1
             border.color: am.menu ? (root && root.pal ? Qt.alpha(root.pal.accent, 0.5) : "#888888") : (root && root.pal ? root.pal.lineSoft : "#333333")
-            Text {
+            Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                 anchors.verticalCenter: parent.verticalCenter
                 x: 16; width: parent.width - 48
                 elide: Text.ElideRight
@@ -48,7 +48,7 @@ ColumnLayout {
                 font.family: root && root.pal ? root.pal.uiFont : "sans-serif"
                 font.pixelSize: root && root.pal ? root.pal.tBody : 13
             }
-            Text {
+            Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                 anchors.verticalCenter: parent.verticalCenter
                 anchors.right: parent.right; anchors.rightMargin: 16
                 text: am.menu ? "\u25b4" : "\u25be"
@@ -70,7 +70,7 @@ ColumnLayout {
             onClicked: { if (root && typeof root.aiLoad === "function") root.aiLoad(true) }
         }
     }
-    Text {
+    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
         Layout.fillWidth: true
         visible: !!(root && root.ai && root.ai.ollama !== false && root.ai.running === false)
         text: "Ollama is installed but not running. Downloading a model starts it, or: systemctl start ollama"
@@ -79,7 +79,7 @@ ColumnLayout {
         font.pixelSize: 11
         wrapMode: Text.WordWrap
     }
-    Text {
+    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
         Layout.fillWidth: true
         visible: !!(root && root.ai && root.ai.envOverride)
         text: "HALCYON_AI_MODEL is set in your environment and overrides this choice."
@@ -97,7 +97,7 @@ ColumnLayout {
         RowLayout {
             Layout.fillWidth: true
             spacing: 10
-            Text {
+            Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                 Layout.fillWidth: true
                 wrapMode: Text.Wrap
                 text: !am.pull ? "" : am.pulling ? "Downloading " + am.pull.name + "  " + am.pull.pct + " %" : am.pull.error !== "" ? am.pull.name + ": " + am.pull.error : am.pull.name + " is ready and in use"
@@ -158,7 +158,7 @@ ColumnLayout {
                         color: (!head && !blocked && mma.containsMouse) ? (root && root.pal ? Qt.alpha(root.pal.accent, 0.14) : "#333") : (isCur ? (root && root.pal ? Qt.alpha(root.pal.accent, 0.10) : "#222") : "transparent")
                         opacity: blocked ? 0.45 : 1
 
-                        Text {
+                        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                             visible: mr.head
                             anchors.verticalCenter: parent.verticalCenter
                             x: 10; width: parent.width - 20; elide: Text.ElideRight
@@ -168,7 +168,7 @@ ColumnLayout {
                             font.pixelSize: 11; font.bold: modelData.k === "head"
                         }
 
-                        Text {
+                        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                             id: rightTxt
                             visible: !mr.head
                             anchors.verticalCenter: parent.verticalCenter
@@ -187,7 +187,7 @@ ColumnLayout {
                             anchors.left: parent.left; anchors.leftMargin: 12
                             anchors.right: rightTxt.left; anchors.rightMargin: 10
                             spacing: 2
-                            Text {
+                            Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                 width: parent.width; elide: Text.ElideRight
                                 text: (mr.isCur ? "\u2713  " : "") + (modelData.n || "") + (modelData.best ? "   \u2605 best for this PC" : "")
                                 color: mr.isCur ? (root && root.pal ? root.pal.accent : "#00bcd4") : (root && root.pal ? root.pal.text : "#ffffff")
@@ -195,7 +195,7 @@ ColumnLayout {
                                 font.pixelSize: root && root.pal ? root.pal.tBody : 13
                                 font.bold: mr.isCur
                             }
-                            Text {
+                            Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                 width: parent.width; elide: Text.ElideRight
                                 visible: modelData.k === "cat" && !!modelData.d
                                 text: (modelData.d || "") + ((modelData.caps && modelData.caps.length) ? "  [" + modelData.caps.join(", ") + "]" : "")
@@ -224,7 +224,7 @@ ColumnLayout {
             }
         }
     }
-    Text {
+    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
         Layout.fillWidth: true
         text: "Used by the AI / LLM Advisor and the `ai` command. Bigger models answer better but need more memory: sizes are estimates for the usual 4-bit download, and the list is sorted so what fits this PC comes first. Downloads keep going if you close Settings."
         color: root && root.pal ? root.pal.muted : "#888888"

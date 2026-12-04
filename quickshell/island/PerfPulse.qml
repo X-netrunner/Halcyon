@@ -194,21 +194,21 @@ PerfBase {
             width: 540; height: root.laneH
             opacity: root.seg(0.1 + index * 0.08, 0.6 + index * 0.08)
             transform: Translate { x: (1 - row.opacity) * -12 }
-            Text {
+            Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                 x: 0; y: 5
                 text: row.modelData.name
                 color: root.pal.muted
                 font.family: root.pal.uiFont; font.pixelSize: root.pal.tCap - 1; font.letterSpacing: 0
                 font.capitalization: Font.MixedCase
             }
-            Text {
+            Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                 x: 0; y: 22
                 width: 130; elide: Text.ElideRight
                 text: row.modelData.detail
                 color: root.pal.muted
                 font.family: root.pal.uiFont; font.pixelSize: root.pal.tCap
             }
-            Text {
+            Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                 x: 134; y: row.modelData.small ? 14 : 8
                 width: 104; horizontalAlignment: Text.AlignRight; elide: Text.ElideLeft
                 text: row.modelData.value
@@ -222,7 +222,7 @@ PerfBase {
 
     // ---- the right column: the tank's charge, the power mode and the sysmode
     Rectangle { x: 598; y: 16; width: 1; height: (root.height - 32) * root.seg(0.2, 0.7); color: root.pal.line }
-    Text {
+    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
         visible: root.hasBat
         opacity: root.seg(0.5, 0.95)
         x: 604; y: 138; width: 88
@@ -231,7 +231,7 @@ PerfBase {
         color: root.batTint
         font.family: root.pal.uiFont; font.pixelSize: 20; font.weight: Font.Medium
     }
-    Text {
+    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
         visible: root.hasBat
         opacity: root.seg(0.55, 1.0)
         x: 604; y: 164; width: 88

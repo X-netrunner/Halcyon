@@ -207,14 +207,14 @@ Scope {
                         ColumnLayout {
                             Layout.fillWidth: true
                             spacing: 2
-                            Text {
+                            Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                 text: "Recording"
                                 color: root.pal.text
                                 font.family: root.pal.uiFont
                                 font.pixelSize: root.pal.tBody
                                 font.weight: Font.Medium
                             }
-                            Text {
+                            Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                 text: root.fmt(root.secs) + "  ·  click to stop"
                                 color: root.pal.muted
                                 font.family: root.pal.mono
@@ -263,7 +263,7 @@ Scope {
                                             border.color: tMa.containsMouse ? root.pal.bad : root.pal.text
                                             Rectangle { x: 2; y: 2; width: parent.width - 8; height: 5; radius: 2; color: parent.border.color; opacity: 0.8 }
                                         }
-                                        Text {
+                                        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                             visible: tile.modelData.key !== "window"
                                             anchors.horizontalCenter: parent.horizontalCenter
                                             text: String.fromCodePoint(tile.modelData.glyph)
@@ -271,7 +271,7 @@ Scope {
                                             font.family: root.pal.font
                                             font.pixelSize: 24
                                         }
-                                        Text {
+                                        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                             anchors.horizontalCenter: parent.horizontalCenter
                                             text: tile.modelData.label
                                             color: tMa.containsMouse ? root.pal.text : root.pal.muted
@@ -281,7 +281,7 @@ Scope {
                                         }
                                     }
                                     // the key that does the same, in the corner
-                                    Text {
+                                    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                         anchors { right: parent.right; top: parent.top; margins: 8 }
                                         text: tile.modelData.cap
                                         color: Qt.alpha(root.pal.muted, 0.8)
@@ -311,7 +311,7 @@ Scope {
                                                 color: Qt.alpha(root.pal.surfaceHi, 0.97)
                                                 border.width: 1
                                                 border.color: root.pal.lineSoft
-                                                Text {
+                                                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                                     id: tipT
                                                     anchors.centerIn: parent
                                                     text: tile.modelData.hint
@@ -329,7 +329,7 @@ Scope {
                         RowLayout {
                             Layout.fillWidth: true
                             spacing: 6
-                            Text {
+                            Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                 text: "Sound"
                                 color: root.pal.muted
                                 font.family: root.pal.uiFont
@@ -350,7 +350,7 @@ Scope {
                                     border.width: on ? 1 : 0
                                     border.color: Qt.alpha(root.pal.accent, 0.55)
                                     Behavior on color { ColorAnimation { duration: root.pal.dFast; easing.type: Easing.BezierSpline; easing.bezierCurve: root.pal.curveCalm } }
-                                    Text {
+                                    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                         anchors.centerIn: parent
                                         text: snd.modelData.label
                                         color: snd.on ? root.pal.accent : root.pal.text

@@ -125,7 +125,7 @@ PerfBase {
     // vertex labels: the name and percent at the tip of each axis
     Repeater {
         model: 5
-        Text {
+        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
             id: vl
             required property int index
             readonly property real a: root.ang(index)
@@ -143,7 +143,7 @@ PerfBase {
     }
 
     // the right column: three values, no captions
-    Text {
+    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
         id: bat
         visible: root.hasBat
         opacity: root.seg(0.45, 0.9)
@@ -157,12 +157,12 @@ PerfBase {
         x: 480; y: 132
         spacing: 4
         opacity: root.seg(0.55, 1)
-        Text {
+        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
             text: "↓ " + root.rate(root.stats.down)
             color: root.pal.accent
             font.family: root.pal.uiFont; font.pixelSize: 20; font.weight: Font.Medium
         }
-        Text {
+        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
             text: "↑ " + root.rate(root.stats.up)
             color: root.pal.accent2
             font.family: root.pal.uiFont; font.pixelSize: 20; font.weight: Font.Medium
@@ -172,12 +172,12 @@ PerfBase {
         x: 480; y: 224
         spacing: 2
         opacity: root.seg(0.65, 1)
-        Text {
+        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
             text: root.profileLabel
             color: root.pal.text
             font.family: root.pal.uiFont; font.pixelSize: 22; font.weight: Font.Medium
         }
-        Text {
+        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
             visible: root.sysmode !== ""
             text: root.sysmode
             color: root.pal.muted

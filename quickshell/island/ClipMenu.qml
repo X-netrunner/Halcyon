@@ -1,4 +1,5 @@
 import QtQuick
+import QtQuick.Effects
 import QtQuick.Layouts
 import Quickshell
 import Quickshell.Io
@@ -244,7 +245,7 @@ Scope {
     }
 
     // a small heading above a group of rows ("Pinned", "Recent")
-    component GroupLabel: Text {
+    component GroupLabel: Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
         color: root.pal.muted
         font.family: root.pal.uiFont
         font.pixelSize: root.pal.calm ? 11 : 10
@@ -261,7 +262,7 @@ Scope {
         width: 26; height: 26; radius: 13
         color: rbMa.containsMouse ? Qt.alpha(root.pal.text, 0.10) : "transparent"
         Behavior on color { ColorAnimation { duration: root.pal.dFast; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
-        Text { anchors.centerIn: parent; text: String.fromCodePoint(rb.glyph); color: rb.lit ? root.pal.accent : (rbMa.containsMouse ? root.pal.text : root.pal.muted); font.family: root.pal.font; font.pixelSize: 14 }
+        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; anchors.centerIn: parent; text: String.fromCodePoint(rb.glyph); color: rb.lit ? root.pal.accent : (rbMa.containsMouse ? root.pal.text : root.pal.muted); font.family: root.pal.font; font.pixelSize: 14 }
         MouseArea { id: rbMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: rb.clicked() }
     }
     component FilterChip: Rectangle {
@@ -274,7 +275,7 @@ Scope {
         radius: 13
         color: on ? Qt.alpha(root.pal.accent, 0.18) : (fcMa.containsMouse ? Qt.alpha(root.pal.text, 0.06) : "transparent")
         Behavior on color { ColorAnimation { duration: root.pal.dFast; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
-        Text { id: fcT; anchors.centerIn: parent; text: fc.label; color: fc.on ? root.pal.accent : root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: root.pal.tCap; font.weight: fc.on ? Font.Medium : Font.Normal }
+        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; id: fcT; anchors.centerIn: parent; text: fc.label; color: fc.on ? root.pal.accent : root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: root.pal.tCap; font.weight: fc.on ? Font.Medium : Font.Normal }
         MouseArea { id: fcMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.kindFilter = fc.key }
     }
 
@@ -361,7 +362,7 @@ Scope {
                                 width: 36; height: 36; radius: 12
                                 color: Qt.alpha(root.note !== "" ? root.pal.good : root.pal.accent, 0.15)
                                 Behavior on color { ColorAnimation { duration: root.pal.dFast; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
-                                Text {
+                                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                     anchors.centerIn: parent
                                     text: String.fromCodePoint(root.note !== "" ? 0xF012C : 0xF0147)
                                     color: root.note !== "" ? root.pal.good : root.pal.accent
@@ -388,7 +389,7 @@ Scope {
                             border.width: root.pal.zen && !sin.activeFocus ? 0 : 1
                             border.color: sin.activeFocus ? root.pal.lineFocus : root.pal.lineSoft
                             Behavior on border.color { ColorAnimation { duration: root.pal.dFast; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
-                            Text {
+                            Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                 id: sGlyph
                                 x: 14
                                 anchors.verticalCenter: parent.verticalCenter
@@ -397,7 +398,7 @@ Scope {
                                 font.family: root.pal.font
                                 font.pixelSize: 15
                             }
-                            TextInput {
+                            TextInput { font.hintingPreference: Font.PreferNoHinting;
                                 id: sin
                                 anchors { fill: parent; leftMargin: 38; rightMargin: 14 }
                                 verticalAlignment: TextInput.AlignVCenter
@@ -421,7 +422,7 @@ Scope {
                                         root.copyItem(root.shown[list.currentIndex]); e.accepted = true
                                     }
                                 }
-                                Text {
+                                Text { 
                                     anchors.verticalCenter: parent.verticalCenter
                                     visible: sin.text.length === 0
                                     text: "Search what you copied"
@@ -452,7 +453,7 @@ Scope {
                                 id: warnRow
                                 anchors { left: parent.left; right: parent.right; verticalCenter: parent.verticalCenter; margins: 12 }
                                 spacing: 10
-                                Text {
+                                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                     Layout.fillWidth: true
                                     wrapMode: Text.Wrap
                                     text: !root.available ? "The history needs cliphist and wl-clipboard. Install them and it fills by itself."
@@ -472,12 +473,15 @@ Scope {
                         }
 
                         // ---- the list: an icon tile per entry (a swatch for a colour, the picture itself for an image)
+                        RoundMask { id: listMask; width: list.width; height: list.height; topRadius: root.pal.rMd; bottomRadius: root.pal.rMd }
                         ListView {
                             id: list
                             Layout.fillWidth: true
                             Layout.fillHeight: true
                             visible: root.shown.length > 0 && !root.aiItem
                             clip: true
+                            layer.enabled: true         // curved edges: the content is cut by listMask (RoundMask.qml), not by a straight line
+                            layer.effect: MultiEffect { maskEnabled: true; maskSource: listMask; maskThresholdMin: 0.5; maskSpreadAtMin: 1.0 }
                             spacing: 2
                             model: root.shown
                             currentIndex: 0
@@ -540,7 +544,7 @@ Scope {
                                              : Qt.alpha(row.kind === "image" ? root.pal.accent2 : (row.pinned ? root.pal.accent : root.pal.text), row.pinned || row.kind === "image" ? 0.16 : 0.07)
                                         border.width: row.kind === "colour" ? 1 : 0
                                         border.color: Qt.alpha(root.pal.text, 0.25)
-                                        Text {
+                                        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                             anchors.centerIn: parent
                                             visible: row.kind !== "colour" && !row.hasThumb
                                             text: String.fromCodePoint(row.pinned ? 0xF0403 : root.kindGlyph(row.kind))
@@ -565,7 +569,7 @@ Scope {
                                         id: txtCol
                                         anchors { left: tile.right; leftMargin: 12; right: acts.left; rightMargin: 6; verticalCenter: parent.verticalCenter }
                                         spacing: 2
-                                        Text {
+                                        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                             id: txt
                                             width: parent.width
                                             text: row.kind === "image" ? "Picture" : row.modelData.text
@@ -576,7 +580,7 @@ Scope {
                                             font.family: row.kind === "code" || row.kind === "path" || row.kind === "colour" ? root.pal.mono : root.pal.uiFont
                                             font.pixelSize: row.kind === "code" || row.kind === "path" ? root.pal.tCap + 1 : root.pal.tBody
                                         }
-                                        Text {
+                                        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                             visible: row.sub !== ""
                                             width: parent.width
                                             text: row.kind === "image" ? row.sub.replace(/^Picture\s*·\s*/, "") : row.sub
@@ -617,7 +621,7 @@ Scope {
                             visible: root.shown.length === 0 && !root.aiItem && root.loaded && root.available
                             spacing: 6
                             topPadding: 60
-                            Text {
+                            Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                 width: parent.width
                                 horizontalAlignment: Text.AlignHCenter
                                 text: String.fromCodePoint(0xF0147)
@@ -625,7 +629,7 @@ Scope {
                                 font.family: root.pal.font
                                 font.pixelSize: 30
                             }
-                            Text {
+                            Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                 width: parent.width
                                 horizontalAlignment: Text.AlignHCenter
                                 text: root.search.trim() !== "" || root.kindFilter !== "all" ? "Nothing copied matches that" : "Nothing copied yet"
@@ -646,7 +650,7 @@ Scope {
                                 implicitHeight: srcT.implicitHeight + 20
                                 radius: root.pal.rMd
                                 color: root.pal.box(Qt.alpha(root.pal.surface, 0.6))
-                                Text {
+                                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                     id: srcT
                                     anchors { left: parent.left; right: parent.right; verticalCenter: parent.verticalCenter; margins: 12 }
                                     text: root.aiItem ? root.aiItem.text : ""
@@ -686,7 +690,7 @@ Scope {
                                         contentHeight: aiTxt.implicitHeight
                                         clip: true
                                         boundsBehavior: Flickable.StopAtBounds
-                                        TextEdit {
+                                        TextEdit { font.hintingPreference: Font.PreferNoHinting;
                                             id: aiTxt
                                             width: aiFlick.width
                                             readOnly: true

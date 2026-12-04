@@ -11,7 +11,7 @@ Item {
     property var pal
     property var src                       // history, arrived, avatar, usePfp, dnd  (the Notifs scope, or the builder's sample)
     property var layout: null              // opt.notifLayout (cleaned up by NL.normalize)
-    property string look: "stack"          // stack | timeline | grouped
+    property string look: "stack"          // stack | timeline | grouped | constellation
     property bool active: false            // on screen: the empty-state animations run, the "5m" labels stay fresh
     property real now: Date.now()
     property real maxH: 700                // room the whole box may use, for the height of the list
@@ -117,21 +117,30 @@ Item {
         ColumnLayout {
             width: parent ? parent.width : 0
             spacing: 0
-            // the list is cut at the bottom with a curved edge (concentric with the box's own corner), not a straight line
+            // Scrolling: the list is never cut by a straight line. Both ends have rounded corners (RoundClip) and, once there is
+            // something scrolled out of view on that side, the rows melt away over a short stretch (FadeEdges) instead of ending
+            // in a hard edge. Nothing is drawn on top, so it looks the same on any glass.
             RoundClip {
                 Layout.fillWidth: true
                 Layout.preferredHeight: Math.min(list.contentHeight, box.listMax)
                 visible: box.history.length > 0
+                topRadius: Math.min(box.pal.rMd, Math.max(10, box.cfg.radius - box.cfg.pad))
                 bottomRadius: Math.max(10, box.cfg.radius - box.cfg.pad)
-                NotifList {
-                    id: list
+                FadeEdges {
                     anchors.fill: parent
-                    pal: box.pal
-                    notifs: box.src
-                    look: box.look
-                    rowGap: box.cfg.rowGap
-                    now: box.now
-                    onDismissRequested: n => box.dismissRequested(n)
+                    flick: list
+                    fadeTop: 26
+                    fadeBottom: 26
+                    NotifList {
+                        id: list
+                        anchors.fill: parent
+                        pal: box.pal
+                        notifs: box.src
+                        look: box.look
+                        rowGap: box.cfg.rowGap
+                        now: box.now
+                        onDismissRequested: n => box.dismissRequested(n)
+                    }
                 }
             }
 
@@ -139,7 +148,7 @@ Item {
             Item {
                 visible: box.history.length === 0
                 Layout.fillWidth: true
-                Layout.preferredHeight: 132
+                Layout.preferredHeight: 110
                 Layout.topMargin: 6
 
                 Rectangle {
@@ -162,7 +171,7 @@ Item {
                         }
                     }
                 }
-                Text {
+                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                     anchors.horizontalCenter: parent.horizontalCenter
                     y: 84
                     text: box.dnd ? "Do not disturb" : "All caught up"
@@ -170,14 +179,6 @@ Item {
                     font.family: box.pal.uiFont
                     font.pixelSize: box.pal.tTitle
                     font.weight: Font.Medium
-                }
-                Text {
-                    anchors.horizontalCenter: parent.horizontalCenter
-                    y: 107
-                    text: box.dnd ? "popups are muted, new ones are still kept" : "nothing new"
-                    color: box.pal.muted
-                    font.family: box.pal.uiFont
-                    font.pixelSize: box.pal.tCap
                 }
             }
         }

@@ -59,7 +59,7 @@ Glass {
         Item {
             Layout.fillWidth: true
             implicitHeight: Math.max(bgTitle.implicitHeight, bgBadge.implicitHeight)
-            Text {
+            Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                 id: bgTitle
                 anchors.verticalCenter: parent.verticalCenter
                 x: root.pal.centred ? Math.round((parent.width - implicitWidth) / 2) : 0
@@ -83,7 +83,7 @@ Glass {
             Layout.preferredHeight: visible ? -1 : 0
             Layout.topMargin: visible ? 10 : 0; Layout.bottomMargin: visible ? 10 : 0
             spacing: 4
-            Text {
+            Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                 Layout.fillWidth: true
                 horizontalAlignment: Text.AlignHCenter
                 text: "Nothing running"
@@ -180,14 +180,14 @@ Glass {
                                     Layout.minimumWidth: 0
                                     Layout.alignment: Qt.AlignVCenter
                                     spacing: 1
-                                    Text {
+                                    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                         Layout.fillWidth: true
                                         elide: Text.ElideRight
                                         text: root.name(appRow.modelData)
                                         color: root.pal.text
                                         font.family: root.pal.uiFont; font.pixelSize: root.pal.tBody; font.weight: Font.Medium
                                     }
-                                    Text {
+                                    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                         Layout.fillWidth: true
                                         elide: Text.ElideRight
                                         visible: appRow.modelData.status === 2       // the list itself says they run in the background

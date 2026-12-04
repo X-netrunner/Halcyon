@@ -18,7 +18,7 @@ RowLayout {
     function nameOf(id) { for (var i = 0; i < options.length; i++) if (options[i][0] === id) return options[i][1]; return "Choose" }
 
     spacing: 8
-    Text {
+    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
         Layout.preferredWidth: r.labelWidth
         Layout.alignment: Qt.AlignTop
         Layout.topMargin: r.drop ? 10 : 6

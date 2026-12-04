@@ -88,7 +88,7 @@ Item {
             Rectangle {
                 Layout.preferredWidth: 36; Layout.preferredHeight: 36; radius: root.pal.rMd - 2
                 color: Qt.alpha(stateColor.color, 0.14)
-                Text {
+                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                     anchors.centerIn: parent
                     text: String.fromCodePoint(root.alive ? 0xF0565 : 0xF099D)     // shield-check / shield-off
                     color: stateColor.color
@@ -99,7 +99,7 @@ Item {
             ColumnLayout {
                 Layout.fillWidth: true
                 spacing: 1
-                Text {
+                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                     id: stateColor
                     text: !root.st ? "Firewall is not running"
                         : !root.alive ? "Firewall is not responding"
@@ -109,7 +109,7 @@ Item {
                     font.pixelSize: root.pal.tTitle
                     font.weight: Font.Medium
                 }
-                Text {
+                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                     Layout.fillWidth: true
                     elide: Text.ElideRight
                     text: !root.st ? "start it with: sudo systemctl start ai-firewall"
@@ -121,7 +121,7 @@ Item {
                     font.pixelSize: root.pal.tCap
                 }
             }
-            Text {
+            Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                 visible: root.st !== null
                 text: "tcp " + root.ports(root.st ? root.st.allow_tcp : []) + "   udp " + root.ports(root.st ? root.st.allow_udp : [])
                 color: root.pal.muted
@@ -157,10 +157,10 @@ Item {
                         spacing: 1
                         Row {
                             spacing: 6
-                            Text { text: tile.modelData.v; color: tile.modelData.c; font.family: root.pal.uiFont; font.pixelSize: root.pal.tTitle; font.weight: Font.Medium }
-                            Text { anchors.baseline: parent.children[0].baseline; text: tile.modelData.sub; color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: root.pal.tCap }
+                            Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; text: tile.modelData.v; color: tile.modelData.c; font.family: root.pal.uiFont; font.pixelSize: root.pal.tTitle; font.weight: Font.Medium }
+                            Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; anchors.baseline: parent.children[0].baseline; text: tile.modelData.sub; color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: root.pal.tCap }
                         }
-                        Text { text: tile.modelData.label; color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: root.pal.tCap }
+                        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; text: tile.modelData.label; color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: root.pal.tCap }
                     }
                 }
             }
@@ -177,8 +177,8 @@ Item {
                 Layout.preferredWidth: 1
                 Layout.alignment: Qt.AlignTop
                 spacing: 4
-                Text { text: root.pal.cap("BANS") + " (" + root.bans.length + ")"; color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: root.pal.tCap }
-                Text { visible: root.bans.length === 0; text: "nobody is banned"; color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: root.pal.tBody }
+                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; text: root.pal.cap("BANS") + " (" + root.bans.length + ")"; color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: root.pal.tCap }
+                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; visible: root.bans.length === 0; text: "nobody is banned"; color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: root.pal.tBody }
                 Repeater {
                     model: root.bans.slice(0, 4)
                     delegate: RowLayout {
@@ -186,10 +186,10 @@ Item {
                         required property var modelData
                         Layout.fillWidth: true
                         spacing: 8
-                        Text { text: banRow.modelData.ip; color: root.pal.text; font.family: root.pal.mono; font.pixelSize: root.pal.tCap; Layout.preferredWidth: 150; elide: Text.ElideRight }
-                        Text { text: root.dur(banRow.modelData.remaining_secs); color: root.pal.accent2; font.family: root.pal.uiFont; font.pixelSize: root.pal.tCap; Layout.preferredWidth: 48 }
-                        Text { text: banRow.modelData.reason; color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: root.pal.tCap; Layout.fillWidth: true; elide: Text.ElideRight }
-                        Text {
+                        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; text: banRow.modelData.ip; color: root.pal.text; font.family: root.pal.mono; font.pixelSize: root.pal.tCap; Layout.preferredWidth: 150; elide: Text.ElideRight }
+                        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; text: root.dur(banRow.modelData.remaining_secs); color: root.pal.accent2; font.family: root.pal.uiFont; font.pixelSize: root.pal.tCap; Layout.preferredWidth: 48 }
+                        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; text: banRow.modelData.reason; color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: root.pal.tCap; Layout.fillWidth: true; elide: Text.ElideRight }
+                        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                             visible: banRow.modelData.source !== "config"
                             text: "unban"
                             color: unbanMa.containsMouse ? root.pal.accent : root.pal.muted
@@ -206,8 +206,8 @@ Item {
                 Layout.preferredWidth: 1
                 Layout.alignment: Qt.AlignTop
                 spacing: 4
-                Text { text: root.pal.cap("DETECTIONS"); color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: root.pal.tCap }
-                Text { visible: root.recent.length === 0; text: "all quiet"; color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: root.pal.tBody }
+                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; text: root.pal.cap("DETECTIONS"); color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: root.pal.tCap }
+                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; visible: root.recent.length === 0; text: "all quiet"; color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: root.pal.tBody }
                 Repeater {
                     model: root.recent.slice(0, 4)
                     delegate: RowLayout {
@@ -215,9 +215,9 @@ Item {
                         required property var modelData
                         Layout.fillWidth: true
                         spacing: 8
-                        Text { text: root.dur(Math.max(1, Math.round(Date.now() / 1000 - hitRow.modelData.at_unix))); color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: root.pal.tCap; Layout.preferredWidth: 40 }
-                        Text { text: hitRow.modelData.ip; color: root.pal.text; font.family: root.pal.mono; font.pixelSize: root.pal.tCap; Layout.preferredWidth: 150; elide: Text.ElideRight }
-                        Text {
+                        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; text: root.dur(Math.max(1, Math.round(Date.now() / 1000 - hitRow.modelData.at_unix))); color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: root.pal.tCap; Layout.preferredWidth: 40 }
+                        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; text: hitRow.modelData.ip; color: root.pal.text; font.family: root.pal.mono; font.pixelSize: root.pal.tCap; Layout.preferredWidth: 150; elide: Text.ElideRight }
+                        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                             Layout.fillWidth: true
                             elide: Text.ElideRight
                             text: hitRow.modelData.reason + (hitRow.modelData.enforced ? "" : " (monitor)")

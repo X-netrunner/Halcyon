@@ -12,6 +12,19 @@ var defaults = { notif: "tr", util: "br", apps: "bl", term: "tl" }
 var names = { notif: "Notifications", util: "Utilities", apps: "Background apps", term: "Console" }
 var cornerNames = { tl: "Top-left", tr: "Top-right", bl: "Bottom-left", br: "Bottom-right" }
 
+// The box that used to be "the console" can be a terminal, the AI chat, the music card or nothing (opt.consoleMode, Desktop builder >
+// "... box shows"). The builder names it for what it is set to, so a tag never says "Console" while the box is the music card.
+function modeOf(opt) {
+    var m = opt ? opt.consoleMode : ""
+    if (m === "off" || m === "music") return m
+    return (m === "chat" || m === "luna" || (opt && opt.consoleLuna === true)) ? "chat" : "terminal"
+}
+var modeNames = { terminal: "Console", chat: "AI chat", music: "Music", off: "Corner off" }
+var modeShort = { terminal: "Console", chat: "Chat", music: "Music", off: "Off" }
+// full / short name of one box for the builder; only the "term" box changes with the setting
+function nameFor(opt, id) { return id === "term" ? modeNames[modeOf(opt)] : (names[id] || "") }
+function shortFor(opt, id) { return id === "term" ? modeShort[modeOf(opt)] : (shortNames[id] || "") }
+
 // How each box opens (Desktop builder > Opens on): opt.boxTrig = { notif: "hover" | "click", ... }. A box that is not in it
 // follows Settings > Edge boxes (the global hover / click). trig(opt, id, globalClick) -> true when that box opens on a click.
 function trig(opt, id, globalClick) {

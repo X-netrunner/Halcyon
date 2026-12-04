@@ -76,7 +76,7 @@ Scope {
             Behavior on y { NumberAnimation { duration: root.pal.dMed; easing.type: Easing.BezierSpline; easing.bezierCurve: root.pal.curve } }
             Behavior on opacity { NumberAnimation { duration: root.pal.dMed; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
 
-            Text {
+            Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                 id: ic
                 anchors.left: parent.left
                 anchors.leftMargin: 20
@@ -112,7 +112,7 @@ Scope {
                     color: Qt.alpha(root.pal.text, 0.35)
                 }
             }
-            Text {
+            Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                 id: pct
                 anchors.right: parent.right
                 anchors.rightMargin: 20

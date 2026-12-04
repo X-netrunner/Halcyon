@@ -40,7 +40,7 @@ ok('no emoji in the window or its Settings leaf', !/[\u{1F300}-\u{1FAFF}\u{2600}
 ok('slow, calm animations come from the palette (dMed / dSlow), no fixed fast ones', /pal\.dSlow/.test(vc) && !/duration: [0-9]{1,2}\b/.test(vc))
 
 // ---- the two-column layout with the star corner menu
-ok('Halcyon has its own big card (Hero) and the companions are LUNA, ai-antivirus, ai-firewall in that order', /delegate: VersionHero/.test(vc) && /model: root\.loaded \? \["luna", "ai-antivirus", "ai-firewall"\]/.test(vc))
+ok('Halcyon has its own big card (Hero) and the companions are LUNA, Halcyon Music, Halcyon Files, ai-antivirus, ai-firewall in that order', /delegate: VersionHero/.test(vc) && /companionIds: \["luna", "halcyon-music", "halcyon-fm", "ai-antivirus", "ai-firewall"\]/.test(vc) && /model: root\.loaded \? root\.companionIds/.test(vc))
 ok('the actions are one button that expands into a pill row (ActionPill), on both card kinds', /ActionPill \{/.test(rd('quickshell/island/VersionActions.qml')) && (vc.match(/VersionActions \{/g) || []).length >= 2)
 ok('the actions pill holds Update, Roll back, Pin, Commits and closes on Esc or an outside click', (() => { const a = rd('quickshell/island/VersionActions.qml'), p = rd('quickshell/island/ActionPill.qml'); return /label: "Roll back"/.test(a) && /"Unpin" : "Pin"/.test(a) && /Qt\.Key_Escape/.test(p) && /if \(!inBtn && !inTray\) ap\.close\(\)/.test(p) })())
 ok('the Halcyon card shows installed, latest, behind by, pin and the distance bar', ['"Installed"', '"Latest on main"', '"Behind by"', '"Pin"', 'lagPos'].every(x => vc.includes(x)))

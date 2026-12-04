@@ -27,7 +27,7 @@ Rectangle {
         color: root.dimmed ? Qt.alpha(root.pal.muted, 0.28) : Qt.alpha(root.pal.accent, 0.34)
         Behavior on height { enabled: !root.dragging; NumberAnimation { duration: root.pal.dFast; easing.type: Easing.BezierSpline; easing.bezierCurve: root.pal.curve } }
     }
-    Text {
+    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.top: parent.top
         anchors.topMargin: 8
@@ -36,7 +36,7 @@ Rectangle {
         font.family: root.pal.uiFont
         font.pixelSize: 11
     }
-    Text {
+    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
         id: ico
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.bottom: parent.bottom

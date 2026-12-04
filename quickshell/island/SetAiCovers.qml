@@ -33,7 +33,7 @@ ColumnLayout {
                 color: ac.on ? (ac.pal ? ac.pal.accent : "#88aaff") : (ac.pal ? ac.pal.muted : "#777777")
                 opacity: ac.on ? 1 : 0.5
             }
-            Text {
+            Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                 Layout.fillWidth: true
                 wrapMode: Text.WordWrap
                 text: modelData.n + "  \u2014  " + modelData.d
@@ -43,7 +43,7 @@ ColumnLayout {
             }
         }
     }
-    Text {
+    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
         Layout.fillWidth: true
         wrapMode: Text.WordWrap
         text: ac.on ? "All of these are on." : "AI features are off: none of the above asks any model anything."

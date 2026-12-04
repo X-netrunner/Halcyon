@@ -270,6 +270,28 @@ pub fn fade_screen(dev: &str, from: i64, to: i64, max: i64, ms: u64) {
     }
 }
 
+/// Like fade_screen, but stops as soon as `go()` is false (idle dim: the person came back during the fade).
+pub fn fade_screen_while(dev: &str, from: i64, to: i64, max: i64, ms: u64, go: impl Fn() -> bool) {
+    let steps = (ms / 12).clamp(8, 80) as i64;
+    let path = format!("/sys/class/backlight/{}/brightness", dev);
+    let mut last = from;
+    for i in 1..=steps {
+        if !go() {
+            return;
+        }
+        let v = fade_value(from, to, max, i, steps);
+        if v != last {
+            if !write_sysfs(&path, &v.to_string()) {
+                backlight_set_direct("backlight", dev, &v.to_string());
+            }
+            last = v;
+        }
+        if i < steps {
+            std::thread::sleep(std::time::Duration::from_millis(ms / steps as u64));
+        }
+    }
+}
+
 pub fn best_screen_info() -> Option<(String, i64, i64)> {
     best_screen()
 }

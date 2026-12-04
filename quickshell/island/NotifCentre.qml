@@ -39,20 +39,27 @@ Item {
 
         Rectangle { Layout.fillWidth: true; Layout.preferredHeight: 1; color: root.pal.lineSoft }
 
-        // cut at the bottom with a curved edge, not a straight line
+        // curved at both ends, and softly faded where more is scrolled out of view: never a straight cut
         RoundClip {
             Layout.fillWidth: true
             Layout.preferredHeight: Math.min(list.contentHeight, root.listMax)
             visible: root.items.length > 0
+            topRadius: root.pal ? root.pal.rMd : 14
             bottomRadius: root.pal ? root.pal.rMd : 14
-            NotifList {
-                id: list
+            FadeEdges {
                 anchors.fill: parent
-                pal: root.pal
-                notifs: root.notifs
-                look: root.notifs ? root.notifs.look : "stack"
-                now: root.now
-                onDismissRequested: n => root.notifs.dismiss(n)
+                flick: list
+                fadeTop: 26
+                fadeBottom: 26
+                NotifList {
+                    id: list
+                    anchors.fill: parent
+                    pal: root.pal
+                    notifs: root.notifs
+                    look: root.notifs ? root.notifs.look : "stack"
+                    now: root.now
+                    onDismissRequested: n => root.notifs.dismiss(n)
+                }
             }
         }
 
@@ -60,7 +67,7 @@ Item {
             visible: root.items.length === 0
             Layout.fillWidth: true
             Layout.preferredHeight: 120
-            Text {
+            Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                 anchors.centerIn: parent
                 text: (root.notifs && root.notifs.dnd) ? "Do not disturb is on" : "Nothing new"
                 color: root.pal.muted

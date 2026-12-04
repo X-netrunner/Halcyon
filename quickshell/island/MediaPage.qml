@@ -29,7 +29,7 @@ Item {
         onTriggered: root.player.positionChanged()
     }
 
-    Text {
+    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
         anchors.centerIn: parent
         visible: !root.has
         text: "Nothing playing"
@@ -68,7 +68,7 @@ Item {
 
             ScrollText {             // hover: a long song title slides by
                 Layout.fillWidth: true
-                Text {
+                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                     text: root.has ? (root.player.trackTitle || "Unknown") : ""
                     color: root.pal.text
                     font.family: root.pal.uiFont
@@ -80,7 +80,7 @@ Item {
             RowLayout {
                 Layout.fillWidth: true
                 spacing: 6
-                Text {
+                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                     Layout.fillWidth: true
                     text: root.has ? (root.player.trackArtist || "") : ""
                     elide: Text.ElideRight
@@ -130,7 +130,7 @@ Item {
             RowLayout {
                 Layout.fillWidth: true
                 spacing: 4
-                Text {
+                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                     text: root.has ? root.fmt(root.player.position) : ""
                     color: root.pal.muted
                     font.family: root.pal.uiFont
@@ -154,7 +154,7 @@ Item {
                     onClicked: root.player.next()
                 }
                 Item { Layout.fillWidth: true }
-                Text {
+                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                     text: root.has ? root.fmt(root.player.length) : ""
                     color: root.pal.muted
                     font.family: root.pal.uiFont

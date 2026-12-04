@@ -1,4 +1,5 @@
 import QtQuick
+import QtQuick.Effects
 import QtQuick.Layouts
 import Quickshell
 import Quickshell.Io
@@ -142,8 +143,9 @@ Item {
     // the order of the command list: groups first, then this order inside each group (anything not listed goes last)
     readonly property var catOrder: ["system", "security", "desktop", "tools", "games", "power"]
     readonly property var cmdOrder: [
+        "builder", "grp:music", "grp:tools", "grp:toggles", "grp:modes",
         "settings", "display", "printer", "wifi", "bluetooth", "startupview", "quickterm", "cheatsheet", "reload", "versions", "tour",
-        "desktopbuilder", "widgetbuilder", "desktopedit", "bartoggle", "barbuilder", "notifbuilder", "wallgallery", "weeklysky", "focusgraph", "wallpaper", "theme", "barstyle", "edgemode", "routing",
+        "desktopedit", "bartoggle", "wallgallery", "weeklysky", "focusgraph", "wallpaper", "theme", "barstyle", "edgemode", "routing",
         "calendar", "notes", "notesall", "study", "luna", "clipboard", "screenshot", "capture", "music", "music-doctor", "lyrics", "queue", "ask", "do", "calc", "tool-colorpick", "tool-measure", "tool-wifi-qr", "tool-updates-now", "tool-updates-run", "tool-snippets", "tool-windows", "tool-mixer", "tool-zoom", "tool-vpn", "record", "extradim", "caffeine", "dnd", "notifications", "apps",
         "security", "firewall", "firewall-dashboard", "exceptions",
         "gamecenter", "games", "games-stop",
@@ -153,9 +155,10 @@ Item {
     //        you have used fewer than cmdShort; ">." = every command, grouped by category. Words or a category chip search them all.
     readonly property bool cmdAll: mode === "cmd" && q0.substring(1).trim() === "."
     readonly property bool cmdGrouped: mode === "cmd" && cmdAll && cmdCategory === "all"
+    readonly property var groupKeys: ["music", "tools", "toggles", "modes"]
     readonly property int cmdShort: 10
-    readonly property var cmdCore: ["settings", "security", "wallgallery", "desktopbuilder", "barbuilder", "calendar", "notes", "clipboard", "screenshot", "capture", "record",
-        "tool-colorpick", "ask", "calc", "quickterm", "cheatsheet", "startupview", "reload", "gamecenter", "games-stop", "power", "gaming"]
+    readonly property var cmdCore: ["settings", "security", "wallgallery", "builder", "calendar", "notes", "clipboard", "screenshot", "capture",
+        "grp:tools", "ask", "calc", "quickterm", "cheatsheet", "startupview", "reload", "gamecenter", "games-stop", "power", "grp:modes"]
     property int cmdTucked: 0
     function cmdRank(c) {
         var ci = catOrder.indexOf(c.cat), oi = cmdOrder.indexOf(c.id)
@@ -164,41 +167,44 @@ Item {
 
     // ---- commands (">" mode). confirm = needs Enter twice.
     readonly property var commands: [
+        // ---- group rows: a few commands folded into one row. Enter on it opens the bar on that group (">builders ", like ">game ");
+        // inside, the group's own commands are listed. The members are not in the short list or in ">." any more, but a word still finds them.
+        { id: "builder", name: "Builders", desc: "Bar, Desktop, Widgets and Notifications: one window with a tab for each", glyph: 0xF0208, kw: "builder builders layout bar widgets desktop notification lock screen", cat: "desktop" },
+        { id: "grp:music", group: "music", name: "Music", desc: "Halcyon Music, lyrics, the queue and the music doctor", glyph: 0xF075A, kw: "music lyrics queue player song", cat: "tools" },
+        { id: "grp:tools", group: "tools", name: "Tools", desc: "Colour picker, measure, magnifier, Wi-Fi QR, volume per app, VPN, switch window, snippets, updates, extra dim", glyph: 0xF0A75, kw: "tools utilities picker measure zoom vpn mixer snippets updates dim", cat: "tools" },
+        { id: "grp:toggles", group: "toggles", name: "Quick toggles", desc: "Wi-Fi, Bluetooth, do not disturb, app routing, edge boxes hover / click", glyph: 0xF0928, kw: "toggle switch wifi bluetooth dnd routing edge", cat: "system" },
+        { id: "grp:modes", group: "modes", name: "Power modes", desc: "Gaming, Cool, Caffeine and the Auto / Battery saver / Balanced / Performance profiles", glyph: 0xF0079, kw: "power mode profile gaming cool caffeine battery performance", cat: "power" },
         { id: "wallgallery", name: "Wallpaper gallery", desc: "Interactive 3D carousel & search gallery (Tide style)", glyph: 0xF024B, kw: "wallpapers gallery background images picker choose coverflow", cat: "desktop" },
-        { id: "splash", name: "Play the splash", desc: "The login animation: moving stars and the Halcyon sparkle (click or any key skips it)", glyph: 0xF035B, kw: "splash logo intro boot login animation stars sparkle startup screen", cat: "system" },
-        { id: "weeklysky", name: "Weekly sky", desc: "Your week as stars: one for every focus session, finished task and calendar event. Save it as a picture to share", glyph: 0xF04CE, kw: "weekly sky week stars constellation focus tasks calendar wrapped share picture summary", cat: "desktop" },
-        { id: "focusgraph", name: "Focus streak graph", desc: "Your streak with its flame, today's minutes against the goal, the last 14 days, 12 weeks and your milestones, with Start / Pause / Stop for a Focus session (Space). Also `halcyon focus-graph`, or click the Focus streak graph widget", glyph: 0xF051B, kw: "focus streak graph days best minutes pomodoro history stats", cat: "desktop" },
+        { id: "splash", name: "Play the splash", desc: "The login animation: moving stars and the Halcyon sparkle (click or any key skips it)", glyph: 0xF035B, kw: "splash logo intro boot login animation stars sparkle startup screen", cat: "system", hide: true },
+        { id: "weeklysky", name: "Weekly sky", desc: "Your week as stars: one for every focus session, finished task and calendar event. Save it as a picture to share", glyph: 0xF04CE, kw: "weekly sky week stars constellation focus tasks calendar wrapped share picture summary", cat: "desktop", hide: true },
+        { id: "focusgraph", name: "Focus streak graph", desc: "Your streak with its flame, today's minutes against the goal, the last 14 days, 12 weeks and your milestones, with Start / Pause / Stop for a Focus session (Space). Also `halcyon focus-graph`, or click the Focus streak graph widget", glyph: 0xF051B, kw: "focus streak graph days best minutes pomodoro history stats", cat: "desktop", hide: true },
         { id: "startupview", name: "Startup & processes", desc: "Everything that starts with the desktop and what is running: RAM, CPU, switches, End", glyph: 0xF035B, kw: "startup autostart boot login processes running ram memory cpu htop task manager services apps kill end", cat: "system" },
         { id: "calendar", name: "Calendar", desc: "Google Calendar: your events by day, with reminder notifications", glyph: 0xF00ED, kw: "calender calendar agenda schedule tasks events google reminders meeting", cat: "tools" },
         { id: "notes", name: "New note", desc: "A small panel on the side of the screen: type a note and press Enter to save it (Super + N)", glyph: 0xF03EB, kw: "notes note new write memo text scratchpad todo tasks quick add", cat: "tools" },
-        { id: "notesall", name: "All notes", desc: "Every note in one window: search, filter, pin, tick off, copy and delete", glyph: 0xF03EB, kw: "notes all view list browse read search saved memo scratchpad todo tasks pinned", cat: "tools" },
+        { id: "notesall", name: "All notes", desc: "Every note in one window: search, filter, pin, tick off, copy and delete", glyph: 0xF03EB, kw: "notes all view list browse read search saved memo scratchpad todo tasks pinned", cat: "tools", hide: true },
         { id: "clipboard", name: "Clipboard history", desc: "What you copied lately: search, click or Enter to copy it back, delete one or clear all. Copies from password managers are not kept", glyph: 0xF014C, kw: "clipboard history copy paste copied clip cliphist recent wl-copy", cat: "tools" },
         { id: "screenshot", name: "Screenshot", desc: "A small menu: Region, Window or Full screen, then Copy, Save, Both or Text (Super + Shift + S)", glyph: 0xF0100, kw: "screenshot screen capture grim slurp region window full print snip snap", cat: "tools" },
         { id: "capture", name: "Record menu", desc: "Record a region, a window or the whole screen, or just audio, and pick the sound that goes with it (Super + Shift + R)", glyph: 0xF0EC2, kw: "capture record recording screen region video rec audio sound mic menu", cat: "tools" },
-        { id: "music", name: "Halcyon Music", desc: "Open Halcyon Music (Super + M)", glyph: 0xF075A, kw: "music halcyon halcyon-music spotify player song audio songs", cat: "tools" },
-        { id: "music-doctor", name: "Music doctor", desc: "Run halcyon-musicd --doctor to check daemon status, token validity, cache integrity, and Spotify endpoint probes", glyph: 0xF0128, kw: "music doctor halcyon-music halcyon-musicd spotify test diagnostic probes cache check", cat: "tools" },
-        { id: "lyrics", name: "Lyrics", desc: "The lyrics of the song that plays, in a panel on the side. Works with any player that shows up in the bar (Spotify app, browser, mpv ...): from a .lrc file next to the song, lrclib.net or lyrics.ovh, and spotify_player if you have it. Also the Lyrics chip on the music page", glyph: 0xF0387, kw: "lyrics song words music spotify sing text genius spotify_player", cat: "tools" },
-        { id: "queue", name: "Music queue", desc: "What plays next on your Spotify account (needs spotify_player). Read-only: it shows the queue, it does not change it. Also the Queue chip on the music page", glyph: 0xF0CB9, kw: "queue next up music spotify playlist upcoming songs spotify_player", cat: "tools" },
-        { id: "record", name: "Screen recorder", desc: "On-demand screen or audio recording, with desktop sound and / or microphone, to ~/Videos/Recordings (Super + Alt + R starts and stops it at once, Super + Shift + R opens the menu)", glyph: 0xF012F, kw: "record screen capture video stream cast obs", cat: "tools" },
-        { id: "tool-colorpick", name: "Color picker", desc: "Click any pixel on the screen: its colour is copied (#rrggbb) and shown as a swatch (Super + Shift + C)", glyph: 0xF0A75, kw: "color colour picker eyedropper pixel hex rgb hsl design css", cat: "tools" },
-        { id: "tool-measure", name: "Measure on screen", desc: "Drag a box: its size in pixels is copied (Super + Alt + M)", glyph: 0xF0A60, kw: "measure ruler size pixels width height dimensions screen", cat: "tools" },
-        { id: "tool-wifi-qr", name: "Wi-Fi QR code", desc: "A QR code of the Wi-Fi you are on: a friend scans it with the phone camera and joins, no password to read out", glyph: 0xF0432, kw: "wifi wi-fi qr code share password network guest join", cat: "tools" },
-        { id: "tool-updates-now", name: "Check for updates", desc: "Count the waiting pacman and AUR updates now (needs pacman-contrib). For a daily check: halcyon updates timer on", glyph: 0xF06B0, kw: "updates upgrade pacman aur yay packages outdated system", cat: "tools" },
-        { id: "tool-updates-run", name: "Run system updates", desc: "Open a terminal and run the update (yay or pacman -Syu)", glyph: 0xF06B0, kw: "updates upgrade pacman aur yay packages install system", cat: "tools" },
-        { id: "tool-snippets", name: "Paste a snippet", desc: "Pick a saved text (address, signature, reply ...) and it is typed into the window you were in. Add one with: halcyon snippets add <name> <text>", glyph: 0xF0E15, kw: "snippet snippets text expander template paste type canned reply signature", cat: "tools" },
-        { id: "tool-windows", name: "Switch window", desc: "A list of every open window, most recently used first (Alt + Shift + Tab). Alt + Tab flips to the previous one", glyph: 0xF05AC, kw: "window windows switch alt tab app focus list", cat: "tools" },
-        { id: "tool-mixer", name: "Volume per app", desc: "Choose an app that plays sound and set its own volume, or mute it. In a terminal: halcyon mixer set spotify 30", glyph: 0xF057E, kw: "volume mixer app per application spotify discord sound audio mute", cat: "tools" },
-        { id: "tool-zoom", name: "Magnifier", desc: "Zoom the whole screen in and out (Super + Alt + Z toggles 2x); good for small text and for checking pixels", glyph: 0xF0349, kw: "zoom magnifier magnify screen enlarge accessibility lens", cat: "tools" },
-        { id: "tool-vpn", name: "VPN on / off", desc: "Switch your VPN (NetworkManager, WireGuard or Tailscale) on or off; with several it asks which", glyph: 0xF0582, kw: "vpn wireguard tailscale network tunnel privacy openvpn", cat: "tools" },
-        { id: "firewall", name: "Firewall", desc: "Opens the Security center on its Firewall page: a live graph, bans, rules and profiles, blocklist feeds, history, and the network doctor", glyph: 0xF0565, kw: "firewall ai-firewall ufw security network ports blocked banned bans attack scan protect shield", cat: "security" },
-        { id: "firewall-dashboard", name: "Firewall dashboard", desc: "The live firewall dashboard in a terminal: counters, a drops graph, bans and detections; press a to ask it what's wrong", glyph: 0xF0128, kw: "firewall dashboard ai-firewall top monitor network traffic bans ask doctor", cat: "security" },
+        { id: "music", name: "Halcyon Music", desc: "Open Halcyon Music (Super + M)", glyph: 0xF075A, kw: "music halcyon halcyon-music spotify player song audio songs", cat: "tools", grp: "music" },
+        { id: "music-doctor", name: "Music doctor", desc: "Run halcyon-musicd --doctor to check daemon status, token validity, cache integrity, and Spotify endpoint probes", glyph: 0xF0128, kw: "music doctor halcyon-music halcyon-musicd spotify test diagnostic probes cache check", cat: "tools", grp: "music" },
+        { id: "lyrics", name: "Lyrics", desc: "The lyrics of the song that plays, in a panel on the side. Works with any player that shows up in the bar (Spotify app, browser, mpv ...): from a .lrc file next to the song, lrclib.net or lyrics.ovh, and spotify_player if you have it. Also the Lyrics chip on the music page", glyph: 0xF0387, kw: "lyrics song words music spotify sing text genius spotify_player", cat: "tools", grp: "music" },
+        { id: "queue", name: "Music queue", desc: "What plays next on your Spotify account (needs spotify_player). Read-only: it shows the queue, it does not change it. Also the Queue chip on the music page", glyph: 0xF0CB9, kw: "queue next up music spotify playlist upcoming songs spotify_player", cat: "tools", grp: "music" },
+        { id: "record", name: "Screen recorder", desc: "On-demand screen or audio recording, with desktop sound and / or microphone, to ~/Videos/Recordings (Super + Alt + R starts and stops it at once, Super + Shift + R opens the menu)", glyph: 0xF012F, kw: "record screen capture video stream cast obs", cat: "tools", hide: true },
+        { id: "tool-colorpick", name: "Color picker", desc: "Click any pixel on the screen: its colour is copied (#rrggbb) and shown as a swatch (Super + Shift + C)", glyph: 0xF0A75, kw: "color colour picker eyedropper pixel hex rgb hsl design css", cat: "tools", grp: "tools" },
+        { id: "tool-measure", name: "Measure on screen", desc: "Drag a box: its size in pixels is copied (Super + Alt + M)", glyph: 0xF0A60, kw: "measure ruler size pixels width height dimensions screen", cat: "tools", grp: "tools" },
+        { id: "tool-wifi-qr", name: "Wi-Fi QR code", desc: "A QR code of the Wi-Fi you are on: a friend scans it with the phone camera and joins, no password to read out", glyph: 0xF0432, kw: "wifi wi-fi qr code share password network guest join", cat: "tools", grp: "tools" },
+        { id: "tool-updates-now", name: "Check for updates", desc: "Count the waiting pacman and AUR updates now (needs pacman-contrib). For a daily check: halcyon updates timer on", glyph: 0xF06B0, kw: "updates upgrade pacman aur yay packages outdated system", cat: "tools", grp: "tools" },
+        { id: "tool-updates-run", name: "Run system updates", desc: "Open a terminal and run the update (yay or pacman -Syu)", glyph: 0xF06B0, kw: "updates upgrade pacman aur yay packages install system", cat: "tools", grp: "tools" },
+        { id: "tool-snippets", name: "Paste a snippet", desc: "Pick a saved text (address, signature, reply ...) and it is typed into the window you were in. Add one with: halcyon snippets add <name> <text>", glyph: 0xF0E15, kw: "snippet snippets text expander template paste type canned reply signature", cat: "tools", grp: "tools" },
+        { id: "tool-windows", name: "Switch window", desc: "A list of every open window, most recently used first (Alt + Shift + Tab). Alt + Tab flips to the previous one", glyph: 0xF05AC, kw: "window windows switch alt tab app focus list", cat: "tools", grp: "tools" },
+        { id: "tool-mixer", name: "Volume per app", desc: "Choose an app that plays sound and set its own volume, or mute it. In a terminal: halcyon mixer set spotify 30", glyph: 0xF057E, kw: "volume mixer app per application spotify discord sound audio mute", cat: "tools", grp: "tools" },
+        { id: "tool-zoom", name: "Magnifier", desc: "Zoom the whole screen in and out (Super + Alt + Z toggles 2x); good for small text and for checking pixels", glyph: 0xF0349, kw: "zoom magnifier magnify screen enlarge accessibility lens", cat: "tools", grp: "tools" },
+        { id: "tool-vpn", name: "VPN on / off", desc: "Switch your VPN (NetworkManager, WireGuard or Tailscale) on or off; with several it asks which", glyph: 0xF0582, kw: "vpn wireguard tailscale network tunnel privacy openvpn", cat: "tools", grp: "tools" },
+        { id: "firewall", name: "Firewall", desc: "Opens the Security center on its Firewall page: a live graph, bans, rules and profiles, blocklist feeds, history, and the network doctor", glyph: 0xF0565, kw: "firewall ai-firewall ufw security network ports blocked banned bans attack scan protect shield", cat: "security", hide: true },
+        { id: "firewall-dashboard", name: "Firewall dashboard", desc: "The live firewall dashboard in a terminal: counters, a drops graph, bans and detections; press a to ask it what's wrong", glyph: 0xF0128, kw: "firewall dashboard ai-firewall top monitor network traffic bans ask doctor", cat: "security", hide: true },
         { id: "tour", name: "Guided tour", desc: "Replay the walkthrough of the island, its panels and shortcuts", glyph: 0xF02D6, kw: "tutorial help intro welcome walkthrough onboarding whats new release notes learn", cat: "system" },
-        { id: "barbuilder", name: "Bar builder", desc: "Drag widgets into the left, middle and right of your own bar", glyph: 0xF0208, kw: "bar custom widgets layout drag drop builder edit", cat: "desktop" },
-        { id: "widgetbuilder", name: "Widget builder", desc: "Desktop widgets (clock, system usage, music, visualizer, focus streak ...): pick a layout and a look for each", glyph: 0xF0208, kw: "widgets desktop clock battery wifi stats cpu music visualizer focus streak weather style look design builder customise", cat: "desktop" },
-        { id: "desktopedit", name: "Place widgets on the desktop", desc: "Drag, resize and add your widgets right on the screen", glyph: 0xF0208, kw: "widgets desktop move drag place resize edit layout", cat: "desktop" },
-        { id: "bartoggle", name: "Top bar on / off", desc: "Switch the top bar off (use desktop widgets instead) or back on", glyph: 0xF0208, kw: "bar top off hide disable remove widgets", cat: "desktop" },
-        { id: "desktopbuilder", name: "Desktop builder", desc: "Wallpaper, blur, moving stars, where the widgets sit, and the activation zone (corner) of each box. Its switch also opens the lock screen side: background, blur, tint, stars, splash and widgets", glyph: 0xF0208, kw: "desktop wallpaper background blur stars moving corner boxes activation position hot corner builder lock screen tint splash switch user", cat: "desktop" },
-        { id: "notifbuilder", name: "Notification box builder", desc: "Arrange the notification box: its parts, constellations, flying stars, padding, width and place on the screen", glyph: 0xF009A, kw: "notifications notification box builder layout design style timeline grouped stars constellation padding edit customise", cat: "desktop" },
+        { id: "desktopedit", name: "Place widgets on the desktop", desc: "Drag, resize and add your widgets right on the screen", glyph: 0xF0208, kw: "widgets desktop move drag place resize edit layout", cat: "desktop", hide: true },
+        { id: "bartoggle", name: "Top bar on / off", desc: "Switch the top bar off (use desktop widgets instead) or back on", glyph: 0xF0208, kw: "bar top off hide disable remove widgets", cat: "desktop", hide: true },
         { id: "reload", name: "Reload", desc: "Reload Hyprland, the terminal colours and the island", glyph: 0xF0450, kw: "restart refresh apply config hyprland island quickshell", cat: "system" },
         { id: "wallpaper", name: "Random wallpaper", desc: "Switch to a new wallpaper now", glyph: 0xF02E9, kw: "background change image", cat: "desktop" },
         { id: "ask", name: "Ask the AI", desc: "Type >ask and a question for a quick answer from your local model. Ask how to change something in Halcyon (\"how do I turn off the constellations\") and you get the steps; Enter then takes you to that setting", glyph: 0xF0B79, kw: "ai ask question answer llm ollama chat quick help how guide setting where turn off", cat: "tools" },
@@ -206,10 +212,10 @@ Item {
         { id: "calc", name: "Calculator", desc: "Type = then an expression or a conversion (=5 km in miles); \"timer 10m\" starts a countdown", glyph: 0xF00EB, kw: "math calculate convert units timer countdown", cat: "tools" },
         { id: "theme", name: "Light / dark theme", desc: "Switch the whole desktop between the dark and the light theme (toggle)", glyph: 0xF0594, kw: "dark light mode appearance colours day night", cat: "desktop" },
         { id: "settings", name: "Settings", desc: "Theme, wallpaper, scrolling, default apps, transparency, motion, gaming", glyph: 0xF0493, kw: "rice options look theme gear config", cat: "system" },
-        { id: "extradim", name: "Extra dim display", desc: "Dim screen backlight to minimum (Super + Alt + D)", glyph: 0xF058F, kw: "dim brightness backlight dark night minimum screen", cat: "tools" },
+        { id: "extradim", name: "Extra dim display", desc: "Dim screen backlight to minimum (Super + Alt + D)", glyph: 0xF058F, kw: "dim brightness backlight dark night minimum screen", cat: "tools", grp: "tools" },
         { id: "versions", name: "Version Center", desc: "Update Halcyon, LUNA, Halcyon Music, Halcyon Files, ai-antivirus and ai-firewall, or install an older version of any of them by picking a commit. Pin, roll back, and see what changed first", glyph: 0xF06B0, kw: "versions version update updates upgrade downgrade rollback roll back pin commit install old halcyon luna music halcyon-music files file manager halcyon-fm fm ai-antivirus ai-firewall antivirus firewall", cat: "system" },
         { id: "security", name: "Security Center", desc: "", glyph: 0xF0565, kw: "security firewall antivirus ai-antivirus virus malware scan ban bans shield protect", cat: "security" },
-        { id: "exceptions", name: "Antivirus exceptions", desc: "", glyph: 0xF0780, kw: "exceptions exclusions exclude allow allowlist whitelist ignore trusted antivirus claude agy", cat: "security" },
+        { id: "exceptions", name: "Antivirus exceptions", desc: "", glyph: 0xF0780, kw: "exceptions exclusions exclude allow allowlist whitelist ignore trusted antivirus claude agy", cat: "security", hide: true },
         { id: "luna", name: "Luna", desc: "Chat with Luna, the local assistant. Every chat is saved: open an old one and carry on where it stopped", glyph: 0xF0594, kw: "luna assistant chat ai talk conversation sessions history agent", cat: "tools" },
         { id: "study", name: "Study Center", desc: "Add PDFs, slides, notes or photos of pages and ask questions about them; the answers name the page. Also a revision summary, a quiz and flashcards. All on this computer", glyph: 0xF0474, kw: "study learn pdf notes lecture slides exam revise revision quiz flashcards summary ask questions document book homework", cat: "tools" },
         { id: "gamecenter", name: "Game Center", desc: "Your games with cover art: add a Windows game (.exe), read Steam, Epic and GOG, Proton versions and the system check for games", glyph: 0xF0297, kw: "game games center library add exe import steam epic gog stores proton runtimes doctor check settings launcher", cat: "games" },
@@ -217,30 +223,30 @@ Item {
         // only listed while a game runs (runningGame)
         { id: "games-stop", name: "Stop the game", desc: "Stop the running game completely (no leftover wine processes); Halcyon goes back to normal", glyph: 0xF04DB, kw: "game stop quit kill close running", cat: "games" },
         { id: "power", name: "Power options", desc: "Lock, sleep, log out, restart, shut down", glyph: 0xF0425, kw: "session", cat: "power" },
-        { id: "gaming", name: "Gaming mode", desc: "Performance profile, effects off, helpers stopped (toggle)", glyph: 0xF0297, kw: "game fast performance snappy", cat: "power" },
-        { id: "cool", name: "Cool mode", desc: "Turbo off and the CPU capped at 70 % so the computer runs cooler and quieter (toggle)", glyph: 0xF0717, kw: "cool temperature heat hot fan quiet thermal cpu", cat: "power" },
-        { id: "caffeine", name: "Caffeine (keep screen awake)", desc: "No dimming, idle lock or idle sleep until you turn it off (toggle)", glyph: 0xF0176, kw: "coffee awake sleep idle lock inhibit stay on", cat: "tools" },
+        { id: "gaming", name: "Gaming mode", desc: "Performance profile, effects off, helpers stopped (toggle)", glyph: 0xF0297, kw: "game fast performance snappy", cat: "power", grp: "modes" },
+        { id: "cool", name: "Cool mode", desc: "Turbo off and the CPU capped at 70 % so the computer runs cooler and quieter (toggle)", glyph: 0xF0717, kw: "cool temperature heat hot fan quiet thermal cpu", cat: "power", grp: "modes" },
+        { id: "caffeine", name: "Caffeine (keep screen awake)", desc: "No dimming, idle lock or idle sleep until you turn it off (toggle)", glyph: 0xF0176, kw: "coffee awake sleep idle lock inhibit stay on", cat: "tools", grp: "modes" },
         { id: "apps", name: "Background apps", desc: "Spotify, Discord ... running without a window: open or quit them", glyph: 0xF003B, kw: "running tray spotify discord quit close processes", cat: "tools" },
-        { id: "routing", name: "App routing on / off", desc: "Send Spotify to the music workspace and Discord to communication when they open (toggle)", glyph: 0xF0A2D, kw: "spotify discord music communication workspace automatic move", cat: "desktop" },
+        { id: "routing", name: "App routing on / off", desc: "Send Spotify to the music workspace and Discord to communication when they open (toggle)", glyph: 0xF0A2D, kw: "spotify discord music communication workspace automatic move", cat: "desktop", grp: "toggles" },
         { id: "cheatsheet", name: "Shortcuts (cheatsheet)", desc: "Tree of every shortcut and gesture; change them or add your own", glyph: 0xF030C, kw: "keybinds keys shortcuts bindings gestures help", cat: "system" },
         { id: "notifications", name: "Notifications", desc: "Open the notification centre", glyph: 0xF009A, kw: "notifs inbox bell history", cat: "tools" },
         { id: "quickterm", name: "Quick terminal", desc: "Pop-out terminal for one-shot commands and sysmode", glyph: 0xF0489, kw: "terminal shell command console sysmode run", cat: "system" },
-        { id: "edgemode", name: "Edge boxes: hover / click", desc: "Open notifications, console and utilities by hovering the edge, or by clicking it", glyph: 0xF0A2D, kw: "edge hover click corner notifications console utilities toggle", cat: "desktop" },
-        { id: "dnd", name: "Toggle do not disturb", desc: "Silence popups, keep storing notifications", glyph: 0xF009B, kw: "notifications mute quiet focus", cat: "tools" },
-        { id: "barstyle", name: "Switch bar style", desc: "Island (floating pill) or Notch (hangs from the top edge)", glyph: 0xF0208, kw: "bar style notch island", cat: "desktop" },
+        { id: "edgemode", name: "Edge boxes: hover / click", desc: "Open notifications, console and utilities by hovering the edge, or by clicking it", glyph: 0xF0A2D, kw: "edge hover click corner notifications console utilities toggle", cat: "desktop", grp: "toggles" },
+        { id: "dnd", name: "Toggle do not disturb", desc: "Silence popups, keep storing notifications", glyph: 0xF009B, kw: "notifications mute quiet focus", cat: "tools", grp: "toggles" },
+        { id: "barstyle", name: "Switch bar style", desc: "Island (floating pill) or Notch (hangs from the top edge)", glyph: 0xF0208, kw: "bar style notch island", cat: "desktop", hide: true },
         { id: "display", name: "Display & Projector Manager", desc: "Mirror screen to projector, extend right/left, or external-only (Super + P)", glyph: 0xF021F, kw: "monitor display screen projector mirror clone extend dual second presentation", cat: "system" },
         { id: "printer", name: "Printer Manager", desc: "Manage printers, print queue, and CUPS settings", glyph: 0xF042A, kw: "printer print cups documents hardware add queue", cat: "system" },
-        { id: "profile-auto", name: "Power mode: Auto", desc: "Let the power manager decide (load, battery, heat)", glyph: 0xF0079, kw: "battery profile", cat: "power" },
-        { id: "profile-power-saver", name: "Power mode: Battery saver", desc: "", glyph: 0xF0079, kw: "battery profile", cat: "power" },
-        { id: "profile-balanced", name: "Power mode: Balanced", desc: "", glyph: 0xF0079, kw: "battery profile", cat: "power" },
-        { id: "profile-performance", name: "Power mode: Performance", desc: "", glyph: 0xF04C5, kw: "battery profile speed", cat: "power" },
-        { id: "wifi", name: "Toggle Wi-Fi", desc: "", glyph: 0xF0928, kw: "network wireless", cat: "system" },
-        { id: "bluetooth", name: "Toggle Bluetooth", desc: "", glyph: 0xF00AF, kw: "bt", cat: "system" },
-        { id: "lock", name: "Lock screen", desc: "", glyph: 0xF033E, kw: "", cat: "power" },
-        { id: "suspend", name: "Sleep", desc: "", glyph: 0xF04B2, kw: "suspend", cat: "power" },
-        { id: "logout", name: "Log out", desc: "", glyph: 0xF0343, kw: "exit", confirm: true, cat: "power" },
-        { id: "reboot", name: "Restart", desc: "", glyph: 0xF0709, kw: "reboot", confirm: true, cat: "power" },
-        { id: "shutdown", name: "Shut down", desc: "", glyph: 0xF0425, kw: "poweroff", confirm: true, cat: "power" }
+        { id: "profile-auto", name: "Power mode: Auto", desc: "Let the power manager decide (load, battery, heat)", glyph: 0xF0079, kw: "battery profile", cat: "power", grp: "modes" },
+        { id: "profile-power-saver", name: "Power mode: Battery saver", desc: "", glyph: 0xF0079, kw: "battery profile", cat: "power", grp: "modes" },
+        { id: "profile-balanced", name: "Power mode: Balanced", desc: "", glyph: 0xF0079, kw: "battery profile", cat: "power", grp: "modes" },
+        { id: "profile-performance", name: "Power mode: Performance", desc: "", glyph: 0xF04C5, kw: "battery profile speed", cat: "power", grp: "modes" },
+        { id: "wifi", name: "Toggle Wi-Fi", desc: "", glyph: 0xF0928, kw: "network wireless", cat: "system", grp: "toggles" },
+        { id: "bluetooth", name: "Toggle Bluetooth", desc: "", glyph: 0xF00AF, kw: "bt", cat: "system", grp: "toggles" },
+        { id: "lock", name: "Lock screen", desc: "", glyph: 0xF033E, kw: "", cat: "power", hide: true },
+        { id: "suspend", name: "Sleep", desc: "", glyph: 0xF04B2, kw: "suspend", cat: "power", hide: true },
+        { id: "logout", name: "Log out", desc: "", glyph: 0xF0343, kw: "exit", confirm: true, cat: "power", hide: true },
+        { id: "reboot", name: "Restart", desc: "", glyph: 0xF0709, kw: "reboot", confirm: true, cat: "power", hide: true },
+        { id: "shutdown", name: "Shut down", desc: "", glyph: 0xF0425, kw: "poweroff", confirm: true, cat: "power", hide: true }
     ]
 
     // ---- mode
@@ -296,10 +302,10 @@ Item {
                 color: activeCat ? (root.pal.zen ? root.pal.chosenFill : Qt.alpha(root.pal.accent, 0.20)) : (catMa.containsMouse ? Qt.alpha(root.pal.text, 0.08) : Qt.alpha(root.pal.text, root.pal.zen ? 0.04 : 0.03))
                 border.width: root.pal.bw
                 border.color: activeCat ? Qt.alpha(root.pal.accent, 0.45) : Qt.alpha(root.pal.lineSoft, 0.4)
-                Behavior on color { ColorAnimation { duration: root.pal.dFast; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
-                Behavior on border.color { ColorAnimation { duration: root.pal.dFast; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
+                Behavior on color { ColorAnimation { duration: 120; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
+                Behavior on border.color { ColorAnimation { duration: 120; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
 
-                Text {
+                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                     id: catText
                     anchors.centerIn: parent
                     text: modelData.label
@@ -307,7 +313,7 @@ Item {
                     font.pixelSize: root.pal.zen ? 11 : 10
                     font.weight: activeCat ? Font.Medium : Font.Normal
                     color: activeCat ? (root.pal.zen ? root.pal.chosenText : root.pal.accent) : (catMa.containsMouse ? root.pal.text : root.pal.muted)
-                    Behavior on color { ColorAnimation { duration: root.pal.dFast; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
+                    Behavior on color { ColorAnimation { duration: 120; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
                 }
 
                 MouseArea {
@@ -594,8 +600,16 @@ Item {
             if (cq === ".") cq = ""                          // ">." = everything
             var outc = [], total = 0, nfav = 0
             var shortList = cq === "" && !cmdAll && root.cmdCategory === "all"
+            // ">builders " (set by a group row): only that group's commands, the rest of the text filters them
+            var gk = "", mq = cq
+            for (var gi = 0; gi < groupKeys.length; gi++)
+                if (cq.indexOf(groupKeys[gi] + " ") === 0) { gk = groupKeys[gi]; mq = cq.substring(gk.length + 1).trim(); break }
+            var gscore = {}
+            for (var gc = 0; gc < commands.length; gc++) if (commands[gc].grp) gscore[commands[gc].grp] = Math.max(gscore[commands[gc].grp] || 0, score("cmd:" + commands[gc].id))
             for (var c = 0; c < commands.length; c++) {
                 var cm = commands[c]
+                if (gk !== "") { if (cm.grp !== gk) continue }
+                else if (cq === "" && (cm.grp || cm.hide === true)) continue       // folded into a group row, or only found by typing
                 if (root.cmdCategory !== "all" && cm.cat !== root.cmdCategory) continue
                 if (cm.id === "games-stop" && root.runningGame === "") continue
                 if ((cm.id === "firewall" || cm.id === "firewall-dashboard") && !root.firewallInstalled) continue
@@ -603,7 +617,7 @@ Item {
                 if (cm.cat === "security" && !root.securityOn) continue
                 total++
                 if (shortList) {                             // used: by how much (always above the core ones); core: in its own order
-                    var us = score("cmd:" + cm.id), ci = cmdCore.indexOf(cm.id)
+                    var us = cm.group ? (gscore[cm.group] || 0) : score("cmd:" + cm.id), ci = cmdCore.indexOf(cm.id)
                     if (root.cmdFavs[cm.id] === true) { nfav++; outc.push({ c: cm, r: 2000, i: c }) }          // starred: always first
                     else if (cm.id === "games-stop") outc.push({ c: cm, r: 1000, i: c })
                     else if (us >= 0.3) outc.push({ c: cm, r: 100 + us, i: c })
@@ -612,22 +626,22 @@ Item {
                 }
                 var nm = cm.name.toLowerCase()
                 var r = 1
-                if (cq !== "") {
-                    if (nm.indexOf(cq) === 0) r = 4
-                    else if (nm.indexOf(cq) >= 0) r = 3
-                    else if ((cm.kw + " " + cm.desc + " " + (cm.cat || "")).toLowerCase().indexOf(cq) >= 0) r = 2
-                    else if (cq.length > 1 && fuzzy(cq, nm)) r = 1
+                if (mq !== "") {
+                    if (nm.indexOf(mq) === 0) r = 4
+                    else if (nm.indexOf(mq) >= 0) r = 3
+                    else if ((cm.kw + " " + cm.desc + " " + (cm.cat || "")).toLowerCase().indexOf(mq) >= 0) r = 2
+                    else if (mq.length > 1 && fuzzy(mq, nm)) r = 1
                     else continue
                 }
                 // starred: first of all with nothing typed; while you search only above matches of the same strength, so a star that
                 // matches by a keyword ("settings" is one of Game Center's) never beats the command whose name you are typing
-                if (root.cmdFavs[cm.id] === true && !root.cmdGrouped) r += cq === "" ? 10 : 0.5
+                if (root.cmdFavs[cm.id] === true && !root.cmdGrouped) r += mq === "" ? 10 : 0.5
                 // ">game": the games come in as rows of 5 (starred ones 15). A command called "Game ..." (Game Center) goes above the
                 // unstarred games, and a starred one above every game: the star means "this first"
                 if (root.gameQuery && r >= 4) r = root.cmdFavs[cm.id] === true ? 20 : 5.5
                 outc.push({ c: cm, r: r, i: c })
             }
-            outc = outc.concat(root.gameRows(cq))
+            if (gk === "") outc = outc.concat(root.gameRows(cq))
             outc.sort(function (x, y) { return (y.r - x.r) || (root.cmdRank(x.c) - root.cmdRank(y.c)) || (x.i - y.i) })
             if (shortList && outc.length > Math.max(cmdShort, nfav)) outc = outc.slice(0, Math.max(cmdShort, nfav))
             cmdTucked = shortList ? Math.max(0, total - outc.length) : 0
@@ -742,6 +756,11 @@ Item {
         }
         if (c.id === "ask" || c.id === "do") {
             input.text = ">" + c.id + " "
+            input.cursorPosition = input.text.length
+            return
+        }
+        if (c.group) {                    // a group row: stay in the bar, open that group's list
+            input.text = ">" + c.group + " "
             input.cursorPosition = input.text.length
             return
         }
@@ -871,13 +890,15 @@ Item {
         Rectangle {
             id: bar
             Layout.fillWidth: true
-            Layout.preferredHeight: root.pal.zen ? 52 : 46
-            radius: 12
-            // new: a soft pill, no outline and no glow
-            color: root.pal.zen ? root.pal.field : Qt.alpha(root.pal.surface, 0.85)
-            border.width: root.pal.bw
-            border.color: input.activeFocus ? root.pal.lineFocus : root.pal.line
-            Behavior on border.color { ColorAnimation { duration: root.pal.dMed; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
+            Layout.preferredHeight: root.searchH
+            radius: root.glass ? root.th.pillR : 12
+            // new: a soft pill, no outline and no glow. Glass search: the theme decides (field = the usual box, clear = a faint wash, none = no box)
+            color: root.glass ? (root.th.pillFill === "field" ? Qt.alpha(root.pal.surface, 0.85)
+                                : root.th.pillFill === "clear" ? Qt.alpha(root.pal.text, root.pal.light ? 0.06 : 0.07) : "transparent")
+                              : (root.pal.zen ? root.pal.field : Qt.alpha(root.pal.surface, 0.85))
+            border.width: root.glass ? (root.th.pillFill === "none" ? 0 : 1) : root.pal.bw
+            border.color: input.activeFocus ? root.pal.lineFocus : (root.glass && root.th.border === "glow" ? Qt.alpha(root.pal.accent, 0.45) : root.pal.line)
+            Behavior on border.color { ColorAnimation { duration: 180; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
 
             // soft glow while typing
             Rectangle {
@@ -887,8 +908,8 @@ Item {
                 color: "transparent"
                 border.width: 4
                 border.color: root.pal.accent
-                opacity: input.activeFocus && !root.pal.zen ? 0.07 : 0
-                Behavior on opacity { NumberAnimation { duration: root.pal.dSlow; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
+                opacity: input.activeFocus && !root.pal.zen && !(root.glass && root.th.pillFill === "none") ? 0.07 : 0
+                Behavior on opacity { NumberAnimation { duration: 320; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
             }
 
             // a pill without a box (Obsidian, Haze) is told apart from its list by one line
@@ -899,7 +920,7 @@ Item {
                 color: root.pal.line
             }
 
-            Text {
+            Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                 id: mag
                 x: root.pal.zen ? 22 : 18
                 anchors.verticalCenter: parent.verticalCenter
@@ -908,16 +929,16 @@ Item {
                 font.family: root.pal.font
                 font.pixelSize: root.glass ? Math.round(root.th.pillPx * 1.1) : 18
             }
-            Text {
+            Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                 visible: input.text === ""
                 anchors.left: input.left
                 anchors.verticalCenter: parent.verticalCenter
-                text: root.pal.zen ? "Search apps, commands, files" : "Search apps"
+                text: ""                       // no hint text: the field is just a field
                 color: root.pal.muted
                 font.family: root.pal.uiFont
                 font.pixelSize: root.glass ? root.th.pillPx : (root.pal.zen ? 16 : 15)
             }
-            TextInput {
+            TextInput { font.hintingPreference: Font.PreferNoHinting;
                 id: input
                 anchors.left: mag.right
                 anchors.leftMargin: 12
@@ -986,12 +1007,13 @@ Item {
                 anchors.rightMargin: 12
                 anchors.verticalCenter: parent.verticalCenter
                 height: 24
-                width: badgeTxt.implicitWidth + 20
+                width: 0                        // the mode word ("Apps", "commands", ...) is gone: the icon on the left already changes with the mode
+                visible: false
                 radius: 12
                 // new: just the word, quietly ("Apps"), as the mode is a fact and not a button
                 color: root.pal.zen ? "transparent" : Qt.alpha(root.pal.accent, 0.14)
-                Behavior on width { NumberAnimation { duration: root.pal.dMed; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.88, 0.34, 1, 1, 1] } }
-                Text {
+                Behavior on width { NumberAnimation { duration: 240; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.88, 0.34, 1, 1, 1] } }
+                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                     id: badgeTxt
                     anchors.centerIn: parent
                     readonly property string word: root.mode === "ask" ? "ask" : (root.mode === "do" ? "do" : (root.mode === "cmd" ? "commands" : (root.mode === "calc" ? "calculator" : (root.mode === "all" ? "all apps" : "apps"))))
@@ -1007,13 +1029,14 @@ Item {
 
         // ---------- section label & category tabs ----------
         RowLayout {
-            visible: root.mode !== "calc" && !root.aiMode && !(root.glass && root.gridMode)
+            visible: root.mode === "cmd" && !root.pal.zen && !root.aiMode      // only the command category tabs are left, no section word
             Layout.fillWidth: true
             Layout.leftMargin: 10
             Layout.rightMargin: 10
             spacing: 8
 
-            Text {
+            Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
+                visible: false                  // "MOST USED" / "RESULTS" / "ALL APPS": removed
                 // the new style: the label sits in the middle, over the middle of the apps
                 Layout.fillWidth: root.pal.zen
                 horizontalAlignment: root.pal.zen ? Text.AlignHCenter : Text.AlignLeft
@@ -1037,111 +1060,16 @@ Item {
             }
         }
 
-        // ---------- apps ----------
-        GridView {
-            id: grid
-            visible: root.gridMode && !root.spot && root.results.length > 0
-            Layout.fillWidth: true
-            Layout.fillHeight: true
-            clip: true
-            cellWidth: Math.floor(width / 6)
-            cellHeight: root.pal.zen ? 96 : 92
-            model: root.results
-            boundsBehavior: Flickable.StopAtBounds
-            highlightFollowsCurrentItem: true
-            highlightMoveDuration: 340
-            onCurrentIndexChanged: if (currentIndex >= 0) positionViewAtIndex(currentIndex, GridView.Contain)
-
-            // one pill that slides between apps instead of every cell lighting up on its own
-            highlight: Item {
-                width: grid.cellWidth
-                height: grid.cellHeight
-                Rectangle {
-                    anchors.fill: parent
-                    anchors.margins: 4
-                    radius: root.pal.zen ? 18 : root.pal.calm ? root.pal.rLg : 18
-                    color: root.pal.zen ? Qt.alpha(root.pal.text, 0.07) : Qt.alpha(root.pal.accent, root.pal.calm ? 0.12 : 0.13)
-                    border.width: root.pal.calm ? 0 : 1
-                    border.color: root.pal.calm ? root.pal.line : Qt.alpha(root.pal.accent, 0.28)
-                }
-            }
-
-            delegate: Item {
-                id: cell
-                required property var modelData
-                required property int index
-                readonly property bool cur: GridView.isCurrentItem
-                width: grid.cellWidth
-                height: grid.cellHeight
-
-                // entrance: every app rises and grows into place on a spring, one after the other (left to right, row by row) right after the
-                // launcher opens; later changes (typing, filtering) bring the new results in together, without the wait
-                property real appear: 0
-                opacity: Math.min(1, cell.appear * 1.6)
-                transform: [
-                    Translate { y: (1 - cell.appear) * 22 },
-                    Scale { origin.x: cell.width / 2; origin.y: cell.height / 2; xScale: 0.86 + 0.14 * cell.appear; yScale: 0.86 + 0.14 * cell.appear }
-                ]
-                Component.onCompleted: { if (root.pal && root.pal.motion > 0.05) enterSeq.start(); else cell.appear = 1 }
-                SequentialAnimation {
-                    id: enterSeq
-                    PauseAnimation { duration: root.stagger ? Math.round((60 + Math.min(cell.index, 30) * 14) * root.speedK) : 0 }
-                    NumberAnimation {
-                        target: cell; property: "appear"; to: 1
-                        duration: Math.max(80, Math.round(440 * root.speedK))
-                        easing.type: Easing.BezierSpline
-                        easing.bezierCurve: root.pal ? root.pal.curveSize : [0.34, 0.8, 0.34, 1, 1, 1]
-                    }
-                }
-
-                Column {
-                    anchors.centerIn: parent
-                    spacing: root.pal.zen ? 9 : 7
-                    scale: ma.pressed ? 0.94 : 1
-                    Behavior on scale { NumberAnimation { duration: root.pal.dMed; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
-
-                    Image {
-                        anchors.horizontalCenter: parent.horizontalCenter
-                        width: root.pal.zen ? 44 : 42
-                        height: width
-                        sourceSize: Qt.size(88, 88)
-                        source: root.iconFor(cell.modelData)
-                        asynchronous: true
-                        smooth: true
-                        scale: cell.cur ? 1.08 : (ma.containsMouse ? 1.04 : 1)
-                        Behavior on scale { NumberAnimation { duration: root.pal.dMed; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
-                    }
-                    Text {
-                        width: cell.width - 8
-                        horizontalAlignment: Text.AlignHCenter
-                        elide: Text.ElideRight
-                        text: cell.modelData.name
-                        color: cell.cur ? root.pal.text : Qt.alpha(root.pal.text, root.pal.zen ? 0.8 : 0.78)
-                        font.family: root.pal.uiFont
-                        font.pixelSize: root.pal.zen ? 12 : 11
-                        font.weight: cell.cur && !root.pal.zen ? Font.Medium : Font.Medium
-                        Behavior on color { ColorAnimation { duration: root.pal.dFast; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
-                    }
-                }
-                MouseArea {
-                    id: ma
-                    anchors.fill: parent
-                    hoverEnabled: true
-                    onPositionChanged: m => {
-                        var g = mapToItem(root, m.x, m.y)
-                        if (Math.abs(g.x - root.hx) > 1 || Math.abs(g.y - root.hy) > 1) { root.hx = g.x; root.hy = g.y; grid.currentIndex = cell.index }
-                    }
-                    onClicked: root.launch(cell.index)
-                }
-            }
-        }
-        // ---------- apps, Spotlight style: one calm list, best match first (the grid above only holds the selection here) ----------
+        // ---------- apps: one calm list, best match first (`grid` above only holds the selection) ----------
+        RoundMask { id: slistMask; width: slist.width; height: slist.height; topRadius: root.pal.rMd; bottomRadius: root.pal.rMd }
         ListView {
             id: slist
             visible: root.gridMode && root.results.length > 0
             Layout.fillWidth: true
             Layout.fillHeight: true
             clip: true
+            layer.enabled: true         // curved edges: the content is cut by slistMask (RoundMask.qml), not by a straight line
+            layer.effect: MultiEffect { maskEnabled: true; maskSource: slistMask; maskThresholdMin: 0.5; maskSpreadAtMin: 1.0 }
             spacing: root.glass ? root.th.rowGap : 2
             model: root.results
             currentIndex: grid.currentIndex
@@ -1162,7 +1090,8 @@ Item {
                     var c = String(srow.modelData.comment || "").trim()
                     return c
                 }
-                readonly property string subLine: !searching ? ""
+                readonly property string subLine: true ? ""        // no second line of text under an app
+                    : !searching ? ""
                     : querying && index === 0 ? (sub !== "" ? "Best match  ·  " + sub : "Best match")
                     : sub
                 width: slist.width
@@ -1188,9 +1117,15 @@ Item {
                 }
                 Rectangle {
                     anchors.fill: parent
-                    radius: 14
-                    color: srow.cur ? Qt.alpha(root.pal.accent, 0.14) : (sma.containsMouse ? Qt.alpha(root.pal.text, 0.05) : "transparent")
-                    Behavior on color { ColorAnimation { duration: root.pal.dFast; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
+                    radius: root.glass ? root.th.rowR : 14
+                    color: srow.cur ? (srow.selKind === "tint" ? Qt.alpha(srow.selBase, 0.14)
+                                     : srow.selKind === "soft" ? Qt.alpha(srow.selBase, srow.selNeutral ? 0.10 : 0.18)
+                                     : srow.selKind === "bar" ? Qt.alpha(srow.selBase, 0.07)
+                                     : Qt.alpha(srow.selBase, 0.06))
+                               : (sma.containsMouse ? Qt.alpha(root.pal.text, 0.05) : "transparent")
+                    border.width: srow.cur && srow.selKind === "outline" ? 1 : 0
+                    border.color: Qt.alpha(srow.selBase, 0.65)
+                    Behavior on color { ColorAnimation { duration: 120; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
                 }
                 // the keyboard selection gets a second cue beside the tint, so it is findable while scanning the list
                 Rectangle {
@@ -1229,7 +1164,7 @@ Item {
                         anchors.verticalCenter: parent.verticalCenter
                         width: parent.width - ico.width - parent.spacing
                         spacing: 1
-                        Text {
+                        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                             width: parent.width
                             elide: Text.ElideRight
                             text: srow.modelData.name
@@ -1238,7 +1173,7 @@ Item {
                             font.pixelSize: root.glass ? Math.max(13, Math.round(root.th.rowH * 0.27)) : 14
                             font.weight: Font.Medium
                         }
-                        Text {
+                        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                             visible: srow.showSub
                             width: parent.width
                             elide: Text.ElideRight
@@ -1249,7 +1184,7 @@ Item {
                         }
                     }
                 }
-                Text {
+                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                     visible: srow.cur && (!root.glass || root.th.enter)
                     anchors { right: parent.right; rightMargin: 14; verticalCenter: parent.verticalCenter }
                     text: "Enter"
@@ -1269,7 +1204,7 @@ Item {
                 }
             }
         }
-        Text {
+        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
             visible: root.gridMode && root.results.length === 0 && !(root.glass && root.query.trim() === "")
             text: root.mode === "all" ? "No app matches that" : "No apps found — type  .  to see every app,  >  for commands"
             color: root.pal.muted
@@ -1281,12 +1216,15 @@ Item {
         }
 
         // ---------- commands ----------
+        RoundMask { id: cmdListMask; width: cmdList.width; height: cmdList.height; topRadius: root.pal.rMd; bottomRadius: root.pal.rMd }
         ListView {
             id: cmdList
             visible: root.mode === "cmd"
             Layout.fillWidth: true
             Layout.fillHeight: true
             clip: true
+            layer.enabled: true         // curved edges: the content is cut by cmdListMask (RoundMask.qml), not by a straight line
+            layer.effect: MultiEffect { maskEnabled: true; maskSource: cmdListMask; maskThresholdMin: 0.5; maskSpreadAtMin: 1.0 }
             model: root.cmdResults
             boundsBehavior: Flickable.StopAtBounds
             highlightFollowsCurrentItem: true
@@ -1324,7 +1262,7 @@ Item {
                     }
                 }
 
-                Text {
+                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                     id: cg
                     x: 16
                     anchors.verticalCenter: parent.verticalCenter
@@ -1333,7 +1271,7 @@ Item {
                     font.family: root.pal.font
                     font.pixelSize: 18
                 }
-                Text {
+                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                     id: cname
                     anchors.left: cg.right
                     anchors.leftMargin: 14
@@ -1368,7 +1306,7 @@ Item {
                         if (cat === "system") return Qt.alpha(root.pal.warn || root.pal.accent, 0.35)
                         return Qt.alpha(root.pal.accent, 0.28)
                     }
-                    Text {
+                    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                         id: ccatTxt
                         anchors.centerIn: parent
                         text: root.pal.calm ? (crow.modelData.cat || "cmd") : (crow.modelData.cat || "cmd").toUpperCase()
@@ -1386,7 +1324,7 @@ Item {
                         }
                     }
                 }
-                Text {
+                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                     // only while a Enter-twice command waits for its confirmation; the description lives behind the info button
                     anchors.right: infoBtn.left
                     anchors.rightMargin: 10
@@ -1415,7 +1353,7 @@ Item {
                     color: root.pal.zen ? root.pal.lineSoft : Qt.alpha(root.pal.accent, 0.22)
                 }
                 // the favourite star on every command and game (favourites are listed first; Ctrl + F on the selected row does the same)
-                Text {
+                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                     id: favBtn
                     readonly property bool isFav: root.isFav(crow.modelData)
                     visible: isFav || crow.ListView.isCurrentItem
@@ -1448,8 +1386,8 @@ Item {
                     color: openNow ? Qt.alpha(root.pal.accent, 0.25) : (infoMa.containsMouse ? Qt.alpha(root.pal.text, 0.10) : "transparent")
                     border.width: root.pal.zen && !openNow ? 0 : 1
                     border.color: openNow ? Qt.alpha(root.pal.accent, 0.55) : Qt.alpha(root.pal.lineSoft, 0.6)
-                    Behavior on color { ColorAnimation { duration: root.pal.dFast; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
-                    Text {
+                    Behavior on color { ColorAnimation { duration: 120; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
+                    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                         anchors.centerIn: parent
                         text: String.fromCodePoint(0xF02FD)
                         font.family: root.pal.font
@@ -1486,14 +1424,14 @@ Item {
                 anchors.margins: 14
                 anchors.topMargin: 12
                 spacing: 4
-                Text {
+                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                     width: parent.width
                     text: infoBox.cur ? infoBox.cur.name : ""
                     color: root.pal.text
                     font.family: root.pal.uiFont; font.pixelSize: 13; font.weight: Font.Medium
                     elide: Text.ElideRight
                 }
-                Text {
+                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                     width: parent.width
                     text: infoBox.cur ? infoBox.cur.desc : ""
                     color: root.pal.muted
@@ -1511,7 +1449,7 @@ Item {
             Layout.preferredHeight: 52
             radius: 18
             color: Qt.alpha(root.pal.accent, 0.12)
-            Text {
+            Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                 anchors.left: parent.left
                 anchors.leftMargin: 20
                 anchors.verticalCenter: parent.verticalCenter
@@ -1521,7 +1459,7 @@ Item {
                 font.pixelSize: 22
                 font.bold: root.calcOut.ok
             }
-            Text {
+            Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                 anchors.right: parent.right
                 anchors.rightMargin: 20
                 anchors.verticalCenter: parent.verticalCenter
@@ -1546,7 +1484,7 @@ Item {
                 anchors.verticalCenter: parent.verticalCenter
                 leftPadding: 20; rightPadding: 20; topPadding: 14; bottomPadding: 14
                 spacing: 6
-                Text {
+                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                     width: aiBox.width - 40
                     wrapMode: Text.Wrap
                     maximumLineCount: 12
@@ -1562,7 +1500,7 @@ Item {
                 }
             }
         }
-        Text {
+        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
             visible: root.aiMode
             Layout.alignment: Qt.AlignHCenter
             Layout.preferredHeight: 16
@@ -1582,8 +1520,8 @@ Item {
             Layout.preferredHeight: 22
         }
         // the new style: one quiet line, as in the prototype
-        Text {
-            visible: root.pal.zen && root.mode !== "calc" && root.mode !== "cmd" && !root.aiMode && !(root.glass && root.gridMode)
+        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
+            visible: false && root.pal.zen && root.mode !== "calc" && root.mode !== "cmd" && !root.aiMode && !(root.glass && root.gridMode)
             Layout.alignment: Qt.AlignHCenter
             Layout.preferredHeight: 16
             text: "Enter to open   ·   > commands   ·   = calculate   ·   . all apps"
@@ -1592,7 +1530,7 @@ Item {
             font.pixelSize: 11
         }
         Row {
-            visible: !root.pal.zen && root.mode !== "calc" && !root.aiMode && !(root.glass && root.gridMode)
+            visible: false && !root.pal.zen && root.mode !== "calc" && !root.aiMode && !(root.glass && root.gridMode)
             Layout.alignment: Qt.AlignHCenter
             Layout.preferredHeight: 16
             spacing: 20
@@ -1604,14 +1542,14 @@ Item {
                 delegate: Row {
                     required property var modelData
                     spacing: 4
-                    Text {
+                    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                         text: modelData[0]
                         color: root.pal.accent
                         font.family: root.pal.uiFont
                         font.pixelSize: 10
                         font.weight: Font.Medium
                     }
-                    Text {
+                    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                         text: modelData[1]
                         color: root.pal.muted
                         font.family: root.pal.uiFont

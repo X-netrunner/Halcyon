@@ -64,7 +64,7 @@ Item {
             RowLayout {
                 Layout.fillWidth: true
                 spacing: 8
-                Text {
+                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                     visible: root.logBusy
                     text: String.fromCodePoint(0xF0450)
                     color: root.pal.accent
@@ -72,7 +72,7 @@ Item {
                     font.pixelSize: 14
                     NumberAnimation on rotation { running: root.logBusy && root.visible; from: 0; to: 360; duration: 1200; loops: Animation.Infinite }
                 }
-                Text {
+                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                     Layout.fillWidth: true
                     elide: Text.ElideRight
                     text: root.logBusy ? "Connecting to " + root.logTitle : root.logTitle
@@ -80,7 +80,7 @@ Item {
                     font.family: root.pal.uiFont
                     font.pixelSize: root.pal.tBody
                 }
-                Text {
+                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                     visible: !root.logBusy
                     text: "\u2715"
                     color: xma.containsMouse ? root.pal.text : root.pal.muted
@@ -109,7 +109,7 @@ Item {
                             required property var modelData
                             width: logCol.width
                             spacing: 8
-                            Text {
+                            Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                 width: 32
                                 horizontalAlignment: Text.AlignRight
                                 text: modelData.secs + "s"
@@ -117,7 +117,7 @@ Item {
                                 font.family: root.pal.mono
                                 font.pixelSize: 11
                             }
-                            Text {
+                            Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                 width: parent.width - 40
                                 wrapMode: Text.Wrap
                                 text: (modelData.lvl === "o" ? "\u2713 " : (modelData.lvl === "e" ? "\u2717 " : (modelData.lvl === "w" ? "! " : "\u00b7 "))) + modelData.text

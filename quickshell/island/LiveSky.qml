@@ -273,7 +273,7 @@ Item {
         }
     }
 
-    Text {
+    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
         visible: root.showMark && root.showWord
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.horizontalCenterOffset: font.letterSpacing / 2

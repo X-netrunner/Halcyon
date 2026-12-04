@@ -138,12 +138,12 @@ Scope {
                         id: head
                         x: 34; y: 26
                         spacing: 4
-                        Text {
+                        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                             text: stage.offset === 0 ? "My week in stars" : "A week in stars"
                             color: root.pal.text
                             font.family: root.pal.uiFont; font.pixelSize: 28; font.weight: Font.Light; font.letterSpacing: 1.5
                         }
-                        Text {
+                        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                             text: stage.sky ? stage.sky.range + "  ·  " + stage.sky.summary : stage.status
                             color: root.pal.muted
                             font.family: root.pal.uiFont; font.pixelSize: 14
@@ -272,7 +272,7 @@ Scope {
                             width: tipText.implicitWidth + 20; height: 26; radius: 13
                             color: Qt.alpha(root.pal.surfaceHi, 0.95)
                             border.width: root.pal.calm ? 0 : 1; border.color: root.pal.lineSoft
-                            Text { id: tipText; anchors.centerIn: parent; color: root.pal.text; font.family: root.pal.uiFont; font.pixelSize: 12 }
+                            Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; id: tipText; anchors.centerIn: parent; color: root.pal.text; font.family: root.pal.uiFont; font.pixelSize: 12 }
                         }
                     }
 
@@ -293,10 +293,10 @@ Scope {
                                         width: 9; height: 9; radius: 4.5; anchors.verticalCenter: parent.verticalCenter
                                         color: modelData.k === "focus" ? root.pal.accent : (modelData.k === "task" ? root.pal.accent2 : root.pal.text)
                                     }
-                                    Text { text: modelData.n; color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: 12; anchors.verticalCenter: parent.verticalCenter }
+                                    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; text: modelData.n; color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: 12; anchors.verticalCenter: parent.verticalCenter }
                                 }
                             }
-                            Text {
+                            Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                 visible: stage.saved !== ""
                                 text: stage.saved
                                 color: root.pal.accent

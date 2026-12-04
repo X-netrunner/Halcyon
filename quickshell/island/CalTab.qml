@@ -34,7 +34,7 @@ Item {
         Column {
             anchors { left: parent.left; right: parent.right; top: parent.top; margins: 14 }
             spacing: 0
-            Text {
+            Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                 width: parent.width
                 text: Qt.formatDate(root.nowD, "dddd")
                 elide: Text.ElideRight
@@ -42,14 +42,14 @@ Item {
                 font.family: root.pal.uiFont
                 font.pixelSize: root.pal.tBody
             }
-            Text {
+            Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                 text: root.nowD.getDate()
                 color: root.pal.accent
                 font.family: root.pal.uiFont
                 font.pixelSize: 56
                 font.weight: Font.Medium
             }
-            Text {
+            Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                 width: parent.width
                 text: root.months[root.nowD.getMonth()] + " " + root.nowD.getFullYear()
                 elide: Text.ElideRight
@@ -63,7 +63,7 @@ Item {
                 color: root.pal.line
             }
             Item { width: 1; height: 10 }
-            Text {
+            Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                 text: Qt.formatTime(root.nowD, Qt.locale().timeFormat(Locale.ShortFormat))
                 color: root.pal.text
                 font.family: root.pal.uiFont
@@ -77,13 +77,13 @@ Item {
             visible: root.linked && root.cal.nextTask !== null && root.cal.nextTask !== undefined
             anchors { left: parent.left; right: parent.right; bottom: parent.bottom; margins: 14 }
             spacing: 2
-            Text {
+            Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                 text: "Next task"
                 color: root.pal.muted
                 font.family: root.pal.uiFont
                 font.pixelSize: root.pal.tCap
             }
-            Text {
+            Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                 width: parent.width
                 maximumLineCount: 2
                 wrapMode: Text.WordWrap
@@ -94,7 +94,7 @@ Item {
                 font.pixelSize: root.pal.tBody - 1
                 font.weight: Font.Medium
             }
-            Text {
+            Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                 text: root.linked && root.cal.nextTask ? root.cal.clock(root.cal.nextTask.start) : ""
                 color: root.pal.accent
                 font.family: root.pal.uiFont
@@ -110,7 +110,7 @@ Item {
         x: todayCard.width + 12; y: 0
         width: 308; height: root.height
 
-        Text {
+        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
             id: monthTitle
             x: 14; y: 12
             text: root.ok ? root.months[root.cal.viewM] + " " + root.cal.viewY : ""
@@ -125,19 +125,19 @@ Item {
             Rectangle {
                 width: 26; height: 24; radius: 12
                 color: Qt.alpha(root.pal.text, prevMa.containsMouse ? 0.14 : 0.07)
-                Text { anchors.centerIn: parent; text: "‹"; color: root.pal.text; font.family: root.pal.uiFont; font.pixelSize: root.pal.tCap + 4 }
+                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; anchors.centerIn: parent; text: "‹"; color: root.pal.text; font.family: root.pal.uiFont; font.pixelSize: root.pal.tCap + 4 }
                 MouseArea { id: prevMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: if (root.ok) root.cal.moveMonth(-1) }
             }
             Rectangle {
                 width: 26; height: 24; radius: 12
                 color: Qt.alpha(root.pal.text, nextMa.containsMouse ? 0.14 : 0.07)
-                Text { anchors.centerIn: parent; text: "›"; color: root.pal.text; font.family: root.pal.uiFont; font.pixelSize: root.pal.tCap + 4 }
+                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; anchors.centerIn: parent; text: "›"; color: root.pal.text; font.family: root.pal.uiFont; font.pixelSize: root.pal.tCap + 4 }
                 MouseArea { id: nextMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: if (root.ok) root.cal.moveMonth(1) }
             }
             Rectangle {
                 width: 48; height: 24; radius: 12
                 color: todayMa.containsMouse ? Qt.alpha(root.pal.accent, 0.25) : Qt.alpha(root.pal.accent, 0.13)
-                Text { anchors.centerIn: parent; text: "Today"; color: root.pal.accent; font.family: root.pal.uiFont; font.pixelSize: root.pal.tCap; font.weight: Font.Medium }
+                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; anchors.centerIn: parent; text: "Today"; color: root.pal.accent; font.family: root.pal.uiFont; font.pixelSize: root.pal.tCap; font.weight: Font.Medium }
                 MouseArea { id: todayMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: if (root.ok) root.cal.gotoDay(new Date()) }
             }
         }
@@ -146,7 +146,7 @@ Item {
             x: 10; y: 46
             Repeater {
                 model: root.days
-                delegate: Text {
+                delegate: Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                     required property string modelData
                     width: root.cellW
                     horizontalAlignment: Text.AlignHCenter
@@ -183,7 +183,7 @@ Item {
                         border.width: (cell.isSel && !cell.isToday) ? 1.5 : 0
                         border.color: root.pal.accent
                     }
-                    Text {
+                    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                         anchors.centerIn: parent
                         anchors.verticalCenterOffset: -1
                         text: cell.d.getDate()
@@ -233,7 +233,7 @@ Item {
             anchors.fill: parent
             visible: root.linked
 
-            Text {
+            Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                 id: dayTitle
                 x: 14; y: 12
                 width: parent.width - 28
@@ -244,7 +244,7 @@ Item {
                 font.pixelSize: root.pal.tBody + 1
                 font.weight: Font.Medium
             }
-            Text {
+            Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                 id: dayCount
                 x: 14
                 anchors.top: dayTitle.bottom; anchors.topMargin: 2
@@ -285,7 +285,7 @@ Item {
                                 x: 14; y: 9
                                 width: parent.width - 24 - marks.width - 6
                                 spacing: 2
-                                Text {
+                                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                     width: parent.width
                                     elide: Text.ElideRight
                                     text: modelData.title
@@ -295,7 +295,7 @@ Item {
                                     font.pixelSize: root.pal.tBody - 1
                                     font.weight: Font.Medium
                                 }
-                                Text {
+                                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                     width: parent.width
                                     elide: Text.ElideRight
                                     text: modelData.allDay ? "All day" : root.cal.clock(modelData.start) + " – " + root.cal.clock(modelData.end)
@@ -311,7 +311,7 @@ Item {
                             }
                         }
                     }
-                    Text {
+                    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                         visible: root.linked && root.cal.selEvents.length === 0
                         text: "Nothing planned"
                         color: root.pal.muted
@@ -326,7 +326,7 @@ Item {
                 anchors { left: parent.left; leftMargin: 10; right: parent.right; rightMargin: 10; bottom: parent.bottom; bottomMargin: 10 }
                 height: 28; radius: 14
                 color: Qt.alpha(root.pal.accent, openMa.containsMouse ? 0.26 : 0.14)
-                Text {
+                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                     anchors.centerIn: parent
                     text: "Open full calendar"
                     color: root.pal.accent
@@ -343,7 +343,7 @@ Item {
             visible: !root.linked
             anchors { left: parent.left; right: parent.right; verticalCenter: parent.verticalCenter; margins: 16 }
             spacing: 10
-            Text {
+            Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                 width: parent.width
                 wrapMode: Text.WordWrap
                 text: "No calendar connected yet."
@@ -352,7 +352,7 @@ Item {
                 font.pixelSize: root.pal.tBody + 1
                 font.weight: Font.Medium
             }
-            Text {
+            Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                 width: parent.width
                 wrapMode: Text.WordWrap
                 text: "Connect Google Calendar to see your events here."
@@ -363,7 +363,7 @@ Item {
             Rectangle {
                 width: connectTxt.implicitWidth + 28; height: 30; radius: 15
                 color: Qt.alpha(root.pal.accent, connectMa.containsMouse ? 0.30 : 0.18)
-                Text { id: connectTxt; anchors.centerIn: parent; text: "Connect"; color: root.pal.accent; font.family: root.pal.uiFont; font.pixelSize: root.pal.tBody - 1; font.weight: Font.Medium }
+                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; id: connectTxt; anchors.centerIn: parent; text: "Connect"; color: root.pal.accent; font.family: root.pal.uiFont; font.pixelSize: root.pal.tBody - 1; font.weight: Font.Medium }
                 MouseArea { id: connectMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.openFull() }
             }
         }

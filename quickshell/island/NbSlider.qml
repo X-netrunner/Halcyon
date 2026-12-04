@@ -13,7 +13,7 @@ Item {
     signal picked(int v)
 
     implicitHeight: 32
-    Text {
+    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
         id: lab
         anchors.left: parent.left
         anchors.verticalCenter: parent.verticalCenter

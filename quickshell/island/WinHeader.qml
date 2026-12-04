@@ -46,7 +46,7 @@ Item {
                 anchors.verticalCenter: parent.verticalCenter
                 width: 30; height: 30; radius: 10
                 color: Qt.alpha(hd.pal.accent, 0.11)
-                Text {
+                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                     anchors.centerIn: parent
                     text: String.fromCodePoint(hd.glyph)
                     color: hd.pal.accent
@@ -54,7 +54,7 @@ Item {
                     font.pixelSize: 16
                 }
             }
-            Text {
+            Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                 id: titleT
                 anchors.verticalCenter: parent.verticalCenter
                 // room for the title beside whatever the leading and trailing actions take; never a binding back to titleCol
@@ -68,7 +68,7 @@ Item {
                 font.weight: Font.Medium
             }
         }
-        Text {
+        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
             id: subT
             visible: text !== ""
             width: parent.width

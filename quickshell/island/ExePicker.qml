@@ -204,7 +204,7 @@ Item {
                 Layout.fillWidth: false             // a child that fills would otherwise make the whole column fill
                 Layout.fillHeight: true
                 spacing: 4
-                Text {
+                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                     Layout.bottomMargin: 8
                     Layout.alignment: root.pal.centred ? Qt.AlignHCenter : Qt.AlignLeft     // Centred titles: the middle of the side column
                     text: root.title
@@ -229,8 +229,8 @@ Item {
                         Row {
                             anchors { left: parent.left; leftMargin: 10; verticalCenter: parent.verticalCenter }
                             spacing: 10
-                            Text { text: String.fromCodePoint(pl.modelData.glyph); color: pl.here ? root.pal.accent : root.pal.muted; font.family: root.pal.font; font.pixelSize: 15; anchors.verticalCenter: parent.verticalCenter }
-                            Text { width: 120; elide: Text.ElideRight; text: pl.modelData.label; color: pl.here ? root.pal.text : root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: root.pal.tBody; anchors.verticalCenter: parent.verticalCenter }
+                            Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; text: String.fromCodePoint(pl.modelData.glyph); color: pl.here ? root.pal.accent : root.pal.muted; font.family: root.pal.font; font.pixelSize: 15; anchors.verticalCenter: parent.verticalCenter }
+                            Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; width: 120; elide: Text.ElideRight; text: pl.modelData.label; color: pl.here ? root.pal.text : root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: root.pal.tBody; anchors.verticalCenter: parent.verticalCenter }
                         }
                         MouseArea { id: plMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: { root.go(pl.modelData.path); fin.forceActiveFocus() } }
                     }
@@ -258,7 +258,7 @@ Item {
                     Layout.fillWidth: true
                     spacing: 8
                     RoundBtn { pal: root.pal; size: 34; glyph: String.fromCodePoint(0xF005D); enabledBtn: root.folderPath !== "/"; onClicked: { root.goUp(); fin.forceActiveFocus() } }
-                    Text {
+                    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                         Layout.fillWidth: true
                         elide: Text.ElideLeft
                         text: root.pretty(root.folderPath)
@@ -280,7 +280,7 @@ Item {
                         color: root.pal.zen ? root.pal.field : root.pal.box(Qt.alpha(root.pal.surface, 0.8))
                         border.width: root.pal.zen && !fin.activeFocus ? 0 : 1
                         border.color: fin.activeFocus ? Qt.alpha(root.pal.accent, 0.7) : root.pal.lineSoft
-                        Text {
+                        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                             id: fGlyph
                             anchors { left: parent.left; leftMargin: 14; verticalCenter: parent.verticalCenter }
                             text: String.fromCodePoint(0xF0349)
@@ -288,7 +288,7 @@ Item {
                             font.family: root.pal.font
                             font.pixelSize: 14
                         }
-                        TextInput {
+                        TextInput { font.hintingPreference: Font.PreferNoHinting;
                             id: fin
                             anchors { left: fGlyph.right; right: parent.right; top: parent.top; bottom: parent.bottom; leftMargin: 10; rightMargin: 14 }
                             verticalAlignment: TextInput.AlignVCenter
@@ -313,7 +313,7 @@ Item {
                                 }
                                 else if (e.key === Qt.Key_Backspace && text === "") { if (root.deep) root.go(root.folderPath); else root.goUp(); e.accepted = true }
                             }
-                            Text {
+                            Text { 
                                 anchors.verticalCenter: parent.verticalCenter
                                 visible: fin.text.length === 0
                                 text: root.deep ? "Filter the " + root.noun + " files found" : "Filter this folder, or type a path"
@@ -353,7 +353,7 @@ Item {
                         readonly property bool ticked: root.multi && !modelData.dir && root.picks.indexOf(modelData.path) >= 0
                         color: ticked ? Qt.alpha(root.pal.accent, 0.2) : (sel ? Qt.alpha(root.pal.accent, 0.16) : (rowMa.containsMouse ? Qt.alpha(root.pal.text, 0.05) : "transparent"))
                         opacity: modelData.helper ? 0.55 : 1
-                        Text {
+                        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                             id: rg
                             anchors { left: parent.left; leftMargin: 12; verticalCenter: parent.verticalCenter }
                             text: String.fromCodePoint(row.modelData.dir ? 0xF024B : root.fileGlyph)
@@ -364,10 +364,10 @@ Item {
                         Column {
                             anchors { left: rg.right; right: tag.left; leftMargin: 12; rightMargin: 10; verticalCenter: parent.verticalCenter }
                             spacing: 1
-                            Text { width: parent.width; elide: Text.ElideMiddle; text: row.modelData.name; color: root.pal.text; font.family: root.pal.uiFont; font.pixelSize: root.pal.tBody; font.weight: row.modelData.dir ? Font.Normal : Font.Medium }
-                            Text { width: parent.width; visible: row.modelData.sub !== ""; elide: Text.ElideMiddle; text: row.modelData.sub; color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: root.pal.tCap }
+                            Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; width: parent.width; elide: Text.ElideMiddle; text: row.modelData.name; color: root.pal.text; font.family: root.pal.uiFont; font.pixelSize: root.pal.tBody; font.weight: row.modelData.dir ? Font.Normal : Font.Medium }
+                            Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; width: parent.width; visible: row.modelData.sub !== ""; elide: Text.ElideMiddle; text: row.modelData.sub; color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: root.pal.tCap }
                         }
-                        Text {
+                        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                             id: tag
                             anchors { right: parent.right; rightMargin: 12; verticalCenter: parent.verticalCenter }
                             text: row.modelData.dir ? String.fromCodePoint(0xF0142)
@@ -391,7 +391,7 @@ Item {
                         width: Math.min(360, parent.width - 40)
                         spacing: 12
                         visible: root.rows.length === 0
-                        Text {
+                        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                             width: parent.width
                             horizontalAlignment: Text.AlignHCenter
                             wrapMode: Text.Wrap
@@ -416,7 +416,7 @@ Item {
                     RowLayout {
                         anchors { fill: parent; leftMargin: 16; rightMargin: 8 }
                         spacing: 8
-                        Text {
+                        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                             Layout.fillWidth: true
                             elide: Text.ElideRight
                             text: root.picks.length === 0 ? "Tick one file for its own chat, or several to talk about them together"
@@ -452,7 +452,7 @@ Item {
                     color: hintMa.containsMouse ? Qt.alpha(root.pal.accent, 0.16) : Qt.alpha(root.pal.accent, 0.08)
                     border.width: root.pal.bw
                     border.color: root.pal.calm ? root.pal.line : Qt.alpha(root.pal.accent, 0.3)
-                    Text {
+                    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                         anchors.centerIn: parent
                         text: "No " + root.noun + " files in this folder.  Look in its subfolders"
                         color: root.pal.text

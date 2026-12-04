@@ -34,7 +34,7 @@ Item {
                 anchors.verticalCenter: parent.verticalCenter
                 width: 40; height: 40; radius: 14
                 color: Qt.alpha(h.pal.accent, 0.11)
-                Text {
+                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                     anchors.centerIn: parent
                     text: String.fromCodePoint(h.glyph)
                     color: h.pal.accent
@@ -42,7 +42,7 @@ Item {
                     font.pixelSize: 21
                 }
             }
-            Text {
+            Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                 id: titleTxt
                 anchors.verticalCenter: parent.verticalCenter
                 text: h.title
@@ -53,7 +53,7 @@ Item {
                 font.letterSpacing: -0.2
             }
         }
-        Text {
+        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
             id: subTxt
             width: parent.width
             visible: text !== ""

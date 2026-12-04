@@ -22,13 +22,13 @@ Rectangle {
     onTextChanged: { sent = text; if (inp.text !== text && !inp.activeFocus) inp.text = text }
     Component.onCompleted: { inp.text = text; sent = text }
 
-    Text {
+    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
         anchors.left: parent.left; anchors.leftMargin: 14; anchors.verticalCenter: parent.verticalCenter
         visible: inp.text === ""
         text: f.hintText
         color: f.pal.muted; font.family: f.pal.uiFont; font.pixelSize: f.pal.tBody
     }
-    TextInput {
+    TextInput { font.hintingPreference: Font.PreferNoHinting;
         id: inp
         anchors.fill: parent; anchors.leftMargin: 14; anchors.rightMargin: 14
         verticalAlignment: TextInput.AlignVCenter

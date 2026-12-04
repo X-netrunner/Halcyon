@@ -14,7 +14,7 @@ Rectangle {
     color: pal.field
     border.width: 1
     border.color: ti.activeFocus ? pal.lineFocus : pal.lineSoft
-    TextInput {
+    TextInput { font.hintingPreference: Font.PreferNoHinting;
         id: ti
         anchors { left: parent.left; right: parent.right; verticalCenter: parent.verticalCenter; leftMargin: 8; rightMargin: 8 }
         color: "#ffffff"
@@ -27,7 +27,7 @@ Rectangle {
         onEditingFinished: fd.committed(text)
         Keys.onEscapePressed: fd.escaped()
     }
-    Text {
+    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
         anchors { left: parent.left; verticalCenter: parent.verticalCenter; leftMargin: 8 }
         visible: ti.text === ""
         text: fd.placeholder

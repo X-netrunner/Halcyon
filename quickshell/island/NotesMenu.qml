@@ -27,7 +27,7 @@ Scope {
 
     property var notes: []
     property string search: ""
-    property string filter: "all"           // all | open | tasks | pinned | done | g:<group> (a group Organise made)
+    property string filter: "all"           // all | open | tasks | due | pinned | done | g:<group> (a group Organise made)
     property bool flash: false              // "Saved", for a moment, before the quick panel leaves
 
     readonly property bool panelRight: spot.charAt(1) !== "r"      // the console is on the left -> the notes panel goes right
@@ -36,6 +36,7 @@ Scope {
     function show() { mode = "quick"; flash = false; open = true; loadNotes() }
     function showAll() { mode = "all"; search = ""; filter = "all"; orgOpen = false; composing = false; open = true; loadNotes() }
     function openAll() { mode = "all"; search = ""; filter = "all"; loadNotes() }      // from the panel: stays open, becomes the list
+    function openAllFiltered(f) { mode = "all"; search = ""; filter = f; loadNotes() }   // the panel's round doors: the list, already on that filter
     function hide() { dropStaged(); open = false; flash = false; composing = false; editId = "" }
     property bool composing: false          // the full list's + : a writing box under the list (the list stays open)
     function close() { hide() }
@@ -218,6 +219,8 @@ Scope {
     readonly property int pinnedCount: notes.filter(function (n) { return n.pinned }).length
     readonly property int doneCount: notes.filter(function (n) { return n.done }).length
     readonly property int taskCount: notes.filter(function (n) { return n.task && !n.done }).length
+    readonly property int dueCount: notes.filter(function (n) { return !!n.due && !n.done }).length
+    readonly property int overdueCount: notes.filter(function (n) { return isOverdue(n) }).length
     readonly property int suggestCount: notes.filter(function (n) { return !!n.suggest }).length
 
     // where the words of a search are found in a note: [] when some word is nowhere, else the places ("picture text", ...)
@@ -275,6 +278,7 @@ Scope {
             if (f === "done" && !n.done) return false
             if (f === "pinned" && !n.pinned) return false
             if (f === "tasks" && (!n.task || n.done)) return false
+            if (f === "due" && (!n.due || n.done)) return false
             if (f.indexOf("g:") === 0 && n.group !== f.substring(2)) return false
             return !q || root.matchWhere(n, q).length > 0
         })
@@ -498,6 +502,9 @@ Scope {
                     root.flash = true
                     saveT.restart()
                     root.loadNotes()
+                } else if (root.imageOnly) {
+                    root.pasteDone = false
+                    root.say("No picture on the clipboard")      // the Picture button: nothing to add, and no text is pasted
                 } else {
                     root.pasteDone = false
                     root.pasteText = true            // no picture there: the field pastes the text
@@ -512,8 +519,17 @@ Scope {
         if (stagedImage !== "") Quickshell.execDetached(["python3", notesPy, "clip-drop", stagedImage])
         stagedImage = ""
     }
+    property bool imageOnly: false           // the Picture button: a picture or nothing (Ctrl + V falls back to pasting text)
+    function pasteImage() {
+        if (pasteProc.running) return
+        imageOnly = true
+        pasteDone = false; pasteText = false
+        pasteProc.command = ["python3", notesPy, "clip-stage"]
+        pasteProc.running = true
+    }
     function pasteClipboard(caption) {
         if (pasteProc.running) return
+        imageOnly = false
         pasteDone = false; pasteText = false
         pasteProc.command = ["python3", notesPy, "clip-stage"]
         pasteProc.running = true
@@ -571,7 +587,7 @@ Scope {
                         Layout.fillWidth: true
                         Layout.minimumWidth: 0
                         spacing: 2
-                        Text {
+                        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                             Layout.fillWidth: true
                             text: "Recording voice note"
                             wrapMode: Text.Wrap
@@ -580,7 +596,7 @@ Scope {
                             font.pixelSize: root.pal.tBody
                             font.weight: Font.Medium
                         }
-                        Text {
+                        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                             Layout.fillWidth: true
                             readonly property int secs: Math.max(0, Math.floor((root.nowMs - root.recStart) / 1000))
                             text: Math.floor(secs / 60) + ":" + (secs % 60 < 10 ? "0" : "") + (secs % 60) + "   \u00b7   becomes a note when you stop"
@@ -644,7 +660,9 @@ Scope {
     }
 
     // =====================================================================================================================
-    //  SUPER + N: the new-note panel
+    //  SUPER + N: the new-note panel (the compact "C" layout)
+    //  One line to write on (pencil, text, Voice, Picture, Send), a hairline, and five round doors into the full list:
+    //  Tasks (a red dot while one is overdue), Open notes, Reminders (tasks with a time), Pinned, All.
     // =====================================================================================================================
     Component {
         id: quickPanel
@@ -660,10 +678,11 @@ Scope {
             Glass {
                 id: panel
                 pal: root.pal
-                width: 520
-                height: col.implicitHeight + 40
+                width: 440
+                height: col.implicitHeight + 32
                 radius: root.pal.rXl
                 opacityBody: root.pal.solid ? 1 : 0.90
+                shadowScale: 0.35           // the note line sat in a heavy dark halo; this keeps a faint one
                 border.color: root.pal.calm ? root.pal.line : Qt.alpha(root.pal.accent, 0.40)
                 opacity: qp.reveal
                 x: root.panelRight ? qp.width - width - 22 + (1 - qp.reveal) * width * 0.4
@@ -677,37 +696,19 @@ Scope {
                     pal: root.pal
                     opt: root.opt
                     running: root.stars && root.open
-                    count: 38
+                    count: 28
                 }
 
                 ColumnLayout {
                     id: col
-                    anchors { left: parent.left; right: parent.right; top: parent.top; margins: 20 }
-                    spacing: 14
-
-                    // header: one glyph, the name, one line (the note count; "Saved" or an error replaces it for a moment)
-                    CalmHeader {
-                        Layout.fillWidth: true
-                        pal: root.pal
-                        glyph: root.flash ? 0xF012C : 0xF09A8
-                        titleSize: 18
-                        title: "New note"
-                        sub: root.notice !== "" ? root.notice : (root.flash ? "Saved" : (root.notes.length + (root.notes.length === 1 ? " note" : " notes")))
-                        subTone: root.notice !== "" ? "bad" : (root.flash ? "good" : "muted")
-                        CalmIconBtn {
-                            pal: root.pal
-                            size: 32
-                            glyph: 0xF0156
-                            tip: "Close"
-                            onClicked: root.hide()
-                        }
-                    }
+                    anchors { left: parent.left; right: parent.right; top: parent.top; margins: 16 }
+                    spacing: 12
 
                     // a pasted picture, waiting for its caption
                     Rectangle {
                         visible: root.stagedImage !== ""
                         Layout.fillWidth: true
-                        Layout.preferredHeight: visible ? 120 : 0
+                        Layout.preferredHeight: visible ? 96 : 0
                         radius: root.pal.rMd
                         color: Qt.alpha(root.pal.bg, 0.55)
                         border.width: root.pal.calm ? 0 : 1
@@ -734,36 +735,56 @@ Scope {
                         }
                     }
 
-                    // the text of the note, with Voice and Save inside the box (no button row under it)
-                    Rectangle {
+                    // a short message ("No microphone ..."), only while there is one
+                    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
+                        visible: root.notice !== ""
                         Layout.fillWidth: true
-                        Layout.preferredHeight: Math.max(112, Math.min(210, qin.contentHeight + 28 + 44))
-                        radius: root.pal.rLg
-                        color: root.pal.zen ? root.pal.field : Qt.alpha(root.pal.bg, 0.55)
-                        border.width: root.pal.zen && !qin.activeFocus ? 0 : 1
-                        border.color: qin.activeFocus ? root.pal.accent : root.pal.lineSoft
-                        Behavior on border.color { ColorAnimation { duration: root.pal.dFast; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
+                        Layout.leftMargin: 4
+                        text: root.notice
+                        wrapMode: Text.Wrap
+                        color: root.pal.bad
+                        font.family: root.pal.uiFont
+                        font.pixelSize: root.pal.tCap
+                    }
+
+                    // the writing line: pencil, the text, Voice, Picture, Send
+                    RowLayout {
+                        Layout.fillWidth: true
+                        Layout.leftMargin: 6
+                        spacing: 8
+
+                        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
+                            Layout.alignment: Qt.AlignVCenter
+                            text: String.fromCodePoint(0xF03EB)
+                            color: root.pal.accent
+                            font.family: root.pal.font
+                            font.pixelSize: 17
+                        }
 
                         Flickable {
                             id: fl
-                            anchors { fill: parent; margins: 16; bottomMargin: 46 }
+                            Layout.fillWidth: true
+                            Layout.minimumWidth: 0
+                            Layout.preferredHeight: Math.max(44, Math.min(120, qin.contentHeight + 12))
                             contentWidth: width
-                            contentHeight: qin.contentHeight
+                            contentHeight: Math.max(height, qin.contentHeight)
                             clip: true
                             boundsBehavior: Flickable.StopAtBounds
                             function ensureVisible(r) {
                                 if (contentY >= r.y) contentY = r.y
                                 else if (contentY + height <= r.y + r.height) contentY = r.y + r.height - height
                             }
-                            TextEdit {
+                            TextEdit { font.hintingPreference: Font.PreferNoHinting;
                                 id: qin
                                 width: fl.width
+                                y: Math.max(0, (fl.height - contentHeight) / 2)
                                 wrapMode: TextEdit.WrapAtWordBoundaryOrAnywhere
                                 color: root.pal.text
                                 selectionColor: Qt.alpha(root.pal.accent, 0.45)
                                 selectedTextColor: root.pal.text
                                 font.family: root.pal.uiFont
                                 font.pixelSize: root.pal.tBody + 1
+                                cursorDelegate: Rectangle { width: 2; radius: 1; color: root.pal.accent }
                                 onCursorRectangleChanged: fl.ensureVisible(cursorRectangle)
                                 Connections {
                                     target: root
@@ -782,108 +803,86 @@ Scope {
                                         e.accepted = true
                                     }
                                 }
-                                Text {
+                                Text { renderType: Text.QtRendering
                                     visible: qin.text.length === 0
-                                    text: root.stagedImage !== "" ? "Add a note for this picture, then press Enter" : "Type a note, then press Enter"
-                                    color: root.pal.muted
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    text: root.stagedImage !== "" ? "Add a few words for this picture" : "Write a note"
+                                    color: Qt.alpha(root.pal.muted, 0.9)
                                     font: qin.font
                                 }
                             }
                         }
-                        Row {
-                            anchors { right: parent.right; bottom: parent.bottom; rightMargin: 8; bottomMargin: 8 }
-                            spacing: 4
-                            CalmIconBtn {
-                                pal: root.pal
-                                size: 32
-                                glyph: 0xF036D
-                                danger: root.isRecording
-                                active: root.isRecording
-                                tip: root.isRecording ? "Stop recording" : "Voice note"
-                                onClicked: { root.toggleRecord(qin.text); if (root.isRecording) qin.text = "" }
-                            }
-                            CalmIconBtn {
-                                pal: root.pal
-                                size: 32
-                                glyph: 0xF048A
-                                primary: qin.text.trim().length > 0
-                                enabledBtn: qin.text.trim().length > 0
-                                tip: "Save (Enter)"
-                                onClicked: { if (root.saveQuick(qin.text)) qin.text = "" }
-                            }
+
+                        Orb {
+                            pal: root.pal
+                            size: 36
+                            glyph: 0xF036D
+                            danger: root.isRecording
+                            tip: root.isRecording ? "Stop recording" : "Voice note"
+                            onClicked: { root.toggleRecord(qin.text); if (root.isRecording) qin.text = "" }
+                        }
+                        Orb {
+                            pal: root.pal
+                            size: 36
+                            glyph: 0xF0976
+                            tip: "Picture from the clipboard"
+                            onClicked: root.pasteImage()
+                        }
+                        Item { implicitWidth: 4; implicitHeight: 1 }
+                        Orb {
+                            pal: root.pal
+                            size: 44
+                            glyph: root.flash ? 0xF012C : 0xF005D
+                            primary: true
+                            enabledBtn: root.flash || qin.text.trim().length > 0 || root.stagedImage !== ""
+                            tip: "Save (Enter)"
+                            onClicked: { if (root.saveQuick(qin.text)) qin.text = "" }
                         }
                     }
 
-                    // the latest notes, one line each
-                    ColumnLayout {
+                    Rectangle {
                         Layout.fillWidth: true
-                        spacing: 6
-                        visible: root.notes.length > 0
-                        RowLayout {
-                            Layout.fillWidth: true
-                            Text {
-                                Layout.fillWidth: true
-                                text: root.pal.cap("LATEST")
-                                color: Qt.alpha(root.pal.muted, 0.8)
-                                font.family: root.pal.uiFont
-                                font.pixelSize: 10
-                                font.letterSpacing: 0
-                            }
-                            Text {
-                                text: "All notes  \u203a"
-                                color: allMa.containsMouse ? root.pal.accent : root.pal.muted
-                                font.family: root.pal.uiFont
-                                font.pixelSize: root.pal.tCap
-                                font.weight: Font.Medium
-                                MouseArea {
-                                    id: allMa
-                                    anchors { fill: parent; margins: -6 }
-                                    hoverEnabled: true
-                                    cursorShape: Qt.PointingHandCursor
-                                    onClicked: root.openAll()
-                                }
-                            }
-                        }
+                        Layout.preferredHeight: 1
+                        color: Qt.alpha(root.pal.text, 0.08)
+                    }
+
+                    // five doors into the full list, each on its own filter
+                    RowLayout {
+                        Layout.fillWidth: true
+                        spacing: 0
                         Repeater {
-                            model: root.notes.filter(function (n) { return !n.done }).slice(0, 3)
-                            delegate: RowLayout {
+                            model: [
+                                { f: "tasks",  g: 0xF0135, tip: "Tasks",     n: root.taskCount,    dot: root.overdueCount > 0, size: 44 },
+                                { f: "open",   g: 0xF039A, tip: "Open notes", n: root.openCount,   dot: false,                  size: 44 },
+                                { f: "due",    g: 0xF009C, tip: "Reminders", n: root.dueCount,     dot: false,                  size: 44 },
+                                { f: "pinned", g: 0xF0403, tip: "Pinned",    n: root.pinnedCount,  dot: false,                  size: 44 },
+                                { f: "all",    g: 0xF0570, tip: "All notes", n: root.notes.length, dot: false,                  size: 36 }
+                            ]
+                            delegate: Item {
                                 required property var modelData
                                 Layout.fillWidth: true
-                                spacing: 8
-                                Rectangle {
-                                    Layout.preferredWidth: 3
-                                    Layout.preferredHeight: 12
-                                    radius: 1.5
-                                    color: modelData.pinned ? root.pal.accent : Qt.alpha(root.pal.muted, 0.4)
-                                }
-                                Text {
-                                    Layout.fillWidth: true
-                                    Layout.minimumWidth: 0
-                                    text: root.titleOf(modelData).replace(/\s*\n\s*/g, "  ")
-                                    elide: Text.ElideRight
-                                    color: root.pal.muted
-                                    font.family: root.pal.uiFont
-                                    font.pixelSize: root.pal.tCap + 1
-                                }
-                                Text {
-                                    visible: !!modelData.due
-                                    text: root.dueText(modelData.due)
-                                    color: root.isOverdue(modelData) ? root.pal.bad : root.pal.accent
-                                    font.family: root.pal.uiFont
-                                    font.pixelSize: root.pal.tCap
+                                implicitHeight: 46
+                                Orb {
+                                    anchors.centerIn: parent
+                                    pal: root.pal
+                                    size: modelData.size
+                                    glyph: modelData.g
+                                    tone: (modelData.f === "tasks" || modelData.f === "due") && modelData.n > 0 ? "accent" : "muted"
+                                    badge: modelData.dot
+                                    tip: modelData.tip + (modelData.n > 0 ? "  \u00b7  " + modelData.n : "")
+                                    onClicked: root.openAllFiltered(modelData.f)
                                 }
                             }
                         }
                     }
 
-                    Hint {
-                        pal: root.pal
-                        Layout.fillWidth: true
-                        horizontalAlignment: Text.AlignHCenter
-                        text: "Enter saves   \u00b7   Shift + Enter new line   \u00b7   Ctrl + V adds an image"
-                        color: Qt.alpha(root.pal.muted, 0.8)
-                        fontFamily: root.pal.uiFont
-                        pixelSize: 10
+                    // the little grip along the bottom edge
+                    Rectangle {
+                        Layout.alignment: Qt.AlignHCenter
+                        Layout.preferredWidth: 56
+                        Layout.preferredHeight: 4
+                        radius: 2
+                        color: Qt.alpha(root.pal.text, 0.12)
                     }
                 }
             }
@@ -982,7 +981,7 @@ Scope {
                         border.width: root.pal.zen && !sin.activeFocus ? 0 : 1
                         border.color: sin.activeFocus ? root.pal.accent : root.pal.lineSoft
                         Behavior on border.color { ColorAnimation { duration: root.pal.dFast; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
-                        Text {
+                        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                             id: sGlyph
                             anchors { left: parent.left; leftMargin: 18; verticalCenter: parent.verticalCenter }
                             text: String.fromCodePoint(0xF0349)
@@ -995,10 +994,10 @@ Scope {
                             width: 34; height: parent.height
                             cursorShape: Qt.PointingHandCursor
                             onClicked: { sin.text = ""; sin.forceActiveFocus() }
-                            Text { anchors.centerIn: parent; text: "\u2715"; color: parent.containsMouse ? root.pal.text : root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: 12 }
+                            Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; anchors.centerIn: parent; text: "\u2715"; color: parent.containsMouse ? root.pal.text : root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: 12 }
                             hoverEnabled: true
                         }
-                        TextInput {
+                        TextInput { font.hintingPreference: Font.PreferNoHinting;
                             id: sin
                             anchors.fill: parent
                             anchors.leftMargin: 46
@@ -1011,7 +1010,7 @@ Scope {
                             clip: true
                             onTextChanged: root.search = text
                             Keys.onEscapePressed: root.hide()
-                            Text {
+                            Text { 
                                 anchors.verticalCenter: parent.verticalCenter
                                 text: "Search notes, voice, picture text"
                                 color: root.pal.muted
@@ -1034,7 +1033,7 @@ Scope {
                             id: orgCol
                             anchors { left: parent.left; right: parent.right; top: parent.top; margins: 12 }
                             spacing: 8
-                            Text {
+                            Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                 Layout.fillWidth: true
                                 text: orgProc.running ? (root.orgApplied ? "Organising…" : "Looking through your notes for tags, groups and duplicates…") : root.orgText
                                 color: orgProc.running ? root.pal.muted : (root.orgOk ? root.pal.text : root.pal.warn)
@@ -1046,7 +1045,7 @@ Scope {
                             RowLayout {
                                 Layout.fillWidth: true
                                 spacing: 8
-                                Text {
+                                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                     Layout.fillWidth: true
                                     visible: root.orgChanges
                                     text: "Nothing changes until Apply. Duplicates are merged; a backup is kept."
@@ -1068,6 +1067,7 @@ Scope {
                                 { id: "all", t: "All", n: root.notes.length },
                                 { id: "open", t: "Open", n: root.openCount },
                                 { id: "tasks", t: "Tasks", n: root.taskCount },
+                                { id: "due", t: "Due", n: root.dueCount },
                                 { id: "pinned", t: "Pinned", n: root.pinnedCount },
                                 { id: "done", t: "Done", n: root.doneCount }
                             ].concat(root.groups.map(function (g) {
@@ -1085,7 +1085,7 @@ Scope {
                                     id: flRow
                                     anchors.centerIn: parent
                                     spacing: 6
-                                    Text {
+                                    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                         anchors.verticalCenter: parent.verticalCenter
                                         text: modelData.t
                                         color: on ? root.pal.accent : root.pal.text
@@ -1093,7 +1093,7 @@ Scope {
                                         font.pixelSize: root.pal.tCap + 1
                                         font.weight: on ? Font.DemiBold : Font.Medium
                                     }
-                                    Text {
+                                    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                         anchors.verticalCenter: parent.verticalCenter
                                         text: modelData.n
                                         color: on ? Qt.alpha(root.pal.accent, 0.8) : Qt.alpha(root.pal.muted, 0.85)
@@ -1141,7 +1141,7 @@ Scope {
                             readonly property bool firstOfSec: sec !== "" && (index === 0 || root.sectionOf(root.noteAbove(index)) !== sec)
                             width: listView.width
                             height: (firstOfSec ? secHead.height + 10 : 0) + noteRow.height
-                            Text {
+                            Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                 id: secHead
                                 visible: wrap.firstOfSec
                                 height: visible ? 18 : 0
@@ -1269,7 +1269,7 @@ Scope {
                                                 glyph: (root.playingAudioId === noteRow.modelData.id) ? String.fromCodePoint(0xF04DB) : String.fromCodePoint(0xF040A)
                                                 onClicked: root.togglePlayAudio(noteRow.modelData.id, noteRow.modelData.audio)
                                             }
-                                            Text {
+                                            Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                                 Layout.fillWidth: true
                                                 elide: Text.ElideRight
                                                 text: (root.playingAudioId === noteRow.modelData.id) ? "Playing voice note..." : "Voice note"
@@ -1278,7 +1278,7 @@ Scope {
                                                 font.pixelSize: root.pal.tCap
                                                 font.weight: (root.playingAudioId === noteRow.modelData.id) ? Font.Medium : Font.Normal
                                             }
-                                            Text {
+                                            Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                                 text: String.fromCodePoint(0xF036D)
                                                 color: (root.playingAudioId === noteRow.modelData.id) ? root.pal.accent : root.pal.muted
                                                 font.family: root.pal.font
@@ -1288,7 +1288,7 @@ Scope {
                                     }
 
                                     // speech to text: while it writes, or why it could not
-                                    Text {
+                                    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                         visible: !!noteRow.modelData.audio && root.sttLine(noteRow.modelData) !== ""
                                         Layout.fillWidth: true
                                         Layout.preferredWidth: 0
@@ -1304,7 +1304,7 @@ Scope {
                                         Layout.fillWidth: true
                                         Layout.preferredWidth: 0
                                         spacing: 4
-                                        Text {
+                                        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                             visible: !!noteRow.modelData.audio && !!noteRow.modelData.transcript
                                             text: root.pal.cap("TRANSCRIPT")
                                             color: Qt.alpha(root.pal.muted, 0.75)
@@ -1313,7 +1313,7 @@ Scope {
                                             font.letterSpacing: 0
                                             font.weight: Font.Medium
                                         }
-                                        Text {
+                                        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                             id: noteTitle
                                             Layout.fillWidth: true
                                             text: root.titleOf(noteRow.modelData)
@@ -1326,7 +1326,7 @@ Scope {
                                             maximumLineCount: noteRow.expanded ? 100000 : 5
                                             elide: noteRow.expanded ? Text.ElideNone : Text.ElideRight
                                         }
-                                        Text {
+                                        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                             visible: noteTitle.truncated || noteRow.expanded
                                             text: noteRow.expanded ? "Show less" : "Show more"
                                             color: moreMa2.containsMouse ? root.pal.accent : root.pal.muted
@@ -1346,7 +1346,7 @@ Scope {
                                         Flow {
                                             Layout.fillWidth: true
                                             spacing: 8
-                                            Text {
+                                            Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                                 height: 18
                                                 verticalAlignment: Text.AlignVCenter
                                                 text: root.whenOf(noteRow.modelData)
@@ -1414,7 +1414,7 @@ Scope {
                                         Layout.fillWidth: true
                                         spacing: 8
                                         topPadding: 4
-                                        Text {
+                                        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                             height: 26
                                             verticalAlignment: Text.AlignVCenter
                                             text: "Looks like a task" + (noteRow.modelData.suggest && noteRow.modelData.suggest.due ? ", due " + root.dueText(noteRow.modelData.suggest.due) : "")
@@ -1470,7 +1470,7 @@ Scope {
                                             }
                                         }
                                     }
-                                    Text {
+                                    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                         visible: root.foundIn(noteRow.modelData) !== ""
                                         text: root.foundIn(noteRow.modelData)
                                         color: root.pal.accent
@@ -1565,7 +1565,7 @@ Scope {
                                         radius: 13
                                         color: ama.containsMouse ? Qt.alpha(modelData.k === "del" ? root.pal.bad : root.pal.accent, 0.16) : "transparent"
                                         Behavior on color { ColorAnimation { duration: root.pal.dFast; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
-                                        Text {
+                                        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                             id: at
                                             anchors.centerIn: parent
                                             text: modelData.t || ""
@@ -1614,14 +1614,14 @@ Scope {
                             Column {
                                 anchors.centerIn: parent
                                 spacing: 10
-                                Text {
+                                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                     anchors.horizontalCenter: parent.horizontalCenter
                                     text: String.fromCodePoint(root.search || root.filter !== "all" ? 0xF0349 : 0xF09A8)
                                     color: Qt.alpha(root.pal.muted, 0.55)
                                     font.family: root.pal.font
                                     font.pixelSize: 34
                                 }
-                                Text {
+                                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                     anchors.horizontalCenter: parent.horizontalCenter
                                     text: root.search || root.filter !== "all" ? "Nothing matches" : "No notes yet"
                                     color: root.pal.text
@@ -1629,7 +1629,7 @@ Scope {
                                     font.pixelSize: root.pal.tTitle
                                     font.weight: Font.Medium
                                 }
-                                Text {
+                                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                     anchors.horizontalCenter: parent.horizontalCenter
                                     text: root.search ? "Try a different search" : (root.filter !== "all" ? "Pick another filter above" : "Press Super + N to write the first one")
                                     color: root.pal.muted
@@ -1675,7 +1675,7 @@ Scope {
                     color: root.pal.zen ? root.pal.field : Qt.alpha(root.pal.bg, 0.55)
                     border.width: root.pal.zen && !cin.activeFocus ? 0 : 1
                     border.color: cin.activeFocus ? root.pal.accent : root.pal.lineSoft
-                    TextInput {
+                    TextInput { font.hintingPreference: Font.PreferNoHinting;
                         id: cin
                         anchors { fill: parent; leftMargin: 20; rightMargin: 20 }
                         verticalAlignment: TextInput.AlignVCenter
@@ -1693,7 +1693,7 @@ Scope {
                             target: root
                             function onEditSeedNChanged() { cin.text = root.editText; cin.forceActiveFocus(); cin.cursorPosition = cin.text.length }
                         }
-                        Text {
+                        Text { 
                             anchors.verticalCenter: parent.verticalCenter
                             visible: cin.text === ""
                             text: root.editId !== "" ? "Change the note, then Enter" : "A new note, then Enter"

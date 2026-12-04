@@ -356,7 +356,7 @@ PanelWindow {
                     visible: lit || win.hasSpecial(modelData.name)
                     width: visible ? win.icoH + 4 : 0
                     height: notch.bh
-                    Text {
+                    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                         anchors.centerIn: parent
                         text: String.fromCodePoint(spItem.modelData.glyph)
                         color: spItem.lit ? win.ac : Qt.alpha(win.pal.text, spMa.containsMouse ? 0.8 : 0.5)
@@ -457,7 +457,7 @@ PanelWindow {
                 values: win.cava
                 active: win.showViz && win.playing && !win.centerClock
             }
-            Text {
+            Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                 id: timeText
                 visible: win.showTime
                 height: notch.bh
@@ -487,7 +487,7 @@ PanelWindow {
                 return Math.round(Math.max(from + 4, from + (to - from - width) / 2))
             }
 
-            Text {
+            Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                 visible: win.showDate
                 height: notch.bh
                 verticalAlignment: Text.AlignVCenter
@@ -521,8 +521,8 @@ PanelWindow {
                         delegate: Row {
                             required property var modelData
                             spacing: 4
-                            Text { text: modelData.k; color: win.pal.muted; font.family: win.pal.uiFont; font.pixelSize: win.pal.tCap; font.weight: Font.Medium; anchors.verticalCenter: parent.verticalCenter }
-                            Text { text: modelData.v; color: modelData.frac > 0.9 ? win.pal.bad : (modelData.frac > 0.75 ? win.pal.warn : win.pal.text); font.family: win.pal.uiFont; font.pixelSize: win.pal.tBody; font.weight: Font.Medium; anchors.verticalCenter: parent.verticalCenter }
+                            Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; text: modelData.k; color: win.pal.muted; font.family: win.pal.uiFont; font.pixelSize: win.pal.tCap; font.weight: Font.Medium; anchors.verticalCenter: parent.verticalCenter }
+                            Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; text: modelData.v; color: modelData.frac > 0.9 ? win.pal.bad : (modelData.frac > 0.75 ? win.pal.warn : win.pal.text); font.family: win.pal.uiFont; font.pixelSize: win.pal.tBody; font.weight: Font.Medium; anchors.verticalCenter: parent.verticalCenter }
                         }
                     }
                 }
@@ -578,7 +578,7 @@ PanelWindow {
                     anchors.verticalCenter: parent.verticalCenter
                     width: bgIco.implicitWidth
                     height: bgIco.implicitHeight
-                    Text { id: bgIco; text: String.fromCodePoint(0xF003B); color: win.ac; font.family: win.pal.font; font.pixelSize: win.icoH }
+                    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; id: bgIco; text: String.fromCodePoint(0xF003B); color: win.ac; font.family: win.pal.font; font.pixelSize: win.icoH }
                     // a dot on the icon's corner: something is running in the background (click to see what)
                     Rectangle {
                         readonly property int d: Math.max(6, Math.round(win.icoH * 0.38))
@@ -600,7 +600,7 @@ PanelWindow {
                     anchors.verticalCenter: parent.verticalCenter
                     width: verIco.implicitWidth
                     height: verIco.implicitHeight
-                    Text { id: verIco; text: String.fromCodePoint(0xF06B0); color: win.ac; font.family: win.pal.font; font.pixelSize: win.icoH }
+                    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; id: verIco; text: String.fromCodePoint(0xF06B0); color: win.ac; font.family: win.pal.font; font.pixelSize: win.icoH }
                     Rectangle {
                         readonly property int d: Math.max(6, Math.round(win.icoH * 0.38))
                         anchors.top: parent.top; anchors.right: parent.right
@@ -622,8 +622,8 @@ PanelWindow {
                     id: focusRow
                     anchors.centerIn: parent
                     spacing: 4
-                    Text { text: String.fromCodePoint(0xF051B); color: win.ac; font.family: win.pal.font; font.pixelSize: win.icoH; anchors.verticalCenter: parent.verticalCenter }
-                    Text { text: win.focusText; color: win.pal.text; font.family: win.pal.uiFont; font.pixelSize: Math.max(10, win.textPx - 2); font.weight: Font.Medium; anchors.verticalCenter: parent.verticalCenter }
+                    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; text: String.fromCodePoint(0xF051B); color: win.ac; font.family: win.pal.font; font.pixelSize: win.icoH; anchors.verticalCenter: parent.verticalCenter }
+                    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; text: win.focusText; color: win.pal.text; font.family: win.pal.uiFont; font.pixelSize: Math.max(10, win.textPx - 2); font.weight: Font.Medium; anchors.verticalCenter: parent.verticalCenter }
                 }
             }
 
@@ -632,7 +632,7 @@ PanelWindow {
                 visible: win.showCaffeine && win.caffeine
                 width: visible ? cafText.implicitWidth : 0
                 height: notch.bh
-                Text { id: cafText; anchors.centerIn: parent; text: String.fromCodePoint(0xF0176); color: win.ac; font.family: win.pal.font; font.pixelSize: win.icoH }
+                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; id: cafText; anchors.centerIn: parent; text: String.fromCodePoint(0xF0176); color: win.ac; font.family: win.pal.font; font.pixelSize: win.icoH }
             }
 
             // Combined status icon: Wi-Fi in the middle, battery as a ring around it, Bluetooth devices as dots under it
@@ -683,7 +683,7 @@ PanelWindow {
                 visible: win.btShown && !win.combo
                 width: visible ? btText.implicitWidth : 0
                 height: notch.bh
-                Text {
+                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                     id: btText
                     anchors.centerIn: parent
                     text: String.fromCodePoint(0xF00AF)
@@ -722,7 +722,7 @@ PanelWindow {
                         Behavior on width { NumberAnimation { duration: win.pal.dMed; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
                     }
                 }
-                Text {
+                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                     id: pctText
                     visible: win.showBatPct
                     x: bat.bw + 5

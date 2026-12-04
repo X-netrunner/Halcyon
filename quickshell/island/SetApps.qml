@@ -17,7 +17,7 @@ ColumnLayout {
             required property var modelData
             Layout.fillWidth: true
             spacing: 10
-            Text { text: appRow.modelData.title; color: root.pal.text; font.family: root.pal.uiFont; font.pixelSize: root.pal.tBody }
+            Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; text: appRow.modelData.title; color: root.pal.text; font.family: root.pal.uiFont; font.pixelSize: root.pal.tBody }
             // a drop-down instead of a row of buttons: closed it shows the app in use
             SDrop {
                 id: appDrop
@@ -38,7 +38,7 @@ ColumnLayout {
                 }
                 onPicked: i => root.setApp(appRow.modelData.kind, list[i].id)
             }
-            Text {
+            Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                 visible: (root.apps[appRow.modelData.kind] || []).length === 0
                 text: "none installed"
                 color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: root.pal.tBody
@@ -55,7 +55,7 @@ ColumnLayout {
                         required property var modelData
                         spacing: 4
                         SChip { pal: root.pal; label: appChip.modelData.name; on: false; onClicked: {} }
-                        Text {
+                        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                             anchors.verticalCenter: parent.verticalCenter
                             text: "×"
                             color: rmMa.containsMouse ? root.pal.accent : root.pal.muted
@@ -73,26 +73,26 @@ ColumnLayout {
                 Rectangle {
                     Layout.preferredWidth: 150; Layout.preferredHeight: 36; radius: 18
                     color: root.pal.zen ? root.pal.field : Qt.alpha(root.pal.bg, 0.5); border.width: root.pal.zen && !webName.activeFocus ? 0 : 1; border.color: webName.activeFocus ? root.pal.accent : root.pal.lineSoft
-                    TextInput {
+                    TextInput { font.hintingPreference: Font.PreferNoHinting;
                         id: webName
                         anchors.fill: parent; anchors.leftMargin: 14; anchors.rightMargin: 14
                         verticalAlignment: TextInput.AlignVCenter
                         color: root.pal.text; font.family: root.pal.uiFont; font.pixelSize: root.pal.tBody
                         clip: true; selectByMouse: true
-                        Text { visible: !parent.text && !parent.activeFocus; anchors.verticalCenter: parent.verticalCenter; text: "Name"; color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: root.pal.tBody }
+                        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; visible: !parent.text && !parent.activeFocus; anchors.verticalCenter: parent.verticalCenter; text: "Name"; color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: root.pal.tBody }
                     }
                 }
                 Rectangle {
                     Layout.fillWidth: true; Layout.preferredHeight: 36; radius: 18
                     color: root.pal.zen ? root.pal.field : Qt.alpha(root.pal.bg, 0.5); border.width: root.pal.zen && !webUrl.activeFocus ? 0 : 1; border.color: webUrl.activeFocus ? root.pal.accent : root.pal.lineSoft
-                    TextInput {
+                    TextInput { font.hintingPreference: Font.PreferNoHinting;
                         id: webUrl
                         anchors.fill: parent; anchors.leftMargin: 14; anchors.rightMargin: 14
                         verticalAlignment: TextInput.AlignVCenter
                         color: root.pal.text; font.family: root.pal.uiFont; font.pixelSize: root.pal.tBody
                         clip: true; selectByMouse: true
                         onAccepted: addWeb.clicked()
-                        Text { visible: !parent.text && !parent.activeFocus; anchors.verticalCenter: parent.verticalCenter; text: "Website, e.g. web.whatsapp.com"; color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: root.pal.tBody }
+                        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; visible: !parent.text && !parent.activeFocus; anchors.verticalCenter: parent.verticalCenter; text: "Website, e.g. web.whatsapp.com"; color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: root.pal.tBody }
                     }
                 }
                 SChip {
@@ -108,7 +108,7 @@ ColumnLayout {
             }
         }
     }
-    Text {
+    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
         Layout.fillWidth: true
         text: "Only installed apps are listed. A browser or file manager you pick also becomes the system default for links and folders. Websites (WhatsApp, Telegram, Messenger ...) open in your browser as their own window and are listed whenever a browser is installed; add any other site above. Something else missing? Add a line to ~/.config/Halcyon/apps.custom (see the top of scripts/apps.sh)."
         color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: 10; wrapMode: Text.WordWrap

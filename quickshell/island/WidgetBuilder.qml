@@ -31,13 +31,13 @@ ColumnLayout {
         current: wb.target
         onPicked: k => wb.target = k
     }
-    Text {
+    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
         Layout.fillWidth: true
         text: wb.lockT ? "Put widgets on the lock screen too: the time in a style of your own, the song that plays, system usage, battery, Wi-Fi, weather, the moon and more. They only show things: nothing on the lock screen can be clicked while it is locked (the music buttons stay), and the ones that show private things (notes, tasks, console, workspaces ...) are marked private when you add them. Every desktop widget is offered there; you build and place them the same way, and your saved looks work on both."
               : "Put widgets on your desktop: the time, system usage, the song that plays, an audio visualizer, your Focus streak, battery, Wi-Fi, workspaces, quick toggles, notes and more. Each one has several layouts and a look you can change (box, colours, font, size), and you can save looks of your own. With enough of them on the desktop you can switch the top bar off (Settings > Bar style > Style > Off)."
         color: wb.pal.muted; font.family: wb.pal.uiFont; font.pixelSize: 10; lineHeight: 1.3; wrapMode: Text.WordWrap
     }
-    Text {
+    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
         Layout.fillWidth: true
         text: wb.layout.items.length === 0 ? (wb.lockT ? "No widgets on the lock screen yet." : "No widgets yet.") : (wb.layout.items.length + (wb.layout.items.length === 1 ? " widget: " : " widgets: ") + wb.names)
         color: wb.pal.text; font.family: wb.pal.uiFont; font.pixelSize: wb.pal.tCap; lineHeight: 1.3; wrapMode: Text.WordWrap

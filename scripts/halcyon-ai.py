@@ -288,7 +288,7 @@ HALCYON_ABOUT = (
     "Halcyon lives in ~/.config/Halcyon (install.sh / update.sh). Super opens the launcher: type for apps, > for commands (>settings, "
     ">security, >gaming, >ask, >do), = for a calculator, . for every app. Super+Tab is the overview, Super+/ the shortcut map. "
     "Settings has a search box and a guided tour (>tour). Halcyon has a Game Center, Study Center, Calendar and notes, clipboard history, "
-    "screenshots, a lock screen with widgets, builders (bar, desktop, widgets, lock screen, notifications), sysmode, a Security center "
+    "screenshots, a lock screen with widgets, one Builders window (>builder, tabs for Bar, Desktop, Widgets and Notifications; the Desktop and Widgets tabs also have a Lock screen side), sysmode, a Security center "
     "(ai-firewall and ai-antivirus, only when installed: ai-antivirus watches what programs do, not only file signatures like ClamAV, and runs fully locally) and backups. Luna is a separate local assistant (a Rust program on Ollama) that Halcyon can install: >luna opens her chat window with saved chats, "
     "settings (models, Auto routing, no-refusal mode, API keys) and tools to read, and with permission change, Halcyon. You are the quick helper "
     "in the launcher; Luna is the longer conversation. If Luna is not installed, ./install.sh --choose adds her. You help the person use and change their Halcyon desktop.")
@@ -345,7 +345,7 @@ def ui_items():
         src = open(os.path.join(ISLAND_DIR, "WidgetData.js"), encoding="utf-8").read()
         for m in re.finditer(r'\{ id: "[\w-]+", cat: "(\w+)", name: "([^"]+)",[^\n]*?hint: "((?:\\.|[^"\\])*)"', src):
             out.append({"head": "Widget: " + m.group(2), "label": m.group(2),
-                        "text": f"{m.group(2)} is a desktop widget ({m.group(1)}): {_unq(m.group(3))}. Widgets are added and placed with the desktop editor or the widget builder."})
+                        "text": f"{m.group(2)} is a desktop widget ({m.group(1)}): {_unq(m.group(3))}. Widgets are added and placed with the desktop editor or the Widgets tab of >builder."})
     with contextlib.suppress(OSError):
         src = open(os.path.join(ISLAND_DIR, "Binds.js"), encoding="utf-8").read()
         group = ""
@@ -555,8 +555,7 @@ DO_ACTIONS = {
     "wifi":         ("Wi-Fi on / off (toggle)", "none", False),
     "bluetooth":    ("Bluetooth on / off (toggle)", "none", False),
     "bar":          ("the top bar on / off (toggle)", "none", False),
-    "desktop-builder": ("the desktop builder", "none", False),
-    "widget-builder":  ("the widget builder", "none", False),
+    "builder":      ("the builders (Bar, Desktop, Widgets, Notifications: one window, a tab for each)", "none", False),
     "sleep":        ("suspend / sleep", "none", True),
     "logout":       ("log out", "none", True),
     "restart":      ("restart the computer", "none", True),
@@ -791,7 +790,7 @@ def run_plan(plan):
         return qs("island", "command", "profile-" + {"saver": "power-saver"}.get(v, v))
     simple = {"focus": ("focus",), "lock": ("lock",), "screenshot": ("screenshot",), "record": ("record",), "notes": ("notes",),
               "clipboard": ("clipboard",), "lyrics": ("lyrics",), "calendar": ("calendar",), "settings": ("settings",),
-              "notifications": ("notifcenter",), "bar": ("bar",), "desktop-builder": ("desktopbuilder",), "widget-builder": ("widgetbuilder",),
+              "notifications": ("notifcenter",), "bar": ("bar",), "builder": ("builder",),
               "wifi": ("command", "wifi"), "bluetooth": ("command", "bluetooth"), "sleep": ("command", "suspend"),
               "logout": ("command", "logout"), "restart": ("goodbye", "reboot"), "shutdown": ("goodbye", "shutdown")}
     if a in simple:

@@ -166,7 +166,7 @@ PerfBase {
                 required property int index
                 spacing: 4
                 Rectangle { width: 14; height: 3; radius: 1.5; anchors.verticalCenter: parent.verticalCenter; color: root.cols[lg.index] }
-                Text { text: root.names[lg.index]; color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: root.pal.tCap; font.weight: Font.Medium }
+                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; text: root.names[lg.index]; color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: root.pal.tCap; font.weight: Font.Medium }
             }
         }
     }
@@ -174,7 +174,7 @@ PerfBase {
     // the events' labels
     Repeater {
         model: root.events
-        Text {
+        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
             id: el
             required property var modelData
             required property int index
@@ -189,13 +189,13 @@ PerfBase {
     }
 
     // the axis
-    Text {
+    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
         x: root.gx0; y: root.gy1 + 8
         text: "5 min ago"
         color: root.pal.muted
         font.family: root.pal.uiFont; font.pixelSize: root.pal.tCap
     }
-    Text {
+    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
         x: root.gx1 - width; y: root.gy1 + 8
         text: "now" + (root.hasBat ? "  ·  " + Math.round(root.sBat) + "%" : "") + (root.sysmode !== "" ? "  ·  " + root.sysmode : "")
         color: root.batLevel <= 20 && root.hasBat ? root.pal.bad : root.pal.muted
@@ -223,7 +223,7 @@ PerfBase {
         Column {
             anchors { left: parent.left; right: parent.right; top: parent.top; margins: 8 }
             spacing: 2
-            Text {
+            Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                 text: root.agoText(root.hoverAgo)
                 color: root.pal.muted
                 font.family: root.pal.uiFont; font.pixelSize: root.pal.tCap - 1
@@ -236,13 +236,13 @@ PerfBase {
                     width: parent.width
                     spacing: 6
                     Rectangle { width: 8; height: 8; radius: 4; anchors.verticalCenter: parent.verticalCenter; color: root.cols[tr.index] }
-                    Text {
+                    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                         width: 52
                         text: root.names[tr.index]
                         color: root.pal.muted
                         font.family: root.pal.uiFont; font.pixelSize: root.pal.tCap
                     }
-                    Text {
+                    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                         text: root.hoverVals[tr.index] < 0 ? "—" : Math.round(root.hoverVals[tr.index] * 100) + "%"
                         color: root.pal.text
                         font.family: root.pal.uiFont; font.pixelSize: root.pal.tCap; font.weight: Font.Medium

@@ -119,19 +119,19 @@ PerfBase {
         width: 104
         opacity: root.seg(0.3, 0.8)
         spacing: 0
-        Text {
+        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
             width: parent.width; horizontalAlignment: Text.AlignHCenter
             text: "CPU"
             color: root.pal.muted
             font.family: root.pal.uiFont; font.pixelSize: root.pal.tCap - 1; font.letterSpacing: 0
         }
-        Text {
+        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
             width: parent.width; horizontalAlignment: Text.AlignHCenter
             text: Math.round(root.cpuLoad * 100) + "%"
             color: root.cpuHot ? root.pal.bad : root.pal.text
             font.family: root.pal.uiFont; font.pixelSize: 30; font.weight: Font.Medium
         }
-        Text {
+        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
             width: parent.width; horizontalAlignment: Text.AlignHCenter
             text: root.temp > 0 ? Math.round(root.temp) + "°C" : ""
             color: root.cpuHot ? root.pal.bad : root.pal.muted
@@ -154,21 +154,21 @@ PerfBase {
                 x: 0; y: 10; width: 8; height: 8; radius: 4
                 color: row.modelData.tint
             }
-            Text {
+            Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                 x: 18; y: 4
                 text: row.modelData.name
                 color: root.pal.muted
                 font.family: root.pal.uiFont; font.pixelSize: root.pal.tCap - 1; font.letterSpacing: 0
                 font.capitalization: Font.MixedCase
             }
-            Text {
+            Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                 x: 18; y: 22
                 width: 118; elide: Text.ElideRight
                 text: row.modelData.detail
                 color: root.pal.muted
                 font.family: root.pal.uiFont; font.pixelSize: root.pal.tCap
             }
-            Text {
+            Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                 anchors.right: parent.right
                 y: row.modelData.small ? 10 : 6
                 width: 100; horizontalAlignment: Text.AlignRight; elide: Text.ElideLeft
@@ -183,7 +183,7 @@ PerfBase {
 
     // ---- the right column: the battery ring, the power mode and the sysmode
     Rectangle { x: 598; y: 16; width: 1; height: (root.height - 32) * root.seg(0.2, 0.7); color: root.pal.line }
-    Text {
+    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
         visible: root.hasBat
         opacity: root.seg(0.5, 0.95)
         x: 604; y: 62; width: 88
@@ -192,7 +192,7 @@ PerfBase {
         color: root.batTint
         font.family: root.pal.uiFont; font.pixelSize: 17; font.weight: Font.Medium
     }
-    Text {
+    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
         visible: root.hasBat
         opacity: root.seg(0.55, 1.0)
         x: 604; y: 114; width: 88

@@ -71,8 +71,8 @@ Item {
                 Column {
                     anchors.centerIn: parent
                     spacing: 4
-                    Text { anchors.horizontalCenter: parent.horizontalCenter; text: "Nothing playing"; color: root.pal.text; font.family: root.pal.uiFont; font.pixelSize: root.pal.tTitle }
-                    Text { anchors.horizontalCenter: parent.horizontalCenter; text: "Play something and it shows up here"; color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: root.pal.tBody }
+                    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; anchors.horizontalCenter: parent.horizontalCenter; text: "Nothing playing"; color: root.pal.text; font.family: root.pal.uiFont; font.pixelSize: root.pal.tTitle }
+                    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; anchors.horizontalCenter: parent.horizontalCenter; text: "Play something and it shows up here"; color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: root.pal.tBody }
                 }
             }
 
@@ -81,7 +81,7 @@ Item {
                 visible: root.has
                 Layout.fillWidth: true
                 Layout.topMargin: 6
-                Text {
+                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                     text: root.has ? (root.cur.trackTitle || "Unknown") : ""
                     color: root.pal.text
                     font.family: root.pal.uiFont
@@ -89,7 +89,7 @@ Item {
                     font.weight: Font.Medium
                 }
             }
-            Text {
+            Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                 visible: root.has
                 Layout.fillWidth: true
                 elide: Text.ElideRight
@@ -129,13 +129,13 @@ Item {
                 visible: root.has
                 Layout.fillWidth: true
                 spacing: 4
-                Text { text: root.has ? root.fmt(root.cur.position) : ""; color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: root.pal.tCap }
+                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; text: root.has ? root.fmt(root.cur.position) : ""; color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: root.pal.tCap }
                 Item { Layout.fillWidth: true }
                 RoundBtn { pal: root.pal; size: 34; glyph: root.icoPrev; enabledBtn: root.has && root.cur.canGoPrevious; onClicked: root.cur.previous() }
                 RoundBtn { pal: root.pal; size: 44; primary: true; glyph: root.has && root.cur.isPlaying ? root.icoPause : root.icoPlay; enabledBtn: root.has && root.cur.canTogglePlaying; onClicked: root.cur.togglePlaying() }
                 RoundBtn { pal: root.pal; size: 34; glyph: root.icoNext; enabledBtn: root.has && root.cur.canGoNext; onClicked: root.cur.next() }
                 Item { Layout.fillWidth: true }
-                Text { text: root.has ? root.fmt(root.cur.length) : ""; color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: root.pal.tCap }
+                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; text: root.has ? root.fmt(root.cur.length) : ""; color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: root.pal.tCap }
             }
 
             // the lyrics (synced when halcyon-music.py finds time stamps)

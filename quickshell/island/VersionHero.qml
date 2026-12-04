@@ -67,7 +67,7 @@ Rectangle {
                 HalMark { pal: vc.pal; size: 44; Layout.alignment: Qt.AlignTop }
                 Item { Layout.fillWidth: true; Layout.preferredHeight: 32 }   // room for the corner button, which sits above the card
             }
-            Text {
+            Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                 Layout.fillWidth: true
                 text: hero.comp.name
                 elide: Text.ElideRight
@@ -141,7 +141,7 @@ Rectangle {
                         visible: !!hero.comp.latest && hero.comp.latest.subject !== ""
                         spacing: 6
                         VersionText { pal: vc.pal; kind: "small"; text: "Newest change:" }
-                        Text { Layout.fillWidth: true; text: hero.comp.latest ? hero.comp.latest.subject : ""; elide: Text.ElideRight; color: vc.pal.text; font.family: vc.pal.uiFont; font.pixelSize: vc.pal.tCap + 1 }
+                        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; Layout.fillWidth: true; text: hero.comp.latest ? hero.comp.latest.subject : ""; elide: Text.ElideRight; color: vc.pal.text; font.family: vc.pal.uiFont; font.pixelSize: vc.pal.tCap + 1 }
                     }
                 }
             }

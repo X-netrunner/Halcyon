@@ -23,7 +23,7 @@ Item {
     implicitWidth: gone ? 0 : folded ? 16 : full.implicitWidth
     implicitHeight: gone ? 0 : folded ? 16 : full.implicitHeight
 
-    Text {
+    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
         id: full
         visible: !h.folded
         width: h.width
@@ -44,7 +44,7 @@ Item {
         color: dotHover.hovered ? Qt.alpha(h.pal.accent, 0.22) : "transparent"
         border.width: 1
         border.color: dotHover.hovered ? h.pal.accent : Qt.alpha(h.pal.muted, 0.55)
-        Text {
+        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
             anchors.centerIn: parent
             text: "?"
             color: dotHover.hovered ? h.pal.accent : h.pal.muted
@@ -72,7 +72,7 @@ Item {
                 color: h.pal.surfaceHi
                 border.width: h.pal.bw
                 border.color: h.pal.lineSoft
-                Text {
+                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                     id: tipTxt
                     x: 12; y: 8
                     width: Math.min(316, Math.ceil(tm.advanceWidth) + 2)

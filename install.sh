@@ -3218,89 +3218,7 @@ fi
 
 # ---- firewall: ai-firewall (Halcyon's), ufw, or leave it alone
 # Exactly one of the two runs: ai-firewall's service conflicts with ufw's, and each branch switches the other one off.
-aifw_build() {
-    local src="$AIFW_SRC" tgt="$TARGET_HOME/.cache/halcyon-build/ai-firewall"
-    if [[ -z "$src" ]]; then
-        src="$TARGET_HOME/.local/src/ai-firewall"
-        command -v git >/dev/null 2>&1 || install_pkgs git
-        if [[ -d "$src/.git" ]]; then
-            run_as_user_cmd "ai-firewall: fetching" git -C "$src" fetch --quiet origin || return 1
-        else
-            run_as_user_cmd "ai-firewall: downloading" git clone --quiet "$AIFW_REPO" "$src" || return 1
-        fi
-        if [[ -n "$AIFW_REV" ]]; then
-            run_as_user_cmd "ai-firewall: version ${AIFW_REV:0:7}" git -C "$src" -c advice.detachedHead=false checkout --quiet --force "$AIFW_REV" || return 1
-        else
-            run_as_user_cmd "ai-firewall: newest main" git -C "$src" checkout --quiet -f -B main origin/main || return 1
-        fi
-    fi
-    [[ -f "$src/Cargo.toml" ]] || return 1
-    # the eBPF half needs nightly with rust-src, and bpf-linker
-    if ! run_as_user rustup toolchain list 2>/dev/null | grep -q '^nightly'; then
-        run_as_user bash -c 'command -v rustup' >/dev/null 2>&1 || return 1
-        run_as_user_cmd "ai-firewall: Rust nightly (for the eBPF half)" rustup toolchain install nightly --component rust-src --profile minimal || return 1
-    fi
-    if ! run_as_user bash -c 'PATH="$HOME/.local/bin:$PATH"; command -v bpf-linker' >/dev/null 2>&1; then
-        run_as_user_cmd "ai-firewall: bpf-linker (a few minutes)" cargo install --locked bpf-linker || return 1
-    fi
-    run_as_user_cmd "ai-firewall: building (a few minutes)" env PATH="$TARGET_HOME/.cargo/bin:$TARGET_HOME/.local/bin:$PATH" CARGO_TARGET_DIR="$tgt" \
-        cargo +nightly build --release --locked --manifest-path "$src/Cargo.toml" -p ai-firewall || return 1
-    AIFW_BUILT="$tgt/release/ai-firewall"; AIFW_UNIT="$src/packaging/ai-firewall.service"
-    [[ -x "$AIFW_BUILT" && -f "$AIFW_UNIT" ]]
-}
-aifw_take_over() {
-    if [[ "$DRY_RUN" == "true" ]]; then
-        log_task "[DRY-RUN] would turn off ufw / firewalld once ai-firewall stays active"
-        return 0
-    fi
-    local before after steady=0 i
-    before=$(as_root systemctl show -p NRestarts --value ai-firewall.service 2>/dev/null)
-    for i in 1 2 3 4 5; do
-        sleep 1
-        if as_root systemctl is-active --quiet ai-firewall.service; then steady=$((steady + 1)); else steady=0; fi
-    done
-    after=$(as_root systemctl show -p NRestarts --value ai-firewall.service 2>/dev/null)
-    if [[ $steady -lt 3 || "$before" != "$after" ]]; then
-        as_root systemctl disable --now ai-firewall.service >/dev/null 2>&1 || true
-        local fallback
-        for fallback in ufw.service firewalld.service; do
-            if as_root systemctl is-enabled --quiet "$fallback"; then as_root systemctl start "$fallback" >/dev/null 2>&1 || true; fi
-        done
-        warn_later "ai-firewall did not stay running, so it was stopped and ufw / firewalld were started again. Check: journalctl -u ai-firewall"
-        return 1
-    fi
-    if command -v ufw >/dev/null 2>&1; then as_root ufw --force disable >/dev/null 2>&1 || true; fi
-    as_root systemctl disable --now ufw.service firewalld.service >/dev/null 2>&1 || true
-    return 0
-}
-aifw_install() {
-    if [[ -x /usr/bin/ai-firewall ]]; then          # installed as a package (packaging/arch/PKGBUILD): pacman keeps it updated
-        try run_cmd "ai-firewall (package): starting" as_root systemctl enable --now ai-firewall.service
-        aifw_take_over || return 0
-        log_success "ai-firewall (installed as a package) is guarding this machine: >firewall in the launcher"
-        return 0
-    fi
-    if ! aifw_build; then
-        if [[ -x /usr/local/bin/ai-firewall ]]; then
-            warn_later "ai-firewall could not be updated (see the log), so the installed version stays in charge. Retry: ./install.sh --firewall ai"
-            as_root systemctl enable --now ai-firewall.service >/dev/null 2>&1 || true
-            return 0
-        fi
-        warn_later "ai-firewall could not be built (it needs rustup with nightly + rust-src, and bpf-linker; see the log). ufw was set up instead. Retry: ./install.sh --firewall ai"
-        ufw_install
-        return 0
-    fi
-    run_cmd "ai-firewall: installing /usr/local/bin/ai-firewall" as_root install -Dm755 -o root -g root "$AIFW_BUILT" /usr/local/bin/ai-firewall || { warn_later "ai-firewall: could not install the program"; return 0; }
-    run_cmd "ai-firewall: installing its service" as_root install -Dm644 "$AIFW_UNIT" /etc/systemd/system/ai-firewall.service || true
-    if [[ "$DRY_RUN" != "true" && ! -f /etc/ai-firewall/config.toml ]]; then
-        /usr/local/bin/ai-firewall default-config | as_root install -Dm644 /dev/stdin /etc/ai-firewall/config.toml || true
-    fi
-    as_root systemctl daemon-reload || true
-    try run_cmd "ai-firewall: starting" as_root systemctl enable --now ai-firewall.service
-    as_root systemctl restart ai-firewall.service >/dev/null 2>&1 || true      # pick up a new build; filtering never stops (pinned links)
-    aifw_take_over || return 0
-    log_success "ai-firewall is guarding this machine: the island page (>firewall in the launcher), Settings > Firewall, or  sudo ai-firewall top"
-}
+# (ufw is set up here; ai-firewall is built by install_ai_firewall in the Security center section below: one installer each.)
 ufw_install() {
     [[ "$PACKAGES" == "true" ]] && install_pkgs ufw
     command -v ufw >/dev/null 2>&1 || { warn_later "ufw is not installed, so no firewall was set up"; return 0; }
@@ -3329,7 +3247,7 @@ log_step "Step 12: Wallpaper and colours"
 user_setup wallpaper  || warn_later "Wallpaper / colours: something did not work (is ImageMagick installed?)"
 user_setup terminals  || warn_later "Terminal colour files could not be written."
 user_setup app-themes || warn_later "App themes (Starship, fish, btop, yazi, Spotify, spotify-player, Discord, Thunar) could not all be set up: run ~/.config/Halcyon/scripts/user-setup.sh app-themes"
-user_setup fish-commands || warn_later "The fish commands (halcyon, bar-builder, notification-builder ...) could not be installed: run ~/.config/Halcyon/scripts/user-setup.sh fish-commands"
+user_setup fish-commands || warn_later "The fish commands (halcyon, builder ...) could not be installed: run ~/.config/Halcyon/scripts/user-setup.sh fish-commands"
 if [[ "${VLM_PULLED:-false}" == "true" ]]; then
     # notes.conf is one of the files an update never overwrites; `notes set` validates the value and keeps the other lines
     run_as_user python3 "$TARGET_RICE/scripts/halcyon-notes.py" set NOTES_VLM 1 >>"$LOG_FILE" 2>&1 \

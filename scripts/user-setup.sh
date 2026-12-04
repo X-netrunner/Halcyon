@@ -10,7 +10,7 @@
 #     user-setup.sh wallpaper             make a first wallpaper if the folder is empty, then colours from a wallpaper
 #     user-setup.sh terminals             colour files + the Halcyon look (fish, font, padding, 0.85 alpha, cursor, scrollback, search keys) for
 #                                         foot / kitty / alacritty / ghostty / wezterm, included once
-#     user-setup.sh fish-commands         the fish commands: halcyon <command>, bar-builder, notification-builder, wallpaper-gallery, startup-view,
+#     user-setup.sh fish-commands         the fish commands: halcyon <command>, builder, wallpaper-gallery, startup-view,
 #                                         hotspot-on / hotspot-off, and the one-time command hints (conf.d/hints.fish)
 #     user-setup.sh app-themes            Starship prompt (with the rice name) + fish colours, then the halcyon theme for btop / yazi /
 #                                         Spotify (spicetify) / Discord (Vesktop); all follow the wallpaper (scripts/app-themes.sh)
@@ -343,7 +343,7 @@ app_themes() {
 }
 
 # ---------------------------------------------------------------------------------------------- fish commands
-# `halcyon <command>` plus bar-builder, notification-builder, wallpaper-gallery, startup-view, hotspot-on / hotspot-off and the hints: they open the same windows as the
+# `halcyon <command>` plus builder, wallpaper-gallery, startup-view, hotspot-on / hotspot-off and the hints: they open the same windows as the
 # app menu's ">" commands, through the island's IPC (config/fish/functions, config/fish/completions). Fish only.
 # ai / advisor / notes as real commands in ~/.local/bin, so they also work in bash (the island console runs bash, a fish function is not there)
 bash_shims() {
@@ -363,10 +363,11 @@ bash_shims() {
 
 fish_commands() {
   bash_shims
-  command -v fish >/dev/null 2>&1 || { ok "fish is not installed: the halcyon / bar-builder / notification-builder commands were skipped"; return 0; }
+  command -v fish >/dev/null 2>&1 || { ok "fish is not installed: the halcyon / builder commands were skipped"; return 0; }
   local f n=0
+  rm -f "$HOME/.config/fish/functions/bar-builder.fish" "$HOME/.config/fish/functions/desktop-builder.fish" "$HOME/.config/fish/functions/widget-builder.fish" "$HOME/.config/fish/functions/notification-builder.fish"   # the four builders are one window now: `builder`
   mkdir -p "$HOME/.config/fish/functions" "$HOME/.config/fish/completions" "$HOME/.local/bin"
-  for f in halcyon bar-builder desktop-builder widget-builder desktop-edit notification-builder wallpaper-gallery startup-view hotspot-on hotspot-off ai advisor notes github-login push; do
+  for f in halcyon builder desktop-edit wallpaper-gallery startup-view hotspot-on hotspot-off ai advisor notes github-login push; do
     [ -f "$RICE/config/fish/functions/$f.fish" ] || continue
     cmp -s "$RICE/config/fish/functions/$f.fish" "$HOME/.config/fish/functions/$f.fish" 2>/dev/null || cp "$RICE/config/fish/functions/$f.fish" "$HOME/.config/fish/functions/$f.fish"
     n=$((n + 1))
@@ -384,7 +385,7 @@ fish_commands() {
     mkdir -p "$HOME/.config/fish/conf.d"
     cmp -s "$RICE/config/fish/hints.fish" "$HOME/.config/fish/conf.d/hints.fish" 2>/dev/null || cp "$RICE/config/fish/hints.fish" "$HOME/.config/fish/conf.d/hints.fish"
   fi
-  ok "fish: $n commands installed (halcyon, bar-builder, desktop-builder, widget-builder, desktop-edit, notification-builder, wallpaper-gallery, startup-view, hotspot-on, hotspot-off, ai, advisor, notes) and ~/.local/bin links created"
+  ok "fish: $n commands installed (halcyon, builder, desktop-edit, wallpaper-gallery, startup-view, hotspot-on, hotspot-off, ai, advisor, notes) and ~/.local/bin links created"
   return 0
 }
 

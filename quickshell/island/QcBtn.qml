@@ -1,7 +1,7 @@
 import QtQuick
 
 // Part of QuickChat.qml (the AI chatbox).
-Text {
+Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
     id: tb
     required property var pal
     property bool hot: false

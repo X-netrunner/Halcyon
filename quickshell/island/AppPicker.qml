@@ -79,13 +79,13 @@ ColumnLayout {
         color: root.pal.zen ? root.pal.field : Qt.alpha(root.pal.bg, 0.55)
         border.width: root.pal.zen && !apIn.activeFocus ? 0 : 1
         border.color: apIn.activeFocus ? root.pal.lineFocus : root.pal.line
-        Text {
+        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
             anchors.left: parent.left; anchors.leftMargin: 10; anchors.verticalCenter: parent.verticalCenter
             visible: apIn.text === "" && !apIn.activeFocus
             text: root.placeholder
             color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: root.pal.tBody
         }
-        TextInput {
+        TextInput { font.hintingPreference: Font.PreferNoHinting;
             id: apIn
             anchors.fill: parent; anchors.leftMargin: 10; anchors.rightMargin: 10
             verticalAlignment: TextInput.AlignVCenter
@@ -134,7 +134,7 @@ ColumnLayout {
                     asynchronous: true
                     smooth: true
                 }
-                Text {
+                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                     anchors.left: ic.right; anchors.leftMargin: 10
                     anchors.right: parent.right; anchors.rightMargin: 8
                     anchors.verticalCenter: parent.verticalCenter
@@ -152,7 +152,7 @@ ColumnLayout {
                 }
             }
         }
-        Text {
+        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
             anchors.centerIn: parent
             visible: root.results.length === 0
             text: root.query === "" ? "no apps found" : "no app matches “" + root.query + "”"

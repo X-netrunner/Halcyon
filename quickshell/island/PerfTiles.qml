@@ -207,15 +207,15 @@ PerfBase {
     }
 
     // ---- CPU
-    Text { x: 30; y: 28; opacity: tCpu.reveal; text: "CPU"; color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: root.pal.tCap - 1; font.letterSpacing: 0 }
-    Text {
+    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; x: 30; y: 28; opacity: tCpu.reveal; text: "CPU"; color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: root.pal.tCap - 1; font.letterSpacing: 0 }
+    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
         x: 14; y: 98; width: 200; opacity: tCpu.reveal
         horizontalAlignment: Text.AlignHCenter
         text: Math.round(root.cpuLoad * 100) + "%"
         color: root.cpuHot ? root.pal.bad : root.pal.text
         font.family: root.pal.uiFont; font.pixelSize: 26; font.weight: Font.Medium
     }
-    Text {
+    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
         x: 16; y: 133; width: 196; opacity: tCpu.reveal
         horizontalAlignment: Text.AlignHCenter; elide: Text.ElideRight
         text: root.lc ? root.lc[0].detail : ""
@@ -224,14 +224,14 @@ PerfBase {
     }
 
     // ---- memory
-    Text { x: 236; y: 28; opacity: tMem.reveal; text: "Memory"; color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: root.pal.tCap - 1; font.letterSpacing: 0 }
-    Text {
+    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; x: 236; y: 28; opacity: tMem.reveal; text: "Memory"; color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: root.pal.tCap - 1; font.letterSpacing: 0 }
+    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
         x: 236; y: 44; opacity: tMem.reveal
         text: Math.round(root.memLoad * 100) + "%"
         color: root.memHot ? root.pal.bad : root.pal.accent2
         font.family: root.pal.uiFont; font.pixelSize: 26; font.weight: Font.Medium
     }
-    Text {
+    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
         x: 236; y: 128; width: 132; opacity: tMem.reveal; elide: Text.ElideRight
         text: root.lc ? root.lc[1].detail : ""
         color: root.pal.muted
@@ -239,14 +239,14 @@ PerfBase {
     }
 
     // ---- GPU
-    Text { x: 402; y: 28; opacity: tGpu.reveal; text: "GPU"; color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: root.pal.tCap - 1; font.letterSpacing: 0 }
-    Text {
+    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; x: 402; y: 28; opacity: tGpu.reveal; text: "GPU"; color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: root.pal.tCap - 1; font.letterSpacing: 0 }
+    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
         x: 402; y: 44; width: 66; opacity: tGpu.reveal; elide: Text.ElideRight
         text: root.lc ? root.lc[2].value : ""
         color: root.lc ? root.lc[2].tint : root.pal.muted
         font.family: root.pal.uiFont; font.pixelSize: 24; font.weight: Font.Medium
     }
-    Text {
+    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
         x: 402; y: 128; width: 132; opacity: tGpu.reveal; elide: Text.ElideRight
         text: root.lc ? root.lc[2].detail : ""
         color: root.pal.muted
@@ -254,15 +254,15 @@ PerfBase {
     }
 
     // ---- storage
-    Text { x: 30; y: 174; opacity: tSto.reveal; text: "Storage"; color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: root.pal.tCap - 1; font.letterSpacing: 0 }
-    Text {
+    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; x: 30; y: 174; opacity: tSto.reveal; text: "Storage"; color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: root.pal.tCap - 1; font.letterSpacing: 0 }
+    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
         x: 28; y: 236; width: 60; opacity: tSto.reveal
         horizontalAlignment: Text.AlignHCenter
         text: root.diskRows.length > 0 ? Math.round(root.stoLoad * 100) + "%" : "—"
         color: root.stoHot ? root.pal.bad : root.pal.text
         font.family: root.pal.uiFont; font.pixelSize: 16; font.weight: Font.Medium
     }
-    Text {
+    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
         x: 30; y: 284; width: 170; opacity: tSto.reveal; elide: Text.ElideRight
         text: root.lc ? root.lc[3].detail : ""
         color: root.pal.muted
@@ -277,13 +277,13 @@ PerfBase {
             x: 108; y: 198 + index * 30
             width: 92; height: 24
             opacity: tSto.reveal
-            Text {
+            Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                 x: 0; y: 0; width: 56; elide: Text.ElideRight
                 text: dk.modelData.label
                 color: root.pal.muted
                 font.family: root.pal.uiFont; font.pixelSize: root.pal.tCap
             }
-            Text {
+            Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                 x: 56; y: 0; width: 36; horizontalAlignment: Text.AlignRight
                 text: Math.round(dk.modelData.frac * 100) + "%"
                 color: dk.modelData.frac > 0.9 ? root.pal.bad : root.pal.text
@@ -300,16 +300,16 @@ PerfBase {
     }
 
     // ---- network
-    Text { x: 236; y: 174; opacity: tNet.reveal; text: "Network"; color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: root.pal.tCap - 1; font.letterSpacing: 0 }
-    Text { x: 236; y: 198; opacity: tNet.reveal; text: "Down"; color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: root.pal.tCap - 1; font.letterSpacing: 0 }
-    Text {
+    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; x: 236; y: 174; opacity: tNet.reveal; text: "Network"; color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: root.pal.tCap - 1; font.letterSpacing: 0 }
+    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; x: 236; y: 198; opacity: tNet.reveal; text: "Down"; color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: root.pal.tCap - 1; font.letterSpacing: 0 }
+    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
         x: 236; y: 212; width: 124; opacity: tNet.reveal; elide: Text.ElideRight
         text: root.rate(root.stats.down)
         color: root.pal.accent
         font.family: root.pal.uiFont; font.pixelSize: 18; font.weight: Font.Medium
     }
-    Text { x: 236; y: 246; opacity: tNet.reveal; text: "UP"; color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: root.pal.tCap - 1; font.letterSpacing: 0 }
-    Text {
+    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; x: 236; y: 246; opacity: tNet.reveal; text: "UP"; color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: root.pal.tCap - 1; font.letterSpacing: 0 }
+    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
         x: 236; y: 260; width: 124; opacity: tNet.reveal; elide: Text.ElideRight
         text: root.rate(root.stats.up)
         color: root.pal.accent2
@@ -317,8 +317,8 @@ PerfBase {
     }
 
     // ---- battery, power mode, sysmode
-    Text { x: 568; y: 28; opacity: tBat.reveal; text: root.hasBat ? "Battery" : "Power"; color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: root.pal.tCap - 1; font.letterSpacing: 0 }
-    Text {
+    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; x: 568; y: 28; opacity: tBat.reveal; text: root.hasBat ? "Battery" : "Power"; color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: root.pal.tCap - 1; font.letterSpacing: 0 }
+    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
         visible: root.hasBat
         x: 554; y: 148; width: 134; opacity: tBat.reveal
         horizontalAlignment: Text.AlignHCenter
@@ -326,7 +326,7 @@ PerfBase {
         color: root.batTint
         font.family: root.pal.uiFont; font.pixelSize: 20; font.weight: Font.Medium
     }
-    Text {
+    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
         visible: root.hasBat
         x: 558; y: 174; width: 126; opacity: tBat.reveal
         horizontalAlignment: Text.AlignHCenter; elide: Text.ElideRight

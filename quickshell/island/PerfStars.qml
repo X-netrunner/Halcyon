@@ -156,7 +156,7 @@ PerfBase {
     // a small label that follows each star (its place is a smooth function of time, so it never jitters)
     Repeater {
         model: 6
-        Text {
+        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
             id: lb
             required property int index
             width: 140
@@ -171,7 +171,7 @@ PerfBase {
     }
 
     // top right, one tiny line
-    Text {
+    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
         anchors.right: parent.right; anchors.rightMargin: 24
         y: 16
         opacity: root.seg(0.3, 0.8)

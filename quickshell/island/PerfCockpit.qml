@@ -133,7 +133,7 @@ PerfBase {
     }
 
     // the dial's number and the temperature
-    Text {
+    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
         x: root.cx - 70; y: root.cy - 44; width: 140
         horizontalAlignment: Text.AlignHCenter
         opacity: root.seg(0.1, 0.6)
@@ -141,7 +141,7 @@ PerfBase {
         color: root.cpuBusy ? root.pal.bad : root.pal.text
         font.family: root.pal.uiFont; font.pixelSize: 48; font.weight: Font.DemiBold
     }
-    Text {
+    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
         visible: root.temp > 0
         x: root.cx - 70; y: root.cy + 20; width: 140
         horizontalAlignment: Text.AlignHCenter
@@ -158,7 +158,7 @@ PerfBase {
             id: rt
             required property int index
             opacity: root.seg(0.4 + index * 0.1, 0.95)
-            Text {
+            Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                 x: root.ringX[rt.index] - 30; y: root.ringY[rt.index] - height / 2; width: 60
                 horizontalAlignment: Text.AlignHCenter
                 text: root.ringText[rt.index]
@@ -166,7 +166,7 @@ PerfBase {
                 color: root.ringHot[rt.index] ? root.pal.bad : (rt.index === 1 && !root.gpuOn ? root.pal.muted : root.pal.text)
                 font.family: root.pal.uiFont; font.pixelSize: rt.index === 2 || (rt.index === 1 && root.gpuAsleep) ? 12 : 16; font.weight: Font.Medium
             }
-            Text {
+            Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                 x: root.ringX[rt.index] - 40; y: root.ringY[rt.index] + root.ringR + 8; width: 80
                 horizontalAlignment: Text.AlignHCenter
                 text: root.ringName[rt.index]
@@ -195,7 +195,7 @@ PerfBase {
                     color: root.lampLit[lamp.index] ? root.lampC[lamp.index] : root.pal.line
                     Behavior on color { ColorAnimation { duration: 250 } }
                 }
-                Text {
+                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                     anchors.verticalCenter: parent.verticalCenter
                     text: root.lampT[lamp.index]
                     color: root.lampLit[lamp.index] ? root.pal.text : root.pal.muted

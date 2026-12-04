@@ -51,7 +51,7 @@ PerfBase {
     onActiveChanged: { if (active && pal && pal.motion > 0.3) countAnim.restart(); else countUp = 1 }
 
     // ---------------------------------------------------------------- the headline
-    Text {
+    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
         x: 40; y: 26
         opacity: root.swap
         text: root.shownQuiet ? "Everything is quiet" : "Busiest right now"
@@ -59,7 +59,7 @@ PerfBase {
         font.family: root.pal.uiFont; font.pixelSize: root.pal.tCap; font.letterSpacing: 0
         font.capitalization: Font.MixedCase
     }
-    Text {
+    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
         id: big
         x: 34; y: 30
         opacity: root.swap * root.seg(0, 0.4)
@@ -67,21 +67,21 @@ PerfBase {
         color: root.pal.text
         font.family: root.pal.uiFont; font.pixelSize: 168; font.weight: Font.DemiBold; font.letterSpacing: -6
     }
-    Text {
+    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
         x: big.x + big.implicitWidth + 2; y: big.y + 52
         opacity: root.swap * root.seg(0, 0.4)
         text: "%"
         color: root.pal.accent
         font.family: root.pal.uiFont; font.pixelSize: 36; font.weight: Font.Medium
     }
-    Text {
+    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
         x: 40; y: 214
         opacity: root.swap * root.seg(0.1, 0.5)
         text: root.names[root.shown]
         color: root.hots[root.shown] ? root.pal.bad : root.cols[root.shown]
         font.family: root.pal.uiFont; font.pixelSize: 26; font.weight: Font.Medium
     }
-    Text {
+    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
         x: 40; y: 250; width: 330
         elide: Text.ElideRight
         opacity: root.swap * root.seg(0.15, 0.55)
@@ -118,13 +118,13 @@ PerfBase {
                 opacity: e
                 transform: Translate { x: (1 - row.e) * 28 }
                 Rectangle { width: parent.width; height: 1; color: root.pal.line; opacity: 0.8 }
-                Text {
+                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                     x: 0; y: 11
                     text: root.rowLabel[row.index]
                     color: root.pal.muted
                     font.family: root.pal.uiFont; font.pixelSize: root.pal.tCap
                 }
-                Text {
+                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                     y: 9; x: 70; width: parent.width - 70
                     horizontalAlignment: Text.AlignRight
                     elide: Text.ElideLeft

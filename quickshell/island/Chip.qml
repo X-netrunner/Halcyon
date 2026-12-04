@@ -38,7 +38,7 @@ Rectangle {
         id: content
         anchors.centerIn: parent
         spacing: root.label !== "" && root.glyph !== "" ? 8 : 0       // an icon-only chip stays centred
-        Text {
+        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
             visible: root.glyph !== ""
             text: root.glyph
             color: root.solid ? root.pal.primaryText
@@ -49,7 +49,7 @@ Rectangle {
             anchors.verticalCenter: parent.verticalCenter
             Behavior on color { ColorAnimation { duration: root.pal.dFast; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
         }
-        Text {
+        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
             visible: root.label !== ""
             text: root.label
             width: Math.min(implicitWidth, root.maxLabel)
@@ -114,7 +114,7 @@ Rectangle {
             id: tipCol
             anchors.centerIn: parent
             spacing: 1
-            Text {
+            Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                 id: tipHead
                 anchors.horizontalCenter: tipSub.visible ? undefined : parent.horizontalCenter
                 text: root.tipTitle
@@ -123,7 +123,7 @@ Rectangle {
                 font.pixelSize: root.pal.tBody - 1
                 font.weight: Font.Medium
             }
-            Text {
+            Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                 id: tipSub
                 visible: root.tipMore !== ""
                 width: Math.min(implicitWidth, 190)

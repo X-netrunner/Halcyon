@@ -41,9 +41,9 @@ Rectangle {
                 implicitHeight: 32
                 radius: 10
                 color: vc.pal.fill
-                Text { anchors.centerIn: parent; text: String.fromCodePoint(vc.iconFor(card.comp.id)); color: card.greyed ? vc.pal.muted : vc.pal.accent; font.family: vc.pal.font; font.pixelSize: 17 }
+                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; anchors.centerIn: parent; text: String.fromCodePoint(vc.iconFor(card.comp.id)); color: card.greyed ? vc.pal.muted : vc.pal.accent; font.family: vc.pal.font; font.pixelSize: 17 }
             }
-            Text { text: card.comp.name; color: card.greyed ? vc.pal.muted : vc.pal.text; font.family: vc.pal.uiFont; font.pixelSize: vc.pal.tTitle; font.weight: Font.Medium }
+            Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; text: card.comp.name; color: card.greyed ? vc.pal.muted : vc.pal.text; font.family: vc.pal.uiFont; font.pixelSize: vc.pal.tTitle; font.weight: Font.Medium }
             VersionBadge { pal: vc.pal; label: vc.stateText(card.comp); tone: vc.stateColor(card.comp); dot: !card.greyed && (card.comp.state === "up-to-date" || card.comp.state === "behind") }
             VersionBadge { pal: vc.pal; visible: !!card.comp.pinned; label: "pinned " + (card.comp.pinned ? card.comp.pinned.short : ""); tone: vc.pal.warn }
             VersionBadge { pal: vc.pal; visible: card.comp.dirty; label: "local changes"; tone: vc.pal.muted }

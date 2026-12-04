@@ -57,7 +57,7 @@ Scope {
                     anchors.centerIn: parent
                     width: parent.width - 48
                     spacing: 14
-                    Text {
+                    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                         width: parent.width
                         horizontalAlignment: Text.AlignHCenter
                         text: root.ssid
@@ -82,7 +82,7 @@ Scope {
                             cache: false
                         }
                     }
-                    Text {
+                    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                         width: parent.width
                         horizontalAlignment: Text.AlignHCenter
                         wrapMode: Text.Wrap

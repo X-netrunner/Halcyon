@@ -99,7 +99,7 @@ Item {
         Jelly { target: card; pal: root.pal; originY: 0.5 }       // squash and stretch while it pops open (Jelly.qml)
 
         // ---- header: title, close
-        Text {
+        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
             x: root.pal.centred ? (parent.width - width) / 2 : 24     // Centred titles
             y: 20
             text: "Choose a profile picture"
@@ -112,7 +112,7 @@ Item {
             anchors.right: parent.right; anchors.rightMargin: 20
             y: 16; width: 32; height: 32; radius: 16
             color: closeMa.containsMouse ? root.pal.surface : "transparent"
-            Text { anchors.centerIn: parent; text: "✕"; color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: 13 }
+            Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; anchors.centerIn: parent; text: "✕"; color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: 13 }
             MouseArea { id: closeMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.cancelled() }
         }
 
@@ -128,8 +128,8 @@ Item {
                 width: 34; height: 34; radius: 17
                 color: upMa.containsMouse ? Qt.alpha(root.pal.accent, 0.28) : Qt.alpha(root.pal.accent, 0.14)
                 border.width: root.pal.bw; border.color: root.pal.calm ? root.pal.line : Qt.alpha(root.pal.accent, 0.4)
-                Behavior on color { ColorAnimation { duration: root.pal.dFast; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
-                Text { anchors.centerIn: parent; text: String.fromCodePoint(0xF005D); color: root.pal.text; font.family: root.pal.font; font.pixelSize: 14 }
+                Behavior on color { ColorAnimation { duration: 120; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
+                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; anchors.centerIn: parent; text: String.fromCodePoint(0xF005D); color: root.pal.text; font.family: root.pal.font; font.pixelSize: 14 }
                 MouseArea { id: upMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.goUp() }
             }
             Rectangle {
@@ -137,7 +137,7 @@ Item {
                 height: 34; radius: 17
                 color: root.pal.surface
                 border.width: root.pal.bw; border.color: root.pal.calm ? root.pal.line : Qt.alpha(root.pal.accent, 0.25)
-                Text {
+                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                     anchors.fill: parent; anchors.leftMargin: 16; anchors.rightMargin: 16
                     verticalAlignment: Text.AlignVCenter
                     text: root.folderPath.indexOf(root.home) === 0 ? "~" + root.folderPath.substring(root.home.length) : root.folderPath
@@ -158,8 +158,8 @@ Item {
                         height: 34; width: plTxt.implicitWidth + 24; radius: 17
                         color: here ? Qt.alpha(root.pal.accent, 0.30) : (plMa.containsMouse ? Qt.alpha(root.pal.accent, 0.18) : "transparent")
                         border.width: 1; border.color: Qt.alpha(root.pal.accent, here ? 0.6 : 0.3)
-                        Behavior on color { ColorAnimation { duration: root.pal.dFast; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
-                        Text { id: plTxt; anchors.centerIn: parent; text: modelData.label; color: root.pal.text; font.family: root.pal.uiFont; font.pixelSize: 12 }
+                        Behavior on color { ColorAnimation { duration: 120; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
+                        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; id: plTxt; anchors.centerIn: parent; text: modelData.label; color: root.pal.text; font.family: root.pal.uiFont; font.pixelSize: 12 }
                         MouseArea { id: plMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.folderPath = modelData.path }
                     }
                 }
@@ -193,7 +193,7 @@ Item {
                     color: cellMa.containsMouse ? Qt.alpha(root.pal.accent, 0.16) : "transparent"
                     border.width: cellMa.containsMouse ? 1 : 0
                     border.color: Qt.alpha(root.pal.accent, 0.5)
-                    Behavior on color { ColorAnimation { duration: root.pal.dFast; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
+                    Behavior on color { ColorAnimation { duration: 120; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
 
                     // picture thumbnail (decoded small, so a big folder stays light)
                     Rectangle {
@@ -212,7 +212,7 @@ Item {
                             asynchronous: true
                             cache: false
                             opacity: status === Image.Ready ? 1 : 0
-                            Behavior on opacity { NumberAnimation { duration: root.pal.dMed; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
+                            Behavior on opacity { NumberAnimation { duration: 200; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
                         }
                     }
                     // folder
@@ -220,7 +220,7 @@ Item {
                         visible: cell.fileIsDir
                         x: 8; y: 8
                         width: parent.width - 16; height: parent.height - 38
-                        Text {
+                        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                             anchors.centerIn: parent
                             text: String.fromCodePoint(0xF024B)
                             color: Qt.alpha(root.pal.accent, 0.85)
@@ -228,7 +228,7 @@ Item {
                             font.pixelSize: 46
                         }
                     }
-                    Text {
+                    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                         anchors.horizontalCenter: parent.horizontalCenter
                         anchors.bottom: parent.bottom
                         anchors.bottomMargin: 8
@@ -254,7 +254,7 @@ Item {
             }
         }
 
-        Text {
+        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
             anchors.centerIn: grid
             visible: fm.count === 0
             text: "No pictures or folders here"

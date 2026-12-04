@@ -81,8 +81,8 @@ ColumnLayout {
         ColumnLayout {
             Layout.fillWidth: true
             spacing: 4
-            Text { text: "Counter-scan attackers (nmap)"; color: cs.root.pal.text; font.family: cs.root.pal.uiFont; font.pixelSize: cs.root.pal.tBody; font.weight: Font.Medium }
-            Text {
+            Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; text: "Counter-scan attackers (nmap)"; color: cs.root.pal.text; font.family: cs.root.pal.uiFont; font.pixelSize: cs.root.pal.tBody; font.weight: Font.Medium }
+            Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                 Layout.fillWidth: true
                 text: "Stealth mode only. When someone probes the decoys, nmap scans the address they came from (OS and open ports) and the result goes to the attacker-scans log. "
                     + "That address is often a hacked machine, a proxy or a VPN exit, and scanning other people's systems without permission is illegal in many places. "
@@ -108,7 +108,7 @@ ColumnLayout {
             color: Qt.alpha(cs.root.pal.surface, 0.8)
             border.width: root.pal.zen && !pwIn.activeFocus ? 0 : 1
             border.color: pwIn.activeFocus ? Qt.alpha(cs.root.pal.accent, 0.5) : cs.root.pal.lineSoft
-            TextInput {
+            TextInput { font.hintingPreference: Font.PreferNoHinting;
                 id: pwIn
                 anchors.fill: parent
                 anchors.leftMargin: 16; anchors.rightMargin: 16
@@ -120,7 +120,7 @@ ColumnLayout {
                 clip: true
                 enabled: !cs.busy
                 onAccepted: cs.go()
-                Text {
+                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                     visible: !parent.text && !parent.activeFocus
                     anchors.verticalCenter: parent.verticalCenter
                     text: cs.wanted === "off" ? "your sudo password, to switch it off" : "your sudo password, to switch it on"
@@ -131,7 +131,7 @@ ColumnLayout {
         Chip { pal: cs.root.pal; maxLabel: 1000; label: cs.busy ? "Working…" : (cs.wanted === "off" ? "Turn off" : "Turn on"); on: true; onClicked: cs.go() }
         Chip { pal: cs.root.pal; maxLabel: 1000; label: "Cancel"; onClicked: { cs.wanted = ""; pwIn.text = ""; cs.msg = "" } }
     }
-    Text {
+    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
         Layout.fillWidth: true
         visible: cs.msg !== ""
         text: cs.msg

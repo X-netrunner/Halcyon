@@ -14,7 +14,7 @@ Rectangle {
     color: Qt.alpha(bb.pal.accent, 0.05)
     border.width: 1
     border.color: Qt.alpha(bb.pal.accent, 0.3)
-    Text {
+    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
         anchors.centerIn: parent
         text: parent.title + " · drop here"
         color: bb.pal.muted

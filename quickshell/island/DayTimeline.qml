@@ -54,7 +54,7 @@ Item {
         RowLayout {
             Layout.fillWidth: true
             spacing: 10
-            Text {
+            Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                 text: root.heading
                 color: root.pal.text
                 font.family: root.pal.uiFont
@@ -70,7 +70,7 @@ Item {
                 border.width: 1
                 border.color: Qt.alpha(root.tone, 0.45)
                 visible: root.status !== ""
-                Text {
+                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                     id: pill
                     anchors.centerIn: parent
                     text: root.status
@@ -93,7 +93,7 @@ Item {
             readonly property real cy: 30
 
             // marker label ("Today"), kept inside the track
-            Text {
+            Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                 id: todayLbl
                 visible: !root.never
                 text: root.todayText !== "" ? root.todayText : (root.since === 0 ? "Today" : "Today  \u00b7  day " + root.since)
@@ -183,14 +183,14 @@ Item {
         RowLayout {
             Layout.fillWidth: true
             spacing: 10
-            Text {
+            Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                 text: root.lastText !== "" ? root.lastText : (root.never ? root.neverText : (root.since === 0 ? "Last: today" : "Last: " + root.days(root.since) + " ago"))
                 color: root.pal.muted
                 font.family: root.pal.uiFont
                 font.pixelSize: root.pal.tCap
             }
             Item { Layout.fillWidth: true }
-            Text {
+            Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                 text: root.nextText !== "" ? root.nextText : (root.scheduled ? (root.due ? "Due now" : "Due in " + root.days(root.next)) : "Nothing scheduled")
                 color: (root.due && !root.plain) ? root.pal.warn : root.pal.muted
                 font.family: root.pal.uiFont
@@ -199,7 +199,7 @@ Item {
             }
         }
 
-        Text {
+        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
             Layout.fillWidth: true
             visible: root.detail !== ""
             text: root.detail
