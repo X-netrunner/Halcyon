@@ -1,0 +1,21 @@
+#!/bin/sh
+# Installed by Halcyon's install.sh as /etc/NetworkManager/dispatcher.d/90-halcyon-netroute (root-owned; __HALCYON_USER__ is replaced by your user name).
+# NetworkManager runs it for every network event. For the few that change what the smart network router should do (a link came up, went down,
+# got a new address, the internet came or went, a VPN started or stopped) it starts ONE look of the router at once, as that user, instead of
+# leaving it to the 30 s timer: a plugged or unplugged cable is handled within about a second. It does nothing at all while Smart routing is
+# off, and it never changes a route itself (that is halcyon-netroute, through the router, as before). Nothing is read from the event except its name.
+USER_NAME="__HALCYON_USER__"
+case "$2" in up|down|dhcp4-change|connectivity-change|vpn-up|vpn-down) ;; *) exit 0 ;; esac
+[ "$1" = lo ] && exit 0
+home=$(getent passwd "$USER_NAME" | cut -d: -f6)
+[ -n "$home" ] || exit 0
+grep -qE '"netRoute" *: *"(balance|smart)"' "$home/.local/state/island/settings.json" 2>/dev/null \
+   || grep -qE '"plan": *\["(ecmp|single)"' "$home/.local/state/island/net-route.json" 2>/dev/null \
+   || exit 0
+uid=$(id -u "$USER_NAME" 2>/dev/null) || exit 0
+[ -S "/run/user/$uid/bus" ] || exit 0            # not logged in: nothing to do, the router starts with the next login
+mkdir -p /run/halcyon-netroute && touch /run/halcyon-netroute/event
+command -v runuser >/dev/null 2>&1 || exit 0
+runuser -u "$USER_NAME" -- env "XDG_RUNTIME_DIR=/run/user/$uid" "DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/$uid/bus" \
+    systemctl --user start --no-block halcyon-netroute-event.service >/dev/null 2>&1
+exit 0

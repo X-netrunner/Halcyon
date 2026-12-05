@@ -139,6 +139,14 @@ Item {
         sel = uid; adding = false
     }
     function applyStyleLook(l) { edit(WD.applyLook(layout, sel, l), false) }
+    // a style family sets the whole look at once; the Box / Text / Colour / Finish rows below it then override single values
+    function applyFamily(id) { edit(WD.applyFamily(layout, sel, id), false) }
+    function familyOpts(common) {
+        var out = []
+        for (var i = 0; i < WD.families.length; i++) if (WD.families[i].common === common) out.push([WD.families[i].id, WD.families[i].name])
+        return out
+    }
+    readonly property var curFamily: WD.familyOf(curLook.family)
     function saveStyle() {
         var n = newName.trim()
         if (n === "" || !cur) return
@@ -440,7 +448,7 @@ Item {
                     // the catalog
                     Flickable {
                         visible: root.adding
-                        anchors.fill: parent; anchors.margins: 20; anchors.bottomMargin: 38
+                        anchors.fill: parent; anchors.margins: 28; anchors.bottomMargin: 48
                         contentWidth: width
                         contentHeight: cat.implicitHeight + 8
                         clip: true
@@ -448,14 +456,7 @@ Item {
                         Column {
                             id: cat
                             width: parent.width
-                            spacing: 14
-                            Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
-                                visible: root.lockT
-                                width: cat.width
-                                wrapMode: Text.WordWrap
-                                text: "Every widget works here too, but nothing on them can be clicked or run while the screen is locked. Marked private (anyone at your locked computer can read them): " + WD.lockPrivateNames() + "."
-                                color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: 10
-                            }
+                            spacing: 24
                             Repeater {
                                 model: WD.cats
                                 delegate: Column {
@@ -473,25 +474,17 @@ Item {
                                             model: catGroup.kinds
                                             delegate: Rectangle {
                                                 required property var modelData
-                                                width: 150; height: 64; radius: 14
+                                                readonly property bool priv: root.lockT && WD.lockPrivateOf(modelData.id) !== ""
+                                                width: 188; height: 44; radius: 12
                                                 color: am.containsMouse ? Qt.alpha(root.pal.surfaceHi, 0.9) : Qt.alpha(root.pal.surface, 0.6)
                                                 border.width: 1; border.color: am.containsMouse ? Qt.alpha(root.pal.accent, 0.5) : root.pal.lineSoft
-                                                Column {
-                                                    anchors.fill: parent; anchors.margins: 10
-                                                    spacing: 4
-                                                    Row {
-                                                        spacing: 8
-                                                        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; text: String.fromCodePoint(modelData.icon); color: root.pal.accent; font.family: root.pal.font; font.pixelSize: 17 }
-                                                        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; text: modelData.name; color: root.pal.text; font.family: root.pal.uiFont; font.pixelSize: root.pal.tBody; font.weight: Font.Medium; elide: Text.ElideRight; width: 106 }
-                                                    }
-                                                    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
-                                                        width: parent.width
-                                                        readonly property string priv: root.lockT ? WD.lockPrivateOf(modelData.id) : ""
-                                                        text: priv !== "" ? "Private: " + priv : modelData.hint
-                                                        color: priv !== "" ? root.pal.warn : root.pal.muted
-                                                        font.family: root.pal.uiFont; font.pixelSize: 10; wrapMode: Text.WordWrap; maximumLineCount: 2; elide: Text.ElideRight
-                                                    }
+                                                Row {
+                                                    anchors.verticalCenter: parent.verticalCenter
+                                                    x: 14; spacing: 10
+                                                    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; anchors.verticalCenter: parent.verticalCenter; text: String.fromCodePoint(modelData.icon); color: root.pal.accent; font.family: root.pal.font; font.pixelSize: 18 }
+                                                    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; anchors.verticalCenter: parent.verticalCenter; text: modelData.name; color: root.pal.text; font.family: root.pal.uiFont; font.pixelSize: root.pal.tBody; font.weight: Font.Medium; elide: Text.ElideRight; width: parent.parent.priv ? 100 : 132 }
                                                 }
+                                                Rectangle { visible: parent.priv; anchors.right: parent.right; anchors.rightMargin: 10; anchors.verticalCenter: parent.verticalCenter; width: 6; height: 6; radius: 3; color: root.pal.warn }
                                                 MouseArea { id: am; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.addWidget(modelData.id) }
                                             }
                                         }
@@ -507,7 +500,7 @@ Item {
                     Layout.fillHeight: true
                     Layout.preferredWidth: 480
                     Layout.maximumWidth: 480
-                    visible: root.cur !== null
+                    visible: root.cur !== null && !root.adding
                     spacing: 14
 
                     // the widget's name and its show / hide switch, then the tabs
@@ -727,6 +720,25 @@ Item {
                             // ======================= Look: box, text, colour, finish
                             WbSection {
                                 visible: root.tab === "look"
+                                pal: root.pal; title: "Style family"
+                                sub: root.curFamily ? root.curFamily.note : ""
+                                ChipRow {
+                                    Layout.fillWidth: true
+                                    pal: root.pal; label: "Familiar"; labelWidth: 84
+                                    options: root.familyOpts(true)
+                                    current: root.curLook.family
+                                    onPicked: id => root.applyFamily(id)
+                                }
+                                ChipRow {
+                                    Layout.fillWidth: true
+                                    pal: root.pal; label: "Halcyon"; labelWidth: 84
+                                    options: root.familyOpts(false)
+                                    current: root.curLook.family
+                                    onPicked: id => root.applyFamily(id)
+                                }
+                            }
+                            WbSection {
+                                visible: root.tab === "look"
                                 pal: root.pal; title: "Box"
                                 ChipRow {
                                     Layout.fillWidth: true
@@ -923,7 +935,7 @@ Item {
                         }
                     }
                 }
-                Item { visible: root.cur === null; Layout.preferredWidth: 480; Layout.fillHeight: true }
+                Item { visible: root.cur === null && !root.adding; Layout.preferredWidth: 480; Layout.fillHeight: true }
             }
         }
 

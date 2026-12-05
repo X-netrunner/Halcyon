@@ -161,10 +161,13 @@ WBase {
         id: clockDigital
         Column {
             spacing: 2
-            Row {
-                spacing: 6
-                WLbl { b: root; text: root.timeText; font.pixelSize: root.sz(46); font.weight: Font.Medium; anchors.baseline: ap1.baseline }
-                WLbl { b: root; id: ap1; visible: root.ap !== ""; text: root.ap; color: root.accent; font.pixelSize: root.sz(16); font.weight: Font.Medium }
+            // (the time sits at the top of the box; the AM / PM hangs on the time's baseline. It used to be the other way round, which pushed the
+            // big time up out of the box and the top of the digits was cut off)
+            Item {
+                implicitWidth: t1.implicitWidth + (ap1.visible ? 6 + ap1.implicitWidth : 0)
+                implicitHeight: t1.implicitHeight
+                WLbl { b: root; id: t1; text: root.timeText; font.pixelSize: root.sz(46); font.weight: Font.Medium }
+                WLbl { b: root; id: ap1; visible: root.ap !== ""; x: t1.implicitWidth + 6; anchors.baseline: t1.baseline; text: root.ap; color: root.accent; font.pixelSize: root.sz(16); font.weight: Font.Medium }
             }
             WLbl { b: root; visible: root.opt("date", true) === true; text: Qt.formatDate(root.now, "dddd, MMMM d"); color: root.dim; font.pixelSize: root.sz(14) }
         }
@@ -173,10 +176,11 @@ WBase {
         id: clockBig
         Column {
             spacing: 0
-            Row {
-                spacing: 8
-                WLbl { b: root; text: root.timeText; font.pixelSize: root.sz(88); font.weight: Font.Light; anchors.baseline: ap2.baseline }
-                WLbl { b: root; id: ap2; visible: root.ap !== ""; text: root.ap; color: root.accent; font.pixelSize: root.sz(24); font.weight: Font.Medium }
+            Item {
+                implicitWidth: t2.implicitWidth + (ap2.visible ? 8 + ap2.implicitWidth : 0)
+                implicitHeight: t2.implicitHeight
+                WLbl { b: root; id: t2; text: root.timeText; font.pixelSize: root.sz(88); font.weight: Font.Light }
+                WLbl { b: root; id: ap2; visible: root.ap !== ""; x: t2.implicitWidth + 8; anchors.baseline: t2.baseline; text: root.ap; color: root.accent; font.pixelSize: root.sz(24); font.weight: Font.Medium }
             }
             WLbl { b: root; visible: root.opt("date", true) === true; text: Qt.formatDate(root.now, "dddd, MMMM d"); color: root.accent; font.pixelSize: root.sz(18); font.weight: Font.Medium }
         }

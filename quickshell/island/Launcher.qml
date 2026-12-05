@@ -128,6 +128,7 @@ Item {
         return true
     }
     function isHidden(a) {
+        if (userHidden[a.id]) return true
         var hay = ((a.name || "") + " " + (a.id || "")).toLowerCase()
         for (var i = 0; i < hiddenPatterns.length; i++)
             if (hay.indexOf(hiddenPatterns[i]) >= 0) return true
@@ -140,13 +141,147 @@ Item {
     property bool antivirusInstalled: false // ai-antivirus is installed (shell.qml): the Security category and its exceptions are only listed then
     readonly property bool securityOn: firewallInstalled || antivirusInstalled
     property int infoIdx: -1              // the command row whose description popup is open (-1 = none)
+
+    // ---- app menu: right-click, the "..." button, Ctrl+K or Alt+Enter on an app. Uninstall, debug run, logs, reset settings, hide ...
+    // (scripts/app-manager.py decides which rows fit the app: a package, a flatpak, an AppImage ...)
+    readonly property string amScript: Quickshell.env("HOME") + "/.config/Halcyon/scripts/app-manager.py"
+    property int menuFor: -1               // the result row whose menu is open (-1 = none)
+    property string menuApp: ""            // its desktop id
+    property string menuSrc: ""            // pacman | aur | flatpak | local | unknown
+    property string menuPkg: ""
+    property bool menuRunning: false
+    property var menuActs: []              // the rows app-manager.py sent: { id, label, desc, danger, confirm }
+    property bool menuLoading: false
+    property int menuSel: 0
+    property string menuArm: ""            // a row that ends something (Force quit): Enter again does it
+    readonly property bool menuOpen: menuFor >= 0
+    readonly property var menuRows: [{ id: "__open", label: "Open", desc: "", danger: false, confirm: false }].concat(menuActs)
+    property var userHidden: ({})          // apps you hid from the launcher (~/.config/Halcyon/launcher-hidden.txt); still listed after "."
+    function srcLabel(src, pkg) {
+        return src === "pacman" ? "Arch package  " + pkg : src === "aur" ? "AUR package  " + pkg : src === "flatpak" ? "Flatpak  " + pkg
+             : src === "local" ? "Added by hand (a launcher entry in your home folder)" : "Not from a package"
+    }
+    function openMenu(i) {
+        var e = results[i]
+        if (!e || !gridMode) return
+        grid.currentIndex = i
+        menuProc.running = false
+        menuFor = i; menuApp = e.id || ""; menuActs = []; menuSrc = ""; menuPkg = ""; menuRunning = false
+        menuSel = 0; menuArm = ""; menuLoading = true
+        menuProc.command = ["python3", amScript, "actions", menuApp]
+        menuProc.running = true
+    }
+    function closeMenu() {
+        menuProc.running = false
+        menuFor = -1; menuActs = []; menuArm = ""; menuLoading = false
+    }
+    function menuRun(i) {
+        var a = menuRows[i]
+        if (!a) return
+        if (a.id === "__open") { var n = menuFor; closeMenu(); launch(n); return }
+        if (a.confirm && menuArm !== a.id) { menuArm = a.id; return }
+        var app = menuApp
+        Quickshell.execDetached(["python3", amScript, "do", a.id, app])
+        if (a.id === "hide" || a.id === "unhide") {          // stay in the bar: the list changes under your eyes
+            var h = Object.assign({}, userHidden)
+            if (a.id === "hide") h[app] = true; else delete h[app]
+            userHidden = h
+            appIdx = ({})
+            closeMenu()
+            refresh()
+            return
+        }
+        closeMenu()
+        closeRequested()                                     // the terminal (or the app) takes over
+    }
+    Process {
+        id: menuProc
+        stdout: StdioCollector {
+            onStreamFinished: {
+                var d = null
+                try { d = JSON.parse(text) } catch (e) { d = null }
+                if (root.menuFor < 0) return
+                root.menuLoading = false
+                if (!d || d.id !== root.menuApp) return
+                root.menuActs = d.actions || []
+                root.menuSrc = d.source || ""
+                root.menuPkg = d.pkg || ""
+                root.menuRunning = d.running === true
+                root.menuSel = 0
+            }
+        }
+    }
+    function loadHidden() { hiddenProc.running = false; hiddenProc.running = true }
+    Process {
+        id: hiddenProc
+        command: ["sh", "-c", "cat ~/.config/Halcyon/launcher-hidden.txt 2>/dev/null; true"]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                var h = {}, n = 0
+                text.split("\n").forEach(function (l) { l = l.trim(); if (l) { h[l] = true; n++ } })
+                var same = n === Object.keys(root.userHidden).length
+                if (same) for (var k in h) if (!root.userHidden[k]) { same = false; break }
+                if (same) return
+                root.userHidden = h
+                root.appIdx = ({})
+                refreshT.restart()
+            }
+        }
+    }
+
+    // ---- install: "+name" searches the repos, the AUR and Flathub (app-manager.py search); Enter installs it in a terminal
+    readonly property string instArg: mode === "install" ? q0.substring(1).trim() : ""
+    property var instResults: []
+    property bool instBusy: false
+    property string instFor: ""            // the text instResults belong to
+    property int instSel: 0
+    onInstArgChanged: {
+        instResults = []; instSel = 0
+        if (instArg.length >= 2) instT.restart()
+        else { instT.stop(); instProc.running = false; instBusy = false; instFor = "" }
+    }
+    Timer {
+        id: instT
+        interval: 450
+        onTriggered: {
+            instProc.running = false
+            instFor = root.instArg
+            instBusy = true
+            instProc.command = ["python3", root.amScript, "search", root.instArg]
+            instProc.running = true
+        }
+    }
+    Process {
+        id: instProc
+        stdout: StdioCollector {
+            onStreamFinished: {
+                var d = []
+                try { d = JSON.parse(text) } catch (e) { d = [] }
+                if (root.instFor !== root.instArg) return
+                root.instBusy = false
+                root.instResults = d
+                root.instSel = 0
+            }
+        }
+    }
+    function installRow(i) {
+        var r = instResults[i]
+        if (!r || r.installed) return
+        saveHistory(query)
+        Quickshell.execDetached(["python3", amScript, "install", r.source, r.id])
+        closeRequested()
+    }
+    function stepInst(d) {
+        var n = instResults.length
+        if (n > 0) instSel = (instSel + d + n) % n
+    }
     // the order of the command list: groups first, then this order inside each group (anything not listed goes last)
     readonly property var catOrder: ["system", "security", "desktop", "tools", "games", "power"]
     readonly property var cmdOrder: [
         "builder", "grp:modes",
         "settings", "display", "printer", "wifi", "bluetooth", "startupview", "quickterm", "cheatsheet", "reload", "versions", "tour",
         "desktopedit", "bartoggle", "wallgallery", "wardrobe", "weeklysky", "focusgraph", "wallpaper", "theme", "barstyle", "edgemode", "routing",
-        "calendar", "notes", "notesall", "study", "luna", "clipboard", "screenshot", "capture", "music", "music-doctor", "lyrics", "queue", "ask", "do", "calc", "tool-colorpick", "tool-measure", "tool-wifi-qr", "tool-updates-now", "tool-updates-run", "tool-snippets", "tool-windows", "tool-mixer", "tool-zoom", "tool-vpn", "record", "extradim", "caffeine", "dnd", "notifications", "apps",
+        "calendar", "notes", "notesall", "study", "luna", "clipboard", "screenshot", "capture", "music", "music-doctor", "lyrics", "queue", "ask", "do", "install", "calc", "tool-colorpick", "tool-measure", "tool-wifi-qr", "multidl", "tool-updates-now", "tool-updates-run", "tool-snippets", "tool-windows", "tool-mixer", "tool-zoom", "tool-vpn", "record", "extradim", "caffeine", "dnd", "notifications", "apps",
         "security", "firewall", "firewall-dashboard", "exceptions",
         "gamecenter", "games", "games-stop",
         "power", "gaming", "cool", "profile-auto", "profile-power-saver", "profile-balanced", "profile-performance", "lock", "suspend", "logout", "reboot", "shutdown"
@@ -191,6 +326,7 @@ Item {
         { id: "tool-colorpick", name: "Color picker", desc: "Click any pixel on the screen: its colour is copied (#rrggbb) and shown as a swatch (Super + Shift + C)", glyph: 0xF0A75, kw: "color colour picker eyedropper pixel hex rgb hsl design css", cat: "tools", grp: "tools" },
         { id: "tool-measure", name: "Measure on screen", desc: "Drag a box: its size in pixels is copied (Super + Alt + M)", glyph: 0xF0A60, kw: "measure ruler size pixels width height dimensions screen", cat: "tools", grp: "tools" },
         { id: "tool-wifi-qr", name: "Wi-Fi QR code", desc: "A QR code of the Wi-Fi you are on: a friend scans it with the phone camera and joins, no password to read out", glyph: 0xF0432, kw: "wifi wi-fi qr code share password network guest join", cat: "tools", grp: "tools" },
+        { id: "multidl", name: "Download the copied link over all networks", desc: "Copy a download link, run this: the file is fetched in pieces over Ethernet and Wi-Fi at the same time (a normal download uses one). Needs a server that allows ranges; otherwise it is a normal download", glyph: 0xF01DA, kw: "download dl faster speed two links ethernet wifi multi split aria2 axel copy link url file", cat: "tools", grp: "tools" },
         { id: "tool-updates-now", name: "Check for updates", desc: "Count the waiting pacman and AUR updates now (needs pacman-contrib). For a daily check: halcyon updates timer on", glyph: 0xF06B0, kw: "updates upgrade pacman aur yay packages outdated system", cat: "tools", grp: "tools" },
         { id: "tool-updates-run", name: "Run system updates", desc: "Open a terminal and run the update (yay or pacman -Syu)", glyph: 0xF06B0, kw: "updates upgrade pacman aur yay packages install system", cat: "tools", grp: "tools" },
         { id: "tool-snippets", name: "Paste a snippet", desc: "Pick a saved text (address, signature, reply ...) and it is typed into the window you were in. Add one with: halcyon snippets add <name> <text>", glyph: 0xF0E15, kw: "snippet snippets text expander template paste type canned reply signature", cat: "tools", grp: "tools" },
@@ -207,6 +343,7 @@ Item {
         { id: "wallpaper", name: "Random wallpaper", desc: "Switch to a new wallpaper now", glyph: 0xF02E9, kw: "background change image", cat: "desktop" },
         { id: "ask", name: "Ask the AI", desc: "Type >ask and a question for a quick answer from your local model. Ask how to change something in Halcyon (\"how do I turn off the constellations\") and you get the steps; Enter then takes you to that setting", glyph: 0xF0B79, kw: "ai ask question answer llm ollama chat quick help how guide setting where turn off", cat: "tools" },
         { id: "do", name: "Do it in plain English", desc: "Type >do and what you want: \"move this window to workspace 3\", \"gaming mode on\", \"volume 40\". Clear phrases work without the AI", glyph: 0xF06A9, kw: "ai do command action natural language plain english voice", cat: "tools" },
+        { id: "install", name: "Install apps", desc: "Search the repos, the AUR and Flathub and install in a terminal. Same as typing  +name  in the bar. Right-click any app (or Ctrl+K) to uninstall, debug or reset it", glyph: 0xF01DA, kw: "install add get software store package pacman aur flatpak flathub uninstall remove debug app manager", cat: "tools" },
         { id: "calc", name: "Calculator", desc: "Type = then an expression or a conversion (=5 km in miles); \"timer 10m\" starts a countdown", glyph: 0xF00EB, kw: "math calculate convert units timer countdown", cat: "tools" },
         { id: "theme", name: "Light / dark theme", desc: "Switch the whole desktop between the dark and the light theme (toggle)", glyph: 0xF0594, kw: "dark light mode appearance colours day night", cat: "desktop" },
         { id: "settings", name: "Settings", desc: "Theme, wallpaper, scrolling, default apps, transparency, motion, gaming", glyph: 0xF0493, kw: "rice options look theme gear config", cat: "system" },
@@ -253,6 +390,7 @@ Item {
     readonly property string mode: /^>\s*ask\s/i.test(q0) ? "ask" : (/^>\s*do\s/i.test(q0) ? "do" : modeBase)
     readonly property bool aiMode: mode === "ask" || mode === "do"
     readonly property string modeBase: q0.charAt(0) === ">" ? "cmd"
+                                 : q0.charAt(0) === "+" ? "install"
                                  : ((q0.charAt(0) === "=" || /^timer\s/i.test(q0)) ? "calc"
                                  : (q0.charAt(0) === "." ? "all" : "apps"))
     readonly property bool gridMode: mode === "apps" || mode === "all"
@@ -269,6 +407,8 @@ Item {
         // margins 36 + search + header 14 + footer + 4 gaps of 12 = base + content
         var base = 36 + searchH + 14 + footH + 48
         if (mode === "calc") return 36 + searchH + 12 + 64 - glassTrim
+        if (menuOpen) return 36 + searchH + 12 + 48 + Math.min(9, menuRows.length) * 38 + 12 - glassTrim
+        if (mode === "install") return 36 + searchH + 12 + (instResults.length === 0 ? 56 : Math.min(6, instResults.length) * 52 + 4) + 8 - glassTrim
         if (aiMode) return 36 + searchH + 12 + Math.max(64, aiBox.implicitHeight) + 12 + 16 - glassTrim
         if (mode === "cmd") return base + Math.max(1, Math.min(7, cmdResults.length)) * 46 + (infoIdx >= 0 && cmdResults[infoIdx] ? infoBox.height + 12 : 0) - glassTrim
         // glass: the card is the padding (th.pad) on both sides + the search pill, and nothing under it until something is typed
@@ -655,7 +795,7 @@ Item {
             cmdList.currentIndex = sel
             return
         }
-        if (mode === "calc" || aiMode) return
+        if (mode === "calc" || aiMode || mode === "install") return
 
         var showAll = mode === "all"
         var apps = DesktopEntries.applications.values
@@ -752,6 +892,11 @@ Item {
             input.cursorPosition = 1
             return
         }
+        if (c.id === "install") {         // stay in the bar: "+" searches the repos, the AUR and Flathub
+            input.text = "+"
+            input.cursorPosition = 1
+            return
+        }
         if (c.id === "ask" || c.id === "do") {
             input.text = ">" + c.id + " "
             input.cursorPosition = input.text.length
@@ -844,6 +989,9 @@ Item {
             query = ""
             cmdCategory = "all"
             infoIdx = -1
+            closeMenu()
+            instResults = []
+            loadHidden()
             pendingConfirm = ""
             histIdx = -1; histDraft = ""
             // rebuilding the grid while the island starts to grow is what made opening choppy: only do it when it is needed
@@ -854,7 +1002,7 @@ Item {
         }
     }
 
-    Component.onCompleted: refresh()
+    Component.onCompleted: { refresh(); loadHidden() }
 
     Connections {
         target: DesktopEntries.applications
@@ -923,7 +1071,7 @@ Item {
                 x: root.pal.zen ? 22 : 18
                 anchors.verticalCenter: parent.verticalCenter
                 color: root.glass ? (root.th.mag === "accent" ? root.pal.accent : root.pal.muted) : (root.pal.zen ? root.pal.muted : root.pal.accent)
-                text: String.fromCodePoint(root.aiMode ? (root.mode === "do" ? 0xF06A9 : 0xF0B79) : (root.mode === "cmd" ? 0xF0493 : (root.mode === "calc" ? 0xF00EB : (root.mode === "all" ? 0xF003B : 0xF0349))))
+                text: String.fromCodePoint(root.aiMode ? (root.mode === "do" ? 0xF06A9 : 0xF0B79) : (root.mode === "install" ? 0xF01DA : root.mode === "cmd" ? 0xF0493 : (root.mode === "calc" ? 0xF00EB : (root.mode === "all" ? 0xF003B : 0xF0349))))
                 font.family: root.pal.font
                 font.pixelSize: root.glass ? Math.round(root.th.pillPx * 1.1) : 18
             }
@@ -949,7 +1097,7 @@ Item {
                 font.family: root.pal.uiFont
                 font.pixelSize: root.glass ? root.th.pillPx : (root.pal.zen ? 16 : 15)
                 clip: true
-                onTextChanged: { root.query = text; root.pendingConfirm = ""; if (!root.histBusy) root.histIdx = -1; root.refresh() }
+                onTextChanged: { root.query = text; root.pendingConfirm = ""; if (root.menuOpen) root.closeMenu(); if (!root.histBusy) root.histIdx = -1; root.refresh() }
 
                 // Up / Down / Left / Right walk through the apps as soon as the bar opens (in the command list Up / Down move the selection)
                 // Ctrl+Up / Ctrl+Down with the box empty: older / newer searches (then plain Up / Down keep paging until you type)
@@ -962,6 +1110,26 @@ Item {
                     var nav = root.gridMode && root.results.length > 0 && root.histIdx === -1
                     var hist = root.query === "" || root.histIdx !== -1
                     var plain = (e.modifiers & (Qt.ControlModifier | Qt.ShiftModifier | Qt.AltModifier | Qt.MetaModifier)) === 0
+                    // the app menu has the keyboard while it is open: Up / Down / Tab move, Enter does the row, Esc / Left / Ctrl+K close it
+                    if (root.menuOpen) {
+                        var mn = root.menuRows.length
+                        if (e.key === Qt.Key_Escape || e.key === Qt.Key_Left || (ctrl && e.key === Qt.Key_K)) root.closeMenu()
+                        else if (e.key === Qt.Key_Down || e.key === Qt.Key_Tab || (ctrl && e.key === Qt.Key_N)) { root.menuSel = (root.menuSel + 1) % mn; root.menuArm = "" }
+                        else if (e.key === Qt.Key_Up || e.key === Qt.Key_Backtab || (ctrl && e.key === Qt.Key_P)) { root.menuSel = (root.menuSel - 1 + mn) % mn; root.menuArm = "" }
+                        else if (e.key === Qt.Key_Return || e.key === Qt.Key_Enter) root.menuRun(root.menuSel)
+                        e.accepted = true
+                        return
+                    }
+                    // "+name": the install list
+                    if (root.mode === "install" && e.key !== Qt.Key_Escape) {
+                        if (e.key === Qt.Key_Down || e.key === Qt.Key_Tab || (ctrl && e.key === Qt.Key_N)) { root.stepInst(1); e.accepted = true; return }
+                        if (e.key === Qt.Key_Up || e.key === Qt.Key_Backtab || (ctrl && e.key === Qt.Key_P)) { root.stepInst(-1); e.accepted = true; return }
+                        if (e.key === Qt.Key_Return || e.key === Qt.Key_Enter) { root.installRow(root.instSel); e.accepted = true; return }
+                    }
+                    if (ctrl && e.key === Qt.Key_K && root.gridMode && root.results.length > 0) { root.openMenu(grid.currentIndex); e.accepted = true; return }
+                    if ((e.modifiers & Qt.AltModifier) && (e.key === Qt.Key_Return || e.key === Qt.Key_Enter) && root.gridMode && root.results.length > 0) {
+                        root.openMenu(grid.currentIndex); e.accepted = true; return
+                    }
                     if (e.key === Qt.Key_Escape) { if (root.infoIdx >= 0) root.infoIdx = -1; else root.closeRequested(); e.accepted = true }
                     else if (e.key === Qt.Key_Down) {
                         if (cmd) { cmdList.incrementCurrentIndex(); root.pendingConfirm = "" }
@@ -1062,7 +1230,7 @@ Item {
         RoundMask { id: slistMask; width: slist.width; height: slist.height; topRadius: root.pal.rMd; bottomRadius: root.pal.rMd }
         ListView {
             id: slist
-            visible: root.gridMode && root.results.length > 0
+            visible: root.gridMode && root.results.length > 0 && !root.menuOpen
             Layout.fillWidth: true
             Layout.fillHeight: true
             clip: true
@@ -1134,7 +1302,7 @@ Item {
                     color: root.pal.accent
                 }
                 Row {
-                    anchors { left: parent.left; leftMargin: 14; right: parent.right; rightMargin: 54; verticalCenter: parent.verticalCenter }
+                    anchors { left: parent.left; leftMargin: 14; right: parent.right; rightMargin: 84; verticalCenter: parent.verticalCenter }
                     spacing: 12
                     Item {
                         id: ico
@@ -1184,7 +1352,7 @@ Item {
                 }
                 Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                     visible: srow.cur && (!root.glass || root.th.enter)
-                    anchors { right: parent.right; rightMargin: 14; verticalCenter: parent.verticalCenter }
+                    anchors { right: parent.right; rightMargin: 46; verticalCenter: parent.verticalCenter }
                     text: "Enter"
                     color: root.glass && root.th.border === "glow" ? root.pal.accent : root.pal.muted
                     font.family: root.pal.uiFont
@@ -1194,11 +1362,28 @@ Item {
                     id: sma
                     anchors.fill: parent
                     hoverEnabled: true
+                    acceptedButtons: Qt.LeftButton | Qt.RightButton
                     onPositionChanged: m => {
                         var g = mapToItem(root, m.x, m.y)
                         if (Math.abs(g.x - root.hx) > 1 || Math.abs(g.y - root.hy) > 1) { root.hx = g.x; root.hy = g.y; grid.currentIndex = srow.index }
                     }
-                    onClicked: root.launch(srow.index)
+                    onClicked: m => { if (m.button === Qt.RightButton) root.openMenu(srow.index); else root.launch(srow.index) }
+                }
+                // the same menu for a touchpad without a right click: a quiet "..." on the chosen row (or the one under the pointer)
+                Rectangle {
+                    id: moreBtn
+                    visible: srow.cur || sma.containsMouse || moreMa.containsMouse
+                    anchors { right: parent.right; rightMargin: 10; verticalCenter: parent.verticalCenter }
+                    width: 30; height: 26; radius: 9
+                    color: moreMa.containsMouse ? Qt.alpha(root.pal.text, 0.12) : "transparent"
+                    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
+                        anchors.centerIn: parent
+                        text: "\u22EF"
+                        color: moreMa.containsMouse ? root.pal.text : root.pal.muted
+                        font.family: root.pal.uiFont
+                        font.pixelSize: 16
+                    }
+                    MouseArea { id: moreMa; anchors.fill: parent; hoverEnabled: true; onClicked: root.openMenu(srow.index) }
                 }
             }
         }
@@ -1211,6 +1396,207 @@ Item {
             Layout.leftMargin: 10
             Layout.fillHeight: true
             verticalAlignment: Text.AlignVCenter
+        }
+
+        // ---------- app menu: what fits this app (scripts/app-manager.py) ----------
+        Item {
+            id: amenu
+            visible: root.menuOpen
+            Layout.fillWidth: true
+            Layout.fillHeight: true
+
+            Item {
+                id: amHead
+                anchors { left: parent.left; right: parent.right; top: parent.top }
+                height: 48
+                Image {
+                    id: amIcon
+                    anchors { left: parent.left; leftMargin: 14; verticalCenter: parent.verticalCenter }
+                    width: 28; height: 28
+                    sourceSize: Qt.size(56, 56)
+                    source: root.results[root.menuFor] ? root.iconFor(root.results[root.menuFor]) : ""
+                    asynchronous: true
+                    smooth: true
+                }
+                Column {
+                    anchors { left: amIcon.right; leftMargin: 12; right: amEsc.left; rightMargin: 10; verticalCenter: parent.verticalCenter }
+                    spacing: 1
+                    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
+                        width: parent.width
+                        elide: Text.ElideRight
+                        text: root.results[root.menuFor] ? root.results[root.menuFor].name : ""
+                        color: root.pal.text
+                        font.family: root.pal.uiFont
+                        font.pixelSize: 14
+                        font.weight: Font.Medium
+                    }
+                    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
+                        width: parent.width
+                        elide: Text.ElideRight
+                        text: root.menuLoading ? "Looking at it…" : root.srcLabel(root.menuSrc, root.menuPkg) + (root.menuRunning ? "   ·   running" : "")
+                        color: root.pal.muted
+                        font.family: root.pal.uiFont
+                        font.pixelSize: 11
+                    }
+                }
+                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
+                    id: amEsc
+                    anchors { right: parent.right; rightMargin: 16; verticalCenter: parent.verticalCenter }
+                    text: "Esc"
+                    color: escMa.containsMouse ? root.pal.text : root.pal.muted
+                    font.family: root.pal.uiFont
+                    font.pixelSize: 11
+                    MouseArea { id: escMa; anchors.fill: parent; anchors.margins: -8; hoverEnabled: true; onClicked: root.closeMenu() }
+                }
+            }
+            ListView {
+                id: amList
+                anchors { left: parent.left; right: parent.right; top: amHead.bottom; bottom: parent.bottom }
+                clip: true
+                model: root.menuRows
+                currentIndex: root.menuSel
+                boundsBehavior: Flickable.StopAtBounds
+                onCurrentIndexChanged: if (currentIndex >= 0) positionViewAtIndex(currentIndex, ListView.Contain)
+                delegate: Item {
+                    id: mrow
+                    required property var modelData
+                    required property int index
+                    readonly property bool cur: index === root.menuSel
+                    readonly property bool armed: root.menuArm === modelData.id
+                    readonly property color tone: modelData.danger ? root.pal.bad : root.pal.accent
+                    width: amList.width
+                    height: 38
+                    Rectangle {
+                        anchors { fill: parent; leftMargin: 4; rightMargin: 4 }
+                        radius: 12
+                        color: mrow.armed ? Qt.alpha(root.pal.bad, 0.22) : (mrow.cur ? Qt.alpha(mrow.tone, 0.14) : "transparent")
+                    }
+                    Rectangle {
+                        visible: mrow.cur
+                        anchors { left: parent.left; leftMargin: 6; top: parent.top; bottom: parent.bottom; topMargin: 10; bottomMargin: 10 }
+                        width: 3
+                        radius: 1.5
+                        color: mrow.tone
+                    }
+                    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
+                        id: mlab
+                        anchors { left: parent.left; leftMargin: 20; verticalCenter: parent.verticalCenter }
+                        width: mrow.armed ? parent.width - 40 : 190
+                        elide: Text.ElideRight
+                        text: mrow.armed ? "Press Enter again to " + modelData.label.toLowerCase() : modelData.label
+                        color: modelData.danger ? root.pal.bad : root.pal.text
+                        font.family: root.pal.uiFont
+                        font.pixelSize: 13
+                        font.weight: Font.Medium
+                    }
+                    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
+                        visible: !mrow.armed
+                        anchors { left: mlab.right; leftMargin: 10; right: parent.right; rightMargin: 18; verticalCenter: parent.verticalCenter }
+                        elide: Text.ElideRight
+                        horizontalAlignment: Text.AlignRight
+                        text: modelData.desc
+                        color: root.pal.muted
+                        font.family: root.pal.uiFont
+                        font.pixelSize: 11
+                    }
+                    MouseArea {
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        onPositionChanged: m => {
+                            var g = mapToItem(root, m.x, m.y)
+                            if (Math.abs(g.x - root.hx) > 1 || Math.abs(g.y - root.hy) > 1) { root.hx = g.x; root.hy = g.y; if (root.menuSel !== mrow.index) { root.menuSel = mrow.index; root.menuArm = "" } }
+                        }
+                        onClicked: root.menuRun(mrow.index)
+                    }
+                }
+            }
+        }
+
+        // ---------- install: type  +name  ----------
+        ListView {
+            id: ilist
+            visible: root.mode === "install" && root.instResults.length > 0
+            Layout.fillWidth: true
+            Layout.fillHeight: true
+            clip: true
+            spacing: 2
+            model: root.instResults
+            currentIndex: root.instSel
+            boundsBehavior: Flickable.StopAtBounds
+            onCurrentIndexChanged: if (currentIndex >= 0) positionViewAtIndex(currentIndex, ListView.Contain)
+            delegate: Item {
+                id: irow
+                required property var modelData
+                required property int index
+                readonly property bool cur: index === root.instSel
+                width: ilist.width
+                height: 50
+                Rectangle {
+                    anchors.fill: parent
+                    radius: 14
+                    color: irow.cur ? Qt.alpha(root.pal.accent, 0.14) : (ima.containsMouse ? Qt.alpha(root.pal.text, 0.05) : "transparent")
+                }
+                Rectangle {
+                    visible: irow.cur
+                    anchors { left: parent.left; leftMargin: 2; top: parent.top; bottom: parent.bottom; topMargin: 11; bottomMargin: 11 }
+                    width: 3
+                    radius: 1.5
+                    color: root.pal.accent
+                }
+                Column {
+                    anchors { left: parent.left; leftMargin: 16; right: tag.left; rightMargin: 12; verticalCenter: parent.verticalCenter }
+                    spacing: 2
+                    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
+                        width: parent.width
+                        elide: Text.ElideRight
+                        text: irow.modelData.name + (irow.modelData.version ? "   " + irow.modelData.version : "")
+                        color: irow.modelData.installed ? root.pal.muted : root.pal.text
+                        font.family: root.pal.uiFont
+                        font.pixelSize: 14
+                        font.weight: Font.Medium
+                    }
+                    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
+                        width: parent.width
+                        elide: Text.ElideRight
+                        text: irow.modelData.desc
+                        color: root.pal.muted
+                        font.family: root.pal.uiFont
+                        font.pixelSize: 11
+                    }
+                }
+                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
+                    id: tag
+                    anchors { right: parent.right; rightMargin: 16; verticalCenter: parent.verticalCenter }
+                    text: irow.modelData.installed ? "Installed" : (irow.modelData.source === "aur" ? "AUR" : (irow.modelData.source === "flatpak" ? "Flathub" : "Repo"))
+                    color: irow.modelData.installed ? root.pal.muted : (irow.modelData.source === "aur" ? root.pal.warn : root.pal.accent)
+                    font.family: root.pal.uiFont
+                    font.pixelSize: 11
+                    font.weight: Font.Medium
+                }
+                MouseArea {
+                    id: ima
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    onPositionChanged: m => {
+                        var g = mapToItem(root, m.x, m.y)
+                        if (Math.abs(g.x - root.hx) > 1 || Math.abs(g.y - root.hy) > 1) { root.hx = g.x; root.hy = g.y; root.instSel = irow.index }
+                    }
+                    onClicked: root.installRow(irow.index)
+                }
+            }
+        }
+        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
+            visible: root.mode === "install" && root.instResults.length === 0
+            Layout.fillWidth: true
+            Layout.fillHeight: true
+            Layout.leftMargin: 10
+            verticalAlignment: Text.AlignVCenter
+            elide: Text.ElideRight
+            text: root.instArg.length < 2 ? "Type a name to search the repos, the AUR and Flathub"
+                : ((root.instBusy || instT.running || root.instFor !== root.instArg) ? "Searching…" : "Nothing found for " + root.instArg)
+            color: root.pal.muted
+            font.family: root.pal.uiFont
+            font.pixelSize: 13
         }
 
         // ---------- commands ----------

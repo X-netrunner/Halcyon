@@ -42,6 +42,7 @@ PanelWindow {
     signal workspaceScrolled(int dir)         // +1 wheel up, -1 wheel down
     signal specialClicked(string name)
     signal statusClicked()
+    signal statusHover(string kind, real along, real edge, bool on)   // the pointer rests on / leaves the Wi-Fi / Bluetooth / battery icon (shell.qml StatusPop opens on hover)
     signal statusPopup(string kind, real along, real edge)   // a click on the Wi-Fi / Bluetooth / battery icon: the pop-up under it (shell.qml StatusPop)
     signal pageDrop(int dir)                  // drag the bar down (+1) / up (-1): the utilities box and notifications (Settings > Bar style)
     signal clockToggled(string what)          // right click on the time = 12 / 24 hour, middle click = seconds (shell.qml flips the setting)
@@ -172,6 +173,12 @@ PanelWindow {
         if (dropOn) { pageDrop(1); return }
         var c = item.mapToItem(null, item.width / 2, item.height / 2)
         statusPopup(kind, c.x, notch.y + notch.height)
+    }
+    // the pointer on / off one of those icons: the card opens (only that one thing) and closes again when the pointer goes elsewhere
+    function hoverFor(kind, item, on) {
+        if (dropOn) return
+        var c = item.mapToItem(null, item.width / 2, item.height / 2)
+        statusHover(kind, c.x, notch.y + notch.height, on)
     }
 
     // ------------------------------------------------------------------ the bar
@@ -657,7 +664,7 @@ PanelWindow {
                     textFont: win.pal.uiFont
                     textPx: Math.max(10, win.textPx - 2)
                 }
-                MouseArea { anchors.fill: parent; anchors.margins: -4; cursorShape: Qt.PointingHandCursor; onClicked: win.popFor("wifi", parent) }
+                MouseArea { anchors.fill: parent; anchors.margins: -4; cursorShape: Qt.PointingHandCursor; hoverEnabled: true; onContainsMouseChanged: win.hoverFor("wifi", parent, containsMouse); onClicked: win.popFor("wifi", parent) }
             }
 
             // Wi-Fi: bars, the classic symbol or dots (Settings > Bar style > Wi-Fi look)
@@ -675,7 +682,7 @@ PanelWindow {
                     offTint: Qt.alpha(win.ac, 0.3)
                     size: win.icoH
                 }
-                MouseArea { anchors.fill: parent; anchors.margins: -4; cursorShape: Qt.PointingHandCursor; onClicked: win.popFor("wifi", parent) }
+                MouseArea { anchors.fill: parent; anchors.margins: -4; cursorShape: Qt.PointingHandCursor; hoverEnabled: true; onContainsMouseChanged: win.hoverFor("wifi", parent, containsMouse); onClicked: win.popFor("wifi", parent) }
             }
 
             // Bluetooth: see Settings > Bar style > Bluetooth (off / only when connected / whenever it is on)
@@ -691,7 +698,7 @@ PanelWindow {
                     font.family: win.pal.font
                     font.pixelSize: win.icoH
                 }
-                MouseArea { anchors.fill: parent; anchors.margins: -4; cursorShape: Qt.PointingHandCursor; onClicked: win.popFor("bt", parent) }
+                MouseArea { anchors.fill: parent; anchors.margins: -4; cursorShape: Qt.PointingHandCursor; hoverEnabled: true; onContainsMouseChanged: win.hoverFor("bt", parent, containsMouse); onClicked: win.popFor("bt", parent) }
             }
 
             // battery: a smooth pill with a pill-shaped fill (green while charging, red when low)
@@ -734,7 +741,7 @@ PanelWindow {
                     font.pixelSize: Math.max(10, win.textPx - 2)
                     font.weight: Font.Medium
                 }
-                MouseArea { anchors.fill: parent; anchors.margins: -4; cursorShape: Qt.PointingHandCursor; onClicked: win.popFor("battery", parent) }
+                MouseArea { anchors.fill: parent; anchors.margins: -4; cursorShape: Qt.PointingHandCursor; hoverEnabled: true; onContainsMouseChanged: win.hoverFor("battery", parent, containsMouse); onClicked: win.popFor("battery", parent) }
             }
 
             }

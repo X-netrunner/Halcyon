@@ -116,7 +116,7 @@ WBase {
                     x: cell.st === "stack" ? root.sz(12) : (cell.width - width) / 2
                     y: (cell.height - height) / 2 - (cell.st === "glow" || cell.st === "labels" ? root.sz(1) : 0)
                     spacing: root.sz(7)
-                    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
+                    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; renderTypeQuality: Text.VeryHighRenderTypeQuality;
                         id: ic
                         visible: cell.hasIcon
                         anchors.verticalCenter: parent.verticalCenter
@@ -144,7 +144,7 @@ WBase {
                     y: cell.st === "stack" ? (parent.height - height) / 2 : -height * 0.25
                     width: Math.max(height, bt.implicitWidth + root.sz(8)); height: root.sz(15); radius: height / 2
                     color: cell.cur && cell.filled ? root.fg : root.accent
-                    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; id: bt; anchors.centerIn: parent; text: cell.n; font.pixelSize: root.sz(10); font.weight: Font.Medium; color: root.pal ? root.pal.bg : "black" }
+                    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; renderTypeQuality: Text.VeryHighRenderTypeQuality; id: bt; anchors.centerIn: parent; text: cell.n; font.pixelSize: root.sz(10); font.weight: Font.Medium; color: root.pal ? root.pal.bg : "black" }
                 }
                 MouseArea {
                     anchors.fill: parent

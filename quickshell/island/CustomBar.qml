@@ -52,6 +52,7 @@ PanelWindow {
     signal workspaceScrolled(int dir)         // +1 wheel up, -1 wheel down
     signal specialClicked(string name)
     signal statusClicked()
+    signal statusHover(string kind, real along, real edge, bool on)   // the pointer rests on / leaves the Wi-Fi / Bluetooth / battery icon (shell.qml StatusPop opens on hover)
     signal statusPopup(string kind, real along, real edge)   // a click on the Wi-Fi / Bluetooth / battery icon: the pop-up next to it (shell.qml StatusPop)
     signal pageDrop(int dir)                  // drag the bar towards the screen's inside (+1) / back (-1): the utilities box and notifications (Settings > Bar style)
     signal clockToggled(string what)          // right click on the time = 12 / 24 hour, middle click = seconds (shell.qml flips the setting)
@@ -186,14 +187,22 @@ PanelWindow {
     // a click on the Wi-Fi ("wifi"), Bluetooth ("bt") or battery ("battery") icon: the pop-up opens next to that icon, on the side of the screen the
     // bar is on. `along` = where the icon is along the bar (x on a top / bottom bar, y on a left / right one), `edge` = how far the bar's inner edge
     // is from the screen edge. (The window is a strip along the whole edge, so its coordinates are the screen's along the bar.)
+    function statusEdge() {
+        return side === "top" ? notch.y + notch.bandT
+             : side === "bottom" ? win.height - notch.y
+             : side === "left" ? notch.x + notch.bandT
+             : win.width - notch.x
+    }
     function popFor(kind, item) {
         if (dropOn) { pageDrop(1); return }
         var c = item.mapToItem(null, item.width / 2, item.height / 2)
-        var e = side === "top" ? notch.y + notch.bandT
-              : side === "bottom" ? win.height - notch.y
-              : side === "left" ? notch.x + notch.bandT
-              : win.width - notch.x
-        statusPopup(kind, vert ? c.y : c.x, e)
+        statusPopup(kind, vert ? c.y : c.x, statusEdge())
+    }
+    // the pointer on / off one of those icons: the card opens (only that one thing) and closes again when the pointer goes elsewhere
+    function hoverFor(kind, item, on) {
+        if (dropOn) return
+        var c = item.mapToItem(null, item.width / 2, item.height / 2)
+        statusHover(kind, vert ? c.y : c.x, statusEdge(), on)
     }
     // the background-apps icon: on a rail the app list pops out beside the bar, level with the icon (Caelestia style); other bars open the
     // bottom-left box as before
@@ -808,6 +817,7 @@ PanelWindow {
                         fontFamily: win.pal.font
                         px: stsRailCol.px
                         TapHandler { onTapped: win.popFor("wifi", parent) }
+                        HoverHandler { onHoveredChanged: win.hoverFor("wifi", parent, hovered) }
                     }
                     // bluetooth (only while it is on; lit while a device is connected)
                     InkIcon {
@@ -819,6 +829,7 @@ PanelWindow {
                         fontFamily: win.pal.font
                         px: stsRailCol.px
                         TapHandler { onTapped: win.popFor("bt", parent) }
+                        HoverHandler { onHoveredChanged: win.hoverFor("bt", parent, hovered) }
                     }
                     // battery: the level in the symbol, a bolt while charging, red when low
                     InkIcon {
@@ -830,9 +841,11 @@ PanelWindow {
                         fontFamily: win.pal.font
                         px: stsRailCol.px
                         TapHandler { onTapped: win.popFor("battery", parent) }
+                        HoverHandler { onHoveredChanged: win.hoverFor("battery", parent, hovered) }
                     }
                 }
                 TapHandler { enabled: !win.rail; onTapped: win.popFor("wifi", ring) }       // (on a rail each icon takes its own tap; Num Lock has its own)
+                HoverHandler { enabled: !win.rail; onHoveredChanged: win.hoverFor("wifi", ring, hovered) }
             }
         }
 
@@ -852,6 +865,7 @@ PanelWindow {
                     size: win.icoH
                 }
                 TapHandler { onTapped: win.popFor("wifi", wfBox) }
+                HoverHandler { onHoveredChanged: win.hoverFor("wifi", wfBox, hovered) }
             }
         }
 
@@ -871,6 +885,7 @@ PanelWindow {
                     font.pixelSize: win.icoH
                 }
                 TapHandler { onTapped: win.popFor("bt", btBox) }
+                HoverHandler { onHoveredChanged: win.hoverFor("bt", btBox, hovered) }
             }
         }
 
@@ -917,6 +932,7 @@ PanelWindow {
                     font.weight: Font.Medium
                 }
                 TapHandler { onTapped: win.popFor("battery", bat) }
+                HoverHandler { onHoveredChanged: win.hoverFor("battery", bat, hovered) }
             }
         }
 

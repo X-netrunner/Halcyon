@@ -3,6 +3,8 @@
 
   halcyon-netroute apply ecmp IFACE:WEIGHT IFACE:WEIGHT ...   spread new connections over these links (weights 1-256)
   halcyon-netroute apply single IFACE                         every new connection leaves through this link (the others stay as backup)
+  halcyon-netroute mptcp on IFACE IFACE ...                   Multipath TCP (opt-in): one endpoint + one small source-address route per link
+  halcyon-netroute mptcp off                                  take those away again
   halcyon-netroute reset                                      back to what NetworkManager set up, everything removed
   halcyon-netroute status                                     one line of JSON
   add --dry-run to print what would be done and change nothing
@@ -11,6 +13,12 @@ Safe by construction: it takes no free text, only interface names that exist (an
 default route with metric 20 (NetworkManager's own default routes, metric 100 and up, are never touched, so `reset` is just deleting
 that one route); it never touches the routing tables, rules or cgroups of procnet-root.py (the programs you pinned in Startup &
 processes keep their network: their policy rule has priority 4800, before the main table this route lives in).
+While two links are balanced it also sets two kernel switches that make a dead link stop getting connections at once instead of at the
+next look: net.ipv4.fib_multipath_use_neigh=1 (skip next hops whose gateway no longer answers) and
+net.ipv4.conf.all.ignore_routes_with_linkdown=1 (skip routes whose link is down). `reset` (and a switch to a single link) puts both back.
+`mptcp on` (only when you turned it on in Settings) adds, per balanced link, a Multipath TCP endpoint (id 201-204) and a rule + table
+(priority/table 4950-4953: "from this link's address, use this link's gateway") so a second subflow really leaves through its own link;
+it does nothing for a program that does not open Multipath TCP sockets, and nothing for a server that does not speak it. `mptcp off` / `reset` remove all of it.
 Everything is gone after a reboot.
 """
 import json, os, re, subprocess, sys
@@ -20,7 +28,12 @@ RUN = os.environ.get("HALCYON_NETROUTE_RUN", "/run/halcyon-netroute")
 STATE = RUN + "/state.json"
 METRIC = "20"
 TABLE = "halcyon_netroute"
-HASH = "/proc/sys/net/ipv4/fib_multipath_hash_policy"
+SYSCTL = os.environ.get("HALCYON_NETROUTE_SYSCTL", "/proc/sys")
+SYSNET = os.environ.get("HALCYON_NETROUTE_SYSNET", "/sys/class/net")
+HASH = SYSCTL + "/net/ipv4/fib_multipath_hash_policy"
+FAILOVER = {"net/ipv4/fib_multipath_use_neigh": "1", "net/ipv4/conf/all/ignore_routes_with_linkdown": "1"}
+MPTCP_SYSCTL = {"net/mptcp/enabled": "1"}
+EP0, PRIO0 = 201, 4950                    # Multipath TCP endpoint ids 201-204, rule priority = routing table = 4950-4953 (procnet-root.py uses 4800 and up)
 VPN = re.compile(r"^(wg|tun|tap|tailscale|ppp|zt|nordlynx|proton|mullvad|vpn)")
 
 
@@ -35,7 +48,7 @@ def run(args, inp=None):
 
 
 def iface_ok(n):
-    return bool(re.fullmatch(r"[A-Za-z0-9_.:@-]{1,15}", n)) and n != "lo" and not VPN.match(n) and os.path.isdir("/sys/class/net/" + n)
+    return bool(re.fullmatch(r"[A-Za-z0-9_.:@-]{1,15}", n)) and n != "lo" and not VPN.match(n) and os.path.isdir(SYSNET + "/" + n)
 
 
 def gateway(n):
@@ -77,10 +90,86 @@ def save(d):
     with open(STATE, "w") as f: json.dump(d, f)
 
 
+def sysctl_set(group, vals, st):
+    """write the values, remembering what was there before (once) so `reset` can put it back; a kernel without the switch is skipped"""
+    keep = st.setdefault(group, {})
+    for k, v in vals.items():
+        path = SYSCTL + "/" + k
+        try:
+            with open(path) as f: old = f.read().strip()
+            if k not in keep: keep[k] = old
+            if DRY: say("DRY: sysctl", k, "=", v); continue
+            with open(path, "w") as f: f.write(v)
+        except OSError:
+            continue
+
+
+def sysctl_restore(group, st):
+    for k, v in (st.pop(group, None) or {}).items():
+        if DRY: say("DRY: sysctl", k, "=", v); continue
+        try:
+            with open(SYSCTL + "/" + k, "w") as f: f.write(str(v))
+        except OSError:
+            pass
+
+
+def connected(n):
+    """the networks this interface is directly on (a source-address table needs them, or the neighbours would be reached through the router)"""
+    env = os.environ.get("HALCYON_NETROUTE_NETS", "")          # tests: "wlan0=192.168.1.0/24,enp3s0=10.0.0.0/24"
+    out = []
+    for kv in env.split(","):
+        if kv.startswith(n + "="): out.append(kv.split("=", 1)[1])
+    if out: return out
+    try:
+        o = subprocess.run(["ip", "-4", "-o", "route", "show", "dev", n, "scope", "link"], capture_output=True, text=True, timeout=4).stdout
+    except Exception:
+        return []
+    return [m.group(1) for m in re.finditer(r"^(\d{1,3}(?:\.\d{1,3}){3}/\d{1,2})\b", o, re.M)]
+
+
+def mptcp_off(st, quiet=False):
+    for i in range(4):
+        run(["ip", "mptcp", "endpoint", "delete", "id", str(EP0 + i)])
+        run(["ip", "rule", "del", "priority", str(PRIO0 + i)])
+        run(["ip", "route", "flush", "table", str(PRIO0 + i)])
+    if st.get("mptcp"):
+        run(["ip", "mptcp", "limits", "set", "subflows", "2", "add_addr_accepted", "0"])      # the kernel's own defaults
+    sysctl_restore("mptcp_sysctl", st)
+    st.pop("mptcp", None)
+    if not quiet: say("multipath TCP: removed")
+
+
+def mptcp_on(items):
+    links = []
+    for n in items:
+        if not iface_ok(n): say("not a usable interface:", n); return 2
+        g, a = gateway(n), addr(n)
+        if not g or not a: say("no gateway / address known for", n); return 3
+        links.append((n, a, g))
+    if not 2 <= len(links) <= 4: say("2 to 4 links"); return 2
+    st = load()
+    mptcp_off(st, True)
+    sysctl_set("mptcp_sysctl", MPTCP_SYSCTL, st)
+    r = run(["ip", "mptcp", "limits", "set", "subflows", str(len(links)), "add_addr_accepted", str(len(links))])
+    if r.returncode != 0:
+        say("ip mptcp failed (kernel or iproute2 too old?):", (r.stderr or "").strip()); mptcp_off(st, True); save(st); return 5
+    for i, (n, a, g) in enumerate(links):
+        t = str(PRIO0 + i)
+        run(["ip", "mptcp", "endpoint", "add", a, "dev", n, "id", str(EP0 + i), "subflow"])
+        for net in connected(n): run(["ip", "route", "replace", net, "dev", n, "src", a, "table", t])
+        run(["ip", "route", "replace", "default", "via", g, "dev", n, "table", t])
+        run(["ip", "rule", "add", "from", a + "/32", "lookup", t, "priority", t])
+    st["mptcp"] = [n for n, a, g in links]
+    save(st)
+    return 0
+
+
 def reset(quiet=False):
     run(["ip", "route", "del", "default", "metric", METRIC])
     run(["nft", "delete", "table", "ip", TABLE])
     st = load()
+    if st.get("mptcp") or st.get("mptcp_sysctl"): mptcp_off(st, True)
+    sysctl_restore("failover", st)
     if st.get("hash") is not None and not DRY:
         try:
             with open(HASH, "w") as f: f.write(str(st["hash"]))
@@ -111,7 +200,10 @@ def apply(mode, items):
     if mode == "single" or len(links) == 1:
         n, w, g = links[0]
         r = run(["ip", "route", "add", "default", "via", g, "dev", n, "metric", METRIC])
+        sysctl_restore("failover", st)
+        if st.get("mptcp"): mptcp_off(st, True)                    # one link: nothing for Multipath TCP to spread over
     else:
+        sysctl_set("failover", FAILOVER, st)                       # a dead link stops getting connections at once (see the header)
         if not DRY:
             try:
                 with open(HASH, "w") as f: f.write("1")            # spread by the connection (addresses + ports), not only by the two hosts
@@ -120,7 +212,7 @@ def apply(mode, items):
         for n, w, g in links: cmd += ["nexthop", "via", g, "dev", n, "weight", str(w)]
         r = run(cmd)
     if r.returncode != 0:
-        say("route failed:", (r.stderr or "").strip()); reset(True); return 4
+        say("route failed:", (r.stderr or "").strip()); save(st); reset(True); return 4
     # a program that picked its source address before the route was chosen may leave by the other link: give those packets the right one
     rules = ""
     for n, w, g in links:
@@ -142,6 +234,8 @@ def main():
     if os.geteuid() != 0 and not DRY: say("needs root (sudo)"); return 1
     if a[0] == "reset": reset(); return 0
     if a[0] == "apply" and len(a) >= 3 and a[1] in ("ecmp", "single"): return apply(a[1], a[2:])
+    if a[0] == "mptcp" and len(a) >= 2 and a[1] == "off": st = load(); mptcp_off(st); save(st); return 0
+    if a[0] == "mptcp" and len(a) >= 4 and a[1] == "on": return mptcp_on(a[2:])
     say("usage: see the top of this file"); return 2
 
 

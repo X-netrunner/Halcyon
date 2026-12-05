@@ -166,7 +166,7 @@ ShellRoot {
         perfLook: "auto",          // auto | sky | orbit | pulse | tiles | sea | forecast | radar | cockpit | recorder | editorial | stars | classic : the look of the Performance tab on every bar (auto: rail = sky, island / notch = classic) (PerfTab.qml; Settings > Bar)
         barStyle: "island",        // island | notch | custom | off : the floating pill, or a bar hanging from the top edge (NotchBar.qml), or no bar (desktop widgets instead)
         notchTime: true, notchAccent: "theme", notchWs: true, notchWsMin: 5, notchSpecials: true, notchSpecialsSide: "auto", notchViz: true, notchDate: false,   // what the notch shows (Settings > Bar style)
-        statusPopStyle: "bar", netRoute: "off", netRouteWifi: false, notchWifi: true, notchBtMode: "connected", notchWifiStyle: "bars", notchSpacing: "compact",
+        netRoute: "off", netRouteWifi: false, netRouteSkip: [], netRouteMptcp: false, notchWifi: true, notchBtMode: "connected", notchWifiStyle: "bars", notchSpacing: "compact",
         islWs: true, islWsLook: "numbers", islWsMin: 5, islSpecials: true, islViz: true, islTime: true, islWifi: true, islWifiStyle: "symbol", islBtMode: "on", islBat: true, islBatPct: true, islCaffeine: true,   // what the island shows
         notchBat: true, notchBatPct: false, notchCaffeine: true, notchBg: true,
         deskWidgets: null,         // the desktop widgets { items: [...] } (WidgetData.js; Widget builder + Desktop builder)
@@ -1152,7 +1152,7 @@ ShellRoot {
         blurOn: root.blur
     }
 
-    // a click on the Wi-Fi / Bluetooth / battery icon of any bar: the networks / devices / power modes, next to the icon
+    // the pointer on (or a click on) the Wi-Fi / Bluetooth / battery icon of any bar: that one card, next to the icon
     StatusPop {
         id: statusPop
         pal: pal
@@ -1160,8 +1160,6 @@ ShellRoot {
         stats: root.stats
         profile: root.profile
         autoPower: root.autoPower
-        look: root.opt.statusPopStyle || "bar"
-        onStylePicked: s => root.setOpt("statusPopStyle", s)
         onToggleWifi: root.toggleWifi()
         onToggleBt: root.toggleBt()
         onSetProfile: p => root.setProfile(p)
@@ -1183,11 +1181,16 @@ ShellRoot {
         blocked: root.fsQuiet || root.page !== "home" || statusPop.open || bgPop.open
         onHoverChanged: on => { root.dashZoneOn = on; if (on && !railPages.open) railPages.show("cal") }
     }
-    function popStatus(kind, side, along, edge) {
-        if (dropOn) { dropShow("util"); return }
+    // hover = true: the pointer rests on the icon (the card opens, only that one thing); false: a click on the icon (pins the card)
+    function popStatus(kind, side, along, edge, hover) {
+        if (dropOn) { if (hover !== true) dropShow("util"); return }
         railPages.hide()
         bgPop.hide()
-        statusPop.show(kind, side, along, edge)
+        statusPop.show(kind, side, along, edge, hover === true)
+    }
+    function hoverStatus(kind, side, along, edge, on) {
+        if (on) popStatus(kind, side, along, edge, true)
+        else statusPop.leave()
     }
     function popBg(side, along, edge) {
         railPages.hide()
@@ -1195,11 +1198,11 @@ ShellRoot {
         bgPop.show(side, along, edge)
     }
     // the island (Home.qml) is inside the island window: its x is the screen's x, its bottom edge is where the pop-up starts
-    function homeStatusPopup(kind, item) {
-        if (dropOn) { dropShow("util"); return }
+    function homeStatusPopup(kind, item, hover) {
+        if (dropOn) { if (hover !== true) dropShow("util"); return }
         var c = item.mapToItem(null, item.width / 2, item.height / 2)
         var b = island.mapToItem(null, 0, island.height)
-        popStatus(kind, "top", c.x, b.y)
+        popStatus(kind, "top", c.x, b.y, hover === true)
     }
 
     // the Performance tab's look, resolved in this ONE place for the rail's dashboard and the island / notch page: 'auto' = sky beside a rail,
@@ -2462,6 +2465,7 @@ ShellRoot {
     }
     function runCommand(id) {
         if (id.indexOf("tool-") === 0) { runTool(id.substring(5)); return }
+        if (id === "multidl") { Quickshell.execDetached(["python3", Quickshell.env("HOME") + "/.config/Halcyon/scripts/halcyon-dl.py", "--clipboard", "--notify"]); return }
         if (id.indexOf("game:") === 0) { gameLaunch(id.substring(5)); return }       // a game row of >games / >game <name> (Launcher.qml)
         if (id.indexOf("settings:") === 0) { settingsWin.show(id.substring(9)); return }  // >ask's guide: Settings at that group (Launcher.qml)
         if (id.indexOf("profile-") === 0) {
@@ -3774,6 +3778,7 @@ ShellRoot {
                     visible: opacity > 0.01
                     Behavior on opacity { NumberAnimation { duration: pal.dMed; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
                     onStatusPopup: (kind, item) => root.homeStatusPopup(kind, item)
+                    onStatusHover: (kind, item, on) => { if (on) root.homeStatusPopup(kind, item, true); else statusPop.leave() }
                     onStatusClicked: {
                         if (root.dropOn) root.dropShow("util")
                         else root.page = (root.page === "perf" ? "home" : "perf")
@@ -4131,6 +4136,7 @@ ShellRoot {
                 else root.page = (root.page === "perf" ? "home" : "perf")
             }
             onStatusPopup: (kind, along, edge) => root.popStatus(kind, "top", along, edge)
+            onStatusHover: (kind, along, edge, on) => root.hoverStatus(kind, "top", along, edge, on)
             onClockClicked: root.clockClicked()
             onClockToggled: what => root.setSetting(what === "seconds" ? "opt:clockSeconds" : "clock24", what === "seconds" ? !root.opt.clockSeconds : !root.clock24)
             onBgClicked: appsWin.togglePin(9000)
@@ -4193,6 +4199,7 @@ ShellRoot {
             onLogoClicked: root.toggleLauncher()
             onPowerClicked: powerMenu.toggle()
             onStatusPopup: (kind, along, edge) => root.popStatus(kind, side, along, edge)
+            onStatusHover: (kind, along, edge, on) => root.hoverStatus(kind, side, along, edge, on)
             onPageDrop: dir => root.drop(dir)
             onPageStep: dir => { if (!rail) root.go(dir) }
             onHoverEdited: on => root.notchHovered = on
