@@ -166,7 +166,7 @@ ShellRoot {
         perfLook: "auto",          // auto | sky | orbit | pulse | tiles | sea | forecast | radar | cockpit | recorder | editorial | stars | classic : the look of the Performance tab on every bar (auto: rail = sky, island / notch = classic) (PerfTab.qml; Settings > Bar)
         barStyle: "island",        // island | notch | custom | off : the floating pill, or a bar hanging from the top edge (NotchBar.qml), or no bar (desktop widgets instead)
         notchTime: true, notchAccent: "theme", notchWs: true, notchWsMin: 5, notchSpecials: true, notchSpecialsSide: "auto", notchViz: true, notchDate: false,   // what the notch shows (Settings > Bar style)
-        notchWifi: true, notchBtMode: "connected", notchWifiStyle: "bars", notchSpacing: "compact",
+        statusPopStyle: "bar", netRoute: "off", netRouteWifi: false, notchWifi: true, notchBtMode: "connected", notchWifiStyle: "bars", notchSpacing: "compact",
         islWs: true, islWsLook: "numbers", islWsMin: 5, islSpecials: true, islViz: true, islTime: true, islWifi: true, islWifiStyle: "symbol", islBtMode: "on", islBat: true, islBatPct: true, islCaffeine: true,   // what the island shows
         notchBat: true, notchBatPct: false, notchCaffeine: true, notchBg: true,
         deskWidgets: null,         // the desktop widgets { items: [...] } (WidgetData.js; Widget builder + Desktop builder)
@@ -1144,6 +1144,14 @@ ShellRoot {
         onSession: a => root.session(a)
     }
 
+    // the Wardrobe: saved looks as cards, worn with a doors-closing animation (Wardrobe.qml; SUPER + ALT + O, >wardrobe)
+    Wardrobe {
+        id: wardrobeWin
+        pal: pal
+        env: root
+        blurOn: root.blur
+    }
+
     // a click on the Wi-Fi / Bluetooth / battery icon of any bar: the networks / devices / power modes, next to the icon
     StatusPop {
         id: statusPop
@@ -1152,6 +1160,8 @@ ShellRoot {
         stats: root.stats
         profile: root.profile
         autoPower: root.autoPower
+        look: root.opt.statusPopStyle || "bar"
+        onStylePicked: s => root.setOpt("statusPopStyle", s)
         onToggleWifi: root.toggleWifi()
         onToggleBt: root.toggleBt()
         onSetProfile: p => root.setProfile(p)
@@ -1554,7 +1564,7 @@ ShellRoot {
     // notifs.centerOpen is NOT in this list on purpose: the notification window does not need to raise itself above itself, and the
     // raise() un-maps the window for a moment, which made the box think the pointer had left and close about a second after opening.
     readonly property bool anyOverlay: cheat.open || cmdTree.open || overviewOpen || settingsWin.open
-        || calendar.open || notesMenu.open || clipMenu.open || gameCenter.open || studyCenter.open || lunaCenter.open || securityCenter.open || versionCenter.open || shotMenu.open || captureMenu.open || musicMenu.open || powerMenu.open || tour.open || corner.open || appsWin.open
+        || calendar.open || notesMenu.open || clipMenu.open || gameCenter.open || studyCenter.open || lunaCenter.open || securityCenter.open || versionCenter.open || shotMenu.open || captureMenu.open || musicMenu.open || powerMenu.open || wardrobeWin.open || tour.open || corner.open || appsWin.open
         || settingsWin.galleryOpen || settingsWin.builderOpen
         || settingsWin.nbOpen || settingsWin.dbOpen || settingsWin.startupOpen
     property int notifSeen: 0
@@ -1818,6 +1828,7 @@ ShellRoot {
         if (displayPicker.open) { displayPicker.hide(); return true }
         if (tour.open) { tour.end(false); return true }
         if (powerMenu.open) { powerMenu.hide(); return true }
+        if (wardrobeWin.open) { wardrobeWin.hide(); return true }
         if (notesMenu.open) { notesMenu.close(); return true }
         if (clipMenu.open) { clipMenu.close(); return true }
         if (gameCenter.open && !gameCenter.asWindow) { gameCenter.close(); return true }
@@ -2389,7 +2400,7 @@ ShellRoot {
         autoPower = false
         autoGuard = Date.now() + 6000
         saveSettings()
-        Quickshell.execDetached(["sh", "-c", "systemctl --user stop \"$1\"; powerprofilesctl set \"$2\"", "sh", powerService, p])
+        Quickshell.execDetached(["bash", Quickshell.env("HOME") + "/.config/Halcyon/scripts/set-profile.sh", p])     // stops Auto, hands Gaming-mode overrides back, sets it, and logs whoever puts it back (profile.log)
         profile = p
     }
     function setAuto() {
@@ -2479,6 +2490,7 @@ ShellRoot {
         case "reload": fullReloadProc.running = true; break
         case "settings": settingsWin.toggle(); break
         case "power": powerMenu.toggle(); break
+        case "wardrobe": wardrobeWin.toggle(); break
         case "gaming": setGaming(!gaming); break
         case "cool": Quickshell.execDetached(["bash", Quickshell.env("HOME") + "/.config/Halcyon/scripts/cool.sh", "toggle"]); break
         case "caffeine": setCaffeine(!caffeine, 0); break
@@ -2695,15 +2707,15 @@ ShellRoot {
     property bool statsLegacy: false
     property bool statsSeen: false
     Process {
-        running: !root.statsLegacy && !root.lean
-        command: [root.hx, "stats", "2"]
+        running: !root.statsLegacy      // lean mode (a game runs): slower, not stopped, so the battery still moves
+        command: [root.hx, "stats", root.lean ? "20" : "2"]
         stdout: SplitParser { property string last: ""; onRead: d => { if (d === last) return; last = d; try { root.stats = JSON.parse(d); root.statsSeen = true } catch (e) {} } }
         onExited: code => { if (code !== 0 && Date.now() - root.leanAt > 4000) root.statsLegacy = true }     // (a feed stopped for lean mode is not a broken feed)
     }
-    Timer { interval: 10000; running: !root.statsLegacy && !root.statsSeen && !root.lean; onTriggered: root.statsLegacy = true }   // hx missing / silent
+    Timer { interval: 10000; running: !root.statsLegacy && !root.statsSeen; onTriggered: root.statsLegacy = true }   // hx missing / silent
     Process {
-        running: root.statsLegacy && !root.lean
-        command: ["bash", root.cfg + "/island/scripts/stats.sh", "2"]
+        running: root.statsLegacy
+        command: ["bash", root.cfg + "/island/scripts/stats.sh", root.lean ? "20" : "2"]
         stdout: SplitParser { property string last: ""; onRead: d => { if (d === last) return; last = d; try { root.stats = JSON.parse(d) } catch (e) {} } }
     }
     Process {
@@ -2761,20 +2773,20 @@ ShellRoot {
     property bool netLegacy: false
     property bool netSeen: false
     Process {
-        running: !root.netLegacy && !root.lean
-        command: [root.hx, "net", "4"]
+        running: !root.netLegacy        // lean mode: every 20 s instead of 4, and net-watch below still wakes it at once
+        command: [root.hx, "net", root.lean ? "20" : "4"]
         stdout: SplitParser { property string last: ""; onRead: d => { if (d === last) return; last = d; try { root.net = JSON.parse(d); root.netSeen = true } catch (e) {} } }
         onExited: code => { if (code !== 0 && Date.now() - root.leanAt > 4000) root.netLegacy = true }
     }
-    Timer { interval: 10000; running: !root.netLegacy && !root.netSeen && !root.lean; onTriggered: root.netLegacy = true }
+    Timer { interval: 10000; running: !root.netLegacy && !root.netSeen; onTriggered: root.netLegacy = true }
     // wakes the feed above when an interface or address changes (USB tethering in / out, a cable, Wi-Fi), so the bar never waits for its timer
     Process {
-        running: !root.lean
+        running: true
         command: ["bash", root.cfg + "/island/scripts/net-watch.sh"]
     }
     Process {
-        running: root.netLegacy && !root.lean
-        command: ["bash", root.cfg + "/island/scripts/net.sh", "4"]
+        running: root.netLegacy
+        command: ["bash", root.cfg + "/island/scripts/net.sh", root.lean ? "20" : "4"]
         stdout: SplitParser { property string last: ""; onRead: d => { if (d === last) return; last = d; try { root.net = JSON.parse(d) } catch (e) {} } }
     }
     Process {
@@ -3292,6 +3304,7 @@ ShellRoot {
         function processes(): void { settingsWin.toggleStartup() }
         function wallpaperpicker(): void { settingsWin.toggleGallery() }
         function power(): void { powerMenu.toggle() }
+        function wardrobe(): void { wardrobeWin.toggle() }
         // shut down / restart with the goodbye splash first (the fish poweroff / reboot / shutdown now / systemctl wrappers call this)
         function goodbye(action: string): void { root.goodbye(action === "reboot" ? "reboot" : "shutdown") }
         function gaming(): void { root.setGaming(!root.gaming) }

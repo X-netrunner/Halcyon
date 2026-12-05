@@ -33,8 +33,8 @@ function defaults() {
     return {
         v: 1,
         blocks: [{ id: "sky", on: true }, { id: "header", on: true }, { id: "list", on: true }],
-        skyH: 0, art: true, dots: 10, behind: false, fly: 9, toastStars: true,
-        pad: 18, gap: 12, rowGap: 10, radius: 28, width: 392, vpos: "top", offY: 0,
+        skyH: 0, art: true, dots: 0, behind: false, fly: 0, toastStars: false,
+        pad: 20, gap: 14, rowGap: 8, radius: 26, width: 392, vpos: "top", offY: 0,
         corner: "tr", spot: "edge"
     }
 }

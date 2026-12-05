@@ -2310,7 +2310,7 @@ fi
 
 try run_as_user_cmd "Making the scripts executable" bash -c '
     cd "$1" || exit 0
-    for f in install.sh update.sh scripts/*.sh scripts/*.py scripts/halcyon-tune scripts/console-bin/* bin/* launch/*.sh quickshell/island/scripts/*.sh plymouth/*.py \
+    for f in install.sh update.sh scripts/*.sh scripts/*.py scripts/halcyon-tune scripts/halcyon-netroute scripts/console-bin/* bin/* launch/*.sh quickshell/island/scripts/*.sh plymouth/*.py \
              sysmode/sysmode sysmode/*.py sysmode/*.py.bak; do
         [ -f "$f" ] && chmod +x "$f"
     done
@@ -2416,12 +2416,34 @@ music_build_flag() {   # music_build_flag <key in build.conf> <env var> <default
 # hash of uncommitted changes; for a folder that is not a git checkout, the newest file time. The same shape as the other extras' stamps.
 # (src_stamp / save_stamp further down are defined too late for this step, hence the copy.)
 music_stamp_of() {
-    local dir=$1
-    if git -C "$dir" rev-parse HEAD >/dev/null 2>&1; then
-        echo "$(git -C "$dir" rev-parse HEAD)-$(git -C "$dir" status --porcelain 2>/dev/null | sha256sum | cut -c1-12)"
+    local dir=$1 rev
+    # git runs as the user who owns the clone (as root it would refuse the folder: "dubious ownership")
+    if rev="$(run_as_user git -C "$dir" rev-parse HEAD 2>/dev/null)" && [[ -n "$rev" ]]; then
+        echo "$rev-$(run_as_user git -C "$dir" status --porcelain 2>/dev/null | sha256sum | cut -c1-12)"
     else
         find "$dir" -path "$dir/target" -prune -o -type f -printf '%T@\n' 2>/dev/null | sort -n | tail -1
     fi
+}
+# True when the installed Halcyon Music is already the version in $1 (the source folder), so nothing needs compiling again:
+# both programs are there, the saved stamp (music-rev) is the one of this source, and nobody asked for different extras
+# (HALCYON_MUSIC_CONNECT / HALCYON_MUSIC_LOCAL_MODEL set to something other than what the installed build was made with).
+# HALCYON_MUSIC_REBUILD=1 forces a rebuild.
+music_is_current() {
+    local src=$1 conf key envname v saved
+    [[ "${HALCYON_MUSIC_REBUILD:-0}" == 1 ]] && return 1
+    [[ -x "$BIN_DIR/halcyon-musicd" && -x "$BIN_DIR/halcyon-music" ]] || return 1
+    [[ "$(cat "$TARGET_HOME/.local/state/island/music-rev" 2>/dev/null)" == "$(music_stamp_of "$src")" ]] || return 1
+    conf="$(music_build_conf)"
+    for key in connect local_model; do
+        if [[ $key == connect ]]; then envname=HALCYON_MUSIC_CONNECT; else envname=HALCYON_MUSIC_LOCAL_MODEL; fi
+        v="${!envname:-}"
+        [[ -n "$v" ]] || continue                                     # nothing asked for: the installed build's extras stay as they are
+        [[ "$v" == 1 ]] || v=0
+        [[ $key == local_model && "$v" == 1 ]] && ! local_llm_toolchain_ok && continue     # it could not have been built here anyway
+        saved="$(sed -n "s/^${key}=//p" "$conf" 2>/dev/null | tail -n1)"
+        [[ "${saved:-0}" == "$v" ]] || return 1
+    done
+    return 0
 }
 music_stamp_save() {
     [[ "$DRY_RUN" == "true" ]] && return 0
@@ -2476,6 +2498,7 @@ music_bg_start() {
     music_source_sync
     local src="$MUSIC_SRC_DIR"
     [[ -n "$src" && -f "$src/Cargo.toml" ]] || return 0
+    music_is_current "$src" && return 0                  # already the newest version: nothing to compile (setup_halcyon_music says so)
     rust_ok || return 0
     ram_mb=$(awk '/MemAvailable/ {printf "%d", $2/1024}' /proc/meminfo 2>/dev/null || echo 0)
     (( ram_mb >= 6000 )) || return 0
@@ -2633,6 +2656,10 @@ setup_halcyon_music() {
         return 0
     fi
 
+    if music_is_current "$src"; then
+        log_success "Halcyon Music: this version is already installed (${BIN_DIR}/halcyon-music), not compiled again"
+        return 0
+    fi
     log_info "Building ${BOLD}halcyon-music${RESET} (native client & daemon)..."
     local build_ok=false
     local want_connect want_local_llm
@@ -2957,6 +2984,7 @@ try run_as_user_cmd "Installing the user services (gestures start with the deskt
         "$TARGET_RICE/systemd/halcyon-notes-due.service" "$TARGET_RICE/systemd/halcyon-notes-due.timer" \
         "$TARGET_RICE/systemd/halcyon-updates.service" "$TARGET_RICE/systemd/halcyon-updates.timer" \
         "$TARGET_RICE/systemd/halcyon-versions-check.service" "$TARGET_RICE/systemd/halcyon-versions-check.timer" \
+        "$TARGET_RICE/systemd/halcyon-netroute.service" "$TARGET_RICE/systemd/halcyon-netroute.timer" \
         "$TARGET_RICE/systemd/halcyon-explain@.service" "$UNITS/"
 if [[ "$DRY_RUN" != "true" ]] && have_systemd && user_bus_ready; then
     try run_cmd "Reloading the user systemd" user_systemctl daemon-reload
@@ -2965,6 +2993,7 @@ if [[ "$DRY_RUN" != "true" ]] && have_systemd && user_bus_ready; then
         try run_cmd "Starting touchpad gestures" user_systemctl start touchpad-gestures.service
     fi
     [[ "$PACKAGES" == "true" ]] && try run_cmd "Enabling PipeWire for the user" user_systemctl enable --now pipewire pipewire-pulse wireplumber
+    try run_cmd "Enabling the smart network router timer (does nothing until Settings > Smart routing is on)" user_systemctl enable --now halcyon-netroute.timer
 else
     log_info "No user session running here: the user services start at the next login."
 fi
@@ -3001,6 +3030,17 @@ else
     else
         warn_later "Could not install halcyon-tune: Gaming mode will only change visuals; the power manager and Wi-Fi switches will not work."
     fi
+fi
+
+# ---- halcyon-netroute: the smart network router's root helper (one default route with metric 20 + a small NAT table; see its header).
+# Same pattern as halcyon-tune: a root-owned copy, one sudo rule naming exactly that file. It only accepts interface names that exist and whole numbers.
+if [[ "$SKIP_TUNE" != "true" ]] && command -v sudo >/dev/null 2>&1 && command -v visudo >/dev/null 2>&1; then
+    NR_SRC="$RICE_SOURCE/scripts/halcyon-netroute"; [[ -f "$NR_SRC" ]] || NR_SRC="$TARGET_RICE/scripts/halcyon-netroute"
+    if [[ -f "$NR_SRC" ]] && run_cmd "Installing /usr/local/bin/halcyon-netroute (root-owned)" as_root install -Dm755 -o root -g root "$NR_SRC" /usr/local/bin/halcyon-netroute; then
+        printf '# Written by Halcyon install.sh: lets %s run the smart network router helper (and only that) without a password\n%s ALL=(root) NOPASSWD: /usr/local/bin/halcyon-netroute\n' "$TARGET_USER" "$TARGET_USER" \
+            | write_root_file /etc/sudoers.d/halcyon-netroute 440 visudo -cf || warn_later "Could not install the sudo rule for halcyon-netroute: Smart routing will not be able to change routes."
+    fi
+    command -v nft >/dev/null 2>&1 || warn_later "nft (nftables) is missing: Smart routing needs it for the source-address fix ($(pkg_hint nftables))."
 fi
 
 # ---- gaming mode: the tools it works with
@@ -3136,6 +3176,16 @@ setup_kbd_backlight() {
     fi
 }
 if [[ "$SKIP_DRIVERS" != "true" ]]; then setup_kbd_backlight; else log_info "Keyboard light driver check skipped (--no-drivers)."; fi
+
+# Keyboard light after sleep: the firmware / asusd switch it off on resume, after the user-level undim has already run. A system-sleep
+# hook (root, runs on every resume) remembers the level before suspend and puts it back, with read-back retries (scripts/halcyon-kbd-sleep).
+setup_kbd_sleep_hook() {
+    compgen -G "/sys/class/leds/*kbd?backlight*" >/dev/null || compgen -G "/sys/class/leds/*keyboard*backlight*" >/dev/null || return 0
+    [[ -f "$TARGET_RICE/scripts/halcyon-kbd-sleep" ]] || return 0
+    try run_cmd "Installing the keyboard-light resume hook" \
+        as_root install -Dm755 -o root -g root "$TARGET_RICE/scripts/halcyon-kbd-sleep" /usr/lib/systemd/system-sleep/halcyon-kbd
+}
+if [[ "$SKIP_DRIVERS" != "true" ]]; then setup_kbd_sleep_hook; fi
 
 # ASUS laptops (Vivobook, Zenbook, TUF, ROG, ...): the kernel's asus-wmi driver already creates asus::kbd_backlight, but the Fn
 # key for it is handled inside the kernel (no key event reaches Hyprland) and its own copy of the level can go stale, so the

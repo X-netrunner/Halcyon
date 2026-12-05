@@ -43,40 +43,25 @@ Rectangle {
         Quickshell.execDetached(p.cmd)
     }
 
-    // a notification that has just arrived makes the card glow for a moment
-    property real flash: 0
-    NumberAnimation { id: flashAnim; target: hero; property: "flash"; from: 1; to: 0; duration: 1800; easing.type: Easing.OutCubic }
-    Component.onCompleted: if (arrived > 0 && Date.now() - arrived < 4000) flashAnim.start()
-
-    height: col.implicitHeight + 32
+    height: col.implicitHeight + 40
     radius: pal.rLg
-    color: Qt.alpha(pal.surfaceHi, 0.5)
-    border.width: 1
-    border.color: Qt.alpha(tone, 0.22 + 0.35 * flash)
-
-    // a soft wash of the tone colour from the top, inside the rounded corners
-    Rectangle {
-        anchors.fill: parent
-        anchors.margins: 1
-        radius: hero.radius - 1
-        gradient: Gradient {
-            GradientStop { position: 0.0; color: Qt.alpha(hero.tone, 0.13) }
-            GradientStop { position: 1.0; color: Qt.alpha(hero.tone, 0.0) }
-        }
-    }
+    color: Qt.alpha(pal.surfaceHi, 0.42)
+    // no glow, no colour wash: a quiet glass card (only an urgent one is ringed)
+    border.width: critical ? 1 : 0
+    border.color: Qt.alpha(pal.bad, 0.45)
 
     HoverHandler { id: hov }
     MouseArea { anchors.fill: parent; onClicked: hero.runDefault() }
 
     ColumnLayout {
         id: col
-        anchors { left: parent.left; right: parent.right; top: parent.top; margins: 16 }
-        spacing: 4
+        anchors { left: parent.left; right: parent.right; top: parent.top; margins: 20 }
+        spacing: 6
 
         RowLayout {
             Layout.fillWidth: true
-            Layout.bottomMargin: 8
-            spacing: 12
+            Layout.bottomMargin: 10
+            spacing: 14
             NotifIcon {
                 pal: hero.pal
                 notif: hero.notif
@@ -91,10 +76,9 @@ Rectangle {
             Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                 Layout.fillWidth: true
                 text: (hero.notif && hero.notif.appName ? hero.notif.appName : "") + (hero.rel() !== "" ? "  ·  " + hero.rel() : "")
-                color: hero.tone
+                color: hero.critical ? hero.tone : hero.pal.muted
                 font.family: hero.pal.uiFont
                 font.pixelSize: hero.pal.tCap
-                font.weight: Font.Medium
                 elide: Text.ElideRight
             }
             Rectangle {
@@ -126,14 +110,14 @@ Rectangle {
             color: Qt.alpha(hero.pal.text, 0.72)
             font.family: hero.pal.uiFont
             font.pixelSize: hero.pal.tBody + 1
-            lineHeight: 1.1
+            lineHeight: 1.18
             wrapMode: Text.Wrap
             maximumLineCount: 3
             elide: Text.ElideRight
         }
         RowLayout {
             visible: hero.extraActions.length > 0
-            Layout.topMargin: 8
+            Layout.topMargin: 10
             spacing: 6
             Repeater {
                 model: hero.extraActions

@@ -1,0 +1,8 @@
+[Unit]
+Description=Halcyon: smart network routing (one look, maybe one route change; does nothing while Settings > Smart routing is off)
+
+[Service]
+Type=oneshot
+ExecStart=%h/.config/Halcyon/scripts/net-route.sh
+Nice=10
+NoNewPrivileges=no

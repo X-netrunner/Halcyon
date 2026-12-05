@@ -79,6 +79,7 @@ var groups = [
     { id: "toggles", title: "Toggles", items: [
         { id: "display", label: "Display & Projector Manager (Mirror / Extend)", keys: "SUPER + P" },
         { id: "power", label: "Auto power manager", keys: "SUPER + ALT + P" },
+        { id: "wardrobe", label: "Wardrobe (saved looks)", keys: "SUPER + ALT + O" },
         { id: "caffeine", label: "Caffeine (screen stays awake)", keys: "SUPER + ALT + C" },
         { id: "focus", label: "Focus mode (timer, do not disturb, blocked apps)", keys: "SUPER + ALT + F" },
         { id: "gestures", label: "Touchpad edge gestures", keys: "SUPER + ALT + G" },

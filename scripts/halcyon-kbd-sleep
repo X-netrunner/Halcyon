@@ -1,0 +1,76 @@
+#!/bin/sh
+# halcyon-kbd-sleep: puts the keyboard light back after suspend / hibernate.
+# Installed as /usr/lib/systemd/system-sleep/halcyon-kbd (root). systemd calls it as:  halcyon-kbd pre|post  suspend|hibernate|...
+#
+# Why: on resume the firmware (ASUS: the "OOBE" lock flag) or asusd resets the light to off, AFTER the user-level undim (hypridle on-resume)
+# has already written the old level, and the 6 retries of `hal idle-dim undim` are over by then. This runs as root, from the system's own
+# resume hook, keeps trying for ~12 s, and also clears the ASUS lock flag first.
+#   pre   remember each keyboard light's level (if the idle dim had already turned it off, the level the dim saved is used)
+#   post  clear the ASUS lock flag, then write the level back and read it back until it sticks (background: never delays the resume)
+LEDS="${HALCYON_LEDS:-/sys/class/leds}"
+DIMFLAG="${HALCYON_DIMFLAG:-/dev/shm/halcyon-dim}"
+STATE="${HALCYON_KBD_STATE:-/run/halcyon-kbd-sleep}"
+DBG="${HALCYON_ASUS_DEBUG:-/sys/kernel/debug/asus-nb-wmi}"
+
+log() { printf '%s %s\n' "$(date +%T)" "$*" >> "$STATE/log" 2>/dev/null; }
+rd() { cat "$1" 2>/dev/null; }
+leds() { for d in "$LEDS"/*kbd_backlight* "$LEDS"/*kbd-backlight* "$LEDS"/*keyboard*backlight*; do [ -e "$d/brightness" ] && echo "$d"; done | sort -u; }
+
+case "$1" in
+  pre)
+    mkdir -p "$STATE" && chmod 755 "$STATE" || exit 0
+    rm -f "$STATE"/lvl.* 2>/dev/null
+    for d in $(leds); do
+      n=$(basename "$d"); v=$(rd "$d/brightness")
+      # the idle dim switches the light off and writes "kbd <device> <level>" to its flag: that level is the real one
+      if [ -r "$DIMFLAG" ]; then
+        dv=$(awk -v n="$n" '$1=="kbd" && $2==n {print $3; exit}' "$DIMFLAG" 2>/dev/null)
+        case "$dv" in ''|*[!0-9]*) ;; *) v=$dv ;; esac
+      fi
+      case "$v" in ''|*[!0-9]*) continue ;; esac
+      echo "$v" > "$STATE/lvl.$n"
+      log "pre $2: $n level $v"
+    done
+    ;;
+  post)
+    [ -d "$STATE" ] || exit 0
+    ls "$STATE"/lvl.* >/dev/null 2>&1 || exit 0
+    # background, detached from systemd's pipes: the resume must not wait for this
+    (
+      # 1. ASUS: clear the lock flag the firmware sets again on resume (same writes as scripts/asus-kbd-fix.sh)
+      if [ -d "$DBG" ]; then
+        echo 0x5002f > "$DBG/dev_id" 2>/dev/null
+        echo 0 > "$DBG/ctrl_param" 2>/dev/null; cat "$DBG/devs" >/dev/null 2>&1
+        echo 1 > "$DBG/ctrl_param" 2>/dev/null; cat "$DBG/devs" >/dev/null 2>&1
+        log "post $2: ASUS lock flag cleared"
+      fi
+      # 2. write the level, read it back, repeat: asusd / the firmware may swallow the first writes
+      i=0
+      while [ "$i" -lt 30 ]; do
+        done_all=1
+        for f in "$STATE"/lvl.*; do
+          [ -e "$f" ] || continue
+          n=${f##*/lvl.}; want=$(rd "$f"); d="$LEDS/$n"
+          [ -e "$d/brightness" ] || continue
+          max=$(rd "$d/max_brightness"); case "$max" in ''|*[!0-9]*) max=3 ;; esac
+          [ "$want" -gt "$max" ] && want=$max
+          now=$(rd "$d/brightness")
+          if [ "$now" != "$want" ]; then
+            done_all=0
+            echo "$want" > "$d/brightness" 2>/dev/null
+            # asusd keeps its own copy of the level and can write it back: tell it too (off|low|med|high)
+            if [ "$i" -ge 3 ] && command -v asusctl >/dev/null 2>&1 && [ "$n" = "asus::kbd_backlight" ]; then
+              case "$want" in 0) w=off ;; 1) w=low ;; 2) w=med ;; *) w=high ;; esac
+              asusctl leds set "$w" >/dev/null 2>&1
+            fi
+            log "post $2: $n want $want read $now try $((i+1))"
+          fi
+        done
+        [ "$done_all" = 1 ] && { [ "$i" -ge 2 ] && break; }       # it has to stay for two checks in a row: late overwrites happen
+        i=$((i+1)); sleep 0.4
+      done
+      log "post $2: done after $((i+1)) checks"
+    ) >/dev/null 2>&1 </dev/null &
+    ;;
+esac
+exit 0

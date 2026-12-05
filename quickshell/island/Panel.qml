@@ -426,9 +426,6 @@ Glass {
                 // Off = the icon alone (unlit); the signal and the rest stay in the hover bubble
                 label: root.net.wifi === "on" ? (root.net.ssid ? root.net.ssid : (root.net.eth ? "Ethernet" : "Not connected")) : ""
                 tipAlign: "left"
-                tip: root.net.wifi !== "on" ? "Wi-Fi off  ·  click to turn on"
-                   : (root.net.ssid ? "Connected to " + root.net.ssid : (root.net.eth ? "Ethernet" : "Wi-Fi on, not connected"))
-                     + "  ·  right-click for networks"
                 on: root.net.wifi === "on" || root.menu === "wifi"
                 onClicked: { root.toggleWifi(); if (root.menu === "wifi") root.later("wifi", 1500) }
                 onRightClicked: root.toggleMenu("wifi")
@@ -441,9 +438,6 @@ Glass {
                 maxLabel: 52
                 glyph: String.fromCodePoint(root.net.bt === "on" && !!root.net.btdev ? 0xF00B1 : 0xF00AF)
                 label: ""                                    // calm: the symbol alone (lit = on); device and battery are in the hover bubble
-                tip: root.net.bt !== "on" ? "Bluetooth off  ·  click to turn on"
-                   : (root.net.btdev ? root.net.btdev + (root.btBattery >= 0 ? "  ·  " + root.btBattery + "%" : "") : "Bluetooth on, no device")
-                     + "  ·  right-click for devices"
                 on: root.net.bt === "on" || root.menu === "bt"
                 onClicked: { root.toggleBt(); if (root.menu === "bt") root.later("bt", 1500) }
                 onRightClicked: root.toggleMenu("bt")
@@ -457,7 +451,6 @@ Glass {
                 glyph: root.audioGlyph(root.defaultSink ? root.defaultSink.kind : "speaker", root.defaultSink ? root.defaultSink.desc : "")
                 label: ""                                    // calm: the icon alone; the speaker name is in the hover bubble
                 tipAlign: "right"
-                tip: "Sound output: " + (root.defaultSink ? root.defaultSink.desc : "none") + "  ·  click to choose, right-click to mute"
                 on: root.menu === "audio"
                 onClicked: root.toggleMenu("audio")
                 onRightClicked: Quickshell.execDetached(["wpctl", "set-mute", "@DEFAULT_AUDIO_SINK@", "toggle"])
@@ -479,7 +472,6 @@ Glass {
                 glyph: String.fromCodePoint(0xF0003)
                 label: "Hotspot"
                 tipAlign: "left"
-                tip: root.hotspotOn ? "Hotspot on  ·  click to turn off" : "Hotspot off  ·  click to turn on"
                 on: root.hotspotOn
                 onClicked: root.toggleHotspot()
             }
@@ -490,7 +482,6 @@ Glass {
                 maxLabel: 90
                 glyph: String.fromCodePoint(0xF001D)
                 label: "Airplane"
-                tip: root.airplaneOn ? "Airplane mode on  ·  click to bring Wi-Fi and Bluetooth back" : "Airplane mode  ·  switches Wi-Fi and Bluetooth off"
                 on: root.airplaneOn
                 onClicked: root.toggleAirplane()
             }
@@ -503,8 +494,6 @@ Glass {
                 glyph: String.fromCodePoint(root.chargeGlyph)
                 label: root.chargeLimit > 0 && root.chargeLimit < 100 ? root.chargeLimit + "%" : "Full"
                 tipAlign: "right"
-                tip: root.chargeLimit > 0 && root.chargeLimit < 100 ? "Charge limit " + root.chargeLimit + "%  ·  protects the battery, click for full charge"
-                                                                   : "Full charge  ·  click to limit charging and protect the battery"
                 on: root.chargeLimit > 0 && root.chargeLimit < 100
                 onClicked: root.toggleChargeLimit()
             }
@@ -527,9 +516,6 @@ Glass {
                 stars: root.wifiLinked ? root.wifiStars : -1
                 caption: root.net.wifi !== "on" && !root.net.eth ? "Off" : (root.net.eth ? "Wired" : "Wi-Fi")
                 tipAlign: "left"
-                tip: root.net.wifi !== "on" ? "Wi-Fi off  ·  click to turn on"
-                   : (root.net.ssid ? "Connected to " + root.net.ssid + "  ·  signal " + Math.round(Number(root.net.signal) || 0) + "%" : (root.net.eth ? "Ethernet" : "Wi-Fi on, not connected"))
-                     + "  ·  right-click for networks"
                 on: root.net.wifi === "on" || root.menu === "wifi"
                 onClicked: { root.toggleWifi(); if (root.menu === "wifi") root.later("wifi", 1500) }
                 onRightClicked: root.toggleMenu("wifi")
@@ -542,9 +528,6 @@ Glass {
                 readonly property bool linked: root.net.bt === "on" && !!root.net.btdev
                 stars: linked && (!root.btPercent || !root.words) ? root.btStars : -1
                 caption: root.net.bt !== "on" ? "Off" : (!root.net.btdev ? "Bluetooth" : (root.btBattery >= 0 ? root.btBattery + "%" : "Connected"))
-                tip: root.net.bt !== "on" ? "Bluetooth off  ·  click to turn on"
-                   : (root.net.btdev ? root.net.btdev + (root.btBattery >= 0 ? "  ·  battery " + root.btBattery + "%" : "") : "Bluetooth on, no device")
-                     + "  ·  right-click for devices"
                 on: root.net.bt === "on" || root.menu === "bt"
                 onClicked: { root.toggleBt(); if (root.menu === "bt") root.later("bt", 1500) }
                 onRightClicked: root.toggleMenu("bt")
@@ -556,7 +539,6 @@ Glass {
                 glyph: root.audioGlyph(root.defaultSink ? root.defaultSink.kind : "speaker", root.defaultSink ? root.defaultSink.desc : "")
                 caption: root.muted ? "Muted" : Math.round(root.vol) + "%"
                 tipAlign: "right"
-                tip: "Sound output: " + (root.defaultSink ? root.defaultSink.desc : "none") + "  ·  click to choose, right-click to mute"
                 on: root.menu === "audio"
                 onClicked: root.toggleMenu("audio")
                 onRightClicked: Quickshell.execDetached(["wpctl", "set-mute", "@DEFAULT_AUDIO_SINK@", "toggle"])
@@ -569,7 +551,6 @@ Glass {
                 stars: root.hotspotOn ? Math.min(5, root.hotClients) : -1
                 caption: "Off"
                 tipAlign: "left"
-                tip: root.hotspotOn ? "Hotspot on  ·  " + root.hotClients + (root.hotClients === 1 ? " device" : " devices") + " connected  ·  click to turn off" : "Hotspot off  ·  click to turn on"
                 on: root.hotspotOn
                 onClicked: root.toggleHotspot()
             }
@@ -579,7 +560,6 @@ Glass {
                 pal: root.pal
                 glyph: String.fromCodePoint(0xF001D)
                 caption: "Airplane"
-                tip: root.airplaneOn ? "Airplane mode on  ·  click to bring Wi-Fi and Bluetooth back" : "Airplane mode  ·  switches Wi-Fi and Bluetooth off"
                 on: root.airplaneOn
                 onClicked: root.toggleAirplane()
             }
@@ -591,8 +571,6 @@ Glass {
                 // "Limit 80%", not a bare "80%": a battery glyph with a number next to it reads as the charge level, which this is not
                 caption: root.chargeLimit > 0 && root.chargeLimit < 100 ? "Limit " + root.chargeLimit + "%" : "Full"
                 tipAlign: "right"
-                tip: root.chargeLimit > 0 && root.chargeLimit < 100 ? "Charge limit " + root.chargeLimit + "%  ·  protects the battery, click for full charge"
-                                                                   : "Full charge  ·  click to limit charging and protect the battery"
                 on: root.chargeLimit > 0 && root.chargeLimit < 100
                 onClicked: root.toggleChargeLimit()
             }
@@ -642,8 +620,6 @@ Glass {
                         visible: root.shown("Wifi"); pal: root.pal; padX: 0; label: ""
                         glyph: String.fromCodePoint(root.net.eth ? 0xF0200 : 0xF0928)
                         tipAlign: "left"
-                        tip: root.net.wifi !== "on" ? "Wi-Fi off  ·  click to turn on"
-                           : (root.net.ssid ? "Connected to " + root.net.ssid : (root.net.eth ? "Ethernet" : "Wi-Fi on, not connected")) + "  ·  right-click for networks"
                         on: root.net.wifi === "on" || root.menu === "wifi"
                         onClicked: { root.toggleWifi(); if (root.menu === "wifi") root.later("wifi", 1500) }
                         onRightClicked: root.toggleMenu("wifi")
@@ -652,8 +628,6 @@ Glass {
                         Layout.preferredWidth: 44; Layout.preferredHeight: 44; Layout.alignment: Qt.AlignHCenter
                         visible: root.shown("Bt"); pal: root.pal; padX: 0; label: ""
                         glyph: String.fromCodePoint(root.net.bt === "on" && !!root.net.btdev ? 0xF00B1 : 0xF00AF)
-                        tip: root.net.bt !== "on" ? "Bluetooth off  ·  click to turn on"
-                           : (root.net.btdev ? root.net.btdev + (root.btBattery >= 0 ? "  ·  " + root.btBattery + "%" : "") : "Bluetooth on, no device") + "  ·  right-click for devices"
                         on: root.net.bt === "on" || root.menu === "bt"
                         onClicked: { root.toggleBt(); if (root.menu === "bt") root.later("bt", 1500) }
                         onRightClicked: root.toggleMenu("bt")
@@ -663,7 +637,6 @@ Glass {
                         visible: root.shown("Audio"); pal: root.pal; padX: 0; label: ""
                         glyph: root.audioGlyph(root.defaultSink ? root.defaultSink.kind : "speaker", root.defaultSink ? root.defaultSink.desc : "")
                         tipAlign: "right"
-                        tip: "Sound output: " + (root.defaultSink ? root.defaultSink.desc : "none") + "  ·  click to choose, right-click to mute"
                         on: root.menu === "audio"
                         onClicked: root.toggleMenu("audio")
                         onRightClicked: Quickshell.execDetached(["wpctl", "set-mute", "@DEFAULT_AUDIO_SINK@", "toggle"])
@@ -673,7 +646,6 @@ Glass {
                         visible: root.shown("Hotspot"); pal: root.pal; padX: 0; label: ""
                         glyph: String.fromCodePoint(0xF0003)
                         tipAlign: "left"
-                        tip: root.hotspotOn ? "Hotspot on  ·  " + root.hotClients + " connected  ·  click to turn off" : "Hotspot off  ·  click to turn on"
                         on: root.hotspotOn
                         onClicked: root.toggleHotspot()
                     }
@@ -681,7 +653,6 @@ Glass {
                         Layout.preferredWidth: 44; Layout.preferredHeight: 44; Layout.alignment: Qt.AlignHCenter
                         visible: root.shown("Airplane"); pal: root.pal; padX: 0; label: ""
                         glyph: String.fromCodePoint(0xF001D)
-                        tip: root.airplaneOn ? "Airplane mode on  ·  click to bring Wi-Fi and Bluetooth back" : "Airplane mode  ·  switches Wi-Fi and Bluetooth off"
                         on: root.airplaneOn
                         onClicked: root.toggleAirplane()
                     }
@@ -690,7 +661,6 @@ Glass {
                         visible: root.shown("Mic"); pal: root.pal; padX: 0; label: ""
                         glyph: String.fromCodePoint(root.micMuted ? 0xF036D : 0xF036C)
                         tipAlign: "right"
-                        tip: (root.micMuted ? "Microphone muted" : (root.defaultSource ? root.defaultSource.desc : "Microphone")) + "  ·  click to mute, right-click to choose"
                         on: !root.micMuted
                         onClicked: root.toggleMic()
                         onRightClicked: root.toggleMenu("mic")
@@ -710,7 +680,6 @@ Glass {
                             Layout.fillWidth: true; Layout.preferredHeight: 34
                             pal: root.pal; label: ""; padX: 0
                             glyph: String.fromCodePoint(modelData.g)
-                            tip: modelData.tip; tipAlign: "right"
                             on: root.modeOn(modelData.id)
                             onClicked: root.modeSet(modelData.id)
                         }
@@ -803,7 +772,6 @@ Glass {
                 pal: root.pal; padX: 0; label: ""
                 glyph: String.fromCodePoint(root.micMuted ? 0xF036D : 0xF036C)
                 tipAlign: "left"
-                tip: root.micMuted ? "Microphone muted  ·  click to unmute" : "Microphone on  ·  click to mute"
                 on: !root.micMuted
                 onClicked: root.toggleMic()
             }
@@ -814,7 +782,6 @@ Glass {
                 glyph: String.fromCodePoint(0xF0140)
                 // the input in use, so the pill is never an empty box (the full name is in the hover bubble)
                 label: root.micMuted ? "Muted" : (root.defaultSource && root.defaultSource.desc ? root.defaultSource.desc : "Microphone")
-                tip: (root.defaultSource ? root.defaultSource.desc : "Microphone") + "  ·  click to choose, right-click to mute"
                 on: root.menu === "mic"
                 onClicked: root.toggleMenu("mic")
                 onRightClicked: root.toggleMic()
@@ -857,7 +824,6 @@ Glass {
                 visible: root.shown("Mic"); pal: root.pal; padX: 0; label: ""
                 glyph: String.fromCodePoint(root.micMuted ? 0xF036D : 0xF036C)
                 tipAlign: "right"
-                tip: (root.micMuted ? "Microphone muted" : (root.defaultSource ? root.defaultSource.desc : "Microphone")) + "  ·  click to mute, right-click to choose"
                 on: !root.micMuted
                 onClicked: root.toggleMic()
                 onRightClicked: root.toggleMenu("mic")
@@ -894,7 +860,6 @@ Glass {
                 visible: root.shown("ExtraDim")
                 pal: root.pal
                 label: root.classic ? "Extra dim" : ""
-                tip: "Extra dim  ·  dims the screen below its lowest brightness"
                 glyph: String.fromCodePoint(0xF058F)
                 on: root.extraDim
                 onClicked: root.toggleExtraDim()
@@ -908,10 +873,10 @@ Glass {
             Layout.fillWidth: true
             spacing: 8
             visible: root.classic && root.shown("Power")
-            Chip { Layout.fillWidth: true; pal: root.pal; label: "Auto"; tipAlign: "left"; tip: root.powerModes[0].tip; on: root.autoPower; onClicked: root.setAuto() }
-            Chip { Layout.fillWidth: true; pal: root.pal; label: "Saver"; tip: root.powerModes[1].tip; on: root.profile === "power-saver"; onClicked: root.setProfile("power-saver") }
-            Chip { Layout.fillWidth: true; pal: root.pal; label: "Balanced"; tip: root.powerModes[2].tip; on: root.profile === "balanced"; onClicked: root.setProfile("balanced") }
-            Chip { Layout.fillWidth: true; pal: root.pal; label: "Perf"; tipAlign: "right"; tip: root.powerModes[3].tip; on: root.profile === "performance"; onClicked: root.setProfile("performance") }
+            Chip { Layout.fillWidth: true; pal: root.pal; label: "Auto"; tipAlign: "left"; on: root.autoPower; onClicked: root.setAuto() }
+            Chip { Layout.fillWidth: true; pal: root.pal; label: "Saver"; on: root.profile === "power-saver"; onClicked: root.setProfile("power-saver") }
+            Chip { Layout.fillWidth: true; pal: root.pal; label: "Balanced"; on: root.profile === "balanced"; onClicked: root.setProfile("balanced") }
+            Chip { Layout.fillWidth: true; pal: root.pal; label: "Perf"; tipAlign: "right"; on: root.profile === "performance"; onClicked: root.setProfile("performance") }
         }
 
         // power mode as four named tiles (Tiles); the words used to be in the hover bubble only, which made the row read as four
@@ -939,7 +904,6 @@ Glass {
                     pal: root.pal
                     glyph: String.fromCodePoint(modelData.g)
                     caption: modelData.label
-                    tip: modelData.tip; tipAlign: index === 0 ? "left" : (index === 3 ? "right" : "center")
                     on: root.modeOn(modelData.id)
                     onClicked: root.modeSet(modelData.id)
                 }
@@ -969,7 +933,6 @@ Glass {
                 glyph: 0xF0B34
                 quiet: true
                 active: !root.words
-                tip: root.words ? "Hide the words in this box" : "Show the words in this box"
                 onClicked: root.wordsToggled()
             }
         }
@@ -980,16 +943,14 @@ Glass {
             spacing: 8
             z: 2
             UTile { words: root.words; Layout.fillWidth: true; Layout.preferredHeight: 58; visible: root.shown("Caffeine"); pal: root.pal; caption: "Caffeine"; glyph: String.fromCodePoint(0xF0176)
-                tipAlign: "left"; tip: root.caffeine ? "Caffeine on  ·  click to turn off" : "Caffeine  ·  keeps the screen awake  ·  right-click for one hour"
+                tipAlign: "left"
                 on: root.caffeine; onClicked: root.toggleCaffeine(); onRightClicked: root.caffeineHour() }
             UTile { words: root.words; Layout.fillWidth: true; Layout.preferredHeight: 58; visible: root.shown("Record"); pal: root.pal; caption: root.isRecording ? "Stop" : "Record"; glyph: String.fromCodePoint(0xF0481)
-                tip: root.isRecording ? "Recording  ·  click to stop" : "Record the screen"
                 on: root.isRecording; onClicked: root.toggleRecord() }
             UTile { words: root.words; Layout.fillWidth: true; Layout.preferredHeight: 58; visible: root.shown("Focus"); pal: root.pal; caption: root.focusInfo.on ? root.focusText : "Focus"; glyph: String.fromCodePoint(0xF051B)
-                tip: root.focusInfo.on ? "Focus  ·  " + root.focusText : "Focus  ·  a timer with do-not-disturb"
                 on: root.focusInfo.on || root.focusOpen; onClicked: root.focusOpen = !root.focusOpen }
             UTile { words: root.words; Layout.fillWidth: true; Layout.preferredHeight: 58; pal: root.pal; caption: "Gaming"; glyph: String.fromCodePoint(0xF0297)
-                tipAlign: "right"; tip: root.gaming ? "Gaming mode on  ·  click to turn off" : "Gaming mode"
+                tipAlign: "right"
                 on: root.gaming; onClicked: root.toggleGaming() }
         }
         RowLayout {
@@ -998,11 +959,10 @@ Glass {
             visible: !root.classic
             spacing: 8
             z: 2
-            Chip { Layout.fillWidth: true; Layout.preferredHeight: 36; pal: root.pal; glyph: String.fromCodePoint(0xF0493); label: root.words ? "Settings" : ""
-                tip: "Settings"; onClicked: root.openSettings() }
+            Chip { Layout.fillWidth: true; Layout.preferredHeight: 36; pal: root.pal; glyph: String.fromCodePoint(0xF0493); label: root.words ? "Settings" : ""; onClicked: root.openSettings() }
             // the one action that can end the session: quiet at rest, red only while the pointer is on it
             Chip { Layout.fillWidth: true; Layout.preferredHeight: 36; pal: root.pal; danger: true; glyph: String.fromCodePoint(0xF0425); label: root.words ? "Power" : ""
-                tipAlign: "right"; tip: "Lock, log out, restart, shut down"; onClicked: root.openPower() }
+                tipAlign: "right"; onClicked: root.openPower() }
 
         }
 

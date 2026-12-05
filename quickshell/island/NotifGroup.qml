@@ -5,8 +5,7 @@ import Quickshell.Services.Notifications
 import "NotifOpen.js" as NO
 
 // One app's notifications in the "Grouped by app" look (Settings > Panels & notifications > Notification style):
-// a card with the app's icon, its name and three count dots (one lit for 1, two for 2, all three for 3 or more), and its
-// notifications listed inside.
+// a quiet card with the app's icon and name, and its notifications listed inside (no counts: the list is the count).
 //   click on a notification   run its default action (if any) and remove it
 //   ✕ in the header           remove all of this app's notifications
 Rectangle {
@@ -36,23 +35,23 @@ Rectangle {
         return Qt.formatDateTime(new Date(t), "d MMM")
     }
 
-    height: col.implicitHeight + 28
+    height: col.implicitHeight + 36
     radius: pal.rMd + 4
-    color: pal.zen ? pal.fill : Qt.alpha(pal.surface, 0.66)
+    color: pal.zen ? pal.fill : Qt.alpha(pal.surface, 0.50)
     border.width: pal.zen && !critical ? 0 : 1
-    border.color: critical ? Qt.alpha(pal.bad, 0.5) : pal.lineSoft
+    border.color: critical ? Qt.alpha(pal.bad, 0.45) : pal.lineSoft
 
     HoverHandler { id: ghov }
 
     ColumnLayout {
         id: col
-        anchors { left: parent.left; right: parent.right; top: parent.top; margins: 14 }
+        anchors { left: parent.left; right: parent.right; top: parent.top; margins: 18 }
         spacing: 0
 
         RowLayout {
             Layout.fillWidth: true
-            Layout.bottomMargin: 6
-            spacing: 10
+            Layout.bottomMargin: 8
+            spacing: 12
             NotifIcon {
                 pal: g.pal
                 notif: g.items.length > 0 ? g.items[0] : null
@@ -69,22 +68,6 @@ Rectangle {
                 font.pixelSize: g.pal.tBody + 1
                 font.weight: Font.Medium
                 elide: Text.ElideRight
-            }
-            // how many there are, as three dots instead of a number: 1 lights one, 2 lights two, 3 or more light all three
-            // (the rest stay dim). The exact number is the list below and the "3 notifications" line at the top of the centre.
-            Row {
-                spacing: 4
-                Layout.alignment: Qt.AlignVCenter
-                Repeater {
-                    model: 3
-                    delegate: Rectangle {
-                        required property int index
-                        width: 6; height: 6; radius: 3
-                        color: g.tone
-                        opacity: index < g.items.length ? 1 : 0.2
-                        Behavior on opacity { NumberAnimation { duration: g.pal.dFast; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
-                    }
-                }
             }
             Rectangle {
                 implicitWidth: 20; implicitHeight: 20; radius: 10
@@ -109,7 +92,7 @@ Rectangle {
                     return out
                 }
                 Layout.fillWidth: true
-                implicitHeight: itc.implicitHeight + 22
+                implicitHeight: itc.implicitHeight + 28
 
                 Rectangle { anchors.fill: parent; anchors.topMargin: 2; radius: g.pal.rSm; color: Qt.alpha(g.pal.surfaceHi, ihov.hovered ? 0.55 : 0); Behavior on color { ColorAnimation { duration: g.pal.dFast; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } } }
                 Rectangle { anchors.left: parent.left; anchors.right: parent.right; anchors.top: parent.top; height: 1; color: g.pal.lineSoft }
@@ -141,7 +124,7 @@ Rectangle {
                         }
                         Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                             text: g.rel(it.n ? it.n.id : 0)
-                            color: Qt.alpha(g.pal.muted, 0.9)
+                            color: Qt.alpha(g.pal.muted, 0.7)
                             font.family: g.pal.uiFont
                             font.pixelSize: g.pal.tCap
                         }
@@ -155,12 +138,12 @@ Rectangle {
                         color: Qt.alpha(g.pal.text, 0.72)
                         font.family: g.pal.uiFont
                         font.pixelSize: g.pal.tBody
-                        lineHeight: 1.1
+                        lineHeight: 1.18
                         wrapMode: Text.Wrap
                     }
                     RowLayout {
                         visible: it.extra.length > 0
-                        Layout.topMargin: 6
+                        Layout.topMargin: 8
                         spacing: 6
                         Repeater {
                             model: it.extra

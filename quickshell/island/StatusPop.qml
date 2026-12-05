@@ -1,5 +1,6 @@
 import QtQuick
 import QtQuick.Layouts
+import QtQuick.Shapes
 import Quickshell
 import Quickshell.Io
 import Quickshell.Wayland
@@ -19,6 +20,9 @@ Scope {
     property var stats: ({})
     property string profile: "balanced"
     property bool autoPower: false
+    property string look: "bar"            // bar (the top bar's fill, spacious and clean) | utility (the same glass as the utilities box) | constellation (night sky, stars, a gauge; Settings > Bar style > Wi-Fi / battery menu)
+    readonly property bool cons: look === "constellation"
+    readonly property bool clean: look === "bar"       // the bar's own look: the notch bar's fill, roomy rows, one sliding tab pill (CleanMenu.qml)
     property bool open: false
     property bool linger: false
     property string kind: "wifi"            // wifi | bt | battery
@@ -30,6 +34,7 @@ Scope {
     signal toggleBt()
     signal setProfile(string p)
     signal setAuto()
+    signal stylePicked(string style)       // the style chip in the tab row: utility | constellation
 
     function show(k, s, a, e) {
         var same = open && kind === k
@@ -130,6 +135,21 @@ Scope {
         return out
     }
 
+    function pickWifi(i) {
+        var n = root.wifi.nets[i]
+        if (!n || n.active || root.wifiWorking) return
+        if (n.secure && !n.saved) { root.askFor = n.ssid; return }
+        root.connectWifi(n.ssid, "")
+    }
+    function pickBt(i) {
+        var it = root.btItems[i]
+        if (!it || it.section) return
+        var d = root.bt.devs[it.devIndex !== undefined ? it.devIndex : i]
+        if (!d) return
+        Quickshell.execDetached(["bash", Quickshell.shellPath("scripts/bt-set.sh"), d.connected ? "disconnect" : "connect", d.mac, d.name])
+        root.later("bt", 2500)
+    }
+
     readonly property var modes: [
         { id: "power-saver", label: "Battery saver", hint: "Quiet and cool, the longest battery life", glyph: 0xF0079 },
         { id: "balanced",    label: "Balanced",      hint: "The everyday mode",                         glyph: 0xF0A8F },
@@ -158,15 +178,16 @@ Scope {
                 Keys.onEscapePressed: root.hide()
                 MouseArea { anchors.fill: parent; onClicked: root.hide() }
 
-                Rectangle {
+                Glass {
                     id: card
                     readonly property real gap: 8
-                    width: 320
-                    height: body.implicitHeight + 24
-                    radius: root.pal.rLg
-                    color: Qt.alpha(root.pal.bg, 0.94)
-                    border.width: 1
-                    border.color: root.pal.lineSoft
+                    pal: root.pal                       // the same pane as the utilities box (Panel.qml): same glass, hairline, corners, shadow
+                    width: root.clean ? 360 : 320
+                    height: body.implicitHeight + (root.clean ? 44 : 24)
+                    radius: root.clean ? 26 : root.pal.rXl
+                    opacityBody: root.clean ? Math.min(0.97, root.pal.glassBar + 0.26) : root.pal.glassSolid - 0.06       // the bar's own fill, so card and bar read as one
+                    jellyOn: false                      // the card has its own Jelly below, pinned to the side it opens from
+                    tint: root.cons ? Qt.rgba(0.04, 0.06, 0.17, 0.62) : "transparent"       // Constellation: a deep night-blue laid over the glass
                     // beside the bar, level with the icon, always inside the screen
                     x: {
                         if (root.side === "left") return root.edge + gap
@@ -188,22 +209,83 @@ Scope {
                     // squash and stretch while it grows out of the bar (Jelly.qml), pinned to the side it opens from
                     Jelly { target: card; pal: root.pal; originX: root.side === "left" ? 0 : root.side === "right" ? 1 : 0.5; originY: root.side === "top" ? 0 : root.side === "bottom" ? 1 : 0.5 }
 
+                    // Constellation: a few faint stars, kept away from the round corners
+                    Item {
+                        anchors.fill: parent
+                        visible: root.cons
+                        clip: true
+                        Repeater {
+                            model: [[0.09, 0.22, 2.2, 0.55], [0.92, 0.13, 1.8, 0.45], [0.95, 0.52, 2.4, 0.5], [0.06, 0.78, 1.8, 0.4], [0.84, 0.92, 2.0, 0.5], [0.45, 0.975, 1.6, 0.35], [0.6, 0.035, 1.6, 0.35], [0.24, 0.9, 1.4, 0.3]]
+                            delegate: Rectangle {
+                                required property var modelData
+                                x: modelData[0] * card.width; y: modelData[1] * card.height
+                                width: modelData[2]; height: width; radius: width / 2
+                                color: Qt.alpha(root.pal.text, modelData[3])
+                            }
+                        }
+                    }
+
                     ColumnLayout {
                         id: body
-                        anchors { left: parent.left; right: parent.right; top: parent.top; margins: 12 }
-                        spacing: 10
+                        anchors { left: parent.left; right: parent.right; top: parent.top; margins: root.clean ? 22 : 12 }
+                        spacing: root.clean ? 18 : 10
+
+                        // the bar look: one pill, the chosen tab slides under a soft highlight
+                        Rectangle {
+                            id: seg
+                            visible: root.clean
+                            Layout.fillWidth: true
+                            implicitHeight: 44
+                            radius: 22
+                            color: root.pal.fill
+                            readonly property var tabs: {
+                                var t = [{ k: "wifi", g: 0xF05A9, l: "Wi-Fi" }, { k: "bt", g: 0xF00AF, l: "Bluetooth" }]
+                                if (root.stats.hasBat === true) t.push({ k: "battery", g: 0xF0079, l: "Battery" })
+                                return t
+                            }
+                            readonly property int idx: { for (var i = 0; i < tabs.length; i++) if (tabs[i].k === root.kind) return i; return 0 }
+                            readonly property real cell: (width - 8) / tabs.length
+                            Rectangle {
+                                y: 4; height: seg.height - 8; radius: height / 2
+                                width: seg.cell; x: 4 + seg.idx * seg.cell
+                                color: root.pal.chosenFill
+                                Behavior on x { NumberAnimation { duration: root.pal.dMed; easing.type: Easing.BezierSpline; easing.bezierCurve: root.pal.curveFx } }
+                            }
+                            Repeater {
+                                model: seg.tabs
+                                delegate: Item {
+                                    id: tb
+                                    required property var modelData
+                                    required property int index
+                                    readonly property bool cur: root.kind === modelData.k
+                                    x: 4 + index * seg.cell; y: 4; width: seg.cell; height: seg.height - 8
+                                    Row {
+                                        anchors.centerIn: parent
+                                        spacing: 7
+                                        Text { anchors.verticalCenter: parent.verticalCenter; renderType: Text.QtRendering; text: String.fromCodePoint(tb.modelData.g); font.family: root.pal.font; font.pixelSize: 15
+                                            color: tb.cur ? root.pal.chosenText : root.pal.muted }
+                                        Text { anchors.verticalCenter: parent.verticalCenter; renderType: Text.QtRendering; font.hintingPreference: Font.PreferNoHinting; text: tb.modelData.l; font.family: root.pal.uiFont; font.pixelSize: root.pal.tBody
+                                            font.weight: tb.cur ? Font.Medium : Font.Normal
+                                            color: tb.cur ? root.pal.chosenText : root.pal.muted }
+                                    }
+                                    MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: root.pick(tb.modelData.k) }
+                                }
+                            }
+                        }
 
                         RowLayout {
+                            visible: !root.clean
                             Layout.fillWidth: true
                             spacing: 6
                             Chip { Layout.fillWidth: true; pal: root.pal; implicitHeight: 30; padX: 8; glyph: String.fromCodePoint(0xF05A9); label: "Wi-Fi"; on: root.kind === "wifi"; onClicked: root.pick("wifi") }
                             Chip { Layout.fillWidth: true; pal: root.pal; implicitHeight: 30; padX: 8; glyph: String.fromCodePoint(0xF00AF); label: "Bluetooth"; on: root.kind === "bt"; onClicked: root.pick("bt") }
                             Chip { Layout.fillWidth: true; pal: root.pal; implicitHeight: 30; padX: 8; glyph: String.fromCodePoint(0xF0079); label: "Battery"; visible: root.stats.hasBat === true; on: root.kind === "battery"; onClicked: root.pick("battery") }
+                            Chip { pal: root.pal; implicitHeight: 30; padX: 8; glyph: String.fromCodePoint(0xF03D8); label: root.cons ? "Utility" : "Night"; on: false; onClicked: root.stylePicked(root.cons ? "utility" : "constellation") }     // one click switches the look of this menu (the same setting as in Settings)
                         }
 
                         DeviceMenu {
                             id: wifiMenu
-                            visible: root.kind === "wifi"
+                            visible: root.kind === "wifi" && !root.clean
                             Layout.fillWidth: true
                             pal: root.pal
                             title: "Wi-Fi"
@@ -234,7 +316,7 @@ Scope {
                         }
 
                         DeviceMenu {
-                            visible: root.kind === "bt"
+                            visible: root.kind === "bt" && !root.clean
                             Layout.fillWidth: true
                             pal: root.pal
                             title: "Bluetooth"
@@ -259,9 +341,145 @@ Scope {
                             }
                         }
 
-                        // ---- battery: the charge and the power mode
+                        // ---- the bar look: Wi-Fi and Bluetooth lists (CleanMenu.qml), the same data and actions as the two menus above
+                        CleanMenu {
+                            visible: root.clean && root.kind === "wifi"
+                            Layout.fillWidth: true
+                            pal: root.pal
+                            title: "Wi-Fi"
+                            hasPower: true
+                            loading: !root.wifiLoaded
+                            powered: root.wifiLoaded ? root.wifi.on === true : (root.net && root.net.wifi === "on")
+                            scanning: root.wifi.scanning === true
+                            items: root.wifiItems
+                            maxHeight: 300
+                            emptyText: "No networks in range"
+                            footer: "Network settings"
+                            askFor: root.askFor
+                            log: root.wifiLog
+                            logBusy: root.wifiWorking
+                            logTitle: root.wifiLogSsid
+                            onLogDismissed: root.wifiLog = []
+                            onPowerToggled: { root.toggleWifi(); root.later("wifi", 1500) }
+                            onRescanClicked: wifiProc.running = true
+                            onFooterClicked: { Quickshell.execDetached(["nm-connection-editor"]); root.hide() }
+                            onPicked: i => root.pickWifi(i)
+                            onPasswordSubmitted: pw => { if (root.wifiWorking) return; root.connectWifi(root.askFor, pw); root.askFor = "" }
+                            onAskCancelled: root.askFor = ""
+                        }
+                        CleanMenu {
+                            visible: root.clean && root.kind === "bt"
+                            Layout.fillWidth: true
+                            pal: root.pal
+                            title: "Bluetooth"
+                            hasPower: true
+                            loading: !root.btLoaded
+                            powered: root.btLoaded ? root.bt.on === true : (root.net && root.net.bt === "on")
+                            scanning: root.bt.scanning === true
+                            items: root.btItems
+                            maxHeight: 300
+                            emptyText: root.bt.scanning ? "Searching for devices..." : (root.bt.on ? "No devices found" : "Bluetooth is off")
+                            footer: "Bluetooth settings"
+                            onPowerToggled: { root.toggleBt(); root.later("bt", 1500) }
+                            onRescanClicked: { Quickshell.execDetached(["bash", Quickshell.shellPath("scripts/bt-set.sh"), "scan"]); btProc.running = true; root.later("bt", 1500) }
+                            onFooterClicked: { Quickshell.execDetached(["blueman-manager"]); root.hide() }
+                            onPicked: i => root.pickBt(i)
+                        }
+
+                        // ---- the bar look, battery: the charge, one thin bar, and the four power modes as roomy rows
                         ColumnLayout {
-                            visible: root.kind === "battery"
+                            id: barBat
+                            visible: root.kind === "battery" && root.clean
+                            Layout.fillWidth: true
+                            spacing: 16
+                            readonly property real pct: Math.max(0, Math.min(100, Number(root.stats.bat || 0)))
+                            readonly property bool low: pct <= 20 && !root.stats.charging && !root.stats.ac
+                            readonly property string est: String(root.stats.batEst || "")
+                            ColumnLayout {
+                                Layout.fillWidth: true
+                                spacing: 10
+                                RowLayout {
+                                    Layout.fillWidth: true
+                                    spacing: 12
+                                    Text { renderType: Text.QtRendering; font.hintingPreference: Font.PreferNoHinting
+                                        text: Math.round(barBat.pct) + "%"
+                                        color: barBat.low ? root.pal.bad : root.pal.text
+                                        font.family: root.pal.uiFont; font.pixelSize: 40; font.weight: Font.Medium }
+                                    ColumnLayout {
+                                        Layout.fillWidth: true
+                                        Layout.alignment: Qt.AlignVCenter
+                                        spacing: 1
+                                        Text { Layout.fillWidth: true; renderType: Text.QtRendering; font.hintingPreference: Font.PreferNoHinting; elide: Text.ElideRight
+                                            text: root.stats.charging ? "Charging" : (root.stats.ac ? "Plugged in" : "On battery")
+                                            color: root.pal.text; font.family: root.pal.uiFont; font.pixelSize: root.pal.tBody; font.weight: Font.Medium }
+                                        Text { Layout.fillWidth: true; visible: barBat.est !== "" && !root.stats.ac; renderType: Text.QtRendering; font.hintingPreference: Font.PreferNoHinting; elide: Text.ElideRight
+                                            text: barBat.est
+                                            color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: 12 }
+                                    }
+                                }
+                                Rectangle {
+                                    Layout.fillWidth: true
+                                    implicitHeight: 8; radius: 4
+                                    color: root.pal.fill
+                                    Rectangle {
+                                        height: parent.height; radius: 4
+                                        width: Math.max(parent.height, parent.width * barBat.pct / 100)
+                                        color: barBat.low ? root.pal.bad : root.pal.accent
+                                        Behavior on width { NumberAnimation { duration: root.pal.dMed; easing.type: Easing.BezierSpline; easing.bezierCurve: root.pal.curveFx } }
+                                    }
+                                }
+                            }
+                            ColumnLayout {
+                                Layout.fillWidth: true
+                                spacing: 4
+                                Text { renderType: Text.QtRendering; font.hintingPreference: Font.PreferNoHinting
+                                    Layout.leftMargin: 6; Layout.bottomMargin: 2
+                                    text: "Power mode"; color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: 12; font.letterSpacing: 0.2 }
+                                Repeater {
+                                    model: root.modes
+                                    delegate: Rectangle {
+                                        id: mrow
+                                        required property var modelData
+                                        readonly property bool cur: root.curMode === modelData.id
+                                        Layout.fillWidth: true
+                                        implicitHeight: 60
+                                        radius: 18
+                                        color: cur ? Qt.alpha(root.pal.accent, 0.12) : (mma.containsMouse ? root.pal.fill : "transparent")
+                                        Behavior on color { ColorAnimation { duration: root.pal.dFast; easing.type: Easing.BezierSpline; easing.bezierCurve: root.pal.curveFx } }
+                                        RowLayout {
+                                            anchors { fill: parent; leftMargin: 11; rightMargin: 18 }
+                                            spacing: 14
+                                            Rectangle {
+                                                implicitWidth: 38; implicitHeight: 38; radius: 19
+                                                color: mrow.cur ? Qt.alpha(root.pal.accent, 0.22) : root.pal.fill
+                                                Text { anchors.centerIn: parent; renderType: Text.QtRendering; text: String.fromCodePoint(mrow.modelData.glyph)
+                                                    color: mrow.cur ? root.pal.accent : root.pal.muted; font.family: root.pal.font; font.pixelSize: 17 }
+                                            }
+                                            ColumnLayout {
+                                                Layout.fillWidth: true
+                                                spacing: 2
+                                                Text { Layout.fillWidth: true; renderType: Text.QtRendering; font.hintingPreference: Font.PreferNoHinting; elide: Text.ElideRight
+                                                    text: mrow.modelData.label; color: root.pal.text; font.family: root.pal.uiFont; font.pixelSize: 14; font.weight: mrow.cur ? Font.Medium : Font.Normal }
+                                                Text { Layout.fillWidth: true; renderType: Text.QtRendering; font.hintingPreference: Font.PreferNoHinting; elide: Text.ElideRight
+                                                    text: mrow.modelData.hint; color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: 12 }
+                                            }
+                                            Text { visible: mrow.cur; renderType: Text.QtRendering; text: String.fromCodePoint(0xF012C); color: root.pal.accent; font.family: root.pal.font; font.pixelSize: 16 }
+                                        }
+                                        MouseArea {
+                                            id: mma
+                                            anchors.fill: parent
+                                            hoverEnabled: true
+                                            cursorShape: Qt.PointingHandCursor
+                                            onClicked: { if (mrow.modelData.id === "auto") root.setAuto(); else root.setProfile(mrow.modelData.id) }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+
+                        // ---- battery: the charge and the power mode (Utility look: a charge line and four rows)
+                        ColumnLayout {
+                            visible: root.kind === "battery" && !root.cons && !root.clean
                             Layout.fillWidth: true
                             spacing: 6
                             RowLayout {
@@ -288,9 +506,7 @@ Scope {
                                     Layout.fillWidth: true
                                     implicitHeight: 48
                                     radius: root.pal.rMd
-                                    color: cur ? Qt.alpha(root.pal.accent, 0.18) : (ma.containsMouse ? Qt.alpha(root.pal.surfaceHi, 0.85) : Qt.alpha(root.pal.surface, 0.6))
-                                    border.width: cur ? 1 : 0
-                                    border.color: Qt.alpha(root.pal.accent, 0.4)
+                                    color: cur ? root.pal.chosenFill : (ma.containsMouse ? root.pal.fillHover : root.pal.fill)
                                     Behavior on color { ColorAnimation { duration: root.pal.dFast; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
                                     RowLayout {
                                         anchors { fill: parent; leftMargin: 12; rightMargin: 12 }
@@ -313,6 +529,105 @@ Scope {
                                     }
                                 }
                             }
+                        }
+                        // ---- battery, Constellation look: a half-ring gauge for the charge, the four power modes as stars joined by one curved line
+                        ColumnLayout {
+                            id: consBat
+                            visible: root.kind === "battery" && root.cons
+                            Layout.fillWidth: true
+                            spacing: 4
+                            readonly property real pct: Math.max(0, Math.min(100, Number(root.stats.bat || 0)))
+                            readonly property bool low: pct <= 20 && !root.stats.charging && !root.stats.ac
+                            readonly property color gauge: low ? root.pal.bad : root.pal.accent
+                            readonly property string est: String(root.stats.batEst || "")
+                            readonly property var curDef: { for (var i = 0; i < root.modes.length; i++) if (root.modes[i].id === root.curMode) return root.modes[i]; return root.modes[0] }
+
+                            Item {
+                                Layout.fillWidth: true
+                                implicitHeight: 128
+                                Shape {
+                                    anchors.fill: parent
+                                    preferredRendererType: Shape.CurveRenderer
+                                    ShapePath {          // the track
+                                        strokeColor: Qt.alpha(root.pal.text, 0.12); strokeWidth: 9; fillColor: "transparent"; capStyle: ShapePath.RoundCap
+                                        PathAngleArc { centerX: consBat.width / 2; centerY: 112; radiusX: 94; radiusY: 94; startAngle: 180; sweepAngle: 180 }
+                                    }
+                                    ShapePath {          // the charge
+                                        strokeColor: consBat.gauge; strokeWidth: 9; fillColor: "transparent"; capStyle: ShapePath.RoundCap
+                                        PathAngleArc { centerX: consBat.width / 2; centerY: 112; radiusX: 94; radiusY: 94; startAngle: 180; sweepAngle: Math.max(0.5, 180 * consBat.pct / 100) }
+                                    }
+                                }
+                                ColumnLayout {
+                                    anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: 10 }
+                                    spacing: 0
+                                    Text { Layout.alignment: Qt.AlignHCenter; font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering
+                                        text: Math.round(consBat.pct) + "%"; color: consBat.low ? root.pal.bad : root.pal.text
+                                        font.family: root.pal.uiFont; font.pixelSize: 34; font.weight: Font.Medium }
+                                    Text { Layout.alignment: Qt.AlignHCenter; font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering
+                                        text: (root.stats.charging ? "Charging" : (root.stats.ac ? "Plugged in" : "On battery")) + (consBat.est !== "" && !root.stats.ac ? "  \u00b7  " + consBat.est : "")
+                                        color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: root.pal.tBody }
+                                }
+                            }
+
+                            // the modes: one star each, joined by a single soft curve; the chosen star is big and lit
+                            Item {
+                                id: sky
+                                Layout.fillWidth: true
+                                implicitHeight: 86
+                                readonly property var ys: [34, 16, 30, 14]
+                                function px(i) { return width * (i + 0.5) / 4 }
+                                // one soft curve through the four stars (a quadratic start, then smooth continuations)
+                                function curve() {
+                                    var mx = (px(0) + px(1)) / 2, my = (ys[0] + ys[1]) / 2 - 16
+                                    return "M " + px(0) + " " + ys[0] + " Q " + mx + " " + my + " " + px(1) + " " + ys[1] + " T " + px(2) + " " + ys[2] + " T " + px(3) + " " + ys[3]
+                                }
+                                Shape {
+                                    anchors.fill: parent
+                                    preferredRendererType: Shape.CurveRenderer
+                                    ShapePath {
+                                        strokeColor: Qt.alpha(root.pal.text, 0.28); strokeWidth: 1.5; fillColor: "transparent"
+                                        PathSvg { path: sky.curve() }
+                                    }
+                                }
+                                Repeater {
+                                    model: root.modes
+                                    delegate: Item {
+                                        id: star
+                                        required property var modelData
+                                        required property int index
+                                        readonly property bool cur: root.curMode === modelData.id
+                                        width: sky.width / 4; height: sky.height
+                                        x: index * width
+                                        Rectangle {          // the glow of the chosen one
+                                            visible: star.cur
+                                            width: 34; height: 34; radius: 17
+                                            x: star.width / 2 - 17; y: sky.ys[star.index] - 17
+                                            color: Qt.alpha(consBat.gauge, 0.18)
+                                        }
+                                        Rectangle {
+                                            width: star.cur ? 14 : 9; height: width; radius: width / 2
+                                            x: star.width / 2 - width / 2; y: sky.ys[star.index] - height / 2
+                                            color: star.cur ? consBat.gauge : Qt.alpha(root.pal.text, ma2.containsMouse ? 0.8 : 0.5)
+                                            Behavior on width { NumberAnimation { duration: root.pal.dFast } }
+                                        }
+                                        Text { anchors { horizontalCenter: parent.horizontalCenter; top: parent.top; topMargin: 52 }
+                                            font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering
+                                            text: ({ "power-saver": "Saver", "balanced": "Balanced", "performance": "Perf", "auto": "Auto" })[star.modelData.id]
+                                            color: star.cur ? root.pal.text : root.pal.muted
+                                            font.family: root.pal.uiFont; font.pixelSize: 12; font.weight: star.cur ? Font.Medium : Font.Normal }
+                                        MouseArea {          // a full-height column: easy to hit
+                                            id: ma2
+                                            anchors.fill: parent
+                                            hoverEnabled: true
+                                            cursorShape: Qt.PointingHandCursor
+                                            onClicked: { if (star.modelData.id === "auto") root.setAuto(); else root.setProfile(star.modelData.id) }
+                                        }
+                                    }
+                                }
+                            }
+                            Text { Layout.fillWidth: true; horizontalAlignment: Text.AlignHCenter; font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering
+                                text: consBat.curDef.hint; color: root.pal.muted; elide: Text.ElideRight
+                                font.family: root.pal.uiFont; font.pixelSize: root.pal.tBody }
                         }
                     }
                 }

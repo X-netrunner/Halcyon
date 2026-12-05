@@ -7,11 +7,12 @@ LazyLoader {
     property Item target
     property string text: ""
     property bool shown: false
+    property string side: "below"     // below (default) | right: beside the target, centred on it (the Startup window's icon rail)
     active: shown && text !== "" && target !== null
     PopupWindow {
         anchor.item: tip.target
-        anchor.rect.x: Math.round((tip.target.width - implicitWidth) / 2)
-        anchor.rect.y: tip.target.height + 6
+        anchor.rect.x: tip.side === "right" ? tip.target.width + 8 : Math.round((tip.target.width - implicitWidth) / 2)
+        anchor.rect.y: tip.side === "right" ? Math.round((tip.target.height - implicitHeight) / 2) : tip.target.height + 6
         implicitWidth: tipTxt.implicitWidth + 20
         implicitHeight: tipTxt.implicitHeight + 12
         color: "transparent"

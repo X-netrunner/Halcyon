@@ -9,6 +9,7 @@
 plain=false
 [ "$1" = "--plain" ] && { plain=true; shift; }
 ssid=$1; pw=$2
+mkdir -p "$HOME/.local/state/island" 2>/dev/null; : > "$HOME/.local/state/island/wifi-manual"      # you picked a network: the smart router leaves Wi-Fi alone for 30 min
 logf="${XDG_RUNTIME_DIR:-/tmp}/halcyon-wifi-connect.log"
 : > "$logf" 2>/dev/null
 t0=${EPOCHREALTIME:-$(date +%s.%N)}

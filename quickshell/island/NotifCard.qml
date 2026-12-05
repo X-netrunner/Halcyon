@@ -40,7 +40,7 @@ Item {
     readonly property bool layered: more > 0 && !groupOpen      // the folded layer is peeking out below
     readonly property int layerH: layered ? 10 : 0
     property real grow: 0                // 0 = folded shut, 1 = open
-    readonly property real fullH: content.implicitHeight + 36 + layerH
+    readonly property real fullH: content.implicitHeight + 42 + layerH
     property bool fromRight: true   // the side of the screen the popups sit on: with the border around the screen they slide out of it
     property string cornerJoin: ""    // "t" / "b": this card is the one in the screen corner, flush with the top / bottom border too
     readonly property real hideY: cornerJoin === "t" ? -(fullH + (pal ? pal.frameT : 0) + 30) : (cornerJoin === "b" ? (fullH + (pal ? pal.frameT : 0) + 30) : 0)
@@ -216,8 +216,8 @@ Item {
         RowLayout {
             id: content
             opacity: 1 - 0.8 * card.swipeP
-            anchors { left: parent.left; right: parent.right; top: parent.top; margins: 20 }
-            spacing: 12
+            anchors { left: parent.left; right: parent.right; top: parent.top; margins: 22 }
+            spacing: 14
 
             NotifIcon {
                 Layout.alignment: Qt.AlignTop
@@ -287,7 +287,7 @@ Item {
                     color: Qt.alpha(card.pal.text, 0.74)
                     font.family: card.pal.uiFont
                     font.pixelSize: 13
-                    lineHeight: 1.12
+                    lineHeight: 1.18
                     wrapMode: Text.Wrap
                 }
                 // the notification's own actions (everything but "default"): small chips, the first one highlighted.
@@ -369,7 +369,7 @@ Item {
             height: 2
             radius: 1
             width: (parent.width - 48) * card.life
-            color: Qt.alpha(card.tone, 0.45)
+            color: Qt.alpha(card.tone, 0.28)
         }
     }
 }

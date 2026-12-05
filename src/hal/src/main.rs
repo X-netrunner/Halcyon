@@ -41,6 +41,7 @@
 //!   hal timeline ...       <- scripts/timeline.py
 //!   hal system-profile ... <- scripts/halcyon-control.py (deep system audit & knowledge engine)
 //!   hal keep-clear         <- keeps floating windows out of the border and the bar (scripts/keep-clear.sh)
+//!   hal ws-guard           <- keeps a closing popup from pulling you back to the workspace it opened on (scripts/ws-guard.sh)
 //!   hal focus-log ...      <- scripts/focus-log.sh          (Focus streak: minutes per day)
 //!   hal lock               <- scripts/lock.sh               (island lock screen, hyprlock as the fallback)
 //!   hal theme [dark|light] <- scripts/theme.sh              (tell GTK / portals which theme the island uses)
@@ -110,6 +111,7 @@ mod toolstate;
 mod touchpad;
 mod util;
 mod wifips;
+mod wsguard;
 mod wsnav;
 
 fn usage() {
@@ -224,6 +226,7 @@ fn main() {
         }
         Some("filemap") | Some("system-filemap") => filemap::run(rest),
         Some("keep-clear") | Some("keepclear") => keepclear::run(),
+        Some("ws-guard") | Some("wsguard") => wsguard::run(),
         Some("focus-log") | Some("focuslog") => focuslog::run(rest),
         Some("lock") => lock::run(),
         Some("theme") => theme::run(rest),

@@ -143,9 +143,9 @@ Item {
     // the order of the command list: groups first, then this order inside each group (anything not listed goes last)
     readonly property var catOrder: ["system", "security", "desktop", "tools", "games", "power"]
     readonly property var cmdOrder: [
-        "builder", "grp:music", "grp:tools", "grp:toggles", "grp:modes",
+        "builder", "grp:modes",
         "settings", "display", "printer", "wifi", "bluetooth", "startupview", "quickterm", "cheatsheet", "reload", "versions", "tour",
-        "desktopedit", "bartoggle", "wallgallery", "weeklysky", "focusgraph", "wallpaper", "theme", "barstyle", "edgemode", "routing",
+        "desktopedit", "bartoggle", "wallgallery", "wardrobe", "weeklysky", "focusgraph", "wallpaper", "theme", "barstyle", "edgemode", "routing",
         "calendar", "notes", "notesall", "study", "luna", "clipboard", "screenshot", "capture", "music", "music-doctor", "lyrics", "queue", "ask", "do", "calc", "tool-colorpick", "tool-measure", "tool-wifi-qr", "tool-updates-now", "tool-updates-run", "tool-snippets", "tool-windows", "tool-mixer", "tool-zoom", "tool-vpn", "record", "extradim", "caffeine", "dnd", "notifications", "apps",
         "security", "firewall", "firewall-dashboard", "exceptions",
         "gamecenter", "games", "games-stop",
@@ -158,7 +158,7 @@ Item {
     readonly property var groupKeys: ["music", "tools", "toggles", "modes"]
     readonly property int cmdShort: 10
     readonly property var cmdCore: ["settings", "security", "wallgallery", "builder", "calendar", "notes", "clipboard", "screenshot", "capture",
-        "grp:tools", "ask", "calc", "quickterm", "cheatsheet", "startupview", "reload", "gamecenter", "games-stop", "power", "grp:modes"]
+        "ask", "calc", "cheatsheet", "startupview", "reload", "gamecenter", "games-stop", "power", "grp:modes"]
     property int cmdTucked: 0
     function cmdRank(c) {
         var ci = catOrder.indexOf(c.cat), oi = cmdOrder.indexOf(c.id)
@@ -170,12 +170,10 @@ Item {
         // ---- group rows: a few commands folded into one row. Enter on it opens the bar on that group (">builders ", like ">game ");
         // inside, the group's own commands are listed. The members are not in the short list or in ">." any more, but a word still finds them.
         { id: "builder", name: "Builders", desc: "Bar, Desktop, Widgets and Notifications: one window with a tab for each", glyph: 0xF0208, kw: "builder builders layout bar widgets desktop notification lock screen", cat: "desktop" },
-        { id: "grp:music", group: "music", name: "Music", desc: "Halcyon Music, lyrics, the queue and the music doctor", glyph: 0xF075A, kw: "music lyrics queue player song", cat: "tools" },
-        { id: "grp:tools", group: "tools", name: "Tools", desc: "Colour picker, measure, magnifier, Wi-Fi QR, volume per app, VPN, switch window, snippets, updates, extra dim", glyph: 0xF0A75, kw: "tools utilities picker measure zoom vpn mixer snippets updates dim", cat: "tools" },
-        { id: "grp:toggles", group: "toggles", name: "Quick toggles", desc: "Wi-Fi, Bluetooth, do not disturb, app routing, edge boxes hover / click", glyph: 0xF0928, kw: "toggle switch wifi bluetooth dnd routing edge", cat: "system" },
         { id: "grp:modes", group: "modes", name: "Power modes", desc: "Gaming, Cool, Caffeine and the Auto / Battery saver / Balanced / Performance profiles", glyph: 0xF0079, kw: "power mode profile gaming cool caffeine battery performance", cat: "power" },
         { id: "wallgallery", name: "Wallpaper gallery", desc: "Interactive 3D carousel & search gallery (Tide style)", glyph: 0xF024B, kw: "wallpapers gallery background images picker choose coverflow", cat: "desktop" },
         { id: "splash", name: "Play the splash", desc: "The login animation: moving stars and the Halcyon sparkle (click or any key skips it)", glyph: 0xF035B, kw: "splash logo intro boot login animation stars sparkle startup screen", cat: "system", hide: true },
+        { id: "wardrobe", name: "Wardrobe", desc: "Your saved looks as cards: wallpaper, widgets, colours, bar and effects. Save how it looks now, or wear another look with a doors animation", glyph: 0xF0A4B, kw: "wardrobe looks themes outfit save wallpaper widgets colours style switch change preset appearance", cat: "desktop" },
         { id: "weeklysky", name: "Weekly sky", desc: "Your week as stars: one for every focus session, finished task and calendar event. Save it as a picture to share", glyph: 0xF04CE, kw: "weekly sky week stars constellation focus tasks calendar wrapped share picture summary", cat: "desktop", hide: true },
         { id: "focusgraph", name: "Focus streak graph", desc: "Your streak with its flame, today's minutes against the goal, the last 14 days, 12 weeks and your milestones, with Start / Pause / Stop for a Focus session (Space). Also `halcyon focus-graph`, or click the Focus streak graph widget", glyph: 0xF051B, kw: "focus streak graph days best minutes pomodoro history stats", cat: "desktop", hide: true },
         { id: "startupview", name: "Startup & processes", desc: "Everything that starts with the desktop and what is running: RAM, CPU, switches, End", glyph: 0xF035B, kw: "startup autostart boot login processes running ram memory cpu htop task manager services apps kill end", cat: "system" },
@@ -185,7 +183,7 @@ Item {
         { id: "clipboard", name: "Clipboard history", desc: "What you copied lately: search, click or Enter to copy it back, delete one or clear all. Copies from password managers are not kept", glyph: 0xF014C, kw: "clipboard history copy paste copied clip cliphist recent wl-copy", cat: "tools" },
         { id: "screenshot", name: "Screenshot", desc: "A small menu: Region, Window or Full screen, then Copy, Save, Both or Text (Super + Shift + S)", glyph: 0xF0100, kw: "screenshot screen capture grim slurp region window full print snip snap", cat: "tools" },
         { id: "capture", name: "Record menu", desc: "Record a region, a window or the whole screen, or just audio, and pick the sound that goes with it (Super + Shift + R)", glyph: 0xF0EC2, kw: "capture record recording screen region video rec audio sound mic menu", cat: "tools" },
-        { id: "music", name: "Halcyon Music", desc: "Open Halcyon Music (Super + M)", glyph: 0xF075A, kw: "music halcyon halcyon-music spotify player song audio songs", cat: "tools", grp: "music" },
+        { id: "music", name: "Halcyon Music", desc: "Open Halcyon Music (Super + M)", glyph: 0xF075A, kw: "music halcyon halcyon-music spotify player song audio songs", cat: "tools", grp: "music", hide: true },
         { id: "music-doctor", name: "Music doctor", desc: "Run halcyon-musicd --doctor to check daemon status, token validity, cache integrity, and Spotify endpoint probes", glyph: 0xF0128, kw: "music doctor halcyon-music halcyon-musicd spotify test diagnostic probes cache check", cat: "tools", grp: "music" },
         { id: "lyrics", name: "Lyrics", desc: "The lyrics of the song that plays, in a panel on the side. Works with any player that shows up in the bar (Spotify app, browser, mpv ...): from a .lrc file next to the song, lrclib.net or lyrics.ovh, and spotify_player if you have it. Also the Lyrics chip on the music page", glyph: 0xF0387, kw: "lyrics song words music spotify sing text genius spotify_player", cat: "tools", grp: "music" },
         { id: "queue", name: "Music queue", desc: "What plays next on your Spotify account (needs spotify_player). Read-only: it shows the queue, it does not change it. Also the Queue chip on the music page", glyph: 0xF0CB9, kw: "queue next up music spotify playlist upcoming songs spotify_player", cat: "tools", grp: "music" },
@@ -226,11 +224,11 @@ Item {
         { id: "gaming", name: "Gaming mode", desc: "Performance profile, effects off, helpers stopped (toggle)", glyph: 0xF0297, kw: "game fast performance snappy", cat: "power", grp: "modes" },
         { id: "cool", name: "Cool mode", desc: "Turbo off and the CPU capped at 70 % so the computer runs cooler and quieter (toggle)", glyph: 0xF0717, kw: "cool temperature heat hot fan quiet thermal cpu", cat: "power", grp: "modes" },
         { id: "caffeine", name: "Caffeine (keep screen awake)", desc: "No dimming, idle lock or idle sleep until you turn it off (toggle)", glyph: 0xF0176, kw: "coffee awake sleep idle lock inhibit stay on", cat: "tools", grp: "modes" },
-        { id: "apps", name: "Background apps", desc: "Spotify, Discord ... running without a window: open or quit them", glyph: 0xF003B, kw: "running tray spotify discord quit close processes", cat: "tools" },
+        { id: "apps", name: "Background apps", desc: "Spotify, Discord ... running without a window: open or quit them", glyph: 0xF003B, kw: "running tray spotify discord quit close processes", cat: "tools", hide: true },
         { id: "routing", name: "App routing on / off", desc: "Send Spotify to the music workspace and Discord to communication when they open (toggle)", glyph: 0xF0A2D, kw: "spotify discord music communication workspace automatic move", cat: "desktop", grp: "toggles" },
         { id: "cheatsheet", name: "Shortcuts (cheatsheet)", desc: "Tree of every shortcut and gesture; change them or add your own", glyph: 0xF030C, kw: "keybinds keys shortcuts bindings gestures help", cat: "system" },
         { id: "notifications", name: "Notifications", desc: "Open the notification centre", glyph: 0xF009A, kw: "notifs inbox bell history", cat: "tools" },
-        { id: "quickterm", name: "Quick terminal", desc: "Pop-out terminal for one-shot commands and sysmode", glyph: 0xF0489, kw: "terminal shell command console sysmode run", cat: "system" },
+        { id: "quickterm", name: "Quick terminal", desc: "Pop-out terminal for one-shot commands and sysmode", glyph: 0xF0489, kw: "terminal shell command console sysmode run", cat: "system", hide: true },
         { id: "edgemode", name: "Edge boxes: hover / click", desc: "Open notifications, console and utilities by hovering the edge, or by clicking it", glyph: 0xF0A2D, kw: "edge hover click corner notifications console utilities toggle", cat: "desktop", grp: "toggles" },
         { id: "dnd", name: "Toggle do not disturb", desc: "Silence popups, keep storing notifications", glyph: 0xF009B, kw: "notifications mute quiet focus", cat: "tools", grp: "toggles" },
         { id: "barstyle", name: "Switch bar style", desc: "Island (floating pill) or Notch (hangs from the top edge)", glyph: 0xF0208, kw: "bar style notch island", cat: "desktop", hide: true },

@@ -12,6 +12,9 @@
         One switch for stars, blur, motion, screen brightness and the top bar. The first time you leave "custom" your own values are
         saved (state/profile.json); "custom" puts them back.
 
+  halcyon look [list|save NAME|apply NAME|undo|rename|delete|export|import]
+        Saved themes: remember the wallpaper, widgets, colours, bar styles and effects under a name (halcyon look --help).
+
   Plain files, no daemon: this only edits ~/.local/state/island/settings.json (the file the island reads at start), pushes the
   Hyprland effects directly, and asks the island to reload. It works from a terminal or a TTY (it finds the Hyprland session
   by itself), also when the island is not running or does not answer.
@@ -24,6 +27,7 @@
 Options: --no-reload (change the files only), --json (status as JSON).
 Exit status: 0 done, 1 failed, 2 usage, 3 refused (safe mode is on).
 """
+import importlib.util
 import json
 import os
 import shutil
@@ -511,6 +515,12 @@ def main(argv):
         if sub == "status":
             return status("--json" in flags)
         return profile_set(sub.lower(), reload)
+    if cmd in ("look", "looks"):
+        # saved themes (scripts/halcyon-looks.py): halcyon look save | apply | list | undo ...
+        spec = importlib.util.spec_from_file_location("halcyon_looks", os.path.join(os.path.dirname(os.path.abspath(__file__)), "halcyon-looks.py"))
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+        return mod.main(argv[1:])
     if cmd == "status":
         return status("--json" in flags)
     return passthrough(argv)

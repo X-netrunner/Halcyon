@@ -1,0 +1,149 @@
+#!/usr/bin/env python3
+"""halcyon-netroute : the ONE root helper of the smart network router (scripts/net-route.py runs it through sudo, no password).
+
+  halcyon-netroute apply ecmp IFACE:WEIGHT IFACE:WEIGHT ...   spread new connections over these links (weights 1-256)
+  halcyon-netroute apply single IFACE                         every new connection leaves through this link (the others stay as backup)
+  halcyon-netroute reset                                      back to what NetworkManager set up, everything removed
+  halcyon-netroute status                                     one line of JSON
+  add --dry-run to print what would be done and change nothing
+
+Safe by construction: it takes no free text, only interface names that exist (and are not lo / VPNs) and whole numbers; it adds ONE
+default route with metric 20 (NetworkManager's own default routes, metric 100 and up, are never touched, so `reset` is just deleting
+that one route); it never touches the routing tables, rules or cgroups of procnet-root.py (the programs you pinned in Startup &
+processes keep their network: their policy rule has priority 4800, before the main table this route lives in).
+Everything is gone after a reboot.
+"""
+import json, os, re, subprocess, sys
+
+DRY = "--dry-run" in sys.argv
+RUN = os.environ.get("HALCYON_NETROUTE_RUN", "/run/halcyon-netroute")
+STATE = RUN + "/state.json"
+METRIC = "20"
+TABLE = "halcyon_netroute"
+HASH = "/proc/sys/net/ipv4/fib_multipath_hash_policy"
+VPN = re.compile(r"^(wg|tun|tap|tailscale|ppp|zt|nordlynx|proton|mullvad|vpn)")
+
+
+def say(*a): print(*a, file=sys.stderr)
+
+
+def run(args, inp=None):
+    if DRY:
+        say("DRY:", " ".join(args), ("<<EOF\n" + inp + "EOF") if inp else "")
+        return subprocess.CompletedProcess(args, 0, "", "")
+    return subprocess.run(args, input=inp, capture_output=True, text=True)
+
+
+def iface_ok(n):
+    return bool(re.fullmatch(r"[A-Za-z0-9_.:@-]{1,15}", n)) and n != "lo" and not VPN.match(n) and os.path.isdir("/sys/class/net/" + n)
+
+
+def gateway(n):
+    env = os.environ.get("HALCYON_NETROUTE_GW", "")          # tests: "wlan0=192.168.1.1,enp3s0=10.0.0.1"
+    for kv in env.split(","):
+        if kv.startswith(n + "="): return kv.split("=", 1)[1]
+    for cmd in (["nmcli", "-g", "IP4.GATEWAY", "device", "show", n], ["ip", "-4", "route", "show", "default", "dev", n]):
+        try:
+            o = subprocess.run(cmd, capture_output=True, text=True, timeout=4).stdout
+        except Exception:
+            continue
+        m = re.search(r"\b(\d{1,3}(?:\.\d{1,3}){3})\b", o)
+        if m: return m.group(1)
+    return ""
+
+
+def addr(n):
+    env = os.environ.get("HALCYON_NETROUTE_ADDR", "")
+    for kv in env.split(","):
+        if kv.startswith(n + "="): return kv.split("=", 1)[1]
+    try:
+        o = subprocess.run(["ip", "-4", "-o", "addr", "show", "dev", n], capture_output=True, text=True, timeout=4).stdout
+        m = re.search(r"inet (\d{1,3}(?:\.\d{1,3}){3})", o)
+        return m.group(1) if m else ""
+    except Exception:
+        return ""
+
+
+def load():
+    try:
+        with open(STATE) as f: return json.load(f)
+    except Exception:
+        return {}
+
+
+def save(d):
+    if DRY: return
+    os.makedirs(RUN, exist_ok=True)
+    with open(STATE, "w") as f: json.dump(d, f)
+
+
+def reset(quiet=False):
+    run(["ip", "route", "del", "default", "metric", METRIC])
+    run(["nft", "delete", "table", "ip", TABLE])
+    st = load()
+    if st.get("hash") is not None and not DRY:
+        try:
+            with open(HASH, "w") as f: f.write(str(st["hash"]))
+        except Exception:
+            pass
+    save({})
+    if not quiet: say("reset: back to the normal routes")
+
+
+def apply(mode, items):
+    links = []
+    for it in items:
+        n, _, w = it.partition(":")
+        if not iface_ok(n): say("not a usable interface:", n); return 2
+        w = int(w) if w.isdigit() else 1
+        g = gateway(n)
+        if not g: say("no gateway known for", n); return 3
+        links.append((n, max(1, min(256, w)), g))
+    if not links or len(links) > 4 or (mode == "single" and len(links) != 1):
+        say("1 to 4 links (exactly 1 for single)"); return 2
+    st = load()
+    if "hash" not in st:
+        try:
+            with open(HASH) as f: st["hash"] = int(f.read().strip())
+        except Exception:
+            st["hash"] = None
+    run(["ip", "route", "del", "default", "metric", METRIC])
+    if mode == "single" or len(links) == 1:
+        n, w, g = links[0]
+        r = run(["ip", "route", "add", "default", "via", g, "dev", n, "metric", METRIC])
+    else:
+        if not DRY:
+            try:
+                with open(HASH, "w") as f: f.write("1")            # spread by the connection (addresses + ports), not only by the two hosts
+            except Exception: pass
+        cmd = ["ip", "route", "add", "default", "metric", METRIC]
+        for n, w, g in links: cmd += ["nexthop", "via", g, "dev", n, "weight", str(w)]
+        r = run(cmd)
+    if r.returncode != 0:
+        say("route failed:", (r.stderr or "").strip()); reset(True); return 4
+    # a program that picked its source address before the route was chosen may leave by the other link: give those packets the right one
+    rules = ""
+    for n, w, g in links:
+        a = addr(n)
+        if a: rules += '    oifname "%s" ip saddr != %s masquerade\n' % (n, a)
+    run(["nft", "delete", "table", "ip", TABLE])
+    if rules:
+        run(["nft", "-f", "-"], "table ip %s {\n  chain post {\n    type nat hook postrouting priority srcnat; policy accept;\n%s  }\n}\n" % (TABLE, rules))
+    st.update({"mode": mode, "links": [[n, w] for n, w, g in links]})
+    save(st)
+    return 0
+
+
+def main():
+    a = [x for x in sys.argv[1:] if x != "--dry-run"]
+    if not a: say(__doc__); return 2
+    if a[0] == "status":
+        print(json.dumps(load())); return 0
+    if os.geteuid() != 0 and not DRY: say("needs root (sudo)"); return 1
+    if a[0] == "reset": reset(); return 0
+    if a[0] == "apply" and len(a) >= 3 and a[1] in ("ecmp", "single"): return apply(a[1], a[2:])
+    say("usage: see the top of this file"); return 2
+
+
+if __name__ == "__main__":
+    sys.exit(main())

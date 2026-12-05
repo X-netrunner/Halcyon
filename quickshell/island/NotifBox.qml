@@ -96,7 +96,7 @@ Item {
         id: headerC
         ColumnLayout {
             width: parent ? parent.width : 0
-            spacing: Math.max(6, box.cfg.gap - 2)
+            spacing: 0
             NotifHeader {
                 Layout.fillWidth: true
                 pal: box.pal
@@ -107,7 +107,6 @@ Item {
                 onQuickClicked: { if (box.quick === "airplane") box.airplaneRequested(); else box.dndRequested(!box.dnd) }
                 onClearClicked: box.clearRequested()
             }
-            Rectangle { Layout.fillWidth: true; Layout.preferredHeight: 1; color: box.pal.lineSoft }
         }
     }
 
