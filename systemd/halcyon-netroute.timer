@@ -1,0 +1,10 @@
+[Unit]
+Description=Halcyon: smart network routing, every 30 seconds
+
+[Timer]
+OnBootSec=60
+OnUnitInactiveSec=30
+AccuracySec=5s
+
+[Install]
+WantedBy=timers.target

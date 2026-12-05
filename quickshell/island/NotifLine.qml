@@ -43,15 +43,10 @@ Item {
         Quickshell.execDetached(p.cmd)
     }
 
-    // a notification that has just arrived makes its dot glow for a moment
-    property real flash: 0
-    NumberAnimation { id: flashAnim; target: row; property: "flash"; from: 1; to: 0; duration: 1800; easing.type: Easing.OutCubic }
-    Component.onCompleted: if (arrived > 0 && Date.now() - arrived < 4000) flashAnim.start()
-
-    height: content.implicitHeight + 18
+    height: content.implicitHeight + 26
 
     Rectangle {
-        anchors { fill: parent; leftMargin: 62; bottomMargin: 6 }
+        anchors { fill: parent; leftMargin: 62; bottomMargin: 8 }
         radius: row.pal.rSm
         color: Qt.alpha(row.pal.surfaceHi, hov.hovered ? 0.55 : 0)
         Behavior on color { ColorAnimation { duration: row.pal.dFast; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
@@ -60,26 +55,21 @@ Item {
     MouseArea { anchors.fill: parent; onClicked: { row.runDefault() } }
 
     Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
-        x: 0; y: 3; width: 38
+        x: 0; y: 4; width: 38
         horizontalAlignment: Text.AlignRight
         text: row.rel()
-        color: Qt.alpha(row.pal.muted, 0.9)
+        color: Qt.alpha(row.pal.muted, 0.7)
         font.family: row.pal.uiFont
         font.pixelSize: row.pal.tCap
     }
-    // the rail, and the dot with a soft ring
-    Rectangle { x: 52; y: 20; width: 1; height: Math.max(0, row.height - 20); color: Qt.alpha(row.pal.text, 0.10) }
-    Rectangle {
-        x: 52.5 - width / 2; y: 8 + 5.5 - height / 2
-        width: 19; height: 19; radius: 9.5
-        color: Qt.alpha(row.tone, 0.14 + 0.30 * row.flash)
-    }
-    Rectangle { x: 52.5 - 5.5; y: 8; width: 11; height: 11; radius: 5.5; color: row.tone }
+    // the rail and a small plain dot (no ring, no glow); only an urgent one is coloured
+    Rectangle { x: 52; y: 18; width: 1; height: Math.max(0, row.height - 18); color: Qt.alpha(row.pal.text, 0.07) }
+    Rectangle { x: 52.5 - 4; y: 11 - 4; width: 8; height: 8; radius: 4; color: row.critical ? row.tone : Qt.alpha(row.pal.text, 0.45) }
 
     ColumnLayout {
         id: content
         anchors { left: parent.left; right: parent.right; top: parent.top; leftMargin: 72; rightMargin: 8 }
-        spacing: 2
+        spacing: 4
 
         RowLayout {
             Layout.fillWidth: true
@@ -87,10 +77,9 @@ Item {
             Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                 Layout.fillWidth: true
                 text: row.notif && row.notif.appName ? row.notif.appName : ""
-                color: row.tone
+                color: row.critical ? row.tone : row.pal.muted
                 font.family: row.pal.uiFont
-                font.pixelSize: 11
-                font.weight: Font.Medium
+                font.pixelSize: row.pal.tCap
                 elide: Text.ElideRight
             }
             Rectangle {
@@ -121,12 +110,12 @@ Item {
             color: Qt.alpha(row.pal.text, 0.72)
             font.family: row.pal.uiFont
             font.pixelSize: row.pal.tBody
-            lineHeight: 1.1
+            lineHeight: 1.18
             wrapMode: Text.Wrap
         }
         RowLayout {
             visible: row.extraActions.length > 0
-            Layout.topMargin: 6
+            Layout.topMargin: 8
             spacing: 6
             Repeater {
                 model: row.extraActions

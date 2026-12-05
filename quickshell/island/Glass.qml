@@ -10,6 +10,7 @@ Rectangle {
     property real opacityBody: pal.glass
     property bool shadow: true
     property real shadowScale: 1.0   // 1 = the usual soft shadow; a pane that wants it fainter (the Super+N note panel) sets less
+    property real shadowReach: 1.0   // 1 = the usual spread and drop; a pane that wants a tight shadow (the Super+N note panel) sets less
     property color tint: "transparent"   // a colour laid over the body (a widget uses the wallpaper accent here); transparent = none
     property bool flat: false       // no body, no hairline, no sheen: something else draws the surface (the notch shape)
     // Squash and stretch while this pane slides, grows, shrinks or pops open (Jelly.qml), so the notification box, the utilities box, the
@@ -141,8 +142,8 @@ Rectangle {
         radius: root.radius
         // calm: wider and fainter, the pane floats instead of sitting on a dark edge
         // new: wide, soft and a little deeper, the one pane floats over the wallpaper
-        spread: root.pal.zen ? 34 : root.pal.calm ? 28 : 22
-        drop: root.pal.zen ? 14 : root.pal.calm ? 10 : 6
+        spread: (root.pal.zen ? 34 : root.pal.calm ? 28 : 22) * root.shadowReach
+        drop: (root.pal.zen ? 14 : root.pal.calm ? 10 : 6) * root.shadowReach
         strength: (root.pal.zen ? 0.024 : root.pal.calm ? 0.02 : 0.026) * root.shadowScale
     }
 }

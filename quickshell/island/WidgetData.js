@@ -197,6 +197,31 @@ var catalog = [
         { k: "next", kind: "toggle", label: "Days to the full moon", def: true },
         { k: "south", kind: "toggle", label: "Southern hemisphere (turns it round)", def: false }
       ] },
+    { id: "agenda", cat: "info", name: "Agenda", icon: 0xF00ED, size: [280, 200], hint: "What is coming up in your calendar: the time, the title and the day under it (needs the calendar connected in Settings)",
+      styles: [["list", "List"], ["compact", "Compact"]],
+      opts: [
+        { k: "days", kind: "slider", label: "Days ahead (1 = only today)", def: 2, min: 1, max: 7, unit: "" },
+        { k: "max", kind: "slider", label: "Most events", def: 4, min: 1, max: 10, unit: "" },
+        { k: "dayLine", kind: "toggle", label: "Say the day under each event", def: true },
+        { k: "width", kind: "slider", label: "Width", def: 280, min: 200, max: 520, unit: " px" }
+      ] },
+    { id: "todo", cat: "desk", name: "To-do list", icon: 0xF0139, size: [280, 180], hint: "Your open tasks (from the notes); a click on the ring ticks one off",
+      styles: [["list", "List"], ["cards", "Cards"]],
+      opts: [
+        { k: "title", kind: "text", label: "Title", def: "To do", hintText: "To do, Today, Homework ..." },
+        { k: "source", kind: "chips", label: "What to list", def: "tasks", options: [["tasks", "Tasks only"], ["all", "Every open note"]] },
+        { k: "finished", kind: "toggle", label: "Keep the last two done ones, crossed out", def: true },
+        { k: "max", kind: "slider", label: "Most lines", def: 5, min: 1, max: 12, unit: "" },
+        { k: "width", kind: "slider", label: "Width", def: 280, min: 200, max: 520, unit: " px" }
+      ] },
+    { id: "github", cat: "info", name: "GitHub activity", icon: 0xF02A4, size: [380, 130], hint: "Your public contribution graph, streak and repo / star / follower counts (no sign-in: only public data, cached for 30 minutes)",
+      styles: [["grid", "Graph and numbers"], ["graph", "Graph only"], ["numbers", "Numbers only"]],
+      opts: [
+        { k: "user", kind: "text", label: "GitHub user name", def: "", hintText: "your name on github.com" },
+        { k: "weeks", kind: "slider", label: "Weeks shown", def: 16, min: 8, max: 53, unit: "" },
+        { k: "cell", kind: "slider", label: "Square size", def: 10, min: 6, max: 16, unit: " px" },
+        { k: "counts", kind: "toggle", label: "Show repos, stars and followers", def: true }
+      ] },
     { id: "horizon", cat: "time", name: "Horizon", icon: 0xF0150, size: [300, 70], hint: "A hairline with a glowing dot: how far through the day (or the year) you are, with its reflection",
       styles: [["horizon", "Horizon"], ["dual", "Day and year"], ["quiet", "Quiet"], ["arc", "Sun arc"], ["ticks", "Hour ticks"]],
       opts: [
@@ -232,7 +257,8 @@ var files = {
     music: "WMusic.qml", lyrics: "WLyrics.qml", viz: "WViz.qml", focus: "WFocus.qml", focusgraph: "WFocusGraph.qml", weeklystars: "WWeeklyStars.qml", workspaces: "WWorkspaces.qml", special: "WSpecial.qml", toggles: "WToggles.qml", shortcuts: "WToggles.qml",
     notes: "WNotes.qml", brief: "WBrief.qml", weather: "WWeather.qml", text: "WText.qml",
     console: "WConsole.qml", utilbox: "WBoxes.qml", appsbox: "WBoxes.qml",
-    moon: "WMoon.qml", horizon: "WHorizon.qml", breathe: "WBreathe.qml"
+    moon: "WMoon.qml", horizon: "WHorizon.qml", breathe: "WBreathe.qml",
+    agenda: "WAgenda.qml", todo: "WTodo.qml", github: "WGithub.qml"
 }
 function fileOf(type) { return files[type] || "WText.qml" }
 

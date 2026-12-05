@@ -13,6 +13,8 @@ nothing stays running in the background.
                                            Adaptive limits (Settings > Performance & memory > Limits): sample = one reading of Halcyon's RAM / CPU
                                            (the island runs it every 5 min while Adaptive is on), status = what has been learned (JSON), reset = start over.
                                            "list --auto" then reports the learned limits under "adaptive".
+  startup-view.py nets                     one line of JSON: the network interfaces a program can be pinned to (right click > Network):
+                                           [{ name, kind: wifi | ethernet | vpn | other, up, ip, ssid, default }]
   startup-view.py keep ID                  "Keep it": that startup item is not suggested for turning off any more
 
 "suggest" in the list is the window's Suggestions tab: startup items that are running and can be turned off because they do
@@ -99,6 +101,70 @@ def tree(seed, kids):
             continue
         out.add(p)
         st.extend(kids.get(p, []))
+    return out
+
+
+
+# ------------------------------------------------------------------ network (right click > Network, see procnet-root.py)
+NET_GROUP = "halcyon-net"
+
+
+def net_of(pid):
+    """\"\" (normal routing) | \"off\" | \"if:wlan0\" : the group scripts/procnet-root.py put this process in"""
+    try:
+        with open("/proc/%s/cgroup" % pid) as f:
+            for ln in f:
+                if ln.startswith("0::"):
+                    path = ln[3:].strip().split("/")
+                    if len(path) >= 3 and path[1] == NET_GROUP:
+                        g = path[2]
+                        return "off" if g == "off" else ("if:" + g[3:] if g.startswith("if-") else "")
+    except Exception:
+        pass
+    return ""
+
+
+def net_kind(name):
+    base = "/sys/class/net/" + name
+    if os.path.isdir(base + "/wireless") or os.path.isdir(base + "/phy80211"):
+        return "wifi"
+    try:
+        with open(base + "/type") as f:
+            arphrd = int(f.read().strip())
+    except Exception:
+        arphrd = 1
+    virtual = os.path.realpath(base).startswith("/sys/devices/virtual/")
+    if re.match(r"^(tun|tap|wg|tailscale|ppp|proton|nordlynx|mullvad|vpn|zt)", name) or arphrd in (65534, 512):
+        return "vpn"
+    if virtual:
+        return "other"                                    # docker0, veth..., virbr0, bridges
+    return "ethernet" if arphrd == 1 else "other"
+
+
+def nets():
+    out = []
+    try:
+        addrs = json.loads(sh(["ip", "-j", "-4", "addr", "show"], 3) or "[]")
+        routes = json.loads(sh(["ip", "-j", "route", "show", "default"], 3) or "[]")
+    except Exception:
+        return out
+    has_default = {r.get("dev") for r in routes}
+    for a in addrs:
+        name = a.get("ifname", "")
+        if name == "lo" or re.match(r"^(veth|docker|br-|virbr|vmnet|vboxnet|lxc|cni|flannel|ifb)", name):
+            continue
+        kind = net_kind(name)
+        if kind == "other":
+            continue
+        up = "UP" in (a.get("flags") or []) and a.get("operstate", "UP") in ("UP", "UNKNOWN") and bool(a.get("addr_info"))
+        ipv4 = next((x.get("local") for x in a.get("addr_info", []) if x.get("family") == "inet"), "")
+        ssid = ""
+        if kind == "wifi" and up:
+            m = re.search(r"SSID:\s*(.+)", sh(["iw", "dev", name, "link"], 2))
+            ssid = m.group(1).strip() if m else ""
+        out.append(dict(name=name, kind=kind, up=up, ip=ipv4, ssid=ssid, default=name in has_default))
+    order = {"ethernet": 0, "wifi": 1, "vpn": 2}
+    out.sort(key=lambda n: (not n["up"], order.get(n["kind"], 9), n["name"]))
     return out
 
 
@@ -597,10 +663,15 @@ def collect(ram_lim, cpu_lim):
         claimed.update(pids)
         it = dict(id=id_, kind=kind, name=name, desc=desc, pids=sorted(pids), count=len(pids),
                   mem=round(sum(procs[p]["pss"] for p in pids) / 1024, 1),
-                  cpu=round(sum(procs[p]["cpu"] for p in pids), 1), toggle=None, core=False, missing=False, off=False)
+                  cpu=round(sum(procs[p]["cpu"] for p in pids), 1), toggle=None, core=False, missing=False, off=False,
+                  pids_csv=",".join(str(p) for p in sorted(pids)), net=self_net(pids))
         it.update(extra)
         items.append(it)
         return it
+
+    def self_net(pids):
+        v = {net_of(p) for p in pids}
+        return v.pop() if len(v) == 1 else ("mixed" if v else "")
 
     def find(rx):
         r = re.compile(rx)
@@ -651,7 +722,8 @@ def collect(ram_lim, cpu_lim):
     plist = []
     for p in sorted(procs.values(), key=lambda x: -x["pss"])[:80]:
         plist.append(dict(pid=p["pid"], name=p["name"], cmd=p["cmd"][:160], mem=round(p["pss"] / 1024, 1), cpu=p["cpu"],
-                          owner=owner.get(p["pid"], ""), protected=bool(PROTECTED.search(p["cmd"])) or p["pid"] == os.getpid()))
+                          owner=owner.get(p["pid"], ""), protected=bool(PROTECTED.search(p["cmd"])) or p["pid"] == os.getpid(),
+                          net=net_of(p["pid"])))
     meminfo = {}
     try:
         for ln in open("/proc/meminfo"):
@@ -662,7 +734,7 @@ def collect(ram_lim, cpu_lim):
     items.sort(key=lambda it: (-it["mem"], it["name"].lower()))
     return (dict(
         health=health_report(items, procs, os.cpu_count() or 1, meminfo, ram_lim, cpu_lim),
-        items=items, procs=plist, n_procs=len(procs), suggest=suggestions(items), ncpu=os.cpu_count() or 1,
+        items=items, procs=plist, nets=nets(), n_procs=len(procs), suggest=suggestions(items), ncpu=os.cpu_count() or 1,
         session_mb=round(sum(p["pss"] for p in procs.values()) / 1024, 1),
         startup_mb=round(sum(it["mem"] for it in items), 1),
         total_mb=round(meminfo.get("MemTotal", 0) / 1024), avail_mb=round(meminfo.get("MemAvailable", 0) / 1024)))
@@ -700,6 +772,8 @@ def main():
             except (ValueError, IndexError):
                 return default
         cmd_list(max(100, num("--ram", DEF_RAM_MB)), max(1, num("--cpu", DEF_CPU_PCT)), "--auto" in a)
+    elif a[0] == "nets":
+        print(json.dumps(nets()))
     elif a[0] == "adapt-sample":
         cmd_adapt_sample()
     elif a[0] == "adapt-status":

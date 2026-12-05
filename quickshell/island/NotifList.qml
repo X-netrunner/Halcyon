@@ -206,15 +206,15 @@ ListView {
             width: cell.width
             sourceComponent: Component {
                 Item {
-                    height: 30
+                    height: 36
                     Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
-                        x: 62; y: 8
+                        x: 62; y: 14
                         text: cell.modelData.label
                         color: list.pal.muted
                         font.family: list.pal.uiFont
                         font.pixelSize: 11
                         font.weight: Font.DemiBold
-                        font.letterSpacing: list.pal.calm ? 0.2 : (0.9)
+                        font.letterSpacing: list.pal.calm ? 0.2 : 0.6
                         font.capitalization: list.pal.calm ? Font.MixedCase : Font.AllUppercase
                     }
                 }

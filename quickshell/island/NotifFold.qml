@@ -5,7 +5,7 @@ import Quickshell.Services.Notifications
 import "NotifOpen.js" as NO
 
 // One app in the "Constellation" look: a star on a dashed rail, the app's name and its newest notification next to it.
-// An app with several notifications shows a small count and folds open (click) to list all of them on one soft, rounded surface.
+// An app with several notifications shows a small arrow and folds open (click) to list all of them on one soft, rounded surface.
 //   click, one notification    run its default action (if any) and remove it
 //   click, several             fold open / closed
 //   ✕                          remove it (the whole app when folded)
@@ -67,14 +67,14 @@ Item {
         x: f.nodeX - 1
         y: f.first ? f.nodeY + 6 : 0
         height: Math.max(0, (f.last ? f.nodeY - 6 : f.height) - y)
-        color: Qt.alpha(f.pal.text, 0.16)
+        color: Qt.alpha(f.pal.text, 0.09)
     }
     StarNode {
         x: f.nodeX - size / 2
         y: f.nodeY - size / 2
-        size: 15
-        tone: f.tone
-        shine: hh.hovered || f.expanded ? 1 : 0.62
+        size: 11
+        tone: f.critical ? f.tone : f.pal.muted
+        shine: hh.hovered || f.expanded ? 0.95 : 0.55
         Behavior on shine { NumberAnimation { duration: f.pal.dFast; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
     }
 
@@ -83,7 +83,7 @@ Item {
         id: head
         x: 0; y: 0
         width: f.width
-        height: headCol.implicitHeight + 8
+        height: headCol.implicitHeight + 16
 
         HoverHandler { id: hh }
         MouseArea { anchors.fill: parent; onClicked: { if (f.multi) f.toggled(); else f.runDefault(f.lead) } }
@@ -91,7 +91,7 @@ Item {
         ColumnLayout {
             id: headCol
             anchors { left: parent.left; right: parent.right; top: parent.top; leftMargin: 46; rightMargin: 8 }
-            spacing: 1
+            spacing: 3
 
             RowLayout {
                 Layout.fillWidth: true
@@ -100,35 +100,17 @@ Item {
                 Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                     Layout.fillWidth: true
                     text: f.app
-                    color: f.tone
+                    color: f.critical ? f.tone : f.pal.muted
                     font.family: f.pal.uiFont
                     font.pixelSize: f.pal.tCap
-                    font.weight: Font.Medium
                     elide: Text.ElideRight
                 }
                 Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                     visible: !f.expanded && text !== ""
                     text: f.lead ? f.rel(f.lead.id) : ""
-                    color: Qt.alpha(f.pal.muted, 0.9)
+                    color: Qt.alpha(f.pal.muted, 0.7)
                     font.family: f.pal.uiFont
                     font.pixelSize: f.pal.tCap
-                }
-                // how many, only when there is more than one: a small round capsule with the number
-                Rectangle {
-                    visible: f.multi
-                    implicitHeight: 18
-                    implicitWidth: Math.max(18, cnt.implicitWidth + 10)
-                    radius: 9
-                    color: Qt.alpha(f.tone, 0.16)
-                    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
-                        id: cnt
-                        anchors.centerIn: parent
-                        text: f.items.length
-                        color: f.tone
-                        font.family: f.pal.uiFont
-                        font.pixelSize: 10
-                        font.weight: Font.DemiBold
-                    }
                 }
                 Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                     visible: f.multi
@@ -194,16 +176,16 @@ Item {
         x: 46
         y: head.height + 2
         width: f.width - 46 - 8
-        height: subCol.implicitHeight + 12
+        height: subCol.implicitHeight + 16
         radius: f.pal.rMd
-        color: Qt.alpha(f.pal.surface, 0.6)
+        color: Qt.alpha(f.pal.surface, 0.5)
         opacity: f.expanded ? 1 : 0
         visible: opacity > 0.01
         Behavior on opacity { NumberAnimation { duration: f.pal.dFast; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
 
         ColumnLayout {
             id: subCol
-            anchors { left: parent.left; right: parent.right; top: parent.top; margins: 6 }
+            anchors { left: parent.left; right: parent.right; top: parent.top; margins: 8 }
             spacing: 0
             Repeater {
                 model: f.items
@@ -213,7 +195,7 @@ Item {
                     required property var modelData
                     readonly property var n: modelData
                     Layout.fillWidth: true
-                    implicitHeight: itc.implicitHeight + 20
+                    implicitHeight: itc.implicitHeight + 26
 
                     Rectangle {
                         anchors.fill: parent
@@ -229,8 +211,8 @@ Item {
 
                     ColumnLayout {
                         id: itc
-                        anchors { left: parent.left; right: parent.right; top: parent.top; leftMargin: 10; rightMargin: 10; topMargin: 10 }
-                        spacing: 2
+                        anchors { left: parent.left; right: parent.right; top: parent.top; leftMargin: 12; rightMargin: 12; topMargin: 12 }
+                        spacing: 4
                         RowLayout {
                             Layout.fillWidth: true
                             spacing: 8
@@ -245,7 +227,7 @@ Item {
                             }
                             Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                 text: f.rel(it.n ? it.n.id : 0)
-                                color: Qt.alpha(f.pal.muted, 0.9)
+                                color: Qt.alpha(f.pal.muted, 0.7)
                                 font.family: f.pal.uiFont
                                 font.pixelSize: f.pal.tCap
                                 opacity: ihov.hovered ? 0 : 1
@@ -260,7 +242,7 @@ Item {
                             color: Qt.alpha(f.pal.text, 0.7)
                             font.family: f.pal.uiFont
                             font.pixelSize: f.pal.tBody
-                            lineHeight: 1.1
+                            lineHeight: 1.18
                             wrapMode: Text.Wrap
                             maximumLineCount: 3
                             elide: Text.ElideRight

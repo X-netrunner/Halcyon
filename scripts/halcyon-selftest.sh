@@ -54,7 +54,7 @@ QL=""
 for c in /usr/lib/qt6/bin/qmllint qmllint6 qmllint-qt6; do command -v "$c" >/dev/null 2>&1 && { QL=$c; break; }; done
 if [ -n "$QL" ]; then
   "$QL" -I "$DIR/quickshell/island" "$DIR"/quickshell/island/*.qml > "$tmp/qml" 2>&1
-  if grep -iE "is not a type|failed to import|could not resolve|syntax error|unexpected token|expected token" "$tmp/qml" | grep -v "Failed to import Quickshell" > "$tmp/qmlbad"; then
+  if grep -iE "is not a type|failed to import|could not resolve|syntax error|unexpected token|expected token" "$tmp/qml" > "$tmp/qmlbad"; then
     fail "QML lint (load-breaking errors)" "$(cat "$tmp/qmlbad")"
   else
     pass "QML lint (no load-breaking errors)"

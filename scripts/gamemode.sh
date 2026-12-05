@@ -16,7 +16,7 @@
 #   RECLAIM_RAM=yes
 #   FAN_BOOST=yes
 
-STATE=/dev/shm/halcyon-gamemode
+STATE="${HALCYON_GAMEMODE_STATE:-/dev/shm/halcyon-gamemode}"     # (the override is for tests/gamemode-power.test.sh)
 CONF="$HOME/.config/Halcyon/gamemode.conf"
 KILL="cava baloo_file baloo_file_extractor tracker-miner-fs-3 tracker-extract-3 syncthing dropbox nextcloud transmission-qt qbittorrent"
 STOP_SERVICES="halcyon-updates.timer"
@@ -170,14 +170,19 @@ off() {
   # Feral's gamemoded: stopped again if `on` started it
   [ "$gmd" = yes ] || systemctl --user stop gamemoded.service >/dev/null 2>&1
 
-  # Restore vendor fan/profile
-  if [ -n "$asus_prof" ] && command -v asusctl >/dev/null 2>&1; then
-    asusctl profile set "${asus_prof:-Balanced}" >/dev/null 2>&1 || true
+  # Power profile and manager: the user has the last word. Gaming mode put "performance" on ONCE; if that is still what is set (and
+  # Auto is not running), the profile from before is put back. If the user picked something else while Gaming mode was on (Battery
+  # saver, Balanced, or Auto), that choice is theirs and nothing here touches it.
+  now_prof=$(powerprofilesctl get 2>/dev/null || echo "")
+  mgr_now=no; systemctl --user is-active --quiet power-manager.service && mgr_now=yes
+  if [ "$mgr_now" = no ] && { [ "$now_prof" = performance ] || [ -z "$now_prof" ]; }; then
+    # Restore vendor fan/profile
+    if [ -n "$asus_prof" ] && command -v asusctl >/dev/null 2>&1; then
+      asusctl profile set "${asus_prof:-Balanced}" >/dev/null 2>&1 || true
+    fi
+    timeout 4 powerprofilesctl set "${profile:-balanced}" 2>/dev/null
+    [ "$auto" = yes ] && timeout 4 systemctl --user start power-manager.service 2>/dev/null
   fi
-
-  # Restore Power Profile & Manager
-  timeout 4 powerprofilesctl set "${profile:-balanced}" 2>/dev/null
-  [ "$auto" = yes ] && timeout 4 systemctl --user start power-manager.service 2>/dev/null
 
   # Restore background app priority
   for pid in $throttled_pids; do

@@ -18,10 +18,6 @@ Item {
     property real now: 0          // ticks while the centre is open, so "5m" stays fresh
     signal dismissRequested()
 
-    // a notification that has just arrived lights up its edge for a moment, then settles
-    property real flash: 0
-    NumberAnimation { id: flashAnim; target: row; property: "flash"; from: 1; to: 0; duration: 1800; easing.type: Easing.OutCubic }
-    Component.onCompleted: if (arrived > 0 && Date.now() - arrived < 4000) flashAnim.start()
 
     readonly property bool critical: notif ? notif.urgency === NotificationUrgency.Critical : false
     readonly property color tone: critical ? pal.bad : pal.accent
@@ -88,34 +84,14 @@ Item {
         transform: Translate { x: row.swipeX }
         opacity: 1 - 0.85 * row.swipeP * (row.leaving ? 1.2 : 0.6)
         width: row.width
-        height: content.implicitHeight + 28
+        height: content.implicitHeight + 36
         radius: row.pal.rMd + 2
         color: row.pal.zen ? (hov.hovered ? row.pal.fillHover : row.pal.fill)
-             : hov.hovered ? Qt.alpha(row.pal.surfaceHi, 0.92) : Qt.alpha(row.pal.surface, 0.66)
-        // new: no outline, only a critical one is ringed (and the short flash when it arrives)
-        border.width: row.pal.zen && !row.critical && row.flash < 0.02 ? 0 : 1
-        border.color: row.critical ? Qt.alpha(row.pal.bad, 0.5)
-                    : Qt.rgba(row.pal.accent.r, row.pal.accent.g, row.pal.accent.b, 0.06 + 0.45 * row.flash)
+             : hov.hovered ? Qt.alpha(row.pal.surfaceHi, 0.80) : Qt.alpha(row.pal.surface, 0.50)
+        // quiet: a soft glass fill, no outline (only an urgent one is ringed), no glow, no wash, no accent bar
+        border.width: row.critical ? 1 : 0
+        border.color: Qt.alpha(row.pal.bad, 0.45)
         Behavior on color { ColorAnimation { duration: row.pal.dFast; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
-
-        // a soft accent wash fading in from the left edge: stronger on hover and while it is new
-        Rectangle {
-            anchors.fill: parent
-            radius: parent.radius
-            gradient: Gradient {
-                orientation: Gradient.Horizontal
-                GradientStop { position: 0.0; color: Qt.alpha(row.tone, (row.pal.zen ? 0 : hov.hovered ? 0.10 : 0.05) + 0.12 * row.flash) }
-                GradientStop { position: 0.6; color: "transparent" }
-            }
-        }
-        // the accent edge: always there, brighter for urgent ones and for a new arrival
-        Rectangle {
-            x: 7; y: 14
-            width: 3; height: parent.height - 28; radius: 1.5
-            color: row.tone
-            visible: !row.pal.zen || row.critical || row.flash > 0.02      // new: only an urgent one keeps its edge
-            opacity: row.critical ? 0.95 : (row.pal.zen ? 0 : 0.30) + 0.60 * row.flash
-        }
 
         HoverHandler { id: hov }
 
@@ -156,7 +132,7 @@ Item {
 
             ColumnLayout {
                 Layout.fillWidth: true
-                spacing: 2
+                spacing: 4
 
                 // app name and how long ago, then a round remove button that appears on hover
                 RowLayout {
@@ -164,20 +140,19 @@ Item {
                     spacing: 6
                     Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                         text: row.notif && row.notif.appName ? row.notif.appName : ""
-                        color: row.pal.accent
+                        color: row.critical ? row.pal.bad : row.pal.muted
                         font.family: row.pal.uiFont
-                        font.pixelSize: 11
-                        font.weight: Font.Medium
+                        font.pixelSize: row.pal.tCap
                         elide: Text.ElideRight
                         Layout.maximumWidth: 150
                     }
-                    Rectangle { visible: row.rel() !== ""; width: 3; height: 3; radius: 1.5; color: Qt.alpha(row.pal.muted, 0.7) }
                     Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                         Layout.fillWidth: true
                         text: row.rel()
-                        color: Qt.alpha(row.pal.muted, 0.9)
+                        color: Qt.alpha(row.pal.muted, 0.7)
                         font.family: row.pal.uiFont
                         font.pixelSize: row.pal.tCap
+                        horizontalAlignment: Text.AlignRight
                     }
                     // sits above the row's click area, so it only removes
                     Rectangle {
@@ -221,12 +196,12 @@ Item {
                     color: Qt.alpha(row.pal.text, 0.72)
                     font.family: row.pal.uiFont
                     font.pixelSize: row.pal.tBody
-                    lineHeight: 1.1
+                    lineHeight: 1.18
                     wrapMode: Text.Wrap
                 }
                 RowLayout {
                     visible: row.extraActions.length > 0
-                    Layout.topMargin: 6
+                    Layout.topMargin: 8
                     spacing: 6
                     Repeater {
                         model: row.extraActions

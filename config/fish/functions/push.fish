@@ -1,12 +1,12 @@
-function push --description 'Sync and push Halcyon, ai-firewall, ai-antivirus, LUNA-AI, Filemanager, or Halcyon Music (push halcyon | firewall | antivirus | luna | fm | music | all)'
+function push --description 'Sync and push Halcyon, ai-firewall, ai-antivirus or LUNA-AI (push halcyon | firewall | antivirus | luna | all)'
     # The real work is scripts/sync-and-push.sh: it finds every Halcyon checkout on the
     # machine, lists them 1, 2, 3 ..., and syncs + pushes the one you pick.
-    # Companion projects (firewall, antivirus, luna, fm, music) are found by their GitHub remote
-    # (or matching unversioned folder) and go through the same script with --repo.
+    # ai-firewall, ai-antivirus and LUNA-AI are found by their GitHub remote (or matching unversioned folder)
+    # and go through the same script with --repo.
     set -l script "$HOME/.config/Halcyon/scripts/sync-and-push.sh"
     test -f "$script"; or set script "$HOME/Projects/Halcyon/scripts/sync-and-push.sh"
     test -f "$script"; or set script "$HOME/CustomHyprScripts/sync-and-push.sh"
-    set -l usage "usage: push halcyon|firewall|antivirus|luna|fm|music|all [number | --list | --dry-run | --yes | --force | -m \"message\"]"
+    set -l usage "usage: push halcyon|firewall|antivirus|luna|all [number | --list | --dry-run | --yes | --force | -m \"message\"]"
 
     if test (count $argv) -eq 0
         echo $usage
@@ -26,10 +26,6 @@ function push --description 'Sync and push Halcyon, ai-firewall, ai-antivirus, L
             __push_repo X-netrunner/ai-antivirus $argv[2..-1]
         case luna luna-ai
             __push_repo X-netrunner/LUNA-AI $argv[2..-1]
-        case fm filemanager halcyon-fm
-            __push_repo X-netrunner/Filemanager $argv[2..-1]
-        case music halcyon-music
-            __push_repo X-netrunner/halcyon-music $argv[2..-1]
         case all
             # one after the other; a failure in one does not stop the next
             set -l failed
@@ -37,8 +33,6 @@ function push --description 'Sync and push Halcyon, ai-firewall, ai-antivirus, L
             __push_repo X-netrunner/ai-firewall $argv[2..-1]; or set -a failed ai-firewall
             __push_repo X-netrunner/ai-antivirus $argv[2..-1]; or set -a failed ai-antivirus
             __push_repo X-netrunner/LUNA-AI $argv[2..-1]; or set -a failed LUNA-AI
-            __push_repo X-netrunner/Filemanager $argv[2..-1]; or set -a failed fm
-            __push_repo X-netrunner/halcyon-music $argv[2..-1]; or set -a failed music
             if test (count $failed) -gt 0
                 echo "push: not pushed: $failed" >&2
                 return 1
@@ -84,16 +78,6 @@ function __matches_repo --argument-names dir slug lower_name
                 test -f "$dir/Cargo.toml" -o -d "$dir/rules"; and return 0
             end
             test -d "$dir/rules" -a -d "$dir/xtask"; and return 0
-        case filemanager fm halcyon-fm
-            if test "$b" = "filemanager" -o "$b" = "halcyon-fm" -o "$b" = "fm"; or string match -q "*fm*" "$b"; or string match -q "*filemanager*" "$b"
-                test -f "$dir/Cargo.toml" -o -d "$dir/crates/fm-ui" -o -d "$dir/crates/fm-core"; and return 0
-            end
-            test -d "$dir/crates/fm-ui" -o -d "$dir/crates/fm-core"; and return 0
-        case halcyon-music music
-            if test "$b" = "halcyon-music" -o "$b" = "music"; or string match -q "*music*" "$b"
-                test -f "$dir/Cargo.toml" -o -d "$dir/crates/halcyon-musicd" -o -d "$dir/crates/halcyon-music"; and return 0
-            end
-            test -d "$dir/crates/halcyon-musicd" -o -d "$dir/crates/halcyon-music"; and return 0
         case '*'
             if test "$b" = "$lower_name"
                 return 0

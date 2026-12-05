@@ -137,15 +137,21 @@ game_off() {
   load_saved "$SAVE"; rm -f "$SAVE"
   local d i c
   for d in /sys/devices/system/cpu/cpu*/cpufreq/scaling_governor; do w "${S[gov]:-powersave}" "$d"; done
-  [ -n "${S[epp]:-}" ] && for d in /sys/devices/system/cpu/cpu*/cpufreq/energy_performance_preference; do w "${S[epp]}" "$d"; done
-  [ -n "${S[plat]:-}" ] && w "${S[plat]}" /sys/firmware/acpi/platform_profile
+  # only what Gaming mode itself set is put back: a profile picked by hand while it was on (Battery saver, Balanced) already changed
+  # the EPP and the platform profile, and writing the old values over it would undo that pick
+  if [ "$(rd /sys/devices/system/cpu/cpu0/cpufreq/energy_performance_preference)" = performance ]; then
+    [ -n "${S[epp]:-}" ] && for d in /sys/devices/system/cpu/cpu*/cpufreq/energy_performance_preference; do w "${S[epp]}" "$d"; done
+  fi
+  if [ "$(rd /sys/firmware/acpi/platform_profile)" = performance ]; then
+    [ -n "${S[plat]:-}" ] && w "${S[plat]}" /sys/firmware/acpi/platform_profile
+  fi
   [ -n "${S[swap]:-}" ] && w "${S[swap]}" /proc/sys/vm/swappiness
   [ -n "${S[vfs]:-}" ] && w "${S[vfs]}" /proc/sys/vm/vfs_cache_pressure
   [ -n "${S[boost]:-}" ] && w "${S[boost]}" /sys/devices/system/cpu/cpufreq/boost
   [ -n "${S[notb]:-}" ] && w "${S[notb]}" /sys/devices/system/cpu/intel_pstate/no_turbo
 
   # Restore vendor fan curves
-  [ -n "${S[asus_fan]:-}" ] && w "${S[asus_fan]}" /sys/devices/platform/asus-nb-wmi/throttle_thermal_policy
+  [ "$(rd /sys/devices/platform/asus-nb-wmi/throttle_thermal_policy)" = 1 ] && [ -n "${S[asus_fan]:-}" ] && w "${S[asus_fan]}" /sys/devices/platform/asus-nb-wmi/throttle_thermal_policy
   [ -n "${S[hp_therm]:-}" ] && w "${S[hp_therm]}" /sys/devices/platform/hp-wmi/thermal_profile
   [ -n "${S[hp_fan]:-}" ] && w "${S[hp_fan]}" /sys/devices/platform/hp-wmi/max_fan
 

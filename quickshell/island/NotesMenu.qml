@@ -132,11 +132,17 @@ Scope {
     }
     Process { id: actProc; onExited: root.nextAct() }
 
-    // Edit: the writing box under the list opens with the note's words in it; Enter saves them over the old ones
-    property string editId: ""              // the note being changed (\"\": the box adds a new one)
+    // Edit: the note's own row turns into a writing box right where it is; Enter saves, Shift+Enter is a new line, Esc cancels
+    property string editId: ""              // the note being changed (\"\": nothing is being edited)
     property string editText: ""
     property int editSeedN: 0
-    function startEdit(n) { editId = n.id; editText = n.text || ""; composing = true; editSeedN++ }
+    function startEdit(n) { composing = false; editText = n.text || ""; editId = n.id }
+    function cancelEdit() { editId = ""; editText = "" }
+    function saveEdit(t) {
+        var str = (t || "").trim()
+        if (!str || editId === "") { cancelEdit(); return }
+        act(["edit", editId, str]); editId = ""; editText = ""
+    }
     function toggleCompose() { editId = ""; editText = ""; composing = !composing; editSeedN++ }
     // Enter in the writing box: a change to the note being edited, or a new note
     function submitCompose(t) {
@@ -682,7 +688,8 @@ Scope {
                 height: col.implicitHeight + 32
                 radius: root.pal.rXl
                 opacityBody: root.pal.solid ? 1 : 0.90
-                shadowScale: 0.35           // the note line sat in a heavy dark halo; this keeps a faint one
+                shadowScale: 0.2            // the note line sat in a heavy dark halo; this keeps only a faint, tight one
+                shadowReach: 0.3            // (it used to reach 22-34 px around the box; now about 7-10 px)
                 border.color: root.pal.calm ? root.pal.line : Qt.alpha(root.pal.accent, 0.40)
                 opacity: qp.reveal
                 x: root.panelRight ? qp.width - width - 22 + (1 - qp.reveal) * width * 0.4
@@ -1165,6 +1172,7 @@ Scope {
                             y: wrap.firstOfSec ? secHead.height + 10 : 0
                             readonly property var modelData: wrap.modelData
                             readonly property bool hot: rowHover.hovered || aiOpen || picking
+                            readonly property bool editing: root.editId === wrap.nid     // this row is being edited in place
                             property bool expanded: false              // a long note shows its first lines until "Show more"
                             property bool aiOpen: false                // the AI / picture actions (Overview, Summarise, Describe ...) are shown
                             property bool copied: false
@@ -1315,6 +1323,7 @@ Scope {
                                         }
                                         Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                             id: noteTitle
+                                            visible: !noteRow.editing
                                             Layout.fillWidth: true
                                             text: root.titleOf(noteRow.modelData)
                                             color: noteRow.modelData.done ? root.pal.muted : root.pal.text
@@ -1326,8 +1335,87 @@ Scope {
                                             maximumLineCount: noteRow.expanded ? 100000 : 5
                                             elide: noteRow.expanded ? Text.ElideNone : Text.ElideRight
                                         }
+                                        // Edit in place: the note's words become a writing box right here
+                                        Rectangle {
+                                            id: inlineEdit
+                                            visible: noteRow.editing
+                                            Layout.fillWidth: true
+                                            Layout.preferredWidth: 0
+                                            Layout.preferredHeight: visible ? Math.max(64, Math.min(260, ied.contentHeight + 24)) + 30 : 0
+                                            radius: root.pal.rMd
+                                            color: root.pal.zen ? root.pal.field : Qt.alpha(root.pal.bg, 0.55)
+                                            border.width: 1
+                                            border.color: ied.activeFocus ? root.pal.accent : root.pal.lineSoft
+                                            onVisibleChanged: if (visible) Qt.callLater(function () { ied.text = root.editText; ied.forceActiveFocus(); ied.cursorPosition = ied.text.length })
+                                            Flickable {
+                                                id: iedFlick
+                                                anchors { left: parent.left; right: parent.right; top: parent.top; margins: 12 }
+                                                height: parent.height - 12 - 36
+                                                contentWidth: width
+                                                contentHeight: ied.contentHeight
+                                                clip: true
+                                                boundsBehavior: Flickable.StopAtBounds
+                                                function ensure() {
+                                                    var r = ied.cursorRectangle
+                                                    if (r.y < contentY) contentY = r.y
+                                                    else if (r.y + r.height > contentY + height) contentY = r.y + r.height - height
+                                                }
+                                                TextEdit {
+                                                    id: ied
+                                                    width: iedFlick.width
+                                                    color: root.pal.text
+                                                    selectionColor: Qt.alpha(root.pal.accent, 0.4)
+                                                    font.family: root.pal.uiFont
+                                                    font.pixelSize: root.pal.tBody
+                                                    font.hintingPreference: Font.PreferNoHinting
+                                                    wrapMode: TextEdit.WrapAtWordBoundaryOrAnywhere
+                                                    selectByMouse: true
+                                                    onCursorRectangleChanged: iedFlick.ensure()
+                                                    Keys.onPressed: e => {
+                                                        if ((e.key === Qt.Key_Return || e.key === Qt.Key_Enter) && !(e.modifiers & Qt.ShiftModifier)) { root.saveEdit(text); sin.forceActiveFocus(); e.accepted = true }
+                                                        else if (e.key === Qt.Key_Escape) { root.cancelEdit(); sin.forceActiveFocus(); e.accepted = true }
+                                                    }
+                                                }
+                                            }
+                                            Row {
+                                                anchors { right: parent.right; bottom: parent.bottom; rightMargin: 10; bottomMargin: 6 }
+                                                spacing: 6
+                                                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
+                                                    anchors.verticalCenter: parent.verticalCenter
+                                                    rightPadding: 6
+                                                    text: "Enter saves   \u00b7   Shift+Enter new line   \u00b7   Esc cancels"
+                                                    color: Qt.alpha(root.pal.muted, 0.85)
+                                                    font.family: root.pal.uiFont
+                                                    font.pixelSize: 10
+                                                }
+                                                Repeater {
+                                                    model: [ { k: "cancel", t: "Cancel" }, { k: "save", t: "Save" } ]
+                                                    delegate: Rectangle {
+                                                        required property var modelData
+                                                        width: bt.implicitWidth + 20; height: 24; radius: 12
+                                                        color: modelData.k === "save" ? Qt.alpha(root.pal.accent, bma.containsMouse ? 0.30 : 0.20) : (bma.containsMouse ? Qt.alpha(root.pal.accent, 0.12) : "transparent")
+                                                        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
+                                                            id: bt
+                                                            anchors.centerIn: parent
+                                                            text: modelData.t
+                                                            color: modelData.k === "save" ? root.pal.accent : root.pal.muted
+                                                            font.family: root.pal.uiFont
+                                                            font.pixelSize: 11
+                                                            font.weight: Font.Medium
+                                                        }
+                                                        MouseArea {
+                                                            id: bma
+                                                            anchors.fill: parent
+                                                            hoverEnabled: true
+                                                            cursorShape: Qt.PointingHandCursor
+                                                            onClicked: { if (modelData.k === "save") root.saveEdit(ied.text); else root.cancelEdit(); sin.forceActiveFocus() }
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                        }
                                         Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
-                                            visible: noteTitle.truncated || noteRow.expanded
+                                            visible: !noteRow.editing && (noteTitle.truncated || noteRow.expanded)
                                             text: noteRow.expanded ? "Show less" : "Show more"
                                             color: moreMa2.containsMouse ? root.pal.accent : root.pal.muted
                                             font.family: root.pal.uiFont
@@ -1530,7 +1618,7 @@ Scope {
                                 color: Qt.alpha(root.pal.surfaceHi, 0.97)
                                 border.width: 1
                                 border.color: root.pal.lineSoft
-                                opacity: noteRow.hot ? 1 : 0
+                                opacity: noteRow.hot && !noteRow.editing ? 1 : 0
                                 visible: opacity > 0.01
                                 Behavior on opacity { NumberAnimation { duration: root.pal.dFast; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
                                 Row {
