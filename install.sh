@@ -2984,7 +2984,7 @@ try run_as_user_cmd "Installing the user services (gestures start with the deskt
         "$TARGET_RICE/systemd/halcyon-notes-due.service" "$TARGET_RICE/systemd/halcyon-notes-due.timer" \
         "$TARGET_RICE/systemd/halcyon-updates.service" "$TARGET_RICE/systemd/halcyon-updates.timer" \
         "$TARGET_RICE/systemd/halcyon-versions-check.service" "$TARGET_RICE/systemd/halcyon-versions-check.timer" \
-        "$TARGET_RICE/systemd/halcyon-netroute.service" "$TARGET_RICE/systemd/halcyon-netroute.timer" \
+        "$TARGET_RICE/systemd/halcyon-netroute.service" "$TARGET_RICE/systemd/halcyon-netroute.timer" "$TARGET_RICE/systemd/halcyon-netroute-event.service" \
         "$TARGET_RICE/systemd/halcyon-explain@.service" "$UNITS/"
 if [[ "$DRY_RUN" != "true" ]] && have_systemd && user_bus_ready; then
     try run_cmd "Reloading the user systemd" user_systemctl daemon-reload
@@ -3041,6 +3041,17 @@ if [[ "$SKIP_TUNE" != "true" ]] && command -v sudo >/dev/null 2>&1 && command -v
             | write_root_file /etc/sudoers.d/halcyon-netroute 440 visudo -cf || warn_later "Could not install the sudo rule for halcyon-netroute: Smart routing will not be able to change routes."
     fi
     command -v nft >/dev/null 2>&1 || warn_later "nft (nftables) is missing: Smart routing needs it for the source-address fix ($(pkg_hint nftables))."
+fi
+
+# ---- NetworkManager dispatcher: the smart network router looks the moment a link comes up / goes down / changes (the 30 s timer stays as the fallback).
+# A root-owned script that only starts the router's own user service; it changes no route itself and does nothing while Smart routing is off.
+if [[ "$SKIP_TUNE" != "true" ]] && command -v nmcli >/dev/null 2>&1 && [[ -d /etc/NetworkManager || "$DRY_RUN" == "true" ]]; then
+    ND_SRC="$RICE_SOURCE/scripts/halcyon-netroute-dispatcher"; [[ -f "$ND_SRC" ]] || ND_SRC="$TARGET_RICE/scripts/halcyon-netroute-dispatcher"
+    if [[ -f "$ND_SRC" ]] && sed "s/__HALCYON_USER__/$TARGET_USER/" "$ND_SRC" | write_root_file /etc/NetworkManager/dispatcher.d/90-halcyon-netroute 755; then
+        have_systemd && try run_cmd "Enabling the NetworkManager dispatcher (Smart routing reacts at once to a cable or Wi-Fi change)" as_root systemctl enable NetworkManager-dispatcher.service
+    else
+        warn_later "Could not install the NetworkManager dispatcher script: Smart routing still works, it just notices a network change within 30 seconds."
+    fi
 fi
 
 # ---- gaming mode: the tools it works with

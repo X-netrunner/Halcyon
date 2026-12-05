@@ -8,7 +8,8 @@ the rest comes from api.github.com. The answer is cached for 30 minutes in ~/.ca
 often as it likes without hitting GitHub's limit (60 requests an hour without a sign-in). With no network the last answer is
 returned with "stale": true; with nothing cached the answer is {"error": "..."}.
 
-Output: { user, total, longest, current, weeks: [[level 0-4 or -1 for "no such day", x7], ...] (oldest first, Sunday on top),
+Output: { user, total, longest, current, last: "YYYY-MM-DD" (the last day the graph covers: the widget names the months from it),
+          weeks: [[level 0-4 or -1 for "no such day", x7], ...] (oldest first, Sunday on top),
           repos, stars, followers, fetched, stale }
 """
 import datetime
@@ -110,7 +111,7 @@ def fetch(user, weeks):
     if total is None:
         total = sum(c for _k, _l, c in days)
     longest, cur = streaks(days)
-    out = {"user": user, "total": total, "longest": longest, "current": cur, "weeks": to_weeks(days, 53),
+    out = {"user": user, "total": total, "longest": longest, "current": cur, "weeks": to_weeks(days, 53), "last": days[-1][0],
            "repos": None, "stars": None, "followers": None, "fetched": int(datetime.datetime.now().timestamp()), "stale": False}
     try:
         p = json.loads(get("https://api.github.com/users/%s" % user))

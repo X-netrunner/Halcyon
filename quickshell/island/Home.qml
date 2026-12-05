@@ -61,6 +61,7 @@ RowLayout {
     readonly property bool btShown: net.bt === "on" && (btMode === "on" || (btMode === "connected" && (net.btdev || "") !== ""))
     property bool showStats: false       // Settings > Bar: CPU / memory / temperature slide out while the pointer is on the bar
     signal statusClicked()
+    signal statusHover(string kind, Item item, bool on)   // the pointer rests on / leaves that icon (shell.qml opens the card on hover)
     signal statusPopup(string kind, Item item)   // a click on the Wi-Fi / Bluetooth / battery icon (shell.qml opens the pop-up under it)
     signal workspaceClicked(int wsId)
     signal workspaceScrolled(int dir)    // +1 = wheel up, -1 = wheel down (shell.qml runs ws-nav.sh; Settings > Workspaces > invert)
@@ -471,7 +472,7 @@ RowLayout {
                     textColor: row.pal.text
                     textFont: row.pal.uiFont
                     textPx: row.pal.tBody
-                    MouseArea { anchors.fill: parent; anchors.margins: -5; cursorShape: Qt.PointingHandCursor; onClicked: row.statusPopup("wifi", comboRing) }
+                    MouseArea { anchors.fill: parent; anchors.margins: -5; cursorShape: Qt.PointingHandCursor; hoverEnabled: true; onContainsMouseChanged: row.statusHover("wifi", comboRing, containsMouse); onClicked: row.statusPopup("wifi", comboRing) }
                 }
                 WifiIcon {
                     visible: row.showWifi && !row.combo
@@ -481,7 +482,7 @@ RowLayout {
                     look: row.wifiLook
                     tint: row.pal.text
                     size: 14
-                    MouseArea { anchors.fill: parent; anchors.margins: -5; cursorShape: Qt.PointingHandCursor; onClicked: row.statusPopup("wifi", parent) }
+                    MouseArea { anchors.fill: parent; anchors.margins: -5; cursorShape: Qt.PointingHandCursor; hoverEnabled: true; onContainsMouseChanged: row.statusHover("wifi", parent, containsMouse); onClicked: row.statusPopup("wifi", parent) }
                 }
                 Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                     visible: row.btShown && !row.combo
@@ -490,7 +491,7 @@ RowLayout {
                     font.family: row.pal.font
                     font.pixelSize: 14
                     anchors.verticalCenter: parent.verticalCenter
-                    MouseArea { anchors.fill: parent; anchors.margins: -5; cursorShape: Qt.PointingHandCursor; onClicked: row.statusPopup("bt", parent) }
+                    MouseArea { anchors.fill: parent; anchors.margins: -5; cursorShape: Qt.PointingHandCursor; hoverEnabled: true; onContainsMouseChanged: row.statusHover("bt", parent, containsMouse); onClicked: row.statusPopup("bt", parent) }
                 }
                 Row {
                     visible: row.showBat && row.stats.hasBat === true && !row.combo
@@ -525,6 +526,7 @@ RowLayout {
                         anchors.verticalCenter: parent.verticalCenter
                     }
                     TapHandler { onTapped: row.statusPopup("battery", parent) }
+                    HoverHandler { onHoveredChanged: row.statusHover("battery", parent, hovered) }
                 }
             }
         }

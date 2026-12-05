@@ -1,5 +1,5 @@
 [Unit]
-Description=Halcyon: smart network routing, every 30 seconds
+Description=Halcyon: smart network routing, every 30 seconds (the fallback: a network change is handled at once by halcyon-netroute-event)
 
 [Timer]
 OnBootSec=60

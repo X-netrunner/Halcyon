@@ -55,6 +55,23 @@ class Github(unittest.TestCase):
         self.assertEqual(weeks[1], [4, 0, -1, -1, -1, -1, -1])
         self.assertEqual(len(gs.to_weeks(days, 1)), 1)
 
+    def test_last_day_is_reported(self):
+        # the widget names the months from "last": it is the final day of the graph, and the last week column ends with it
+        days = [("2026-11-26", 1, 1), ("2026-11-27", 2, 2), ("2026-11-28", 3, 3)]
+        real = gs.get
+        def fake(url, timeout=12):
+            if "contributions" in url:
+                return page(days)
+            raise OSError("offline")
+        gs.get = fake
+        try:
+            out = gs.fetch("someone", 20)
+        finally:
+            gs.get = real
+        self.assertEqual(out["last"], "2026-11-28")
+        self.assertEqual(out["weeks"][-1], [-1, -1, -1, -1, 1, 2, 3])
+        self.assertEqual(datetime.date.fromisoformat(out["last"]).weekday(), 5)     # a Saturday: the last cell of a Sunday-first week
+
     def test_bad_name_is_refused(self):
         self.assertEqual(gs.main(["../etc/passwd"]), 2)
         self.assertEqual(gs.main([]), 2)

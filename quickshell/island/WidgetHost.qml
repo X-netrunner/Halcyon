@@ -14,7 +14,10 @@ Item {
     property var env                         // the shell: stats, net, player, focusState ... and the actions a widget can run
     property var item: null                   // { uid, type, px, py, scale, style, opts, look }
     property bool editing: false
-    property bool selected: false
+    property bool selected: false            // the one picked widget (it gets the name, the buttons and the corner dot)
+    property bool grouped: false             // one of SEVERAL picked widgets (Ctrl / Shift): outlined, dragged together
+    property bool inSel: false               // picked at all (alone or in a group)
+    property var movers: null                // function() -> the hosts that move together with a drag of this one (DeskWidgets.moversOf)
     property bool preview: false              // the Widget builder's big picture: no placement, sits at 0, 0
     property bool inert: false                // the lock screen: a click shield sits over the body, so nothing in it can be clicked or scrolled (a type in WD.lockButtons keeps its buttons)
     property real lockLum: -1                 // >= 0: this widget is on the lock screen, whose background is this bright (linear 0 .. 1): the blurred wallpaper under its tint sheet, or the plain theme colour
@@ -44,7 +47,8 @@ Item {
     readonly property real chainW: extL + vw + extR
     property var chainRoot: null              // the first widget of the chain this one belongs to (itself when it is not linked): dragging ANY widget of the chain drags that one, and the rest follow
 
-    signal picked(string uid)
+    signal picked(string uid, int mods)           // mods = the keyboard modifiers of the press (Ctrl / Shift add to the selection); -1 = a plain click on one of several picked widgets, no drag
+    signal droppedMany(var list)                  // several widgets were dragged together: [{ uid, px, py }]
     signal dragMoved(real guideX, real guideY)    // -1 = no guide line on that axis
     signal dropped(string uid, real px, real py)
     signal rescaled(string uid, real s)
@@ -225,8 +229,9 @@ Item {
 
     // natW = how wide it is on its own; linked widgets are all as wide as the widest of the chain (forceW)
     readonly property real natW: Math.max(24, ld.implicitWidth + pad * 2)
-    width: Math.max(natW, forceW)
-    height: Math.max(24, ld.implicitHeight + pad * 2)
+    // (whole pixels, like x / y: a fractional edge puts the hairline and every corner between two pixels)
+    width: Math.round(Math.max(natW, forceW))
+    height: Math.round(Math.max(24, ld.implicitHeight + pad * 2))
     scale: k
     transformOrigin: Item.TopLeft
     readonly property real vw: width * k
@@ -234,25 +239,40 @@ Item {
     // while the corner dot resizes, the top-left corner is pinned (the saved position is a fraction of the free room, which shrinks as the widget grows)
     // a linked widget sits linkGap px from its leader: straight above / below it (same left edge, same width), or beside it
     // (left / right, centred on it; its leader's width counts, so when the leader grows this one is pushed along, never overlapped)
-    x: preview ? 0 : (linked ? (linkSide === "right" ? linkHost.x + linkHost.vw + linkGap
+    // (the corner is rounded to a whole pixel: a fractional corner puts every letter and hairline between two pixels, which reads as soft, uneven text)
+    x: Math.round(xRaw)
+    y: Math.round(yRaw)
+    readonly property real xRaw: preview ? 0 : (linked ? (linkSide === "right" ? linkHost.x + linkHost.vw + linkGap
                                 : (linkSide === "left" ? linkHost.x - vw - linkGap : linkHost.x))
                              : (dragging ? dragX : (resizing ? pinX + extL : chainX(WD.posX(item || { px: 0 }, screenW, chainW, margin) + extL))))
-    y: preview ? 0 : (linked ? (linkSide === "above" ? linkHost.y - vh - linkGap
+    readonly property real yRaw: preview ? 0 : (linked ? (linkSide === "above" ? linkHost.y - vh - linkGap
                                 : (linkSide === "below" ? linkHost.y + linkHost.vh + linkGap
                                    : linkHost.y + (linkHost.vh - vh) / 2))
                              : (dragging ? dragY : (resizing ? pinY : WD.posY(item || { py: 0 }, screenH, vh, topInset, bottomInset))))
 
-    // move by dx, dy pixels (arrow keys)
-    function nudge(dx, dy) {
+    // where this widget lands when moved by dx, dy pixels (arrow keys): { uid, px, py }
+    function nudgeCalc(dx, dy) {
         var lo = margin + extL, hi = Math.max(lo, screenW - vw - margin - extR)
         var tlo = topInset, thi = Math.max(tlo, screenH - vh - bottomInset)
         var nx = Math.max(lo, Math.min(hi, x + dx)), ny = Math.max(tlo, Math.min(thi, y + dy))
-        dropped(uid, WD.fracX(nx - extL, screenW, chainW, margin), WD.fracY(ny, screenH, vh, topInset, bottomInset))
+        return { uid: uid, px: WD.fracX(nx - extL, screenW, chainW, margin), py: WD.fracY(ny, screenH, vh, topInset, bottomInset) }
+    }
+    function nudge(dx, dy) {
+        var c = nudgeCalc(dx, dy)
+        dropped(c.uid, c.px, c.py)
     }
     visible: item !== null && (!bodyHidden || editing || preview)
     opacity: (bodyHidden && editing) ? 0.4 : 1
 
     // ---- the surface
+    // ---- style families (WidgetData.js families): the colour of a solid box, of the hairline, and of a dark glass box
+    readonly property color fillBase: look.fill === "ink" ? "#0c0d12" : (look.fill === "paper" ? "#f3eee3" : pal.surface)
+    readonly property color edgeCol: look.edge === "soft" ? Qt.rgba(1, 1, 1, 0.14)
+                                     : (look.edge === "ink" ? Qt.rgba(0.35, 0.27, 0.2, 0.35) : Qt.alpha(accent, 0.28 + 0.4 * depth))
+    readonly property real inkMix: 0.35 * depth
+    readonly property color glassTint: look.fill === "ink"
+                                       ? Qt.rgba(0.04 + (accentRaw.r - 0.04) * inkMix, 0.04 + (accentRaw.g - 0.04) * inkMix, 0.07 + (accentRaw.b - 0.07) * inkMix, 0.9)
+                                       : boxTint
     readonly property real corner: look.surface === "pill" ? height / 2 : (look.radius >= 0 ? Math.min(look.radius, height / 2) : pal.rLg)
     // the shade of "Dim behind widgets": feathered over ~40 px so it reads as the wallpaper getting darker there, not as a box.
     // Layer alpha a with 1 - (1 - a)^n = dimAmt, so the middle is exactly as dark as asked.
@@ -280,23 +300,54 @@ Item {
         pal: host.pal
         jellyOn: false          // a desktop widget is sized and moved in the builder, it is not a box that opens
         radius: host.corner
-        tint: host.boxTint
+        tint: host.glassTint
         opacityBody: host.look.op
         shadow: host.look.shadow
+        shadowScale: 0.42                // a desktop widget rests on the wallpaper: a quiet, close shadow, not a dark ring round the box
+        shadowReach: 0.62
         border.width: host.look.border ? 1 : 0
-        border.color: Qt.alpha(host.accent, 0.28 + 0.4 * host.depth)
+        border.color: host.edgeCol
     }
     Item {
         visible: host.look.surface === "solid"
         anchors.fill: parent
-        Shadow { visible: host.look.shadow; z: -1; anchors.fill: parent; radius: host.corner }
+        Shadow { visible: host.look.shadow; z: -1; anchors.fill: parent; radius: host.corner; spread: 16; drop: 4; strength: 0.011 }
         Rectangle {
             anchors.fill: parent
             radius: host.corner
-            color: Qt.alpha(Qt.tint(host.pal.surface, host.boxTint), host.look.op)
+            color: Qt.alpha(Qt.tint(host.fillBase, host.boxTint), host.look.op)
             border.width: host.look.border ? 1 : 0
-            border.color: Qt.alpha(host.accent, 0.28 + 0.4 * host.depth)
+            border.color: host.edgeCol
         }
+    }
+    // Neon edge: a thin glow in the lit colour just outside the box (it takes the place of the shadow). A few feathered 1 px rings, like the halo below.
+    Item {
+        visible: host.look.glow && host.look.surface !== "clear"
+        anchors.fill: parent
+        Repeater {
+            model: 6
+            delegate: Rectangle {
+                required property int index
+                anchors.fill: parent
+                anchors.margins: -(index + 1)
+                radius: host.corner + index + 1
+                color: "transparent"
+                border.width: 1
+                border.color: Qt.alpha(host.accent, 0.34 * Math.pow(1 - index / 6, 1.6))
+            }
+        }
+    }
+    // Bento tile: a 1 px light line just inside the top edge
+    Rectangle {
+        visible: host.look.shine && (host.look.surface === "solid" || host.look.surface === "glass")
+        anchors.top: parent.top
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.topMargin: 1
+        anchors.leftMargin: Math.min(host.corner * 0.6, host.width / 4)
+        anchors.rightMargin: Math.min(host.corner * 0.6, host.width / 4)
+        height: 1
+        color: Qt.rgba(1, 1, 1, 0.14)
     }
     Rectangle {
         visible: host.look.surface === "outline"
@@ -324,23 +375,28 @@ Item {
                 anchors.fill: parent
                 anchors.margins: -(index * 3 - 2)
                 radius: Math.max(host.corner, 8) + index * 3
-                color: Qt.rgba(0, 0, 0, 0.026 * halo.strength)
+                color: Qt.rgba(0, 0, 0, 0.016 * halo.strength)
             }
         }
     }
 
     // ---- the body
-    Loader {
-        id: ld
-        x: host.pad; y: host.pad
-        width: Math.max(0, host.width - host.pad * 2)     // the body is as wide as the frame: a linked widget stretches to the shared width
-        asynchronous: false
-        function load() {
-            if (!host.item) return
-            setSource(Qt.resolvedUrl(WD.fileOf(host.type)), { w: host })
+    // (the clip is a plain rectangle, never a layer: a layer would be drawn small and stretched, which is what makes text soft)
+    Item {
+        anchors.fill: parent
+        clip: host.look.surface !== "clear"
+        Loader {
+            id: ld
+            x: host.pad; y: host.pad
+            width: Math.max(0, host.width - host.pad * 2)     // the body is as wide as the frame: a linked widget stretches to the shared width
+            asynchronous: false
+            function load() {
+                if (!host.item) return
+                setSource(Qt.resolvedUrl(WD.fileOf(host.type)), { w: host })
+            }
+            Component.onCompleted: load()
+            Connections { target: host; function onTypeChanged() { ld.load() } }
         }
-        Component.onCompleted: load()
-        Connections { target: host; function onTypeChanged() { ld.load() } }
     }
     // the click shield (lock screen): takes every press and scroll over the body, so no button, slider or wheel in it ever fires
     MouseArea {
@@ -358,9 +414,9 @@ Item {
         anchors.fill: parent
         anchors.margins: -2
         radius: host.corner + 2
-        color: host.selected ? Qt.alpha(host.pal.accent, 0.08) : "transparent"
-        border.width: (host.selected ? 2 : 1) / Math.max(0.5, host.k)
-        border.color: host.selected ? host.pal.accent : Qt.alpha(host.pal.text, 0.45)
+        color: (host.selected || host.grouped) ? Qt.alpha(host.pal.accent, 0.08) : "transparent"
+        border.width: ((host.selected || host.grouped) ? 2 : 1) / Math.max(0.5, host.k)
+        border.color: (host.selected || host.grouped) ? host.pal.accent : Qt.alpha(host.pal.text, 0.45)
     }
     MouseArea {
         id: grab
@@ -376,27 +432,39 @@ Item {
         property real ox: 0
         property real oy: 0
         property var tgt: null                  // the widget that really moves: this one, or (linked) the first of its chain
+        property var mv: []                     // every widget that moves with the drag (several when a group is picked with Ctrl / Shift)
+        property var mvx: []
+        property var mvy: []
+        property bool moved: false
         onPressed: m => {
-            host.picked(host.uid)
+            host.picked(host.uid, m.modifiers)         // the selection is updated right away (DesktopEditor)
+            if (!host.inSel) { tgt = null; mv = []; return }      // Ctrl-click took it out of the group: nothing to drag
             var t = host.linked ? host.chainRoot : host
-            if (!t) { tgt = null; return }
-            tgt = t
+            if (!t) { tgt = null; mv = []; return }
+            tgt = t; moved = false
             var p = grab.mapToItem(host.parent, m.x, m.y)
             pressX = p.x; pressY = p.y; ox = t.x; oy = t.y
-            t.others = t.collect ? t.collect(t.uid) : []      // the widgets of the chain are not "others": they travel along
-            t.dragX = ox; t.dragY = oy
-            t.dragging = true
+            t.others = t.collect ? t.collect(t.uid) : []      // the widgets of the chain (and of the group) are not "others": they travel along
+            var list = host.grouped && host.movers ? host.movers() : [t]
+            if (list.indexOf(t) < 0) list = [t]
+            mv = list; mvx = []; mvy = []
+            for (var i = 0; i < list.length; i++) {
+                mvx.push(list[i].x); mvy.push(list[i].y)
+                list[i].dragX = list[i].x; list[i].dragY = list[i].y
+                list[i].dragging = true
+            }
         }
         onPositionChanged: m => {
             var t = tgt
             if (!pressed || !t || !t.dragging) return
             var p = grab.mapToItem(host.parent, m.x, m.y)
+            if (Math.abs(p.x - pressX) + Math.abs(p.y - pressY) > 3) moved = true
             var nx = ox + p.x - pressX, ny = oy + p.y - pressY
             var gx = -1, gy = -1
             var lo = t.margin + t.extL, hi = t.screenW - t.vw - t.margin - t.extR
             var tlo = t.topInset, thi = t.screenH - t.vh - t.bottomInset
-            // Alt or Ctrl held = move freely, no snapping
-            if ((m.modifiers & (Qt.AltModifier | Qt.ControlModifier)) === 0) {
+            // Alt held = move freely, no snapping (Ctrl and Shift pick several widgets)
+            if ((m.modifiers & Qt.AltModifier) === 0) {
                 var xo = [], yo = []
                 for (var i = 0; i < t.others.length; i++) {
                     var o = t.others[i]
@@ -415,19 +483,48 @@ Item {
             }
             t.dragX = Math.max(lo, Math.min(Math.max(lo, hi), nx))
             t.dragY = Math.max(tlo, Math.min(Math.max(tlo, thi), ny))
+            if (mv.length > 1) {
+                // a group keeps its shape: the same move for all of them, held back so none of them leaves the free area
+                var dx = t.dragX - ox, dy = t.dragY - oy
+                for (var k = 0; k < mv.length; k++) {
+                    var h = mv[k]
+                    var l2 = h.margin + h.extL, h2 = Math.max(l2, h.screenW - h.vw - h.margin - h.extR)
+                    var t2 = h.topInset, b2 = Math.max(t2, h.screenH - h.vh - h.bottomInset)
+                    dx = Math.max(l2 - mvx[k], Math.min(h2 - mvx[k], dx))
+                    dy = Math.max(t2 - mvy[k], Math.min(b2 - mvy[k], dy))
+                }
+                for (var q = 0; q < mv.length; q++) { mv[q].dragX = mvx[q] + dx; mv[q].dragY = mvy[q] + dy }
+            }
             t.dragMoved(gx, gy)
         }
-        onReleased: {
-            var t = tgt
-            tgt = null
+        onReleased: m => {
+            var t = tgt, list = mv
+            tgt = null; mv = []
             if (!t || !t.dragging) return
-            t.dragging = false
             t.dragMoved(-1, -1)
+            if (list.length > 1 && !moved) {
+                // a plain click on one of several picked widgets (no drag): back to just that one
+                for (var i = 0; i < list.length; i++) list[i].dragging = false
+                if ((m.modifiers & (Qt.ControlModifier | Qt.ShiftModifier)) === 0) host.picked(host.uid, -1)
+                return
+            }
+            if (list.length > 1) {
+                var out = []
+                for (var j = 0; j < list.length; j++) {
+                    var h = list[j]
+                    h.dragging = false
+                    out.push({ uid: h.uid, px: WD.fracX(h.dragX - h.extL, h.screenW, h.chainW, h.margin), py: WD.fracY(h.dragY, h.screenH, h.vh, h.topInset, h.bottomInset) })
+                }
+                host.droppedMany(out)
+                return
+            }
+            t.dragging = false
             t.dropped(t.uid, WD.fracX(t.dragX - t.extL, t.screenW, t.chainW, t.margin), WD.fracY(t.dragY, t.screenH, t.vh, t.topInset, t.bottomInset))
         }
         onCanceled: {
-            var t = tgt
-            tgt = null
+            var t = tgt, list = mv
+            tgt = null; mv = []
+            for (var i = 0; i < list.length; i++) list[i].dragging = false
             if (t && t.dragging) { t.dragging = false; t.dragMoved(-1, -1) }
         }
         onDoubleClicked: host.openRequested(host.uid)
@@ -489,25 +586,25 @@ Item {
         Rectangle {
             height: 26; width: nameT.implicitWidth + 20; radius: 13
             color: Qt.alpha(host.pal.bg, 0.92); border.width: 1; border.color: Qt.alpha(host.pal.accent, 0.6)
-            Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; id: nameT; anchors.centerIn: parent; text: WD.nameOf(host.type) + (host.linked ? "  ·  linked to " + WD.nameOf(host.linkHost.type) : ""); color: host.pal.text; font.family: host.pal.uiFont; font.pixelSize: 12; font.weight: Font.Medium }
+            Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; renderTypeQuality: Text.VeryHighRenderTypeQuality; id: nameT; anchors.centerIn: parent; text: WD.nameOf(host.type) + (host.linked ? "  ·  linked to " + WD.nameOf(host.linkHost.type) : ""); color: host.pal.text; font.family: host.pal.uiFont; font.pixelSize: 12; font.weight: Font.Medium }
         }
         Rectangle {
             height: 26; width: styleT.implicitWidth + 20; radius: 13
             color: Qt.alpha(host.pal.accent, 0.9)
-            Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; id: styleT; anchors.centerIn: parent; text: "Style and look"; color: host.pal.bg; font.family: host.pal.uiFont; font.pixelSize: 12; font.weight: Font.Medium }
+            Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; renderTypeQuality: Text.VeryHighRenderTypeQuality; id: styleT; anchors.centerIn: parent; text: "Style and look"; color: host.pal.bg; font.family: host.pal.uiFont; font.pixelSize: 12; font.weight: Font.Medium }
             MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: host.openRequested(host.uid) }
         }
         Rectangle {
             height: 26; width: offT.implicitWidth + 20; radius: 13
             color: host.off ? Qt.alpha(host.pal.warn, 0.92) : Qt.alpha(host.pal.bg, 0.92)
             border.width: 1; border.color: Qt.alpha(host.pal.text, 0.35)
-            Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; id: offT; anchors.centerIn: parent; text: host.off ? "Switch on" : "Switch off"; color: host.off ? host.pal.bg : host.pal.text; font.family: host.pal.uiFont; font.pixelSize: 12; font.weight: Font.Medium }
+            Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; renderTypeQuality: Text.VeryHighRenderTypeQuality; id: offT; anchors.centerIn: parent; text: host.off ? "Switch on" : "Switch off"; color: host.off ? host.pal.bg : host.pal.text; font.family: host.pal.uiFont; font.pixelSize: 12; font.weight: Font.Medium }
             MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: host.toggleOffRequested(host.uid) }
         }
         Rectangle {
             height: 26; width: 26; radius: 13
             color: Qt.alpha(host.pal.bad, 0.9)
-            Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; anchors.centerIn: parent; text: "✕"; color: host.pal.bg; font.family: host.pal.uiFont; font.pixelSize: 12; font.weight: Font.DemiBold }
+            Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; renderTypeQuality: Text.VeryHighRenderTypeQuality; anchors.centerIn: parent; text: "✕"; color: host.pal.bg; font.family: host.pal.uiFont; font.pixelSize: 12; font.weight: Font.DemiBold }
             MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: host.removeRequested(host.uid) }
         }
     }

@@ -214,12 +214,13 @@ var catalog = [
         { k: "max", kind: "slider", label: "Most lines", def: 5, min: 1, max: 12, unit: "" },
         { k: "width", kind: "slider", label: "Width", def: 280, min: 200, max: 520, unit: " px" }
       ] },
-    { id: "github", cat: "info", name: "GitHub activity", icon: 0xF02A4, size: [380, 130], hint: "Your public contribution graph, streak and repo / star / follower counts (no sign-in: only public data, cached for 30 minutes)",
-      styles: [["grid", "Graph and numbers"], ["graph", "Graph only"], ["numbers", "Numbers only"]],
+    { id: "github", cat: "info", name: "GitHub activity", icon: 0xF02A4, size: [310, 230], hint: "Your public contribution graph, streak and repo / star / follower counts (no sign-in: only public data, cached for 30 minutes)",
+      styles: [["card", "Card"], ["grid", "Graph beside numbers"], ["graph", "Graph only"], ["numbers", "Numbers only"]],
       opts: [
         { k: "user", kind: "text", label: "GitHub user name", def: "", hintText: "your name on github.com" },
-        { k: "weeks", kind: "slider", label: "Weeks shown", def: 16, min: 8, max: 53, unit: "" },
+        { k: "weeks", kind: "slider", label: "Weeks shown", def: 20, min: 8, max: 53, unit: "" },
         { k: "cell", kind: "slider", label: "Square size", def: 10, min: 6, max: 16, unit: " px" },
+        { k: "months", kind: "toggle", label: "Month names above the graph", def: true },
         { k: "counts", kind: "toggle", label: "Show repos, stars and followers", def: true }
       ] },
     { id: "horizon", cat: "time", name: "Horizon", icon: 0xF0150, size: [300, 70], hint: "A hairline with a glowing dot: how far through the day (or the year) you are, with its reflection",
@@ -277,7 +278,12 @@ function fileOf(type) { return files[type] || "WText.qml" }
 //   fs       0.7 .. 1.6 : text size
 //   halo     a soft dark glow behind the words of box-less widgets (readability on a busy wallpaper)
 //   border   a hairline around it     shadow  a soft shadow
-var lookDefaults = { surface: "glass", op: 0.65, radius: -1, pad: -1, tone: "theme", color: "#9aa9d4", textTone: "theme", textColor: "#ffffff", font: "ui", fs: 1, border: true, shadow: true, contrast: 0.6, depth: 0.5, match: false, halo: true, groupColours: true }
+//   fill     theme | ink | paper : the colour of a "solid" box (theme = the shell's surface colour, ink = near black, paper = warm off-white)
+//   edge     accent | soft | ink : the colour of the hairline (accent = the lit colour, soft = a faint white one, ink = dark brown-grey for paper)
+//   glow     a thin glow in the lit colour round the edge (Neon Edge; it takes the place of the shadow)
+//   shine    a 1 px light line just inside the top edge (Bento tile)
+//   family   the id of the style family this look started from (see families below), "" = none; it only marks the chip, every value above still wins
+var lookDefaults = { surface: "glass", op: 0.65, radius: -1, pad: -1, tone: "theme", color: "#9aa9d4", textTone: "theme", textColor: "#ffffff", font: "ui", fs: 1, border: true, shadow: true, contrast: 0.6, depth: 0.5, match: false, halo: true, groupColours: true, fill: "theme", edge: "accent", glow: false, shine: false, family: "" }
 // the colour part of a look: what a linked widget takes from the first widget of its group (groupColours, on by default)
 var colourKeys = ["tone", "color", "textTone", "textColor", "match", "depth", "contrast", "halo"]
 function withColours(own, lead) {
@@ -306,6 +312,56 @@ var presets = [
     { name: "Neon", look: { surface: "outline", op: 0.0, radius: 12, pad: -1, tone: "custom", color: "#7ef2d0", font: "mono", fs: 1, border: true, shadow: true } }
 ]
 
+// ------------------------------------------------------------------------------------------------ style families
+// Ten families, each one sets the WHOLE look at once (every key listed in familyKeys, so nothing of the previous family is left behind).
+// The widget's own options (Box, Text, Colour, Finish in the Widget builder) are applied after it and win.
+// Fixed rules for all of them: whole-pixel snapping and a clipped body (WidgetHost.qml), and padding from the shared scale (design/tokens.toml space: 8, 12, 16, 24).
+// "transparent" is the one that merges with the wallpaper: no box at all (surface "clear"), the words sit straight on the picture with a soft halo
+// where the wallpaper is busy. Any other family can be made see-through too: Box > Kind > No box.
+var familyDefault = "calm"
+var families = [
+    // ---- common
+    { id: "glass", name: "Frosted glass", note: "macOS, iOS, Windows 11", common: true,
+      look: { surface: "glass", op: 0.55, radius: 22, pad: 16, border: true, edge: "soft", shadow: true, glow: false, shine: false, fill: "theme", tone: "theme", textTone: "theme", depth: 0.15, font: "ui", fs: 1, contrast: 0.6, halo: false } },
+    { id: "material", name: "Material card", note: "Android, Material You", common: true,
+      look: { surface: "solid", op: 1, radius: 24, pad: 16, border: false, edge: "accent", shadow: false, glow: false, shine: false, fill: "theme", tone: "theme", textTone: "theme", depth: 0.9, font: "ui", fs: 1, contrast: 0.6, halo: false } },
+    { id: "flat", name: "Flat minimal", note: "Notion, Linear, GNOME", common: true,
+      look: { surface: "solid", op: 1, radius: 8, pad: 12, border: true, edge: "soft", shadow: false, glow: false, shine: false, fill: "theme", tone: "theme", textTone: "theme", depth: 0, font: "ui", fs: 0.96, contrast: 0.6, halo: false } },
+    { id: "bento", name: "Bento tile", note: "Bento grids", common: true,
+      look: { surface: "solid", op: 1, radius: 18, pad: 16, border: false, edge: "soft", shadow: false, glow: false, shine: true, fill: "ink", tone: "theme", textTone: "theme", depth: 0.1, font: "ui", fs: 1.04, contrast: 0.6, halo: false } },
+    { id: "capsule", name: "Capsule", note: "Dynamic Island", common: true,
+      look: { surface: "pill", op: 0.96, radius: 999, pad: 12, border: false, edge: "soft", shadow: true, glow: false, shine: false, fill: "ink", tone: "theme", textTone: "theme", depth: 0.1, font: "ui", fs: 0.95, contrast: 0.6, halo: false } },
+    { id: "transparent", name: "Floating text", note: "No box, merges with the wallpaper", common: true,
+      look: { surface: "clear", op: 0, radius: -1, pad: 4, border: false, edge: "soft", shadow: false, glow: false, shine: false, fill: "theme", tone: "theme", textTone: "theme", depth: 0.3, font: "ui", fs: 1.12, contrast: 0.7, halo: true } },
+    // ---- unique to Halcyon
+    { id: "terminal", name: "Terminal", note: "Monospace, square", common: false,
+      look: { surface: "solid", op: 0.9, radius: 0, pad: 12, border: true, edge: "accent", shadow: false, glow: false, shine: false, fill: "ink", tone: "second", textTone: "theme", depth: 0.25, font: "mono", fs: 0.92, contrast: 0.6, halo: false } },
+    { id: "neon", name: "Neon edge", note: "Glowing edge", common: false,
+      look: { surface: "glass", op: 0.45, radius: 14, pad: 16, border: true, edge: "accent", shadow: false, glow: true, shine: false, fill: "ink", tone: "theme", textTone: "theme", depth: 0.5, font: "ui", fs: 1, contrast: 0.6, halo: false } },
+    { id: "paper", name: "Paper", note: "Warm paper, serif", common: false,
+      look: { surface: "solid", op: 0.97, radius: 6, pad: 24, border: true, edge: "ink", shadow: true, glow: false, shine: false, fill: "paper", tone: "custom", color: "#8a5a35", textTone: "dark", depth: 0, font: "serif", fs: 1, contrast: 0.4, halo: false } },
+    { id: "calm", name: "Halcyon Calm", note: "The signature look", common: false,
+      look: { surface: "glass", op: 0.6, radius: 20, pad: 16, border: true, edge: "accent", shadow: true, glow: false, shine: false, fill: "theme", tone: "theme", textTone: "theme", depth: 0.6, font: "ui", fs: 1, contrast: 0.6, halo: false } }
+]
+// every key a family sets (what applyFamily replaces); the rest of the look (match, groupColours, textColor ...) stays as it was
+var familyKeys = ["surface", "op", "radius", "pad", "border", "edge", "shadow", "glow", "shine", "fill", "tone", "color", "textTone", "depth", "font", "fs", "contrast", "halo"]
+function familyOf(id) {
+    for (var i = 0; i < families.length; i++) if (families[i].id === id) return families[i]
+    return null
+}
+// the complete look of a family, laid over `base` (an existing look: what the family does not own is kept; null = defaults)
+function familyLook(id, base) {
+    var f = familyOf(id)
+    var o = look(base)
+    if (!f) return o
+    for (var i = 0; i < familyKeys.length; i++) {
+        var k = familyKeys[i]
+        o[k] = (k in f.look) ? f.look[k] : lookDefaults[k]
+    }
+    o.family = f.id
+    return look(o)
+}
+
 function clamp(v, a, b) { return Math.max(a, Math.min(b, v)) }
 function num(v, d) { var n = Number(v); return isNaN(n) ? d : n }
 
@@ -316,6 +372,11 @@ function look(l) {
     if (l && typeof l === "object") for (var x in l) if (x in lookDefaults) o[x] = l[x]
     if (["glass", "solid", "clear", "outline", "pill"].indexOf(o.surface) < 0) o.surface = "glass"
     if (["theme", "second", "custom"].indexOf(o.tone) < 0) o.tone = "theme"
+    if (["theme", "ink", "paper"].indexOf(o.fill) < 0) o.fill = "theme"
+    if (["accent", "soft", "ink"].indexOf(o.edge) < 0) o.edge = "accent"
+    o.glow = o.glow === true
+    o.shine = o.shine === true
+    o.family = (typeof o.family === "string" && familyOf(o.family)) ? o.family : ""
     if (["theme", "auto", "light", "dark", "custom", "accent", "second", "split"].indexOf(o.textTone) < 0) o.textTone = "theme"
     o.contrast = clamp(num(o.contrast, 0.6), 0, 1)
     o.depth = clamp(num(o.depth, 0.5), 0, 1)
@@ -431,7 +492,7 @@ function add(d, type, look0) {
     if (!t) return o
     var n = o.items.length
     var it = { uid: nextUid(o.items), type: type, px: clamp(0.04 + (n % 5) * 0.09, 0, 1), py: clamp(0.14 + (n % 6) * 0.08, 0, 1),
-               scale: 1, style: t.styles.length ? t.styles[0][0] : "", opts: {}, look: look(look0) }
+               scale: 1, style: t.styles.length ? t.styles[0][0] : "", opts: {}, look: look0 ? look(look0) : familyLook(familyDefault, null) }
     o.items.push(it)
     return o
 }
@@ -625,6 +686,7 @@ function setLookAll(d, k, v) {
     return o
 }
 function setLook(d, uid, k, v) { return patch(d, uid, function (it) { it.look[k] = v; it.look = look(it.look) }) }
+function applyFamily(d, uid, id) { return patch(d, uid, function (it) { it.look = familyLook(id, it.look) }) }
 function applyLook(d, uid, l) { return patch(d, uid, function (it) { it.look = look(l) }) }
 function bringFront(d, uid) {
     var o = copy(d), it = find(o, uid)

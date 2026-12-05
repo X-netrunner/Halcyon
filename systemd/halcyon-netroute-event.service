@@ -1,0 +1,8 @@
+[Unit]
+Description=Halcyon: smart network routing, one look right after a network change (started by the NetworkManager dispatcher; does nothing while Settings > Smart routing is off)
+
+[Service]
+Type=oneshot
+ExecStart=%h/.config/Halcyon/scripts/net-route.sh event
+Nice=10
+NoNewPrivileges=no

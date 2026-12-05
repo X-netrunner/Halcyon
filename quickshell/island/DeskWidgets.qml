@@ -15,6 +15,7 @@ Item {
     property bool inert: false              // the lock screen: nothing can be clicked (WidgetHost's click shield)
     property real lockLum: -1               // the lock screen's background brightness, for the readability colours (WidgetHost.lockLum)
     property string selected: ""
+    property var selectedUids: []           // everything that is picked (Ctrl / Shift pick several); `selected` is the last one picked
     property bool shown: true
     property real topInset: 24
     property real bottomInset: 24
@@ -30,7 +31,7 @@ Item {
     property bool showMeasure: false
 
     signal commit(var data)               // the layout changed (moved, resized, removed)
-    signal selectedRequested(string uid)
+    signal selectedRequested(string uid, int mods)
     signal openRequested(string uid)
 
     // opt is replaced by every setting that changes anywhere; the layout is only rebuilt (and every widget re-bound) when the saved
@@ -151,6 +152,8 @@ Item {
     // are not "others": they travel with it
     function rectsExcept(uid) {
         var out = [], mine = WD.linkGroup(layout, uid)
+        if (selectedUids.indexOf(uid) >= 0)        // a picked group moves together: its other members are not snap targets
+            for (var s = 0; s < selectedUids.length; s++) mine = mine.concat(WD.linkGroup(layout, selectedUids[s]))
         for (var i = 0; i < rep.count; i++) {
             var h = rep.itemAt(i)
             if (h && mine.indexOf(h.uid) < 0 && h.visible) out.push({ x: h.x, y: h.y, w: h.vw, h: h.vh })
@@ -170,6 +173,48 @@ Item {
         var h = hostOf(WD.linkRoot(layout, uid))      // a linked widget is moved through its leader
         if (h) h.nudge(dx, dy)
     }
+    // the widgets that move when one of a picked group is dragged: the first widget of every picked chain, each once
+    function moversOf() {
+        var out = []
+        for (var i = 0; i < selectedUids.length; i++) {
+            var h = hostOf(WD.linkRoot(layout, selectedUids[i]))
+            if (h && out.indexOf(h) < 0) out.push(h)
+        }
+        return out
+    }
+    // several positions in ONE save (one after the other would each start from the old layout and undo the one before)
+    function applyDrops(list) {
+        var d = layout
+        for (var i = 0; i < list.length; i++) d = WD.setPos(d, list[i].uid, list[i].px, list[i].py)
+        return d
+    }
+    function nudgeSel(dx, dy) {
+        var hs = moversOf(), list = []
+        for (var i = 0; i < hs.length; i++) list.push(hs[i].nudgeCalc(dx, dy))
+        if (list.length) commit(applyDrops(list))
+    }
+    // the widgets whose box touches this rectangle (in this item's coordinates): the box dragged on empty space
+    function uidsIn(rx, ry, rw, rh) {
+        var out = []
+        for (var i = 0; i < rep.count; i++) {
+            var h = rep.itemAt(i)
+            if (h && h.visible && h.x < rx + rw && h.x + h.vw > rx && h.y < ry + rh && h.y + h.vh > ry) out.push(h.uid)
+        }
+        return out
+    }
+
+    // Shift+click, like a file manager: every widget between the one clicked before (the anchor) and this one. Widgets sit freely on the
+    // screen, not in a list, so "between" is the area the two of them span together: whatever touches that rectangle is picked.
+    function uidsBetween(a, b) {
+        var ha = hostOf(a), hb = hostOf(b)
+        if (!ha || !hb) return b ? [b] : []
+        var x0 = Math.min(ha.x, hb.x), y0 = Math.min(ha.y, hb.y)
+        var x1 = Math.max(ha.x + ha.vw, hb.x + hb.vw), y1 = Math.max(ha.y + ha.vh, hb.y + hb.vh)
+        var out = uidsIn(x0, y0, x1 - x0, y1 - y0)
+        if (out.indexOf(a) < 0) out.push(a)
+        if (out.indexOf(b) < 0) out.push(b)
+        return out
+    }
 
     Repeater {
         id: rep
@@ -183,7 +228,10 @@ Item {
             env: root.env
             item: WD.find(root.layout, modelData)
             editing: root.editing
-            selected: root.editing && root.selected === modelData
+            selected: root.editing && root.selected === modelData && root.selectedUids.length <= 1
+            grouped: root.editing && root.selectedUids.length > 1 && root.selectedUids.indexOf(modelData) >= 0
+            inSel: root.selectedUids.indexOf(modelData) >= 0
+            movers: root.moversOf
             shown: root.shown
             inert: root.inert
             lockLum: root.lockLum
@@ -202,8 +250,9 @@ Item {
             onNatWChanged: if (root.anyLinks) root.tick++
             onBodyHiddenChanged: if (root.anyLinks) root.tick++
             gridSnap: root.editing && root.snapGrid ? root.gridSize : 0
-            z: selected ? 1000 : 1
-            onPicked: uid => root.selectedRequested(uid)
+            z: (selected || grouped) ? 1000 : 1
+            onPicked: (uid, mods) => root.selectedRequested(uid, mods)
+            onDroppedMany: list => root.commit(root.applyDrops(list))
             onDragMoved: (gx, gy) => { root.guideX = gx; root.guideY = gy }
             onDropped: (uid, px, py) => root.commit(WD.setPos(root.layout, uid, px, py))
             // resizing keeps the top-left corner where it is (the position is stored relative to the room left, which changes with the size)

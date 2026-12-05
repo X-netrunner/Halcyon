@@ -66,4 +66,80 @@ cands = [C("A", "Home", 70, 72, 2437, True), C("B", "Cafe", 60, 866, 5180)]
 check("wifi: unsaved network never", nr.wifi_choice(cands, {"Home"}, {}, now), None)
 check("wifi: too weak never", nr.wifi_choice([C("A", "Home", 70, 72, 2437, True), C("B", "Home", 20, 866, 5180)], {"Home"}, {}, now), None)
 
+# ---- speed from the byte counters (free), the 4 MB test only when needed, and the quiet times
+DEV = """Inter-|   Receive                                                |  Transmit
+ face |bytes    packets errs drop fifo frame compressed multicast|bytes    packets errs drop fifo colls carrier compressed
+    lo:  100 1 0 0 0 0 0 0   100 1 0 0 0 0 0 0
+enp3s0: 5000000 10 0 0 0 0 0 0   2000 5 0 0 0 0 0 0
+ wlan0: 800 3 0 0 0 0 0 0   900 4 0 0 0 0 0 0
+"""
+d = nr.parse_dev(DEV)
+check("parse /proc/net/dev", (d["enp3s0"], d["wlan0"], "face" in d), ((5000000, 2000), (800, 900), False))
+check("rate: 12.5 MB in 1 s = 100 Mbit/s", round(nr.rate_mbps((0, 0), (12500000, 0), 1.0), 1), 100.0)
+check("rate: counter went back (reset) is no reading", nr.rate_mbps((500, 0), (100, 0), 1.0), None)
+check("rate: no time between the readings is no reading", nr.rate_mbps((0, 0), (500, 0), 0.0), None)
+check("peak: chatter is not a peak", nr.peak_update(None, 0, 3.0, now), (None, 0))
+check("peak: first real transfer", nr.peak_update(None, 0, 80.0, now), (80.0, now))
+check("peak: a lower rate keeps the peak", nr.peak_update(80.0, now - 60, 30.0, now), (80.0, now - 60))
+check("peak: a higher rate raises it", nr.peak_update(80.0, now - 60, 120.0, now), (120.0, now))
+check("peak: an old peak makes way for a lower, real reading", nr.peak_update(80.0, now - 99999, 30.0, now), (30.0, now))
+# a recent peak is the speed estimate (and beats a smaller test); with nothing measured the link rate is still the guess
+check("est: peak beats the link-rate guess", nr.est_mbps(L("wlan0", peak=90.0, peak_at=now), now), 90.0)
+check("est: best of test and peak", nr.est_mbps(L("wlan0", mbps=40.0, mbps_at=now, peak=90.0, peak_at=now), now), 90.0)
+check("est: a stale peak is ignored", nr.est_mbps(L("wlan0", peak=999.0, peak_at=now - 99999, rate=100), now), 45.0)
+# balance follows the peaks when there is no test at all
+p = nr.plan("balance", [L("enp3s0", "ethernet", peak=300.0, peak_at=now), L("wlan0", peak=100.0, peak_at=now)], False, None, now)
+check("balance from peaks", p, ("ecmp", {"enp3s0": 192, "wlan0": 64}))
+# the 4 MB test
+check("test: nothing known, nothing in the way", nr.need_test(L("wlan0"), now, False, False), True)
+check("test: not on battery / in a call / gaming / right after a change", nr.need_test(L("wlan0"), now, True, False), False)
+check("test: not while the link is busy", nr.need_test(L("wlan0"), now, False, True), False)
+check("test: never on a metered link", nr.need_test(L("usb0", "ethernet", metered=True), now, False, False), False)
+check("test: a recent peak makes it needless", nr.need_test(L("wlan0", peak=80.0, peak_at=now - 100), now, False, False), False)
+check("test: an old peak does not", nr.need_test(L("wlan0", peak=80.0, peak_at=now - 99999), now, False, False), True)
+check("test: not again within 10 minutes", nr.need_test(L("wlan0", mbps=50.0, mbps_at=now - 60), now, False, False), False)
+check("test: again after 10 minutes", nr.need_test(L("wlan0", mbps=50.0, mbps_at=now - 700), now, False, False), True)
+check("test: a dead link is not tested", nr.need_test(L("wlan0", loss=60), now, False, False), False)
+
+# a call: a microphone stream counts, the music bars (they record the speakers' monitor) and a paused stream do not
+SRC = [{"index": 1, "name": "alsa_input.pci.analog-stereo", "monitor_of_sink": None}, {"index": 2, "name": "alsa_output.pci.monitor", "monitor_of_sink": 0}]
+check("call: microphone in use", nr.mic_busy([{"source": 1, "corked": False}], SRC), True)
+check("call: only the music bars (monitor)", nr.mic_busy([{"source": 2, "corked": False}], SRC), False)
+check("call: a paused stream", nr.mic_busy([{"source": 1, "corked": True}], SRC), False)
+check("call: nothing records", nr.mic_busy([], SRC), False)
+
+# battery: a laptop battery and no charger; the battery of a wireless mouse does not count
+import tempfile
+def power(*devs):
+    root = tempfile.mkdtemp()
+    for name, files in devs:
+        os.makedirs(os.path.join(root, name))
+        for k, v in files.items(): open(os.path.join(root, name, k), "w").write(v + "\n")
+    return root
+BAT = ("BAT0", {"type": "Battery", "status": "Discharging"}); ACON = ("AC", {"type": "Mains", "online": "1"}); ACOFF = ("AC", {"type": "Mains", "online": "0"})
+check("battery: unplugged", nr.on_battery(power(BAT, ACOFF)), True)
+check("battery: plugged in", nr.on_battery(power(BAT, ACON)), False)
+check("battery: a desktop has none", nr.on_battery(power(ACON)), False)
+check("battery: a mouse is not the laptop", nr.on_battery(power(("hidpp", {"type": "Battery", "scope": "Device"}), ACON)), False)
+check("battery: no power supplies at all", nr.on_battery(power()), False)
+
+# what the Wi-Fi card says
+SEEN = [{"iface": "enp3s0", "kind": "ethernet"}, {"iface": "wlan0", "kind": "wifi"}]
+check("summary: balanced", nr.summary(("ecmp", {"enp3s0": 192, "wlan0": 64}), SEEN), "Ethernet 75% \u00b7 Wi-Fi 25%")
+check("summary: adds up to 100", sum(nr.shares(("ecmp", {"a": 1, "b": 1, "c": 1})).values()), 100)
+check("summary: one link takes everything", nr.summary(("single", "enp3s0"), SEEN), "Ethernet only")
+check("summary: gaming", nr.summary(("single", "wlan0"), SEEN, True), "Wi-Fi only \u00b7 best ping")
+check("summary: nothing balanced", nr.summary(("reset",), SEEN), "")
+check("summary: no plan yet", nr.summary(None, SEEN), "")
+check("names: two Ethernet links are told apart", nr.link_names([{"iface": "enp3s0", "kind": "ethernet"}, {"iface": "enp4s0", "kind": "ethernet"}]), {"enp3s0": "Ethernet (enp3s0)", "enp4s0": "Ethernet (enp4s0)"})
+check("names: tethering", nr.link_names([{"iface": "usb0", "kind": "ethernet", "tether": True}]), {"usb0": "Tethering"})
+
+# "never balance this link": left out of every plan
+p = nr.plan("balance", [L("enp3s0", "ethernet"), L("wlan0", skip=True)], False, None, now)
+check("skipped link: nothing left to balance", p, ("reset",))
+p = nr.plan("balance", [L("enp3s0", "ethernet", mbps=300, mbps_at=now), L("wlan0", mbps=100, mbps_at=now), L("wlan1", mbps=100, mbps_at=now, skip=True)], False, None, now)
+check("skipped link: the others are still balanced", p, ("ecmp", {"enp3s0": 192, "wlan0": 64}))
+p = nr.plan("smart", [L("enp3s0", "ethernet", rtt=60), L("wlan0", rtt=10, skip=True), L("wlan1", rtt=30)], True, None, now)
+check("skipped link: not the gaming pick either", p, ("single", "wlan1"))
+
 print("%d passed, %d failed" % (ok, bad)); sys.exit(1 if bad else 0)
