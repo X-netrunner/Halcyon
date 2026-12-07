@@ -23,7 +23,9 @@ Scope {
     property bool firewallInstalled: false
     property bool antivirusInstalled: false
     property string pendingQ: ""               // text to put in the pill when it opens (">game " for >games)
+    property var opt: ({})                     // shell.qml's opt (the launcher reads its pins, view and icon size from it)
     signal commandRequested(string cmdId)
+    signal setOptRequested(string key, var value)     // a choice of the launcher's gear / pins: shell.qml saves it (setOpt)
 
     function show(q) { pendingQ = q || ""; open = true }
     function hide() { open = false }
@@ -88,6 +90,8 @@ Scope {
                     // the card follows the list's height like a curtain; the launcher inside is already at its final size
                     height: launcher.wantedHeight
                     Behavior on height { NumberAnimation { duration: Math.max(60, Math.round(root.pal.dMed * 0.7 * root.speedK)); easing.type: Easing.BezierSpline; easing.bezierCurve: root.pal.curve } }
+                    // a bigger icon size makes the grid, and so the card, wider
+                    Behavior on width { NumberAnimation { duration: Math.max(60, Math.round(root.pal.dMed * 0.7 * root.speedK)); easing.type: Easing.BezierSpline; easing.bezierCurve: root.pal.curve } }
                     anchors.horizontalCenter: parent.horizontalCenter
                     y: Math.round(stage.height * root.th.top) + (1 - stage.reveal) * -14
                     radius: root.th.radius
@@ -136,10 +140,12 @@ Scope {
                             antivirusInstalled: root.antivirusInstalled
                             speedK: root.speedK
                             pendingQuery: root.pendingQ
+                            opt: root.opt
                             // switched on once the window is up, so the launcher runs its usual opening (clears the pill, takes the keyboard)
                             active: stage.ready && root.open
                             onCloseRequested: root.hide()
                             onCommandRequested: c => root.commandRequested(c)
+                            onSetOptRequested: (k, v) => root.setOptRequested(k, v)
                         }
                     }
                 }

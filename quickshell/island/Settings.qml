@@ -155,7 +155,7 @@ Scope {
             var bk = key.substring(3)
             var b0 = BL.normalize(opt ? opt.barLayout : null)
             var b1 = bk === "shape" ? BL.setShape(b0, v) : bk === "side" ? BL.setSide(b0, v) : bk === "rstyle" ? BL.setRStyle(b0, v)
-                   : bk === "caps" ? BL.setCaps(b0, v) : bk === "spMode" ? BL.setSpMode(b0, v) : null
+                   : bk === "caps" ? BL.setCaps(b0, v) : bk === "spMode" ? BL.setSpMode(b0, v) : bk === "statusBt" ? BL.setStatusBt(b0, v) : null
             if (b1) setting("opt:barLayout", b1)
             return
         }
@@ -844,6 +844,7 @@ Scope {
             { type: "seg", adv: true, drop: true, key: "bl:side", label: "Screen edge", desc: "Which edge of the screen the bar sits on. A bar that is not on the top edge leaves the top free: the pages and the launcher still hang from it.", opts: [o("top", "Top"), o("bottom", "Bottom"), o("left", "Left"), o("right", "Right")], when: "opt:barStyle=rail||opt:barStyle=custom" },
             { type: "seg", drop: true, key: "bl:rstyle", label: "Rail look", desc: "Capsules: a strip along the whole edge with a soft capsule per group. Floating pill: one detached, fully rounded rail. Bare icons: no background at all, the icons sit on the desktop. Split islands: three separate pills (top, middle, bottom).", opts: [o("capsules", "Capsules"), o("pill", "Floating pill"), o("bare", "Bare icons"), o("split", "Split islands")], when: "bl:isRail=true" },
             { type: "toggle", key: "bl:caps", label: "Capsule behind every widget", desc: "Only for the Capsules look: a soft capsule behind each group of widgets. Off: the strip alone.", when: "bl:isRail=true&bl:rstyle=capsules" },
+            { type: "seg", key: "bl:statusBt", label: "Bluetooth in the status stack", desc: "Show or hide the Bluetooth icon inside the Status ring / stack of the custom bar. (The separate Bluetooth element follows the Bluetooth setting below.)", opts: [o("show", "Show"), o("hide", "Hide")], when: "opt:barStyle=rail||opt:barStyle=custom" },
             { type: "seg", drop: true, key: "bl:spMode", label: "Special workspaces", desc: "Beside: their own icons next to the workspaces (the old way). Over workspaces: shown on top of the workspaces, and only while one of them is open (SUPER+S ...).", opts: [o("bar", "Beside"), o("over", "Over workspaces")], when: "opt:barStyle=rail||opt:barStyle=custom" },
             { type: "seg", adv: true, key: "barPadding", label: "Bar size and padding", desc: "How tall the bar is. Island: also how far it floats from the top edge and the space at its sides.", opts: [o("low", "Low"), o("normal", "Normal"), o("high", "High")] },
             { type: "seg", adv: true, key: "pair:spacing", label: "Bar spacing", desc: "Compact: everything close together. Spacious: roomier gaps and padding, with the time always dead centre. (Bar size and padding above is the bar's height and its distance from the edge.)", opts: [o("compact", "Compact"), o("spacious", "Spacious")] }
@@ -870,13 +871,12 @@ Scope {
             { type: "slider", adv: true, key: "opt:frameR", def: 22, label: "Border inner corners", desc: "How round the screen's corners are inside the border.", min: 0, max: 40, step: 1, unit: " px", when: "opt:frame=true" }
         ] },
         { id: "barbehave", title: "Bar behaviour", section: "Bar & panels", items: [
+            { type: "toggle", key: "opt:barBreathe", label: "Breathing bar icons", desc: "While something is going on (a Focus session, Caffeine, a charging battery, apps running in the background, music playing) its icon in the bar breathes softly. Off in the Low resource preset." },
             { type: "toggle", key: "autoHide", label: "Auto-hide the bar" },
             { type: "seg", drop: true, key: "hoverAction", label: "When you hover the bar", desc: "Stats: CPU, memory and temperature slide out. Performance / Media: that page opens by itself.", opts: [o("none", "Nothing"), o("stats", "Live stats"), o("perf", "Performance"), o("media", "Media")] },
             { type: "seg", adv: true, key: "barScroll", label: "Scroll / swipe on the bar to change page", opts: [o("low", "Long swipe"), o("medium", "Medium"), o("high", "Sensitive")] },
             { type: "seg", adv: true, drop: true, key: "opt:scrollLinger", label: "Page stays after scrolling", desc: "When you open the performance / media page by scrolling or two-finger swiping the bar, how long it stays after the pointer leaves the bar.", opts: [o(1500, "Short"), o(3000, "Normal"), o(6000, "Long"), o(12000, "Very long")] },
-            { type: "seg", drop: true, key: "opt:dashStyle", label: "Dashboard style", desc: "The box that drops from the top middle of the screen beside a Rail bar. Tabs: Media, Calendar and Performance, one page at a time (Left / Right switch). Bento: no tabs, today's agenda, what is playing, CPU and memory and four quick switches in one grid. Command: a search bar that opens the launcher, five quick switches, a short list of places and what is next.", opts: [o("tabs", "Tabs"), o("bento", "Bento"), o("command", "Command")], when: "bl:isRail=true" },
-            { type: "toggle", adv: true, key: "opt:dashStrip", label: "Stat strip under the calendar", desc: "Tabs style: CPU, memory, GPU, temperature and what is playing, in a row under the Calendar page.", when: "bl:isRail=true&opt:dashStyle=tabs" },
-            { type: "seg", adv: true, drop: true, key: "opt:perfLook", label: "Performance tab look", desc: "How the Performance tab is drawn, on every bar. Auto: Sky beside a rail, Classic on the island and the notch. Classic: rings, spec rows and disk bars. Sky: a constellation, every part a star. Tiles: a bento of soft tiles. Editorial: one big number and a quiet table. Same numbers in all of them.", opts: [o("auto", "Auto"), o("sky", "Sky"), o("tiles", "Tiles"), o("editorial", "Editorial"), o("classic", "Classic")] },
+            { type: "toggle", adv: true, key: "opt:dashStrip", label: "Stat strip under the calendar", desc: "CPU, memory, GPU, temperature and what is playing, in a row under the Calendar page of the dashboard. Off by default: the dashboard stays quiet.", when: "bl:isRail=true" },
             { type: "seg", adv: true, drop: true, key: "opt:pageClose", label: "Performance / media page closes", desc: "How long the page stays after the pointer leaves the bar. Instant folds back at once.", opts: [o(150, "Instant"), o(600, "Fast"), o(1500, "Normal"), o(4000, "Slow")], when: "hoverAction=perf|media" },
         ] },
         { id: "notifquiet", title: "Quiet", section: "Bar & panels", items: [
@@ -993,7 +993,7 @@ Scope {
             { type: "custom", name: "mouseButtons", btn: "mouse back forward side button middle click extra thumb gaming" }
         ] },
         { id: "keyboard", title: "Keyboard & launcher", section: "Input & power", items: [
-            { type: "seg", key: "opt:launcherStyle", label: "Launcher style", desc: "Glass search: only a search pill appears, in its own window with the rest of the screen dimmed and blurred behind it; suggestions show up as you type (Enter opens the first, Up / Down / Tab move, Esc or a click outside closes). Spotlight: one calm list under a search pill in the bar's box, best match first; Up / Down move the selection.", opts: [o("glass", "Glass search"), o("spotlight", "Spotlight")] },
+            { type: "seg", key: "opt:launcherStyle", label: "Launcher style", desc: "Glass search: only a search pill appears, in its own window with the rest of the screen dimmed and blurred behind it; the apps show up as you type (Enter opens the best match, Esc clears the search and then closes). Spotlight: the same launcher in the bar's box, open on your pinned apps, the recent ones and every app A-Z. The gear in the launcher has the options (list view, icon size ...).", opts: [o("glass", "Glass search"), o("spotlight", "Spotlight")] },
             { type: "toggle", key: "superTap", label: "Tap Super to open the launcher" },
             { type: "seg", adv: true, key: "opt:launchSpeed", label: "Launcher speed", desc: "How fast the launcher grows out of the bar. Tapping Super opens it when the key comes UP: the desktop cannot tell a lone tap from the start of Super+T until then, so opening on the press would make every Super shortcut flash the launcher. What can be cut is the animation after that: Quick is about half the time, Instant is a short snap.", opts: [o("normal", "Normal"), o("quick", "Quick"), o("instant", "Instant")], when: "superTap=true" },
             { type: "slider", adv: true, key: "hy:repeatDelay", def: 600, label: "Key repeat delay", min: 150, max: 800, step: 10, unit: " ms" },
@@ -1151,7 +1151,7 @@ Scope {
         }
         if (key.indexOf("bl:") === 0) {              // the bar's own layout (opt.barLayout): shape, side, rstyle, caps, spMode; isRail = the bar is a rail now
             var bl = BL.normalize(opt ? opt.barLayout : null)
-            if (key === "bl:isRail") return !!opt && (opt.barStyle === "rail" || (opt.barStyle === "custom" && bl.shape === "rail"))
+            if (key === "bl:isRail") return !!opt && (opt.barStyle === "rail" || opt.barStyle === "custom") && bl.shape === "rail"
             return bl[key.substring(3)]
         }
         if (key.indexOf("pair:") === 0) {            // the value of the bar that is showing now (both get written together)
@@ -2527,6 +2527,7 @@ Scope {
                 open: root.builderOpen && bwin.shown
                 pal: root.pal
                 layout: root.get("opt:barLayout")
+                wallpaperPath: root.wallpaperPath
                 barPadding: root.barPadding
                 spacious: root.get("opt:notchSpacing") === "spacious"
                 wifiLook: root.get("opt:notchWifiStyle") || "bars"
@@ -2536,6 +2537,7 @@ Scope {
                 starData: root.starData
                 profileStars: root.profileStars
                 movingStars: root.opt.starsBar !== false
+                breathe: root.opt.barBreathe !== false
                 onClosed: root.builderOpen = false
                 onTabPicked: k => root.switchBuilder(k)
                 onEdited: l => root.setting("opt:barLayout", l)

@@ -314,17 +314,28 @@ PanelWindow {
             height: notch.bh - 6
         }
 
-        // scroll / two-finger swipe on the bar = change page (the wheel over the workspaces walks through workspaces instead)
+        // scroll on the bar: up / down ANYWHERE on it (over the clock, the icons, the gaps ...) walks through the workspaces; a sideways
+        // two-finger swipe changes the page (media / performance)
         property real wheelAcc: 0
+        property real wsAcc: 0
         Timer { id: wheelCool; interval: 450 }
-        Timer { id: wheelReset; interval: 300; onTriggered: notch.wheelAcc = 0 }
+        Timer { id: wheelReset; interval: 300; onTriggered: { notch.wheelAcc = 0; notch.wsAcc = 0 } }
         WheelHandler {
             acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
             onWheel: e => {
+                var ax = Math.abs(e.angleDelta.x), ay = Math.abs(e.angleDelta.y)
+                if (ax === 0 && ay === 0) return
+                if (ay >= ax) {
+                    // a mouse notch is 120; a touchpad sends many small steps, so they are added up before one workspace step
+                    notch.wsAcc += e.angleDelta.y
+                    wheelReset.restart()
+                    if (Math.abs(notch.wsAcc) < 100) return
+                    win.workspaceScrolled(notch.wsAcc > 0 ? 1 : -1)
+                    notch.wsAcc = 0
+                    return
+                }
                 if (wheelCool.running) return
-                var d = Math.abs(e.angleDelta.x) > Math.abs(e.angleDelta.y) ? e.angleDelta.x : e.angleDelta.y
-                if (d === 0) return
-                notch.wheelAcc += d
+                notch.wheelAcc += e.angleDelta.x
                 wheelReset.restart()
                 if (Math.abs(notch.wheelAcc) < 90) return
                 win.pageStep(notch.wheelAcc > 0 ? -1 : 1)
@@ -393,13 +404,6 @@ PanelWindow {
                 height: notch.bh
                 spacing: win.itemGap
                 visible: win.showWs && win.wsCount > 0
-
-                WheelHandler {
-                    acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
-                    onWheel: function (e) {
-                        if (e.angleDelta.y !== 0) win.workspaceScrolled(e.angleDelta.y > 0 ? 1 : -1)
-                    }
-                }
 
                 Repeater {
                     model: win.showWs ? win.wsCount : 0

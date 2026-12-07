@@ -318,7 +318,8 @@ Scope {
         exclusionMode: ExclusionMode.Ignore
         WlrLayershell.namespace: "island-notifs"
         // with the border around the screen the boxes stay UNDER the border (an overlay window would be drawn over it)
-        WlrLayershell.layer: (!root.pal.frameOn && (root.toasts.length > 0 || root.centerOpen)) ? WlrLayer.Overlay : WlrLayer.Top
+        // (the window only takes input on the trigger spot and the cards, so on the Overlay layer the corner trigger also works where a bar element sits in the corner)
+        WlrLayershell.layer: !root.pal.frameOn ? WlrLayer.Overlay : WlrLayer.Top
         // Esc closes the centre. Opened on purpose it takes the keyboard; opened by hovering the edge it only listens once clicked
         // (it must not steal what you are typing just because the pointer brushed the edge)
         WlrLayershell.keyboardFocus: !root.centerOpen ? WlrKeyboardFocus.None : (root.keyOpen ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.OnDemand)

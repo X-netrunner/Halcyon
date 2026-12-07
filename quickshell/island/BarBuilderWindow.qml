@@ -3,17 +3,17 @@ import QtQuick.Layouts
 import QtQuick.Shapes
 import "BarLayout.js" as BL
 
-// The bar builder window (Settings > Bar style > Bar builder > "Open the bar builder"). A dimmed overlay with one card on it.
+// The bar builder window (Settings > Bar style > Bar builder > "Open the bar builder"). A dimmed overlay with one card on it, pick and place:
 //
-//   The bar: the real bar, drawn the way it looks on the screen (same widgets, same sizes, same spacing, same Notch / Island / Rail shape),
-//            with the three places (left, middle, right) built in. It is always drawn lying flat: on a Left / Right bar the three places run
-//            from the top of the screen to the bottom (Left = top, Right = bottom) and the widgets stand upright there, as on the screen. Drag a widget along the bar to reorder it, onto another place
-//            to move it, onto the shelf to take it off. A light line shows where it will land; a dashed line marks the exact
-//            centre of the screen. Click a widget to give it its own padding.
-//   Above:   the bar's shape (Notch, Island or Rail), the edge it sits on and the padding numbers: type a number, or use - / +, or leave "auto".
-//   Under:   the sizes of the left, middle and right, how a drop would change them, and a suggestion that evens the sides out.
-//   Shelf:   the widgets that are not on the bar.
-// Every change is saved and shown on the real bar at once.
+//   Preview      the top strip of your own wallpaper with the bar drawn on it exactly as it will look (same shape, edge, elements, room).
+//   Placer       the bar as an editable grid (a faint line every 8 px, a stronger one every fourth, clearer while an element moves). Three places:
+//                left / middle / right (top / middle / bottom on a left / right bar). Drag an element to move it, pull either end to give it
+//                more room (it snaps to the grid and shows "+N cells"; the music visualizer stretches into it with more bars), right-click takes it off.
+//   Menus        Style, Edge, Rail look (rails only) and Special workspaces: four drop-down menus in one row.
+//   Ready        every element as an icon of how it will look on the bar. Click one, then click a spot on the grid, or drag it there.
+//                An element can be placed more than once (two clocks, ...).
+//   Fine-tune    on the right, inside the window: spacing numbers, balance, screen border. The header button shows / hides it.
+// Every change is saved and shown on the real bar and in the preview at once. Nothing runs while the window is closed.
 Item {
     id: root
 
@@ -25,9 +25,11 @@ Item {
     property string wifiLook: "bars"
     property string btMode: "connected"
     property bool showBatPct: false
-    property string sysmode: ""                // for the constellation behind the card (same as the tree and Settings)
+    property string wallpaperPath: ""          // the wallpaper in use: the preview shows the top strip of it
+    property string sysmode: ""                // (kept for Settings.qml: the same inputs as the other builders)
     property var starData: null
     property bool profileStars: true
+    property bool breathe: true          // the icons of things that are going on breathe (Settings > Bar behaviour > Breathing bar icons)
     property bool movingStars: true      // the few stars flying over the card (Settings > Look > Moving stars); the constellations are not drawn here
     signal edited(var layout)
     // Border around the screen (ScreenFrame.qml): the on / off switch, thickness and inner corner radius live here now
@@ -38,10 +40,24 @@ Item {
     signal closed()
     signal tabPicked(string k)        // the tab strip: Settings.qml (switchBuilder) opens that builder
 
-    readonly property var cur: BL.normalize(layout)
-    readonly property var spare: {
+    // `baseCur` is what is saved; `cur` is the same while nothing is being resized, and the layout as it would be while an end of an element is pulled
+    // (so the grid, the preview and the sizes all follow the pointer, and only the let-go is saved)
+    readonly property var baseCur: BL.normalize(layout)
+    property string resId: ""                  // the instance key whose room is being pulled ("" = none)
+    property real resPad: 0                    // its room per side, snapped to the grid
+    property real resStart: 0
+    readonly property var cur: resId !== "" ? BL.setRoom(baseCur, resId, resPad) : baseCur
+    property bool fineOpen: false              // the Fine-tune panel on the right
+    property string menuOpen: ""               // which of the four menus is open ("" = none)
+    property string armed: ""                  // the element picked in the ready row, waiting for a click on the grid ("" = none)
+    readonly property bool aiming: dragId !== "" || armed !== ""
+    // the bar's size as the editor draws it, for the preview
+    readonly property real pvBodyW: barBody.width
+    readonly property real pvBodyH: vBody.height
+    readonly property real pvColW: vBody.colW
+    readonly property var tileIds: {
         var out = []
-        for (var i = 0; i < BL.catalog.length; i++) if (!BL.placed(cur, BL.catalog[i].id)) out.push(BL.catalog[i].id)
+        for (var i = 0; i < BL.catalog.length; i++) out.push(BL.catalog[i].id)
         return out
     }
 
@@ -65,17 +81,40 @@ Item {
     readonly property int offW: Math.round(curW * 0.8)
     readonly property var rm: BL.railMetrics(barH)                    // the rail's numbers: the same ones CustomBar.qml / BarSlot.qml use
     readonly property int icoH: rail ? rm.ico : offH
+    // the body of the bar: the real bar's fill (CustomBar.qml fillCol), so a rail strip is as dark here as on the screen
+    readonly property color barFill: frameOn ? pal.frameCol : Qt.alpha(pal.bg, Math.min(0.97, pal.glassBar + 0.26))
     readonly property int comboSize: Math.round(barH * 0.78)
+    // same numbers as CustomBar.qml: the status stack and the bar's two accents (text = the second one)
+    readonly property bool stackOn: true
+    readonly property int stackPx: rail ? rm.ico : Math.round(barH * 0.56)
+    readonly property int stackGap: rail ? 8 : Math.round(barH * 0.45)
+    readonly property color ink: pal.accent2
+    readonly property color inkDim: Qt.alpha(ink, 0.65)
     readonly property int gapL: sp.gap
     readonly property int gapC: cur.gap !== null ? cur.gap : sp.autoMidGap
     readonly property int gapR: cur.gap !== null ? cur.gap : sp.autoRightGap
     readonly property int minZone: 76                         // an empty place is shown this wide so there is something to drop on
-    readonly property int minZoneV: 120                       // ... and on an upright bar this wide (it has to hold "Middle · drop here")
+    readonly property int minZoneV: 120                       // ... and on an upright bar this wide
     readonly property int minZoneH: 56                        // ... and this tall
     // the picture is drawn bigger or smaller to fit the card; every number you read or type is in real screen pixels
     readonly property real zoom: Math.max(0.6, Math.min(1.7, (stage.width - 48) / Math.max(1, barBody.width)))
     // the upright bar is drawn to fit the height of the stage
     readonly property real zoomV: Math.max(0.5, Math.min(1.4, (stage.height - 44) / Math.max(1, vBody.height)))
+
+    // Special workspaces "Over workspaces": the real bar shows them on top of the workspaces only while one is open. The preview plays that:
+    // every couple of seconds the workspaces step back and the special ones come forward, then they swap again.
+    readonly property bool specOver: cur.spMode === "over"
+    property bool specDemo: false
+    Timer {
+        interval: 2200; repeat: true; triggeredOnStart: true
+        running: root.open && root.specOver
+        onTriggered: root.specDemo = !root.specDemo
+        onRunningChanged: if (!running) root.specDemo = false
+    }
+    // Split rail: each place sits in its own floating pill with this much extra air inside (CustomBar.qml: zonePad, + 6 for the pill's end)
+    readonly property bool splitRail: rail && cur.rstyle === "split"
+    readonly property real zonePad: splitRail ? 8 : 0
+    readonly property real pillEnd: 6 + zonePad
 
     readonly property var fakeNet: ({ wifi: "on", ssid: "Home", signal: 80, bt: "on", btdev: "Buds", btn: 1, eth: false })
     readonly property var fakeStats: ({ hasBat: true, bat: 72, charging: false, cpu: 12, memGb: "6.1", mem: 38, temp: 54 })
@@ -83,11 +122,13 @@ Item {
     readonly property string nowDate: Qt.formatDateTime(new Date(), "ddd") + "  " + Qt.formatDateTime(new Date(), "d MMM")
 
     // ---------------------------------------------------------------- sizes and the symmetry help
-    function widthOf(id) {
-        if (vert) return barH                  // upright: a widget's length along the bar is its height (the padding is added by BL.zoneWidth)
+    // an element's length along the bar (the room is added by BL.zoneWidth); `key` is an instance key
+    function widthOf(key) {
+        var id = BL.baseOf(key)
+        if (id === "specials" && specOver) return 0     // no room of its own: the special workspaces show on top of the workspaces
         var ch = meas.children
-        for (var i = 0; i < ch.length; i++) if (ch[i].wid === id) return ch[i].width
-        return 40
+        for (var i = 0; i < ch.length; i++) if (ch[i].wid === id) return vert ? ch[i].height : ch[i].width
+        return vert ? barH : 40
     }
     readonly property real wLeft: BL.zoneWidth(cur, cur.left, widthOf, gapL)
     readonly property real wMid: BL.zoneWidth(cur, cur.center, widthOf, gapC)
@@ -96,21 +137,41 @@ Item {
     readonly property var tip: BL.bestMove(cur, widthOf, gapL, gapR, 6)
 
     function px(v) { return Math.round(v) + " px" }
-    // what the sizes would be if the widget in the hand were dropped here
+    // what the sizes would be if the element in the hand were dropped here
     function dropText() {
-        if (hoverZone === "tray") return dragFrom === "tray" ? "" : "Drop to take " + BL.nameOf(dragId) + " off the bar"
-        if (hoverZone === "") return "Let go outside the bar and nothing changes"
+        if (hoverZone === "tray") return dragFrom === "tray" ? "" : "Take " + BL.nameOf(dragId) + " off the bar"
+        if (hoverZone === "") return ""
         var idx = insIdx
         if (dragFrom === hoverZone && dragFromIdx < idx) idx -= 1
-        var o = BL.place(cur, dragId, hoverZone, idx)
+        var o = dragFrom === "tray" ? BL.insert(cur, dragId, hoverZone, idx) : BL.place(cur, dragId, hoverZone, idx)
         var l = BL.zoneWidth(o, o.left, widthOf, gapL), r = BL.zoneWidth(o, o.right, widthOf, gapR)
         var d = Math.round(Math.abs(l - r))
-        return "Drop here:  " + nameL + " " + px(l) + "  ·  " + nameR + " " + px(r) + "  ·  " + (d <= 6 ? "The sides match" : d + " px apart")
+        return nameL + " " + px(l) + "  ·  " + nameR + " " + px(r) + "  ·  " + (d <= 6 ? "match" : d + " px apart")
+    }
+
+    // ---------------------------------------------------------------- resizing (hold an end of an element and pull: more room, or less)
+    // An element's room is the grid: every cell is BL.gridCell px along the bar, and each cell of growth is BL.padStep px on each side of the element.
+    // The music visualizer fills it with more, wider-spread bars; every other element keeps its own size and gains space around it.
+    // It can shrink back to none (the element's natural size).
+    readonly property real zk: vert ? zoomV : zoom
+    function beginResize(key) { resId = key; resStart = BL.roomOf(baseCur, key); resPad = resStart; selId = key; menuOpen = "" }
+    // delta: how far the pointer has moved along the bar since the press (screen px); dir: +1 for the far end of the element, -1 for the near end
+    function moveResize(delta, dir) {
+        if (resId === "") return
+        resPad = BL.snapPad(resStart + dir * delta / zk / 2, BL.roomMax(resId))
+        var n = BL.padCells(cur, resId)
+        hint = BL.nameOf(resId) + ":  +" + n + (n === 1 ? " cell" : " cells") + "  (" + Math.round(resPad * 2) + " px)"
+    }
+    function endResize(commit) {
+        var id = resId, v = resPad
+        if (id === "") return
+        if (commit && v !== resStart) edited(BL.setRoom(baseCur, id, v))
+        resId = ""; hint = ""
     }
 
     // ---------------------------------------------------------------- dragging (pointer driven, so the drop line is ours)
-    property string dragId: ""                 // the widget being carried (\"\" = none)
-    property string dragFrom: ""               // left | center | right | tray
+    property string dragId: ""                 // the instance key being carried, or the catalog id of a new element out of the ready row ("" = none)
+    property string dragFrom: ""               // left | center | right | tray (= from the ready row: a new copy)
     property int dragFromIdx: -1
     property real dragX: 0                     // the pointer, in this window's coordinates
     property real dragY: 0
@@ -118,7 +179,7 @@ Item {
     property int insIdx: 0                     // where it would land in that place
     property real insX: 0                      // the drop line, in the bar's own pixels
     property string hint: ""
-    property string selId: ""                  // the widget picked for padding
+    property string selId: ""                  // the element picked for its room number
     readonly property string sel: BL.placed(cur, selId) ? selId : ""
 
     function zoneItem(k) { if (vert) return k === "left" ? zoneT : (k === "center" ? zoneM : zoneB); return k === "left" ? zoneL : (k === "center" ? zoneC : zoneR) }
@@ -133,8 +194,8 @@ Item {
         var p = item.mapFromItem(root, x, y)
         return p.x >= 0 && p.y >= 0 && p.x <= item.width && p.y <= item.height
     }
-    function aim(zk, px, py) {
-        var kids = slotsOf(zk), zi = zoneItem(zk), row = rowOf(zk), g = gapFor(zk)
+    function aim(zn, px, py) {
+        var kids = slotsOf(zn), zi = zoneItem(zn), row = rowOf(zn), g = gapFor(zn)
         if (kids.length === 0) { insIdx = 0; insX = zi.x + zi.width / 2 - 1; return }
         var best = kids[0], bd = 1e12
         for (var i = 0; i < kids.length; i++) {
@@ -147,8 +208,8 @@ Item {
         insX = zi.x + row.x + (before ? best.x - g / 2 : best.x + best.width + g / 2) - 1
     }
     // the same as aim() for an upright bar: the pointer's height decides where in the column it would land; insX is then the drop line's y
-    function aimV(zk, py) {
-        var kids = slotsOf(zk), zi = zoneItem(zk), col = rowOf(zk), g = gapFor(zk)
+    function aimV(zn, py) {
+        var kids = slotsOf(zn), zi = zoneItem(zn), col = rowOf(zn), g = gapFor(zn)
         if (kids.length === 0) { insIdx = 0; insX = zi.y + zi.height / 2 - 1; return }
         var best = kids[0], bd = 1e12
         for (var i = 0; i < kids.length; i++) {
@@ -160,13 +221,8 @@ Item {
         insIdx = best.idx + (before ? 0 : 1)
         insX = zi.y + col.y + (before ? best.y - g / 2 : best.y + best.height + g / 2) - 1
     }
-    function beginDrag(id, zone, idx, x, y) {
-        dragId = id; dragFrom = zone; dragFromIdx = idx
-        hint = BL.nameOf(id) + ": " + BL.hintOf(id)
-        moveDrag(x, y)
-    }
-    function moveDrag(x, y) {
-        dragX = x; dragY = y
+    // which place is under the pointer (x, y in this window's coordinates) and where it would land there. Used while carrying and while an element is picked.
+    function aimAt(x, y) {
         if (vert) {
             var q = vBody.mapFromItem(root, x, y)
             var zv = ""
@@ -185,17 +241,38 @@ Item {
         hoverZone = z
         if (z !== "" && z !== "tray") aim(z, p.x, p.y)
     }
+    function beginDrag(id, zone, idx, x, y) {
+        menuOpen = ""
+        dragId = id; dragFrom = zone; dragFromIdx = idx
+        hint = BL.nameOf(id) + ": " + BL.hintOf(id)
+        moveDrag(x, y)
+    }
+    function moveDrag(x, y) { dragX = x; dragY = y; aimAt(x, y) }
     function endDrag() { dragId = ""; dragFrom = ""; dragFromIdx = -1; hoverZone = ""; hint = "" }
     function cancelDrag() { endDrag() }
     function dropDrag() {
         var id = dragId, z = hoverZone, idx = insIdx, from = dragFrom, fi = dragFromIdx
         endDrag()
         if (id === "" || z === "") return                       // let go outside: nothing changes
-        if (z === "tray") { if (from !== "tray") edited(BL.remove(cur, id)); return }
+        if (from === "tray") {                                  // out of the ready row: a new copy, on the bar
+            if (z === "tray") return
+            selId = BL.newKey(cur, id)
+            edited(BL.insert(cur, id, z, idx))
+            return
+        }
+        if (z === "tray") { edited(BL.remove(cur, id)); return } // dropped on the ready row: taken off the bar
         if (from === z && fi < idx) idx -= 1                    // it leaves its old spot first
         if (from === z && fi === idx) return
         selId = id
         edited(BL.place(cur, id, z, idx))
+    }
+    // a click on the grid while an element is picked in the ready row: a new copy lands where the line is
+    function placeArmed() {
+        var id = armed, z = hoverZone, idx = insIdx
+        if (id === "" || z === "" || z === "tray") return
+        selId = BL.newKey(cur, id)
+        armed = ""; hoverZone = ""
+        edited(BL.insert(cur, id, z, idx))
     }
 
     // ---------------------------------------------------------------- the window
@@ -203,12 +280,17 @@ Item {
     visible: opacity > 0.01
     focus: open
     Behavior on opacity { NumberAnimation { duration: root.pal.dMed; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
-    onOpenChanged: { if (open) Qt.callLater(function () { root.forceActiveFocus() }); else { endDrag(); selId = "" } }
+    onOpenChanged: { if (open) Qt.callLater(function () { root.forceActiveFocus() }); else { endDrag(); endResize(false); selId = ""; armed = ""; menuOpen = "" } }
     Component.onCompleted: if (open) Qt.callLater(function () { root.forceActiveFocus() })
 
     Keys.onPressed: function (e) {
         if (e.key === Qt.Key_Escape) {
-            if (root.dragId !== "") root.cancelDrag(); else if (root.sel !== "") root.selId = ""; else root.closed()
+            if (root.menuOpen !== "") root.menuOpen = ""
+            else if (root.resId !== "") root.endResize(false)
+            else if (root.dragId !== "") root.cancelDrag()
+            else if (root.armed !== "") root.armed = ""
+            else if (root.sel !== "") root.selId = ""
+            else root.closed()
             e.accepted = true
         }
     }
@@ -220,28 +302,69 @@ Item {
         MouseArea { anchors.fill: parent; onClicked: root.closed() }
     }
 
-    // ---------------------------------------------------------------- widgets drawn the way the bar draws them (with sample data)
-    // The same components the real bar uses; the numbers (time, battery, Wi-Fi ...) are samples, and the widgets that only show
+    // ---------------------------------------------------------------- elements drawn the way the bar draws them (with sample data)
+    // The same components the real bar uses; the numbers (time, battery, Wi-Fi ...) are samples, and the elements that only show
     // sometimes (Caffeine, Focus, Bg apps ...) are shown here all the time so they can be placed.
     Component { id: mWorkspaces
-        Row {
+        Item {
+            id: wsm
             height: root.barH
-            spacing: root.rail ? root.rm.dotGap : root.gapL
-            Repeater {
-                model: 5
-                delegate: Item {
-                    required property int index
-                    // a rail draws the dots the way the real rail does (a tall pill, round dots), in the accent only
-                    readonly property real dw: root.rail ? (index === 0 ? root.rm.dotOnH : (index < 3 ? root.rm.dotOcc : root.rm.dotOff)) : (index === 0 ? root.curW : root.offW)
-                    readonly property real dh: root.rail ? (index === 0 ? root.rm.dotOnW : (index < 3 ? root.rm.dotOcc : root.rm.dotOff)) : (index === 0 ? root.curH : root.offH)
-                    width: dw
-                    height: root.barH
-                    Rectangle {
-                        anchors.centerIn: parent
-                        width: parent.dw
-                        height: parent.dh
-                        radius: Math.min(width, height) / 2
-                        color: index === 0 ? root.pal.accent : (root.rail ? Qt.alpha(root.pal.accent, index < 3 ? 0.55 : 0.22) : (index < 3 ? Qt.alpha(root.pal.accent, 0.36) : Qt.alpha(root.pal.text, 0.14)))
+            // "over workspaces": the box is as wide as the wider of the two, so it does not jump about while the preview swaps them
+            implicitWidth: Math.max(dotsRow.width, root.specOver ? spRow.width : 0)
+            readonly property bool up: root.specOver && root.specDemo
+            Row {
+                id: dotsRow
+                anchors.centerIn: parent
+                height: root.barH
+                spacing: root.rail ? root.rm.dotGap : root.gapL
+                opacity: wsm.up ? 0.14 : 1
+                scale: wsm.up ? 0.9 : 1
+                Behavior on opacity { NumberAnimation { duration: root.pal.dMed; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
+                Behavior on scale { NumberAnimation { duration: root.pal.dMed; easing.type: Easing.BezierSpline; easing.bezierCurve: root.pal.curve } }
+                Repeater {
+                    model: 5
+                    delegate: Item {
+                        required property int index
+                        // a rail draws the dots the way the real rail does (a tall pill, round dots), in the accent only
+                        readonly property real dw: root.rail ? (index === 0 ? root.rm.dotOnH : (index < 3 ? root.rm.dotOcc : root.rm.dotOff)) : (index === 0 ? root.curW : root.offW)
+                        readonly property real dh: root.rail ? (index === 0 ? root.rm.dotOnW : (index < 3 ? root.rm.dotOcc : root.rm.dotOff)) : (index === 0 ? root.curH : root.offH)
+                        width: dw
+                        height: root.barH
+                        Rectangle {
+                            anchors.centerIn: parent
+                            width: parent.dw
+                            height: parent.dh
+                            radius: Math.min(width, height) / 2
+                            color: index === 0 ? root.pal.accent : (root.rail ? Qt.alpha(root.pal.accent, index < 3 ? 0.55 : 0.22) : (index < 3 ? Qt.alpha(root.pal.accent, 0.36) : Qt.alpha(root.pal.accent, 0.14)))
+                        }
+                    }
+                }
+            }
+            // the special workspaces that are open, on top (only with "Over workspaces")
+            Row {
+                id: spRow
+                anchors.centerIn: parent
+                height: root.barH
+                spacing: root.rail ? root.rm.dotGap : root.gapL
+                visible: root.specOver && opacity > 0.01
+                opacity: wsm.up ? 1 : 0
+                scale: wsm.up ? 1 : 1.12
+                Behavior on opacity { NumberAnimation { duration: root.pal.dMed; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
+                Behavior on scale { NumberAnimation { duration: root.pal.dMed; easing.type: Easing.BezierSpline; easing.bezierCurve: root.pal.curve } }
+                Repeater {
+                    model: [0xF04CE, 0xF075A, 0xF04C5]
+                    delegate: Item {
+                        required property int index
+                        required property var modelData
+                        width: root.icoH + 4
+                        height: root.barH
+                        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
+                            anchors.centerIn: parent
+                            text: String.fromCodePoint(parent.modelData)
+                            color: parent.index === 0 ? root.pal.accent : Qt.alpha(root.pal.accent, 0.5)
+                            font.family: root.pal.font
+                            font.pixelSize: root.icoH
+                        }
                     }
                 }
             }
@@ -261,7 +384,7 @@ Item {
                     Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                         anchors.centerIn: parent
                         text: String.fromCodePoint(parent.modelData)
-                        color: parent.index === 0 ? root.pal.accent : Qt.alpha(root.pal.text, 0.5)
+                        color: parent.index === 0 ? root.pal.accent : Qt.alpha(root.pal.accent, 0.5)
                         font.family: root.pal.font
                         font.pixelSize: root.icoH
                     }
@@ -271,9 +394,59 @@ Item {
     }
     Component { id: mMusic
         Item {
+            id: mus
+            property real stretch: 0          // extra length (px, both ends together): more, wider-spread bars (BbMock sets it)
+            property bool turned: false       // on a left / right bar the bars lie on their side, as on the real bar
+            height: mus.turned ? viz.implicitWidth : root.barH
+            implicitWidth: mus.turned ? root.barH : viz.implicitWidth
+            Visualizer {
+                id: viz
+                anchors.centerIn: parent
+                rotation: mus.turned ? 90 : 0
+                pal: root.pal
+                values: [30, 55, 80, 45, 65, 35]
+                active: true
+                extra: mus.stretch
+            }
+        }
+    }
+    Component { id: mLogo
+        Item {
+            id: lgo
+            readonly property int lg: root.rail ? root.rm.logo : root.icoH
             height: root.barH
-            implicitWidth: viz.implicitWidth
-            Visualizer { id: viz; y: Math.round((root.barH - height) / 2); pal: root.pal; values: [30, 55, 80, 45, 65, 35]; active: true }
+            implicitWidth: lg + (root.splitRail ? 4 : (root.rail ? 14 : 8))
+            Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
+                anchors.centerIn: parent
+                text: String.fromCodePoint(0xF08C7)
+                color: root.ink
+                font.family: root.pal.font
+                font.pixelSize: root.rail ? lgo.lg + 2 : Math.round(root.icoH * 1.1)
+            }
+        }
+    }
+    Component { id: mPower
+        Item {
+            id: pwr
+            readonly property color errCol: root.pal.accent
+            height: root.barH
+            implicitWidth: root.splitRail ? pwrIco.inkW + 6 : root.icoH + (root.rail ? 14 : 8)
+            Rectangle {
+                anchors.centerIn: parent
+                width: Math.min(root.barH - 4, root.icoH + (root.rail ? 14 : 12))
+                height: width
+                radius: width / 2
+                color: root.rail ? "transparent" : Qt.alpha(pwr.errCol, 0.10)
+                InkIcon {
+                    id: pwrIco
+                    anchors.centerIn: parent
+                    width: inkW
+                    glyph: String.fromCodePoint(0xF0425)
+                    color: pwr.errCol
+                    fontFamily: root.pal.font
+                    px: root.rail ? root.rm.powerPx : Math.round(root.icoH * 1.05)
+                }
+            }
         }
     }
     Component { id: mClock
@@ -281,7 +454,7 @@ Item {
             height: root.barH
             verticalAlignment: Text.AlignVCenter
             text: root.nowTime
-            color: root.rail ? root.pal.accent2 : root.pal.text
+            color: root.ink
             font.family: root.pal.uiFont
             font.pixelSize: root.rail ? root.rm.clockPx + 1 : root.textPx
             font.weight: Font.Medium
@@ -292,7 +465,7 @@ Item {
             height: root.barH
             verticalAlignment: Text.AlignVCenter
             text: root.nowDate
-            color: root.rail ? Qt.alpha(root.pal.accent2, 0.8) : root.pal.muted
+            color: Qt.alpha(root.ink, 0.8)
             font.family: root.pal.uiFont
             font.pixelSize: root.rail ? root.rm.smallPx + 1 : Math.max(10, root.textPx - 2)
         }
@@ -307,8 +480,8 @@ Item {
                     required property var modelData
                     spacing: 4
                     anchors.verticalCenter: parent ? parent.verticalCenter : undefined
-                    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; text: modelData.k; color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: root.pal.tCap; font.weight: Font.Medium; anchors.verticalCenter: parent.verticalCenter }
-                    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; text: modelData.v; color: root.pal.text; font.family: root.pal.uiFont; font.pixelSize: root.pal.tBody; font.weight: Font.Medium; anchors.verticalCenter: parent.verticalCenter }
+                    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; text: modelData.k; color: root.inkDim; font.family: root.pal.uiFont; font.pixelSize: root.pal.tCap; font.weight: Font.Medium; anchors.verticalCenter: parent.verticalCenter }
+                    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; text: modelData.v; color: root.ink; font.family: root.pal.uiFont; font.pixelSize: root.pal.tBody; font.weight: Font.Medium; anchors.verticalCenter: parent.verticalCenter }
                 }
             }
         }
@@ -316,43 +489,58 @@ Item {
     Component { id: mStatus
         Item {
             height: root.barH
-            implicitWidth: root.rail ? railIcons.width : ring.width
-            // a rail: the same icons the real rail's status capsule has, all one size and one hue (BL.railMetrics)
+            implicitWidth: stk.width
+            // the real bar's status stack: one icon size, one cell, one gap, one hue (CustomBar.qml cStatus); the ring when `barStatusRing` is on
             Row {
-                id: railIcons
-                visible: root.rail
+                id: stk
+                visible: root.stackOn
                 anchors.verticalCenter: parent.verticalCenter
-                spacing: root.rm.icoGap
+                spacing: root.stackGap
                 Repeater {
-                    model: [0xF0313, 0xF0928, 0xF00B1, 0xF0080]
+                    model: [0xF0313, 0xF0928, 0xF00B1]
                     delegate: Item {
                         required property int index
                         required property var modelData
-                        width: root.rm.icoCell; height: root.barH
+                        width: gl.implicitWidth; height: root.barH
                         Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
+                            id: gl
                             anchors.centerIn: parent
                             text: String.fromCodePoint(parent.modelData)
                             color: parent.index === 0 ? Qt.alpha(root.pal.accent, 0.40) : root.pal.accent
                             font.family: root.pal.font
-                            font.pixelSize: root.rm.ico
+                            font.pixelSize: root.stackPx
                         }
+                    }
+                }
+                Item {
+                    width: stkBat.width; height: root.barH
+                    BatteryIcon {
+                        id: stkBat
+                        anchors.centerIn: parent
+                        size: root.stackPx
+                        level: 72
+                        tint: root.pal.accent
+                        fillColor: root.pal.accent
+                        boltColor: root.pal.bg
                     }
                 }
             }
             StatusRing {
                 id: ring
-                visible: !root.rail
+                visible: !root.stackOn
                 anchors.verticalCenter: parent.verticalCenter
                 pal: root.pal
                 net: root.fakeNet
                 stats: root.fakeStats
                 tint: root.pal.accent
+                goodCol: root.ink
+                lowCol: root.ink
                 size: root.comboSize
                 showWifi: true
                 showBat: true
                 btMode: root.btMode
                 showPct: root.showBatPct
-                textColor: root.pal.text
+                textColor: root.ink
                 textFont: root.pal.uiFont
                 textPx: Math.max(10, root.textPx - 2)
             }
@@ -376,35 +564,26 @@ Item {
         Item {
             id: bat
             height: root.barH
-            readonly property int bh: Math.round(root.icoH * 0.8)
-            readonly property int bw: Math.round(root.icoH * 1.75)
-            implicitWidth: bw + (root.showBatPct ? pctT.implicitWidth + 5 : 0)
-            Rectangle {
-                y: Math.round((root.barH - bat.bh) / 2)
-                width: bat.bw
-                height: bat.bh
-                radius: height / 2
-                antialiasing: true
-                color: "transparent"
-                border.width: 1.5
-                border.color: Qt.alpha(root.pal.accent, 0.85)
-                Rectangle {
-                    x: 2.5; y: 2.5
-                    height: parent.height - 5
-                    width: Math.max(height, (parent.width - 5) * 0.72)
-                    radius: height / 2
-                    antialiasing: true
-                    color: root.pal.accent
-                }
+            implicitWidth: batIco.width + (root.showBatPct ? pctT.implicitWidth + 5 : 0)
+            // the real bar's battery: the horizontal pill with its small terminal and the level drawn inside it (here 72 %)
+            BatteryIcon {
+                id: batIco
+                y: Math.round((root.barH - height) / 2)
+                size: root.icoH
+                level: 72
+                charging: false
+                tint: root.pal.accent
+                fillColor: root.pal.accent
+                boltColor: root.pal.bg
             }
             Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                 id: pctT
                 visible: root.showBatPct
-                x: bat.bw + 5
+                x: batIco.width + 5
                 height: root.barH
                 verticalAlignment: Text.AlignVCenter
                 text: "72%"
-                color: root.pal.text
+                color: root.ink
                 font.family: root.pal.uiFont
                 font.pixelSize: Math.max(10, root.textPx - 2)
                 font.weight: Font.Medium
@@ -415,7 +594,8 @@ Item {
         Item {
             height: root.barH
             implicitWidth: cafT.implicitWidth
-            Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; id: cafT; anchors.centerIn: parent; text: String.fromCodePoint(0xF0176); color: root.pal.accent; font.family: root.pal.font; font.pixelSize: root.icoH }
+            Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; id: cafT; anchors.centerIn: parent; text: String.fromCodePoint(0xF0176); color: root.pal.accent; font.family: root.pal.font; font.pixelSize: root.icoH
+                Breath { target: cafT; active: root.open && root.breathe } }
         }
     }
     Component { id: mNumLock
@@ -441,8 +621,9 @@ Item {
                 id: focusRow
                 anchors.centerIn: parent
                 spacing: 4
+                Breath { target: focusRow; active: root.open && root.breathe; low: 0.55; period: 3200 }
                 Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; text: String.fromCodePoint(0xF051B); color: root.pal.accent; font.family: root.pal.font; font.pixelSize: root.icoH; anchors.verticalCenter: parent.verticalCenter }
-                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; text: "24:10"; color: root.pal.text; font.family: root.pal.uiFont; font.pixelSize: Math.max(10, root.textPx - 2); font.weight: Font.Medium; anchors.verticalCenter: parent.verticalCenter }
+                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; text: "24:10"; color: root.ink; font.family: root.pal.uiFont; font.pixelSize: Math.max(10, root.textPx - 2); font.weight: Font.Medium; anchors.verticalCenter: parent.verticalCenter }
             }
         }
     }
@@ -454,13 +635,16 @@ Item {
                 id: bgRow
                 anchors.verticalCenter: parent.verticalCenter
                 spacing: 4
+                Breath { target: bgRow; active: root.open && root.breathe; low: 0.5; period: 2600 }
                 Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; text: String.fromCodePoint(0xF003B); color: root.pal.accent; font.family: root.pal.font; font.pixelSize: root.icoH; anchors.verticalCenter: parent.verticalCenter }
-                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; text: "3"; color: root.pal.text; font.family: root.pal.uiFont; font.pixelSize: Math.max(10, root.textPx - 2); font.weight: Font.Medium; anchors.verticalCenter: parent.verticalCenter }
+                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; text: "3"; color: root.ink; font.family: root.pal.uiFont; font.pixelSize: Math.max(10, root.textPx - 2); font.weight: Font.Medium; anchors.verticalCenter: parent.verticalCenter }
             }
         }
     }
     function mockFor(id) {
         switch (id) {
+        case "logo": return mLogo
+        case "power": return mPower
         case "workspaces": return mWorkspaces
         case "specials": return mSpecials
         case "music": return mMusic
@@ -479,16 +663,14 @@ Item {
         return null
     }
 
-    // every widget once, out of sight: their widths are what the sizes and the suggestions are worked out from
+
+    // every element once, out of sight: their lengths are what the sizes and the suggestions are worked out from
+    // (nothing is made while the window is closed)
     Row {
         id: meas
         visible: false
-        Repeater { model: BL.catalog; delegate: BbMock { bb: root; required property var modelData; wid: modelData.id } }
+        Repeater { model: root.open ? BL.catalog : []; delegate: BbMock { bb: root; required property var modelData; wid: modelData.id } }
     }
-
-
-
-
 
     // ---------------------------------------------------------------- the card
     Glass {
@@ -503,9 +685,8 @@ Item {
         scale: root.open ? 1 : 0.96
         Behavior on scale { NumberAnimation { duration: root.pal.dSlow; easing.type: Easing.BezierSpline; easing.bezierCurve: root.pal.curve } }
 
-        // a click on the card must not close the window; it takes the typing focus off a number box
-        MouseArea { anchors.fill: parent; onPressed: m => { root.forceActiveFocus(); m.accepted = true } }
-
+        // a click on the card must not close the window; it takes the typing focus off a number box and folds an open menu
+        MouseArea { anchors.fill: parent; onPressed: m => { root.forceActiveFocus(); root.menuOpen = ""; m.accepted = true } }
 
         ColumnLayout {
             id: bbCol
@@ -518,7 +699,7 @@ Item {
                 pal: root.pal
                 glyph: 0xF1513
                 title: "Bar builder"
-                sub: root.pal.cap(root.cur.shape) + "  ·  " + root.cur.side + " edge  ·  " + (root.cur.left.length + root.cur.center.length + root.cur.right.length) + " widgets"
+                sub: root.pal.cap(root.cur.shape) + "  ·  " + root.cur.side + " edge  ·  " + BL.keys(root.cur).length + " elements"
                 leading: [
                     CalmIconBtn {
                         pal: root.pal
@@ -527,520 +708,586 @@ Item {
                         onClicked: root.edited(BL.defaults())
                     }
                 ]
+                trailing: [
+                    CalmIconBtn {
+                        pal: root.pal
+                        glyph: 0xF062E
+                        tip: root.fineOpen ? "Hide fine-tune" : "Fine-tune"
+                        active: root.fineOpen
+                        onClicked: { root.menuOpen = ""; root.fineOpen = !root.fineOpen }
+                    }
+                ]
                 onClosed: root.closed()
             }
 
             BuilderTabs { pal: root.pal; current: "bar"; onPicked: k => root.tabPicked(k) }
 
-            // ---- the bar, as it looks on the screen
-            Rectangle {
-                id: stage
-                Layout.fillWidth: true
-                Layout.preferredHeight: root.vert ? 300 : Math.round(root.barH * root.zoom) + (root.isl ? 72 : 60)
-                radius: root.pal.rLg
-                color: Qt.alpha(root.pal.bg, 0.55)
-                border.width: root.pal.calm ? 0 : 1
-                border.color: root.pal.lineTint
-                clip: true
-
-                // the top edge of the screen
-                Rectangle { visible: !root.isl && !root.vert; anchors.top: parent.top; anchors.left: parent.left; anchors.right: parent.right; height: 2; color: Qt.alpha(root.pal.accent, 0.35) }
-                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
-                    anchors.left: parent.left; anchors.bottom: parent.bottom; anchors.margins: 14
-                    font.letterSpacing: root.pal.zen ? 0 : 0.8
-                    text: (root.pal.zen ? "Preview  ×" : "PREVIEW  ×") + (root.vert ? root.zoomV : root.zoom).toFixed(1) + (root.vert ? "  ·  " + root.cur.side + " edge" : "")
-                    color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: 10
-                }
-
-                Item {
-                    id: zoomBox
-                    visible: !root.vert
-                    anchors.horizontalCenter: parent.horizontalCenter
-                    y: root.isl ? 20 : 4
-                    width: barBody.width * root.zoom
-                    height: barBody.height * root.zoom
-
-                    Item {
-                        id: barBody
-                        transformOrigin: Item.TopLeft
-                        scale: root.zoom
-                        readonly property real sideW: Math.max(root.minZone, rowL.width, rowR.width)
-                        readonly property real midW: Math.max(root.minZone, rowC.width)
-                        width: sideW * 2 + midW + root.sp.clear * 2 + root.sp.edge * 2 + root.earR * 2
-                        height: root.barH
-
-                        // the body: flared corners hanging from the edge (Notch), a rounded pill (Island) or a strip along the edge (Rail)
-                        Rectangle {
-                            visible: root.isl || (root.rail && root.cur.rstyle !== "bare")
-                            anchors.fill: parent
-                            radius: (root.rail && (root.cur.rstyle === "pill" || root.cur.rstyle === "split")) ? root.barH / 2 : root.cornR
-                            color: root.pal.box(Qt.alpha(root.pal.surface, 0.9))
-                            border.width: root.pal.calm ? 0 : 1
-                            border.color: root.pal.line
-                        }
-                        Shape {
-                            visible: !root.isl && !root.rail
-                            anchors.fill: parent
-                            preferredRendererType: Shape.CurveRenderer
-                            antialiasing: true
-                            ShapePath {
-                                fillColor: Qt.alpha(root.pal.surface, 0.9)
-                                strokeColor: root.pal.line
-                                strokeWidth: 1
-                                startX: 0; startY: 0
-                                PathArc { x: root.earR; y: root.earR; radiusX: root.earR; radiusY: root.earR; direction: PathArc.Clockwise }
-                                PathLine { x: root.earR; y: barBody.height - root.cornR }
-                                PathArc { x: root.earR + root.cornR; y: barBody.height; radiusX: root.cornR; radiusY: root.cornR; direction: PathArc.Counterclockwise }
-                                PathLine { x: barBody.width - root.earR - root.cornR; y: barBody.height }
-                                PathArc { x: barBody.width - root.earR; y: barBody.height - root.cornR; radiusX: root.cornR; radiusY: root.cornR; direction: PathArc.Counterclockwise }
-                                PathLine { x: barBody.width - root.earR; y: root.earR }
-                                PathArc { x: barBody.width; y: 0; radiusX: root.earR; radiusY: root.earR; direction: PathArc.Clockwise }
-                                PathLine { x: 0; y: 0 }
-                            }
-                        }
-
-                        // left: grows from the left end
-                        Item {
-                            id: zoneL
-                            x: root.earR + root.sp.edge
-                            width: Math.max(root.minZone, rowL.width)
-                            height: barBody.height
-                            Rectangle { visible: root.dragId !== "" && root.hoverZone === "left"; anchors.fill: parent; anchors.margins: -3; radius: 9; color: Qt.alpha(root.pal.accent, 0.12); border.width: 1; border.color: Qt.alpha(root.pal.accent, 0.6) }
-                            BbEmptyZone { bb: root; visible: root.cur.left.length === 0; title: root.nameL }
-                            Row {
-                                id: rowL
-                                height: parent.height
-                                spacing: root.gapL
-                                Repeater {
-                                    model: root.cur.left
-                                    delegate: BbPlaced { bb: root; required property string modelData; required property int index; wid: modelData; zone: "left"; idx: index }
-                                }
-                            }
-                        }
-                        // middle: always centred on the screen
-                        Item {
-                            id: zoneC
-                            x: Math.round(barBody.width / 2 - width / 2)
-                            width: Math.max(root.minZone, rowC.width)
-                            height: barBody.height
-                            Rectangle { visible: root.dragId !== "" && root.hoverZone === "center"; anchors.fill: parent; anchors.margins: -3; radius: 9; color: Qt.alpha(root.pal.accent, 0.12); border.width: 1; border.color: Qt.alpha(root.pal.accent, 0.6) }
-                            BbEmptyZone { bb: root; visible: root.cur.center.length === 0; title: BL.zoneTitle(root.cur, "center") }
-                            Row {
-                                id: rowC
-                                anchors.horizontalCenter: parent.horizontalCenter
-                                height: parent.height
-                                spacing: root.gapC
-                                Repeater {
-                                    model: root.cur.center
-                                    delegate: BbPlaced { bb: root; required property string modelData; required property int index; wid: modelData; zone: "center"; idx: index }
-                                }
-                            }
-                        }
-                        // right: grows from the right end
-                        Item {
-                            id: zoneR
-                            x: barBody.width - root.earR - root.sp.edge - width
-                            width: Math.max(root.minZone, rowR.width)
-                            height: barBody.height
-                            Rectangle { visible: root.dragId !== "" && root.hoverZone === "right"; anchors.fill: parent; anchors.margins: -3; radius: 9; color: Qt.alpha(root.pal.accent, 0.12); border.width: 1; border.color: Qt.alpha(root.pal.accent, 0.6) }
-                            BbEmptyZone { bb: root; visible: root.cur.right.length === 0; title: root.nameR }
-                            Row {
-                                id: rowR
-                                anchors.right: parent.right
-                                height: parent.height
-                                spacing: root.gapR
-                                Repeater {
-                                    model: root.cur.right
-                                    delegate: BbPlaced { bb: root; required property string modelData; required property int index; wid: modelData; zone: "right"; idx: index }
-                                }
-                            }
-                        }
-
-                        // where the widget would land
-                        Rectangle {
-                            visible: root.dragId !== "" && root.hoverZone !== "" && root.hoverZone !== "tray"
-                            x: root.insX; y: root.barH * 0.12
-                            width: 2; height: root.barH * 0.76; radius: 1
-                            color: root.pal.accent
-                            z: 10
-                        }
-                    }
-                }
-
-
-                // ---- an upright bar (Left / Right): a small screen with the bar on its edge. Every widget is drawn as always (its icon, then its
-                // text to the right), the three places are stacked Top / Middle / Bottom, and the drop line is horizontal.
-                Item {
-                    id: vStage
-                    visible: root.vert
-                    anchors.fill: parent
-
-                    Rectangle {
-                        id: vScreen
-                        anchors.centerIn: parent
-                        height: parent.height - 24
-                        width: Math.min(parent.width - 40, Math.round(height * 1.7))
-                        radius: 10
-                        color: Qt.alpha(root.pal.surface, 0.18)
-                        border.width: 1
-                        border.color: Qt.alpha(root.pal.accent, 0.22)
-                    }
-                    // the edge the bar sits on
-                    Rectangle {
-                        width: 2; height: vScreen.height
-                        x: root.cur.side === "left" ? vScreen.x : vScreen.x + vScreen.width - 2
-                        y: vScreen.y
-                        color: Qt.alpha(root.pal.accent, 0.35)
-                    }
-
-                    Item {
-                        id: vZoom
-                        x: root.cur.side === "left" ? vScreen.x + 8 : vScreen.x + vScreen.width - width - 8
-                        y: vScreen.y + Math.round((vScreen.height - height) / 2)
-                        width: vBody.width * root.zoomV
-                        height: vBody.height * root.zoomV
-
-                        Item {
-                            id: vBody
-                            transformOrigin: Item.TopLeft
-                            scale: root.zoomV
-                            readonly property real colW: Math.max(root.minZoneV, colT.width, colM.width, colB.width)     // as wide as the widest widget
-                            readonly property real sideH: Math.max(root.minZoneH, colT.height, colB.height)
-                            readonly property real midH: Math.max(root.minZoneH, colM.height)
-                            width: colW + 12
-                            height: sideH * 2 + midH + root.sp.clear * 2 + root.sp.edge * 2
-
-                            Rectangle {
-                                anchors.fill: parent
-                                radius: root.isl ? Math.min(root.cornR, 20) : Math.min(root.cornR, 14)
-                                color: root.pal.box(Qt.alpha(root.pal.surface, 0.9))
-                                border.width: root.pal.calm ? 0 : 1
-                                border.color: root.pal.line
-                            }
-
-                            // top: grows down from the top end
-                            Item {
-                                id: zoneT
-                                x: 6; y: root.sp.edge
-                                width: vBody.colW
-                                height: Math.max(root.minZoneH, colT.height)
-                                Rectangle { visible: root.dragId !== "" && root.hoverZone === "left"; anchors.fill: parent; anchors.margins: -3; radius: 9; color: Qt.alpha(root.pal.accent, 0.12); border.width: 1; border.color: Qt.alpha(root.pal.accent, 0.6) }
-                                BbEmptyZone { bb: root; visible: root.cur.left.length === 0; title: root.nameL }
-                                Column {
-                                    id: colT
-                                    spacing: root.gapL
-                                    Repeater {
-                                        model: root.cur.left
-                                        delegate: BbPlaced { bb: root; required property string modelData; required property int index; wid: modelData; zone: "left"; idx: index }
-                                    }
-                                }
-                            }
-                            // middle: always centred on the screen's height
-                            Item {
-                                id: zoneM
-                                x: 6
-                                y: Math.round(vBody.height / 2 - height / 2)
-                                width: vBody.colW
-                                height: Math.max(root.minZoneH, colM.height)
-                                Rectangle { visible: root.dragId !== "" && root.hoverZone === "center"; anchors.fill: parent; anchors.margins: -3; radius: 9; color: Qt.alpha(root.pal.accent, 0.12); border.width: 1; border.color: Qt.alpha(root.pal.accent, 0.6) }
-                                BbEmptyZone { bb: root; visible: root.cur.center.length === 0; title: BL.zoneTitle(root.cur, "center") }
-                                Column {
-                                    id: colM
-                                    anchors.verticalCenter: parent.verticalCenter
-                                    spacing: root.gapC
-                                    Repeater {
-                                        model: root.cur.center
-                                        delegate: BbPlaced { bb: root; required property string modelData; required property int index; wid: modelData; zone: "center"; idx: index }
-                                    }
-                                }
-                            }
-                            // bottom: grows up from the bottom end
-                            Item {
-                                id: zoneB
-                                x: 6
-                                y: vBody.height - root.sp.edge - height
-                                width: vBody.colW
-                                height: Math.max(root.minZoneH, colB.height)
-                                Rectangle { visible: root.dragId !== "" && root.hoverZone === "right"; anchors.fill: parent; anchors.margins: -3; radius: 9; color: Qt.alpha(root.pal.accent, 0.12); border.width: 1; border.color: Qt.alpha(root.pal.accent, 0.6) }
-                                BbEmptyZone { bb: root; visible: root.cur.right.length === 0; title: root.nameR }
-                                Column {
-                                    id: colB
-                                    anchors.bottom: parent.bottom
-                                    spacing: root.gapR
-                                    Repeater {
-                                        model: root.cur.right
-                                        delegate: BbPlaced { bb: root; required property string modelData; required property int index; wid: modelData; zone: "right"; idx: index }
-                                    }
-                                }
-                            }
-
-                            // where the widget would land (a line across the column)
-                            Rectangle {
-                                visible: root.vert && root.dragId !== "" && root.hoverZone !== "" && root.hoverZone !== "tray"
-                                x: 6; y: root.insX
-                                width: vBody.colW; height: 2; radius: 1
-                                color: root.pal.accent
-                                z: 10
-                            }
-                        }
-                    }
-
-                    // what each place is called, written on the screen side of the bar (to its right on a Left bar)
-                    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
-                        text: root.nameL
-                        x: root.cur.side === "left" ? vZoom.x + vZoom.width + 12 : vZoom.x - 12 - width
-                        y: vZoom.y + (zoneT.y + 6) * root.zoomV
-                        color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: 10
-                    }
-                    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
-                        text: BL.zoneTitle(root.cur, "center")
-                        x: root.cur.side === "left" ? vZoom.x + vZoom.width + 12 : vZoom.x - 12 - width
-                        y: vZoom.y + (zoneM.y + zoneM.height / 2) * root.zoomV - height / 2
-                        color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: 10
-                    }
-                    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
-                        text: root.nameR
-                        x: root.cur.side === "left" ? vZoom.x + vZoom.width + 12 : vZoom.x - 12 - width
-                        y: vZoom.y + (zoneB.y + zoneB.height - 6) * root.zoomV - height
-                        color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: 10
-                    }
-                    // the exact middle of the screen's height, while a widget is carried
-                    Rectangle {
-                        visible: root.dragId !== ""
-                        x: vScreen.x; y: vScreen.y + Math.round(vScreen.height / 2) - 0.5
-                        width: vScreen.width; height: 1
-                        color: Qt.alpha(root.pal.accent, 0.4)
-                    }
-                }
-
-                // the exact centre of the screen
-                Rectangle {
-                    visible: root.dragId !== "" && !root.vert
-                    x: Math.round(stage.width / 2) - 0.5
-                    y: 0
-                    width: 1; height: stage.height
-                    color: Qt.alpha(root.pal.accent, 0.4)
-                }
-                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
-                    visible: root.dragId !== "" && !root.vert
-                    anchors.horizontalCenter: parent.horizontalCenter
-                    anchors.bottom: parent.bottom
-                    anchors.bottomMargin: 8
-                    text: "centre of the screen"
-                    color: Qt.alpha(root.pal.accent, 0.85)
-                    font.family: root.pal.uiFont; font.pixelSize: 10
-                }
-            }
-
-            // ---- two quiet panels: how the bar is styled, and how balanced it is
             RowLayout {
                 Layout.fillWidth: true
-                spacing: 20
+                Layout.fillHeight: true
+                spacing: root.pal.bwGap
 
-                // style: the shape and the three spacing numbers, one under the other
-                Rectangle {
+                // ======== the main column: preview, placer grid, menus, ready row
+                ColumnLayout {
+                    id: mainCol
                     Layout.fillWidth: true
-                    Layout.preferredWidth: 1
                     Layout.fillHeight: true
-                    implicitHeight: styleCol.implicitHeight + 40
-                    radius: root.pal.rMd
-                    color: root.pal.box(Qt.alpha(root.pal.surface, 0.35))
-                    border.width: root.pal.calm ? 0 : 1
-                    border.color: root.pal.line
-                    Column {
-                        id: styleCol
-                        x: 22; y: 20
-                        width: parent.width - 44
-                        spacing: 6
-                        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; text: root.pal.cap("SHAPE AND PLACE"); color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: root.pal.calm ? 12 : 10; font.letterSpacing: root.pal.calm ? 0.2 : 0.8; bottomPadding: 4 }
-                        BbRow {
-                            bb: root; label: "Shape"
-                            SegSwitch { pal: root.pal; options: [{ k: "notch", t: "Notch" }, { k: "island", t: "Island" }, { k: "rail", t: "Rail" }]; current: root.cur.shape; onPicked: k => root.edited(BL.setShape(root.cur, k)) }
-                        }
-                        BbRow {
-                            bb: root; label: "Screen edge"
-                            SegSwitch { pal: root.pal; options: [{ k: "top", t: "Top" }, { k: "bottom", t: "Bottom" }, { k: "left", t: "Left" }, { k: "right", t: "Right" }]; current: root.cur.side; onPicked: k => root.edited(BL.setSide(root.cur, k)) }
-                        }
-                        BbRow {
-                            visible: root.rail
-                            bb: root; label: "Rail look"
-                            SegSwitch { pal: root.pal; options: [{ k: "capsules", t: "Capsules" }, { k: "pill", t: "Pill" }, { k: "bare", t: "Bare" }, { k: "split", t: "Split" }]; current: root.cur.rstyle; onPicked: k => root.edited(BL.setRStyle(root.cur, k)) }
-                        }
-                        BbRow {
-                            visible: root.rail && root.cur.rstyle === "capsules"
-                            bb: root; label: "Capsules"
-                            Toggle { pal: root.pal; on: root.cur.caps; onToggled: root.edited(BL.setCaps(root.cur, !root.cur.caps)) }
-                        }
-                        BbRow {
-                            bb: root; label: "Special spaces"
-                            SegSwitch { pal: root.pal; options: [{ k: "bar", t: "Beside" }, { k: "over", t: "Over workspaces" }]; current: root.cur.spMode === "over" ? "over" : "bar"; onPicked: k => root.edited(BL.setSpMode(root.cur, k)) }
-                        }
-                        Rectangle { width: parent.width; height: 1; color: root.pal.lineSoft }
-                        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; text: root.pal.cap("SPACING"); color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: root.pal.calm ? 12 : 10; font.letterSpacing: root.pal.calm ? 0.2 : 0.8; topPadding: 4; bottomPadding: 4 }
-                        BbRow { bb: root; label: "From the edge"; BbNumBox { bb: root; value: root.cur.edge; shown: root.sp.edge; maxV: BL.padMax.edge; onCommit: v => root.edited(BL.setNum(root.cur, "edge", v)) } }
-                        BbRow { bb: root; label: "Between widgets"; BbNumBox { bb: root; value: root.cur.gap; shown: root.sp.gap; maxV: BL.padMax.gap; onCommit: v => root.edited(BL.setNum(root.cur, "gap", v)) } }
-                        BbRow { bb: root; label: "Centre gap"; BbNumBox { bb: root; value: root.cur.clear; shown: root.sp.clear; maxV: BL.padMax.clear; onCommit: v => root.edited(BL.setNum(root.cur, "clear", v)) } }
-                        Rectangle { width: parent.width; height: 1; color: root.pal.lineSoft }
-                        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; text: root.pal.cap("SCREEN BORDER"); color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: root.pal.calm ? 12 : 10; font.letterSpacing: root.pal.calm ? 0.2 : 0.8; topPadding: 4; bottomPadding: 4 }
-                        BbRow {
-                            bb: root; label: "Border"
-                            Toggle { pal: root.pal; on: root.frameOn; onToggled: root.frameEdited("opt:frame", !root.frameOn) }
-                        }
-                        BbRow { visible: root.frameOn; bb: root; label: "Thickness"; BbNumBox { bb: root; value: root.frameW; shown: root.frameW; maxV: 28; onCommit: v => root.frameEdited("opt:frameW", v === null ? 12 : Math.max(4, v)) } }
-                        BbRow { visible: root.frameOn; bb: root; label: "Inner corners"; BbNumBox { bb: root; value: root.frameR; shown: root.frameR; maxV: 40; onCommit: v => root.frameEdited("opt:frameR", v === null ? 22 : v) } }
+                    spacing: 14
+
+                    // ---- 1. how it will look on the screen: the top strip of your wallpaper with the bar on it
+                    BbPreview {
+                        bb: root
+                        Layout.fillWidth: true
+                        Layout.preferredHeight: root.vert ? 190 : 124
+                        Layout.minimumHeight: 96
                     }
-                }
 
-                // balance: the sizes, what would even them out, and the padding of the picked widget
-                Rectangle {
-                    Layout.fillWidth: true
-                    Layout.preferredWidth: 1
-                    Layout.fillHeight: true
-                    implicitHeight: balCol.implicitHeight + 40
-                    radius: root.pal.rMd
-                    color: root.pal.box(Qt.alpha(root.pal.surface, 0.35))
-                    border.width: root.pal.calm ? 0 : 1
-                    border.color: root.pal.line
-                    Column {
-                        id: balCol
-                        x: 22; y: 20
-                        width: parent.width - 44
-                        spacing: 12
-                        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; text: root.pal.cap("BALANCE"); color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: root.pal.calm ? 12 : 10; font.letterSpacing: root.pal.calm ? 0.2 : 0.8 }
-                        // while a widget is carried: what the drop would do; at rest: the three sizes as small tiles
-                        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
-                            visible: root.dragId !== ""
-                            width: parent.width
-                            elide: Text.ElideRight
-                            text: root.dropText()
-                            color: root.pal.accent
-                            font.family: root.pal.uiFont
-                            font.pixelSize: root.pal.tBody
-                            font.weight: Font.Medium
-                        }
-                        Row {
-                            visible: root.dragId === ""
-                            width: parent.width
-                            spacing: 8
-                            Repeater {
-                                model: [{ t: root.nameL, v: root.wLeft }, { t: "Middle", v: root.wMid }, { t: root.nameR, v: root.wRight }]
-                                delegate: Rectangle {
-                                    required property var modelData
-                                    width: (balCol.width - 16) / 3
-                                    height: 54
-                                    radius: root.pal.rSm
-                                    color: Qt.alpha(root.pal.text, 0.05)
-                                    border.width: 1
-                                    border.color: root.pal.lineSoft
-                                    Column {
-                                        anchors.centerIn: parent
-                                        spacing: 4
-                                        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; anchors.horizontalCenter: parent.horizontalCenter; text: modelData.t; color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: root.pal.tCap }
-                                        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; anchors.horizontalCenter: parent.horizontalCenter; text: root.px(modelData.v); color: root.pal.text; font.family: root.pal.uiFont; font.pixelSize: root.pal.tBody + 1; font.weight: Font.Medium }
+                    // ---- the placer: the bar as an editable grid
+                    Rectangle {
+                        id: stage
+                        Layout.fillWidth: true
+                        Layout.fillHeight: root.vert
+                        Layout.preferredHeight: root.vert ? 270 : Math.round(root.barH * root.zoom) + (root.isl ? 60 : 44)
+                        Layout.minimumHeight: root.vert ? 190 : Math.round(root.barH * root.zoom) + (root.isl ? 60 : 44)
+                        radius: root.pal.rLg
+                        color: Qt.alpha(root.pal.bg, 0.55)
+                        border.width: root.pal.calm ? 0 : 1
+                        border.color: root.pal.lineTint
+                        clip: true
+
+                        // the top edge of the screen
+                        Rectangle { visible: !root.isl && !root.vert; anchors.top: parent.top; anchors.left: parent.left; anchors.right: parent.right; height: 2; color: Qt.alpha(root.pal.accent, 0.35) }
+
+                        Item {
+                            id: zoomBox
+                            visible: !root.vert
+                            anchors.horizontalCenter: parent.horizontalCenter
+                            y: root.isl ? 20 : 4
+                            width: barBody.width * root.zoom
+                            height: barBody.height * root.zoom
+
+                            Item {
+                                id: barBody
+                                transformOrigin: Item.TopLeft
+                                scale: root.zoom
+                                readonly property real sideW: Math.max(root.minZone, rowL.width, rowR.width)
+                                readonly property real midW: Math.max(root.minZone, rowC.width)
+                                width: sideW * 2 + midW + root.sp.clear * 2 + root.sp.edge * 2 + root.earR * 2 + root.zonePad * 2
+                                height: root.barH
+
+                                // the body: flared corners hanging from the edge (Notch), a rounded pill (Island) or a strip along the edge (Rail)
+                                Rectangle {
+                                    visible: root.isl || (root.rail && root.cur.rstyle !== "bare" && root.cur.rstyle !== "split")
+                                    anchors.fill: parent
+                                    radius: (root.rail && (root.cur.rstyle === "pill" || root.cur.rstyle === "split")) ? root.barH / 2 : root.cornR
+                                    color: root.barFill
+                                    border.width: root.pal.calm ? 0 : 1
+                                    border.color: root.pal.line
+                                }
+                                Shape {
+                                    visible: !root.isl && !root.rail
+                                    anchors.fill: parent
+                                    preferredRendererType: Shape.CurveRenderer
+                                    antialiasing: true
+                                    ShapePath {
+                                        fillColor: root.barFill
+                                        strokeColor: root.pal.line
+                                        strokeWidth: 1
+                                        startX: 0; startY: 0
+                                        PathArc { x: root.earR; y: root.earR; radiusX: root.earR; radiusY: root.earR; direction: PathArc.Clockwise }
+                                        PathLine { x: root.earR; y: barBody.height - root.cornR }
+                                        PathArc { x: root.earR + root.cornR; y: barBody.height; radiusX: root.cornR; radiusY: root.cornR; direction: PathArc.Counterclockwise }
+                                        PathLine { x: barBody.width - root.earR - root.cornR; y: barBody.height }
+                                        PathArc { x: barBody.width - root.earR; y: barBody.height - root.cornR; radiusX: root.cornR; radiusY: root.cornR; direction: PathArc.Counterclockwise }
+                                        PathLine { x: barBody.width - root.earR; y: root.earR }
+                                        PathArc { x: barBody.width; y: 0; radiusX: root.earR; radiusY: root.earR; direction: PathArc.Clockwise }
+                                        PathLine { x: 0; y: 0 }
                                     }
+                                }
+
+                                // Split rail: one floating pill behind each of the three places, with air inside so nothing touches its rounded end
+                                Repeater {
+                                    model: root.splitRail ? [zoneL, zoneC, zoneR] : []
+                                    delegate: Rectangle {
+                                        required property var modelData
+                                        x: modelData.x - root.pillEnd
+                                        width: modelData.width + root.pillEnd * 2
+                                        height: barBody.height
+                                        radius: height / 2
+                                        color: root.barFill
+                                        border.width: root.pal.calm ? 0 : 1
+                                        border.color: root.pal.line
+                                    }
+                                }
+
+                                // the grid: a line at every cell (8 px), a stronger one at every fourth. Faint at rest, clear while an element is moved or resized
+                                Repeater {
+                                    model: Math.floor(barBody.width / BL.gridCell) + 1
+                                    delegate: Rectangle {
+                                        required property int index
+                                        x: index * BL.gridCell
+                                        y: 2
+                                        width: 1 / root.zoom
+                                        height: barBody.height - 4
+                                        color: root.pal.accent
+                                        opacity: (root.aiming || root.resId !== "") ? (index % 4 === 0 ? 0.32 : 0.14) : (index % 4 === 0 ? 0.10 : 0.04)
+                                    }
+                                }
+
+                                // left: grows from the left end
+                                Item {
+                                    id: zoneL
+                                    x: root.earR + root.sp.edge + root.zonePad
+                                    width: Math.max(root.minZone, rowL.width)
+                                    height: barBody.height
+                                    Rectangle { visible: root.aiming && root.hoverZone === "left"; anchors.fill: parent; anchors.margins: -3; radius: 9; color: Qt.alpha(root.pal.accent, 0.12); border.width: 1; border.color: Qt.alpha(root.pal.accent, 0.6) }
+                                    BbEmptyZone { bb: root; visible: root.cur.left.length === 0; title: root.nameL }
+                                    Row {
+                                        id: rowL
+                                        height: parent.height
+                                        spacing: root.gapL
+                                        Repeater {
+                                            model: root.cur.left
+                                            delegate: BbPlaced { bb: root; required property string modelData; required property int index; wid: modelData; zone: "left"; idx: index }
+                                        }
+                                    }
+                                }
+                                // middle: always centred on the screen
+                                Item {
+                                    id: zoneC
+                                    x: Math.round(barBody.width / 2 - width / 2)
+                                    width: Math.max(root.minZone, rowC.width)
+                                    height: barBody.height
+                                    Rectangle { visible: root.aiming && root.hoverZone === "center"; anchors.fill: parent; anchors.margins: -3; radius: 9; color: Qt.alpha(root.pal.accent, 0.12); border.width: 1; border.color: Qt.alpha(root.pal.accent, 0.6) }
+                                    BbEmptyZone { bb: root; visible: root.cur.center.length === 0; title: BL.zoneTitle(root.cur, "center") }
+                                    Row {
+                                        id: rowC
+                                        anchors.horizontalCenter: parent.horizontalCenter
+                                        height: parent.height
+                                        spacing: root.gapC
+                                        Repeater {
+                                            model: root.cur.center
+                                            delegate: BbPlaced { bb: root; required property string modelData; required property int index; wid: modelData; zone: "center"; idx: index }
+                                        }
+                                    }
+                                }
+                                // right: grows from the right end
+                                Item {
+                                    id: zoneR
+                                    x: barBody.width - root.earR - root.sp.edge - root.zonePad - width
+                                    width: Math.max(root.minZone, rowR.width)
+                                    height: barBody.height
+                                    Rectangle { visible: root.aiming && root.hoverZone === "right"; anchors.fill: parent; anchors.margins: -3; radius: 9; color: Qt.alpha(root.pal.accent, 0.12); border.width: 1; border.color: Qt.alpha(root.pal.accent, 0.6) }
+                                    BbEmptyZone { bb: root; visible: root.cur.right.length === 0; title: root.nameR }
+                                    Row {
+                                        id: rowR
+                                        anchors.right: parent.right
+                                        height: parent.height
+                                        spacing: root.gapR
+                                        Repeater {
+                                            model: root.cur.right
+                                            delegate: BbPlaced { bb: root; required property string modelData; required property int index; wid: modelData; zone: "right"; idx: index }
+                                        }
+                                    }
+                                }
+
+                                // where the element would land
+                                Rectangle {
+                                    visible: root.aiming && root.hoverZone !== "" && root.hoverZone !== "tray"
+                                    x: root.insX; y: root.barH * 0.12
+                                    width: 2; height: root.barH * 0.76; radius: 1
+                                    color: root.pal.accent
+                                    z: 10
                                 }
                             }
                         }
-                        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
-                            visible: root.dragId === ""
-                            width: parent.width
-                            wrapMode: Text.WordWrap
-                            lineHeight: 1.1
-                            color: root.pal.muted
-                            font.family: root.pal.uiFont
-                            font.pixelSize: root.pal.tCap
-                            text: Math.abs(root.diffLR) <= 6
-                                  ? "✓ " + root.nameL + " and " + root.nameR.toLowerCase() + " match. The middle stays centred."
-                                  : (root.tip !== null
-                                     ? (root.diffLR > 0 ? root.nameL : root.nameR) + " is " + Math.round(Math.abs(root.diffLR)) + " px " + root.longWord + ". Moving " + BL.nameOf(root.tip.id) + " to " + (root.tip.to === "left" ? root.nameL : root.nameR) + " brings them to " + Math.round(root.tip.after) + " px apart."
-                                     : (root.diffLR > 0 ? root.nameL : root.nameR) + " is " + Math.round(Math.abs(root.diffLR)) + " px " + root.longWord + ". Try the spacing numbers, or move a widget by hand.")
-                        }
-                        Chip {
-                            visible: root.dragId === "" && root.tip !== null
-                            pal: root.pal
-                            implicitHeight: 28
-                            label: "Move " + (root.tip !== null ? BL.shortOf(root.tip.id) : "")
-                            on: true
-                            onClicked: root.edited(root.tip.layout)
-                        }
-                        Rectangle { width: parent.width; height: 1; color: root.pal.lineSoft }
-                        // the picked widget
-                        Hint {
-                            pal: root.pal
-                            visible: root.sel === ""
-                            width: parent.width
-                            text: "Click a widget on the bar to give it its own padding."
-                            color: root.pal.muted
-                            fontFamily: root.pal.uiFont
-                            pixelSize: root.pal.tCap
-                        }
-                        Flow {
-                            visible: root.sel !== ""
-                            width: parent.width
-                            spacing: 12
-                            Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; height: 28; verticalAlignment: Text.AlignVCenter; text: root.sel !== "" ? BL.nameOf(root.sel) : ""; color: root.pal.text; font.family: root.pal.uiFont; font.pixelSize: root.pal.tBody; font.weight: Font.Medium }
-                            BbNumBox {
-                                bb: root
-                                label: "Padding"
-                                value: root.sel !== "" ? BL.padOf(root.cur, root.sel) : 0
-                                shown: 0
-                                autoWord: "none"
-                                maxV: BL.widgetPadMax
-                                onCommit: v => root.edited(BL.setPad(root.cur, root.sel, v === null ? 0 : v))
+
+
+                        // ---- an upright bar (Left / Right): a small screen with the bar on its edge. Every element is drawn as always (its icon, then its
+                        // text to the right), the three places are stacked Top / Middle / Bottom, and the drop line is horizontal.
+                        Item {
+                            id: vStage
+                            visible: root.vert
+                            anchors.fill: parent
+
+                            Rectangle {
+                                id: vScreen
+                                anchors.centerIn: parent
+                                height: parent.height - 24
+                                width: Math.min(parent.width - 40, Math.round(height * 1.7))
+                                radius: 10
+                                color: Qt.alpha(root.pal.surface, 0.18)
+                                border.width: 1
+                                border.color: Qt.alpha(root.pal.accent, 0.22)
                             }
-                            Chip { pal: root.pal; implicitHeight: 28; label: "Take off"; onClicked: root.edited(BL.remove(root.cur, root.sel)) }
-                        }
-                    }
-                }
-            }
+                            // the edge the bar sits on
+                            Rectangle {
+                                width: 2; height: vScreen.height
+                                x: root.cur.side === "left" ? vScreen.x : vScreen.x + vScreen.width - 2
+                                y: vScreen.y
+                                color: Qt.alpha(root.pal.accent, 0.35)
+                            }
 
-            // ---- the shelf
-            Rectangle {
-                id: wTray
-                Layout.fillWidth: true
-                Layout.fillHeight: true
-                Layout.minimumHeight: 104
-                radius: root.pal.rLg
-                readonly property bool hot: root.dragId !== "" && root.hoverZone === "tray" && root.dragFrom !== "tray"
-                color: hot ? Qt.alpha(root.pal.accent, 0.12) : Qt.alpha(root.pal.surface, 0.4)
-                border.width: hot ? 1.5 : 1
-                border.color: hot ? Qt.alpha(root.pal.accent, 0.9) : root.pal.line
-                Behavior on color { ColorAnimation { duration: root.pal.dFast; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
-                Behavior on border.color { ColorAnimation { duration: root.pal.dFast; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
-                Column {
-                    x: 22; y: 18
-                    width: parent.width - 44
-                    spacing: 14
-                    Row {
-                        spacing: 10
-                        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; text: "Not on the bar"; color: root.pal.text; font.family: root.pal.uiFont; font.pixelSize: root.pal.tBody; font.weight: Font.Medium }
-                        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; visible: !(root.pal.zen && root.pal.hideHints) || (root.dragId !== "" && root.dragFrom !== "tray"); text: root.dragId !== "" && root.dragFrom !== "tray" ? "drop here to take it off" : "drag one up to the bar"; color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: 10; anchors.verticalCenter: parent.verticalCenter }
-                    }
-                    Flow {
-                        width: parent.width
-                        spacing: 10
-                        Repeater {
-                            model: root.spare
-                            delegate: BbChip { bb: root; required property string modelData; required property int index; wid: modelData; idx: index }
+                            Item {
+                                id: vZoom
+                                x: root.cur.side === "left" ? vScreen.x + 8 : vScreen.x + vScreen.width - width - 8
+                                y: vScreen.y + Math.round((vScreen.height - height) / 2)
+                                width: vBody.width * root.zoomV
+                                height: vBody.height * root.zoomV
+
+                                Item {
+                                    id: vBody
+                                    transformOrigin: Item.TopLeft
+                                    scale: root.zoomV
+                                    readonly property real colW: Math.max(root.minZoneV, colT.width, colM.width, colB.width)     // as wide as the widest element
+                                    readonly property real sideH: Math.max(root.minZoneH, colT.height, colB.height)
+                                    readonly property real midH: Math.max(root.minZoneH, colM.height)
+                                    width: colW + 12
+                                    height: sideH * 2 + midH + root.sp.clear * 2 + root.sp.edge * 2
+
+                                    Rectangle {
+                                        anchors.fill: parent
+                                        radius: root.isl ? Math.min(root.cornR, 20) : Math.min(root.cornR, 14)
+                                        color: root.barFill
+                                        border.width: root.pal.calm ? 0 : 1
+                                        border.color: root.pal.line
+                                    }
+
+                                    // the grid, as on the flat bar (horizontal lines, one at every cell)
+                                    Repeater {
+                                        model: Math.floor(vBody.height / BL.gridCell) + 1
+                                        delegate: Rectangle {
+                                            required property int index
+                                            x: 2
+                                            y: index * BL.gridCell
+                                            width: vBody.width - 4
+                                            height: 1 / root.zoomV
+                                            color: root.pal.accent
+                                            opacity: (root.aiming || root.resId !== "") ? (index % 4 === 0 ? 0.32 : 0.14) : (index % 4 === 0 ? 0.10 : 0.04)
+                                        }
+                                    }
+
+                                    // top: grows down from the top end
+                                    Item {
+                                        id: zoneT
+                                        x: 6; y: root.sp.edge
+                                        width: vBody.colW
+                                        height: Math.max(root.minZoneH, colT.height)
+                                        Rectangle { visible: root.aiming && root.hoverZone === "left"; anchors.fill: parent; anchors.margins: -3; radius: 9; color: Qt.alpha(root.pal.accent, 0.12); border.width: 1; border.color: Qt.alpha(root.pal.accent, 0.6) }
+                                        BbEmptyZone { bb: root; visible: root.cur.left.length === 0; title: root.nameL }
+                                        Column {
+                                            id: colT
+                                            spacing: root.gapL
+                                            Repeater {
+                                                model: root.cur.left
+                                                delegate: BbPlaced { bb: root; required property string modelData; required property int index; wid: modelData; zone: "left"; idx: index }
+                                            }
+                                        }
+                                    }
+                                    // middle: always centred on the screen's height
+                                    Item {
+                                        id: zoneM
+                                        x: 6
+                                        y: Math.round(vBody.height / 2 - height / 2)
+                                        width: vBody.colW
+                                        height: Math.max(root.minZoneH, colM.height)
+                                        Rectangle { visible: root.aiming && root.hoverZone === "center"; anchors.fill: parent; anchors.margins: -3; radius: 9; color: Qt.alpha(root.pal.accent, 0.12); border.width: 1; border.color: Qt.alpha(root.pal.accent, 0.6) }
+                                        BbEmptyZone { bb: root; visible: root.cur.center.length === 0; title: BL.zoneTitle(root.cur, "center") }
+                                        Column {
+                                            id: colM
+                                            anchors.verticalCenter: parent.verticalCenter
+                                            spacing: root.gapC
+                                            Repeater {
+                                                model: root.cur.center
+                                                delegate: BbPlaced { bb: root; required property string modelData; required property int index; wid: modelData; zone: "center"; idx: index }
+                                            }
+                                        }
+                                    }
+                                    // bottom: grows up from the bottom end
+                                    Item {
+                                        id: zoneB
+                                        x: 6
+                                        y: vBody.height - root.sp.edge - height
+                                        width: vBody.colW
+                                        height: Math.max(root.minZoneH, colB.height)
+                                        Rectangle { visible: root.aiming && root.hoverZone === "right"; anchors.fill: parent; anchors.margins: -3; radius: 9; color: Qt.alpha(root.pal.accent, 0.12); border.width: 1; border.color: Qt.alpha(root.pal.accent, 0.6) }
+                                        BbEmptyZone { bb: root; visible: root.cur.right.length === 0; title: root.nameR }
+                                        Column {
+                                            id: colB
+                                            anchors.bottom: parent.bottom
+                                            spacing: root.gapR
+                                            Repeater {
+                                                model: root.cur.right
+                                                delegate: BbPlaced { bb: root; required property string modelData; required property int index; wid: modelData; zone: "right"; idx: index }
+                                            }
+                                        }
+                                    }
+
+                                    // where the element would land (a line across the column)
+                                    Rectangle {
+                                        visible: root.vert && root.aiming && root.hoverZone !== "" && root.hoverZone !== "tray"
+                                        x: 6; y: root.insX
+                                        width: vBody.colW; height: 2; radius: 1
+                                        color: root.pal.accent
+                                        z: 10
+                                    }
+                                }
+                            }
+
+                            // what each place is called, written on the screen side of the bar (to its right on a Left bar)
+                            Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
+                                visible: root.aiming
+                                text: root.nameL
+                                x: root.cur.side === "left" ? vZoom.x + vZoom.width + 12 : vZoom.x - 12 - width
+                                y: vZoom.y + (zoneT.y + 6) * root.zoomV
+                                color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: 10
+                            }
+                            Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
+                                visible: root.aiming
+                                text: BL.zoneTitle(root.cur, "center")
+                                x: root.cur.side === "left" ? vZoom.x + vZoom.width + 12 : vZoom.x - 12 - width
+                                y: vZoom.y + (zoneM.y + zoneM.height / 2) * root.zoomV - height / 2
+                                color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: 10
+                            }
+                            Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
+                                visible: root.aiming
+                                text: root.nameR
+                                x: root.cur.side === "left" ? vZoom.x + vZoom.width + 12 : vZoom.x - 12 - width
+                                y: vZoom.y + (zoneB.y + zoneB.height - 6) * root.zoomV - height
+                                color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: 10
+                            }
+                            // the exact middle of the screen's height, while an element is carried
+                            Rectangle {
+                                visible: root.aiming
+                                x: vScreen.x; y: vScreen.y + Math.round(vScreen.height / 2) - 0.5
+                                width: vScreen.width; height: 1
+                                color: Qt.alpha(root.pal.accent, 0.4)
+                            }
+                        }
+
+                        // the exact centre of the screen
+                        Rectangle {
+                            visible: root.aiming && !root.vert
+                            x: Math.round(stage.width / 2) - 0.5
+                            y: 0
+                            width: 1; height: stage.height
+                            color: Qt.alpha(root.pal.accent, 0.4)
+                        }
+
+                        // an element is picked in the ready row: the pointer shows where it would land, a click puts it there (right click lets go)
+                        MouseArea {
+                            anchors.fill: parent
+                            z: 30
+                            enabled: root.armed !== ""
+                            visible: enabled
+                            hoverEnabled: true
+                            acceptedButtons: Qt.LeftButton | Qt.RightButton
+                            cursorShape: Qt.CrossCursor
+                            onPressed: root.menuOpen = ""
+                            onPositionChanged: m => { var p = mapToItem(root, m.x, m.y); root.aimAt(p.x, p.y) }
+                            onExited: root.hoverZone = ""
+                            onClicked: m => { if (m.button === Qt.RightButton) root.armed = ""; else root.placeArmed() }
                         }
                     }
+
+
+                    // ---- 3. the four menus, in one row
+                    RowLayout {
+                        id: menuRow
+                        Layout.fillWidth: true
+                        spacing: 12
+                        z: root.menuOpen !== "" ? 10 : 0
+                        BbMenu {
+                            bb: root; name: "style"; label: "Style"
+                            Layout.fillWidth: true; Layout.preferredWidth: 1; Layout.maximumWidth: 240
+                            options: [{ k: "notch", t: "Notch" }, { k: "island", t: "Island" }, { k: "rail", t: "Rail" }]
+                            current: root.cur.shape
+                            onPicked: k => root.edited(BL.setShape(root.cur, k))
+                        }
+                        BbMenu {
+                            bb: root; name: "edge"; label: "Edge"
+                            Layout.fillWidth: true; Layout.preferredWidth: 1; Layout.maximumWidth: 240
+                            options: [{ k: "top", t: "Top" }, { k: "bottom", t: "Bottom" }, { k: "left", t: "Left" }, { k: "right", t: "Right" }]
+                            current: root.cur.side
+                            onPicked: k => root.edited(BL.setSide(root.cur, k))
+                        }
+                        BbMenu {
+                            bb: root; name: "rail"; label: "Rail look"
+                            visible: root.rail
+                            Layout.fillWidth: true; Layout.preferredWidth: 1; Layout.maximumWidth: 240
+                            options: [{ k: "capsules", t: "Capsules" }, { k: "pill", t: "Pill" }, { k: "bare", t: "Bare" }, { k: "split", t: "Split" }]
+                            current: root.cur.rstyle
+                            onPicked: k => root.edited(BL.setRStyle(root.cur, k))
+                        }
+                        BbMenu {
+                            bb: root; name: "special"; label: "Special workspaces"
+                            Layout.fillWidth: true; Layout.preferredWidth: 1; Layout.maximumWidth: 300
+                            options: [{ k: "bar", t: "Beside" }, { k: "over", t: "Over workspaces" }]
+                            current: root.cur.spMode === "over" ? "over" : "bar"
+                            onPicked: k => root.edited(BL.setSpMode(root.cur, k))
+                        }
+                        BbMenu {
+                            bb: root; name: "statusbt"; label: "Bluetooth in status"
+                            Layout.fillWidth: true; Layout.preferredWidth: 1; Layout.maximumWidth: 240
+                            options: [{ k: "show", t: "Show" }, { k: "hide", t: "Hide" }]
+                            current: root.cur.statusBt === "hide" ? "hide" : "show"
+                            onPicked: k => root.edited(BL.setStatusBt(root.cur, k))
+                        }
+                        Item { Layout.fillWidth: true; Layout.preferredWidth: 1 }
+                    }
+
+                    // ---- 4. ready to place: every element as it will look on the bar. Click one, then click a spot on the grid (or drag it there).
+                    Rectangle {
+                        id: wTray
+                        Layout.fillWidth: true
+                        implicitHeight: readyFlow.implicitHeight + 24
+                        radius: root.pal.rLg
+                        readonly property bool hot: root.dragId !== "" && root.hoverZone === "tray" && root.dragFrom !== "tray"
+                        color: hot ? Qt.alpha(root.pal.accent, 0.12) : Qt.alpha(root.pal.surface, 0.4)
+                        border.width: hot ? 1.5 : 1
+                        border.color: hot ? Qt.alpha(root.pal.accent, 0.9) : root.pal.line
+                        Behavior on color { ColorAnimation { duration: root.pal.dFast; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
+                        Behavior on border.color { ColorAnimation { duration: root.pal.dFast; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
+                        Flow {
+                            id: readyFlow
+                            x: 12; y: 12
+                            width: parent.width - 24
+                            spacing: 8
+                            Repeater {
+                                model: root.open ? root.tileIds : []
+                                delegate: BbChip { bb: root; required property string modelData; wid: modelData }
+                            }
+                        }
+                    }
+
+                    // ---- what the element under the pointer does (nothing at rest); while one is carried: how the sides would come out
                     Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
-                        visible: root.spare.length === 0
-                        text: "Everything is on the bar"
-                        color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: root.pal.tCap; font.italic: true
+                        Layout.fillWidth: true
+                        Layout.preferredHeight: 16
+                        elide: Text.ElideRight
+                        text: root.dragId !== "" ? root.dropText() : root.hint
+                        color: root.dragId !== "" ? root.pal.accent : root.pal.muted
+                        font.family: root.pal.uiFont
+                        font.pixelSize: root.pal.tCap
                     }
                 }
-            }
 
-            // ---- what the widget under the pointer does
-            Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
-                Layout.fillWidth: true
-                // the new style: only what the widget under the pointer does, nothing at rest
-                text: root.hint !== "" ? root.hint : (root.pal.zen && root.pal.hideHints ? "" : "Right-click a widget to take it off. The middle always stays centred.")
-                color: root.pal.muted
-                font.family: root.pal.uiFont
-                font.pixelSize: root.pal.tCap
-                wrapMode: Text.Wrap
+                // ======== Fine-tune, on the right, always inside the window
+                Item {
+                    id: fineWrap
+                    property real w: root.fineOpen ? 304 : 0
+                    Behavior on w { NumberAnimation { duration: root.pal.dMed; easing.type: Easing.BezierSpline; easing.bezierCurve: root.pal.curve } }
+                    Layout.preferredWidth: w
+                    Layout.fillHeight: true
+                    visible: w > 1
+                    clip: true
+
+                    Rectangle {
+                        x: 0; width: 304; height: parent.height
+                        radius: root.pal.rMd
+                        color: root.pal.box(Qt.alpha(root.pal.surface, 0.35))
+                        border.width: root.pal.calm ? 0 : 1
+                        border.color: root.pal.line
+
+                        Flickable {
+                            id: fineFlick
+                            anchors.fill: parent
+                            anchors.margins: 18
+                            contentWidth: width
+                            contentHeight: fineCol.implicitHeight
+                            clip: true
+                            boundsBehavior: Flickable.StopAtBounds
+                            flickableDirection: Flickable.VerticalFlick
+                            interactive: contentHeight > height && root.dragId === ""
+
+                            Column {
+                                id: fineCol
+                                width: fineFlick.width
+                                spacing: 6
+
+                                // spacing
+                                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; text: root.pal.cap("SPACING"); color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: root.pal.calm ? 12 : 10; font.letterSpacing: root.pal.calm ? 0.2 : 0.8; bottomPadding: 2 }
+                                BbRow { bb: root; labelW: 100; label: "From the edge"; BbNumBox { bb: root; value: root.cur.edge; shown: root.sp.edge; maxV: BL.padMax.edge; onCommit: v => root.edited(BL.setNum(root.cur, "edge", v)) } }
+                                BbRow { bb: root; labelW: 100; label: "Between"; BbNumBox { bb: root; value: root.cur.gap; shown: root.sp.gap; maxV: BL.padMax.gap; onCommit: v => root.edited(BL.setNum(root.cur, "gap", v)) } }
+                                BbRow { bb: root; labelW: 100; label: "Centre gap"; BbNumBox { bb: root; value: root.cur.clear; shown: root.sp.clear; maxV: BL.padMax.clear; onCommit: v => root.edited(BL.setNum(root.cur, "clear", v)) } }
+                                BbRow {
+                                    visible: root.rail && root.cur.rstyle === "capsules"
+                                    bb: root; labelW: 100; label: "Capsules"
+                                    Toggle { pal: root.pal; on: root.cur.caps; onToggled: root.edited(BL.setCaps(root.cur, !root.cur.caps)) }
+                                }
+                                Item { width: 1; height: 8 }
+
+                                // balance: the sizes of the three places and what would even the sides out
+                                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; text: root.pal.cap("BALANCE"); color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: root.pal.calm ? 12 : 10; font.letterSpacing: root.pal.calm ? 0.2 : 0.8; bottomPadding: 2 }
+                                Row {
+                                    width: parent.width
+                                    spacing: 8
+                                    Repeater {
+                                        model: [{ t: root.nameL, v: root.wLeft }, { t: "Middle", v: root.wMid }, { t: root.nameR, v: root.wRight }]
+                                        delegate: Rectangle {
+                                            required property var modelData
+                                            width: (fineCol.width - 16) / 3
+                                            height: 50
+                                            radius: root.pal.rSm
+                                            color: Qt.alpha(root.pal.text, 0.05)
+                                            border.width: 1
+                                            border.color: root.pal.lineSoft
+                                            Column {
+                                                anchors.centerIn: parent
+                                                spacing: 3
+                                                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; anchors.horizontalCenter: parent.horizontalCenter; text: modelData.t; color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: root.pal.tCap }
+                                                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; anchors.horizontalCenter: parent.horizontalCenter; text: root.px(modelData.v); color: root.pal.text; font.family: root.pal.uiFont; font.pixelSize: root.pal.tBody; font.weight: Font.Medium }
+                                            }
+                                        }
+                                    }
+                                }
+                                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
+                                    width: parent.width
+                                    wrapMode: Text.WordWrap
+                                    lineHeight: 1.1
+                                    color: Math.abs(root.diffLR) <= 6 ? root.pal.accent : root.pal.muted
+                                    font.family: root.pal.uiFont
+                                    font.pixelSize: root.pal.tCap
+                                    text: Math.abs(root.diffLR) <= 6 ? "Both sides match"
+                                          : (root.diffLR > 0 ? root.nameL : root.nameR) + " is " + Math.round(Math.abs(root.diffLR)) + " px " + root.longWord
+                                }
+                                Chip {
+                                    visible: root.tip !== null
+                                    pal: root.pal
+                                    implicitHeight: 28
+                                    label: "Move " + (root.tip !== null ? BL.shortOf(root.tip.id) : "")
+                                    on: true
+                                    onClicked: root.edited(root.tip.layout)
+                                }
+                                Item { width: 1; height: 8 }
+
+                                // the picked element: its room, per side
+                                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; visible: root.sel !== ""; text: root.sel !== "" ? root.pal.cap(BL.nameOf(root.sel).toUpperCase()) : ""; color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: root.pal.calm ? 12 : 10; font.letterSpacing: root.pal.calm ? 0.2 : 0.8; bottomPadding: 2; elide: Text.ElideRight; width: parent.width }
+                                BbRow {
+                                    visible: root.sel !== ""
+                                    bb: root; labelW: 100
+                                    label: root.sel !== "" && BL.growsItself(root.sel) ? "Longer by" : "Room each side"
+                                    BbNumBox {
+                                        bb: root
+                                        value: root.sel !== "" ? BL.roomOf(root.cur, root.sel) : 0
+                                        shown: 0
+                                        autoWord: "none"
+                                        maxV: root.sel !== "" ? BL.roomMax(root.sel) : BL.widgetPadMax
+                                        onCommit: v => root.edited(BL.setRoom(root.cur, root.sel, BL.snapPad(v === null ? 0 : v, BL.roomMax(root.sel))))
+                                    }
+                                }
+                                Chip { visible: root.sel !== ""; pal: root.pal; implicitHeight: 28; label: "Take off"; onClicked: root.edited(BL.remove(root.cur, root.sel)) }
+                                Item { visible: root.sel !== ""; width: 1; height: 8 }
+
+                                // the border around the screen
+                                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; text: root.pal.cap("SCREEN BORDER"); color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: root.pal.calm ? 12 : 10; font.letterSpacing: root.pal.calm ? 0.2 : 0.8; bottomPadding: 2 }
+                                BbRow { bb: root; labelW: 100; label: "Border"; Toggle { pal: root.pal; on: root.frameOn; onToggled: root.frameEdited("opt:frame", !root.frameOn) } }
+                                BbRow { visible: root.frameOn; bb: root; labelW: 100; label: "Thickness"; BbNumBox { bb: root; value: root.frameW; shown: root.frameW; maxV: 28; onCommit: v => root.frameEdited("opt:frameW", v === null ? 12 : Math.max(4, v)) } }
+                                BbRow { visible: root.frameOn; bb: root; labelW: 100; label: "Inner corners"; BbNumBox { bb: root; value: root.frameR; shown: root.frameR; maxV: 40; onCommit: v => root.frameEdited("opt:frameR", v === null ? 22 : v) } }
+                            }
+                        }
+                    }
+                }
             }
         }
 
@@ -1048,13 +1295,15 @@ Item {
         BarStars { z: 20; anchors.fill: parent; anchors.margins: 14; pal: root.pal; count: 10; loopMs: 140000; sizeScale: 1.4; active: root.open; visible: root.open && root.movingStars }
     }
 
-    // the widget in the hand
+    // the element in the hand: the same icon the ready row and the bar show
     Rectangle {
+        id: ghost
         visible: root.dragId !== ""
         z: 100
-        width: ghostT.implicitWidth + 34
-        height: 30
-        radius: 15
+        readonly property real k: Math.min(1, 96 / Math.max(1, gm.width))
+        width: Math.max(56, Math.round(gm.width * k) + 28)
+        height: 46
+        radius: 12
         x: root.dragX - width / 2
         y: root.dragY - height / 2
         scale: 1.07
@@ -1062,16 +1311,6 @@ Item {
         border.width: 1.5
         border.color: root.pal.accent
         Rectangle { anchors.fill: parent; anchors.margins: -6; radius: parent.radius + 6; color: root.pal.accent; opacity: 0.1; z: -1 }
-        Rectangle { x: 11; anchors.verticalCenter: parent.verticalCenter; width: 6; height: 6; radius: 3; color: root.pal.accent }
-        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
-            id: ghostT
-            x: 24
-            anchors.verticalCenter: parent.verticalCenter
-            text: root.dragId !== "" ? BL.shortOf(root.dragId) : ""
-            color: root.pal.text
-            font.family: root.pal.uiFont
-            font.pixelSize: root.pal.tBody
-            font.weight: Font.Medium
-        }
+        BbMock { id: gm; bb: root; wid: root.dragId; flat: true; anchors.centerIn: parent; scale: ghost.k }
     }
 }

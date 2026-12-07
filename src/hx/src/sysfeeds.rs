@@ -613,6 +613,8 @@ struct Net {
     bt_dev: String,
     bt_at: Option<Instant>,
     bt_settle: bool,
+    bt_cross: Option<Instant>, // when bluetoothctl last confirmed the adapter flag said "off"
+    bt_cross_on: bool,
 }
 
 fn unescape(s: &str) -> String {
@@ -712,6 +714,8 @@ impl Net {
             bt_dev: String::new(),
             bt_at: None,
             bt_settle: false,
+            bt_cross: None,
+            bt_cross_on: false,
         }
     }
 
@@ -887,6 +891,21 @@ impl Net {
         }
         if !fast {
             powered = run("bluetoothctl", &["show"], 3).contains("Powered: yes");
+        }
+        // The adapter flag said "off": some adapters / kernels never set it, so ask BlueZ itself (at most every 10 s) before believing it.
+        if !powered && !ids.is_empty() {
+            let due = self
+                .bt_cross
+                .map(|t| t.elapsed() > Duration::from_secs(10))
+                .unwrap_or(true);
+            if due {
+                self.bt_cross_on = run("bluetoothctl", &["show"], 3).contains("Powered: yes");
+                self.bt_cross = Some(Instant::now());
+            }
+            if self.bt_cross_on {
+                powered = true;
+                fast = false;
+            }
         }
         if !powered {
             self.bt_sig.clear();

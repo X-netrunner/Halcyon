@@ -149,13 +149,7 @@ RowLayout {
             }
             readonly property int cellW: 26
 
-            // the wheel over the workspace numbers walks through the workspaces
-            WheelHandler {
-                acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
-                onWheel: function (e) {
-                    if (e.angleDelta.y !== 0) row.workspaceScrolled(e.angleDelta.y > 0 ? 1 : -1)
-                }
-            }
+// (the wheel over the workspace numbers, like everywhere else on the island, is handled once for the whole island in shell.qml)
 
             // ONE highlight that slides (and stretches a little on the way) from workspace to workspace,
             // instead of every number fading its own background in and out
@@ -265,7 +259,7 @@ RowLayout {
                     Rectangle {
                         anchors.fill: parent
                         radius: height / 2
-                        color: spItem.lit ? row.pal.accent2 : (spMa.containsMouse ? row.pal.surface : "transparent")
+                        color: spItem.lit ? row.pal.accent : (spMa.containsMouse ? row.pal.surface : "transparent")
                         Behavior on color { ColorAnimation { duration: row.pal.dFast; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
                     }
                     Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;

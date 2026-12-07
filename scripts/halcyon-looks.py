@@ -80,7 +80,7 @@ PARTS = {
     },
     "bar": {
         "top": ["barPadding"],
-        "opt": ["barStyle", "barLayout", "dashStyle", "dashStrip", "launcherStyle", "perfLook", "utilStyle", "utilWords",
+        "opt": ["barStyle", "barLayout", "dashStrip", "launcherStyle", "utilStyle", "utilWords",
                 "keysStyle", "notifStyle", "notifLayout", "notifIcon", "notifSpot", "notchAccent", "notchSpecialsSide",
                 "islBat", "islBatPct", "islBtMode", "islCaffeine", "islCombo", "islSpacing", "islSpecials", "islTime", "islViz",
                 "islWifi", "islWifiStyle", "islWs", "islWsLook", "islWsMin", "clockAlign", "clockNudge", "clockDate",

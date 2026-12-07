@@ -50,6 +50,9 @@ var groups = [
     ] },
     { id: "island", title: "Island", items: [
         { id: "launcher", label: "Launcher", keys: "Super" },
+        { label: "Launcher: open the Nth pinned app", kind: "text", keys: "Ctrl + 1..9" },
+        { label: "Launcher: menu of the chosen app (Pin, new window, Hide, Uninstall)", kind: "text", keys: "Right click, long press or Ctrl + K" },
+        { label: "Launcher: next section, next category, options", kind: "text", keys: "Tab, Ctrl + Tab, Ctrl + ," },
         { id: "overview", label: "Live workspace tree", keys: "SUPER + TAB" },
         { id: "cheatsheet", label: "This cheatsheet", keys: "SUPER + slash" },
         { id: "settings", label: "Rice settings", keys: "SUPER + I" },
