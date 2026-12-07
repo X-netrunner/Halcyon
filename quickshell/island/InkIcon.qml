@@ -11,6 +11,8 @@ Item {
     property int px: 14
     implicitWidth: px
     implicitHeight: px + 2
+    // how wide the symbol is where it is really drawn: set `width` to this and the icon takes exactly its own room (no slack on its sides)
+    readonly property real inkW: Math.ceil(tm.tightBoundingRect.width)
 
     TextMetrics {
         id: tm

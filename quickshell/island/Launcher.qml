@@ -4,10 +4,12 @@ import QtQuick.Layouts
 import Quickshell
 import Quickshell.Io
 import "GlassThemes.js" as GT
+import "LauncherLogic.js" as LL
 
 // One bar for everything:
 //   <text>   search apps (clutter like qv4l2 / avahi / Qt tools is hidden)
-//   .        every installed app, A-Z  (".fire" filters that list)
+//   (empty)  Pinned / Recent / All apps A-Z, category chips, a grid or a list; a gear for the options (AppsView.qml, LauncherGear.qml)
+//   .        every installed app, A-Z, hidden ones too  (".fire" filters that list)
 //   >        list of commands (random wallpaper, calculator, settings, power options, ...)
 //   =        calculator, e.g.  =2*(3+4)   (Enter copies the result); also unit conversion  =5 km in miles  =72 f to c
 //   timer    a countdown that notifies when it ends, e.g.  timer 10m   timer 1h30m tea   timer 25  (minutes)   (Enter starts it)
@@ -18,17 +20,14 @@ Item {
     property var pal
     property bool active: false
     property string style: "glass"       // spotlight | glass (shell.qml opt.launcherStyle; Settings > Keyboard & launcher > Launcher style)
-    // glass = Spotlight's list, but drawn in its own window over a blurred screen (SpotlightHost.qml): at the start there is ONLY the search
-    // pill (no list, no hints); the suggestions appear as you type. Its look (Haze) is in GlassThemes.js.
+    // glass = the same launcher, but drawn in its own window over a blurred screen (SpotlightHost.qml): at the start there is ONLY the search
+    // pill (no list, no hints); the apps appear as you type. Spotlight opens on Pinned / Recent / A-Z. Its look (Haze) is in GlassThemes.js.
     readonly property bool glass: style === "glass"
     readonly property var th: GT.get()
-    // the chosen result (Up / Down, Tab, the mouse); the list below draws it and Enter opens it
-    QtObject { id: grid; property int currentIndex: 0 }
-    function moveSel(d) {                  // Up / Down in the apps view: a plain list
-        var n = results.length
-        if (n === 0) return
-        grid.currentIndex = Math.max(0, Math.min(n - 1, Math.max(0, grid.currentIndex) + d))
-    }
+    // the chosen app lives in the apps view (AppsView.qml: `current` is an index over its tiles); Enter opens it
+    function moveSel(dir) { apps.moveSel(dir) }
+    property var opt: ({})                 // shell.qml's opt, read only here: the launcher's own choices are saved by setOptRequested
+    signal setOptRequested(string key, var value)
     signal closeRequested()
     signal commandRequested(string cmdId)
 
@@ -63,16 +62,37 @@ Item {
         input.cursorPosition = input.text.length
         histBusy = false
     }
-    function stepResult(d) {               // Tab / Shift+Tab: next / previous result, wraps around
-        var n = results.length
-        if (n === 0) return
-        grid.currentIndex = (grid.currentIndex + d + n) % n
+    function stepResult(d) {               // Ctrl+N / Ctrl+P (and Tab where there is one section): next / previous result, wraps around
+        apps.stepFlat(d)
     }
 
-    property var usage: ({})
-    property int serial: 0
+    property var ust: LL.newUsage()         // decayed launch counts (LauncherLogic.js)
+    // the launcher's choices (opt.launcher*; the gear writes them): the view, the icon size and what the default view shows
+    readonly property var o: opt || ({})
+    readonly property bool listView: true                              // apps are one under the other (no grid, no category chips)
+    readonly property string iconKey: (o.launcherIcons === "s" || o.launcherIcons === "l") ? o.launcherIcons : "m"
+    readonly property bool showRecents: o.launcherRecents !== false
+    readonly property bool showCats: false
+    readonly property bool browseOn: o.launcherBrowse !== false        // off: only the search box until you type (the old Glass search)
+    readonly property var pins: LL.pinsClean(o.launcherPins)
+    property string lastPins: ""
+    property bool built: false
+    function reflow() { if (built && live) refresh(apps.currentEntry ? apps.currentEntry.id : null, true) }
+    onPinsChanged: { var j = JSON.stringify(pins); if (j !== lastPins) { lastPins = j; reflow() } }
+    onListViewChanged: reflow()
+    onIconKeyChanged: reflow()
+    onShowRecentsChanged: reflow()
+    onBrowseOnChanged: if (built && live) refresh()
+    property string appCat: "all"          // the category chip
+    property var chipList: []              // [{ id, label, n }] the chips that have apps
+    property bool gearOpen: false
+    readonly property real winH: Window.height > 0 ? Window.height : 900
+    readonly property int maxViewH: {
+        var t = apps.tile.tileH
+        var want = (listView ? Math.round(t * 6.5) : Math.round(t * 3.5)) + 2 * pal.s4
+        return Math.max(2 * t, Math.min(want, Math.round(winH * 0.5)))
+    }
     property string query: ""
-    property var results: []
     property var cmdResults: []
     property string pendingConfirm: ""
     property bool stagger: false        // staggered entrance only right after opening
@@ -102,17 +122,29 @@ Item {
         "cups", "system-config-printer", "vim", "electron", "bluetooth adapters", "blueman-adapters",
         "kvantum", "qt5 settings", "qt6 settings", "qt5ct", "qt6ct", "nwg-", "lsp-plugins"
     ]
-    // search index per app, built once (cleared when the app list changes): lower-cased name, lower-cased extra text, hidden or not
-    property var appIdx: ({})
-    function info(a) {
-        var k = a.id || a.name
-        var x = appIdx[k]
-        if (x) return x
-        x = { name: (a.name || "").toLowerCase(),
-              extra: ((a.genericName || "") + " " + (a.comment || "") + " " + String(a.keywords || "")).toLowerCase(),
-              hidden: isHidden(a) }
-        appIdx[k] = x
-        return x
+    // ---- the installed apps as plain data (LauncherLogic.js), built once and again only when the list of apps changes
+    property var entries: []
+    property var sortedEntries: []
+    property var byId: ({})
+    property bool entriesStale: true
+    property var hcache: ({})              // id -> hidden or not (hiddenPatterns + your own list), cleared when either changes
+    property bool chipsDirty: true
+    readonly property bool live: active || visible       // false while the island's copy is folded away: it then does no work at all
+    function rebuildEntries() {
+        var apps = DesktopEntries.applications.values, out = []
+        for (var i = 0; i < apps.length; i++) if (!apps[i].noDisplay) out.push(LL.entry(apps[i]))
+        entries = out
+        sortedEntries = LL.sortAZ(out)
+        var m = {}
+        for (var j = 0; j < out.length; j++) m[out[j].id] = out[j]
+        byId = m
+        entriesStale = false
+        chipsDirty = true
+    }
+    function hiddenE(e) {
+        var h = hcache[e.id]
+        if (h === undefined) { h = isHidden(e); hcache[e.id] = h }
+        return h
     }
     // same entries in the same order? then the model is left alone (replacing it rebuilds every delegate)
     property var prevCmds: []
@@ -142,43 +174,75 @@ Item {
     readonly property bool securityOn: firewallInstalled || antivirusInstalled
     property int infoIdx: -1              // the command row whose description popup is open (-1 = none)
 
-    // ---- app menu: right-click, the "..." button, Ctrl+K or Alt+Enter on an app. Uninstall, debug run, logs, reset settings, hide ...
-    // (scripts/app-manager.py decides which rows fit the app: a package, a flatpak, an AppImage ...)
+    // ---- the app's menu: right click, a long press, the "..." of a list row, Ctrl+K or Alt+Enter on an app (AppMenu.qml).
+    // Open, Pin / Unpin, the app's own .desktop actions, Hide, Uninstall, and "More" for the rest. scripts/app-manager.py decides which
+    // rows fit the app (a package, a flatpak, an AppImage ...): Uninstall and the rest only appear when it offers them, and it asks in a terminal.
     readonly property string amScript: Quickshell.env("HOME") + "/.config/Halcyon/scripts/app-manager.py"
-    property int menuFor: -1               // the result row whose menu is open (-1 = none)
+    property int menuFor: -1               // the tile (a flat index of the apps view) whose menu is open (-1 = none)
+    property var menuEntry: null           // its entry (LauncherLogic.entry)
     property string menuApp: ""            // its desktop id
     property string menuSrc: ""            // pacman | aur | flatpak | local | unknown
     property string menuPkg: ""
     property bool menuRunning: false
-    property var menuActs: []              // the rows app-manager.py sent: { id, label, desc, danger, confirm }
+    property var menuMgr: []               // the rows app-manager.py sent: { id, label, desc, danger, confirm }
+    property var menuActs: []              // the app's own .desktop actions: [{ name, id, ref }]
     property bool menuLoading: false
+    property bool menuMore: false
     property int menuSel: 0
-    property string menuArm: ""            // a row that ends something (Force quit): Enter again does it
+    property string menuArm: ""            // a row that ends something (Uninstall, Force quit): Enter again does it
+    property var menuAnchor: null          // the tile's box in this item: the menu hangs from it
     readonly property bool menuOpen: menuFor >= 0
-    readonly property var menuRows: [{ id: "__open", label: "Open", desc: "", danger: false, confirm: false }].concat(menuActs)
+    // only "Open new window" of the app's own actions (New Private Window, Open Profile Manager ... are left out); Hide is there at once,
+    // Uninstall and More join when app-manager.py has answered
+    readonly property var menuRows: menuEntry ? LL.menuRows({ pinned: LL.isPinned(pins, menuEntry.id), running: menuRunning, actions: [],
+                                                               mgr: menuMgr.length > 0 || !menuLoading ? menuMgr : [{ id: userHidden[menuApp] ? "unhide" : "hide", label: "" }],
+                                                               newWindow: LL.newWindowAction(menuActs), moreOpen: menuMore }) : []
     property var userHidden: ({})          // apps you hid from the launcher (~/.config/Halcyon/launcher-hidden.txt); still listed after "."
     function srcLabel(src, pkg) {
         return src === "pacman" ? "Arch package  " + pkg : src === "aur" ? "AUR package  " + pkg : src === "flatpak" ? "Flatpak  " + pkg
-             : src === "local" ? "Added by hand (a launcher entry in your home folder)" : "Not from a package"
+             : src === "local" ? "Added by hand" : "Not from a package"
+    }
+    function actionsOf(e) {
+        var out = [], a = e && e.ref && e.ref.actions ? e.ref.actions : []
+        for (var i = 0; i < a.length; i++) if (a[i] && a[i].name) out.push({ name: String(a[i].name), id: String(a[i].id || ""), ref: a[i] })
+        return out
     }
     function openMenu(i) {
-        var e = results[i]
-        if (!e || !gridMode) return
-        grid.currentIndex = i
+        var f = apps.flatAt(i)
+        if (!f || !gridMode) return
+        apps.current = i
         menuProc.running = false
-        menuFor = i; menuApp = e.id || ""; menuActs = []; menuSrc = ""; menuPkg = ""; menuRunning = false
-        menuSel = 0; menuArm = ""; menuLoading = true
+        var r = apps.tileRect(i)
+        var pt = r ? apps.mapToItem(root, r.x, r.y) : Qt.point(0, 0)
+        menuAnchor = r ? { x: Math.round(pt.x), y: Math.round(pt.y), w: r.w, h: r.h } : null
+        menuEntry = f.e; menuApp = f.e.id || ""; menuActs = actionsOf(f.e); menuMgr = []; menuSrc = ""; menuPkg = ""; menuRunning = false
+        menuMore = false; menuSel = 0; menuArm = ""; menuLoading = true
+        menuFor = i
         menuProc.command = ["python3", amScript, "actions", menuApp]
         menuProc.running = true
     }
     function closeMenu() {
         menuProc.running = false
-        menuFor = -1; menuActs = []; menuArm = ""; menuLoading = false
+        menuFor = -1; menuEntry = null; menuActs = []; menuMgr = []; menuArm = ""; menuLoading = false; menuMore = false
     }
     function menuRun(i) {
         var a = menuRows[i]
-        if (!a) return
-        if (a.id === "__open") { var n = menuFor; closeMenu(); launch(n); return }
+        if (!a || !menuEntry) return
+        var e = menuEntry
+        if (a.id === "__open") { closeMenu(); launchEntry(e); return }
+        if (a.id === "__pin" || a.id === "__unpin") {
+            savePins(a.id === "__pin" ? LL.pinAdd(pins, e.id) : LL.pinRemove(pins, e.id))
+            closeMenu()
+            return
+        }
+        if (a.id === "__more") { menuMore = !menuMore; return }
+        if (a.id === "__newwin" || a.id.indexOf("__act:") === 0) {       // another window / one of the app's own actions
+            closeMenu()
+            noteLaunch(e)
+            if (a.ref) a.ref.execute(); else e.ref.execute()
+            closeRequested()
+            return
+        }
         if (a.confirm && menuArm !== a.id) { menuArm = a.id; return }
         var app = menuApp
         Quickshell.execDetached(["python3", amScript, "do", a.id, app])
@@ -186,9 +250,9 @@ Item {
             var h = Object.assign({}, userHidden)
             if (a.id === "hide") h[app] = true; else delete h[app]
             userHidden = h
-            appIdx = ({})
+            hcache = ({}); chipsDirty = true
             closeMenu()
-            refresh()
+            refresh(null, true)
             return
         }
         closeMenu()
@@ -203,13 +267,25 @@ Item {
                 if (root.menuFor < 0) return
                 root.menuLoading = false
                 if (!d || d.id !== root.menuApp) return
-                root.menuActs = d.actions || []
+                root.menuMgr = d.actions || []
                 root.menuSrc = d.source || ""
                 root.menuPkg = d.pkg || ""
                 root.menuRunning = d.running === true
-                root.menuSel = 0
             }
         }
+    }
+    // pins, the view and the gear's choices are saved through opt (shell.qml setOpt), like the rest of the settings
+    function savePins(list) { setOptRequested("launcherPins", list) }
+    function movePin(from, to) {
+        var drawn = drawnPins().map(function (e) { return e.id })
+        var moved = LL.pinMove(drawn, from, to)
+        savePins(moved.concat(pins.filter(function (id) { return moved.indexOf(id) < 0 })))
+    }
+    function drawnPins() {                  // the pinned apps that are installed and not hidden, in order
+        if (entriesStale) rebuildEntries()
+        var m = {}
+        for (var i = 0; i < entries.length; i++) if (!hiddenE(entries[i])) m[entries[i].id] = entries[i]
+        return LL.pinned(m, pins, null)
     }
     function loadHidden() { hiddenProc.running = false; hiddenProc.running = true }
     Process {
@@ -223,7 +299,7 @@ Item {
                 if (same) for (var k in h) if (!root.userHidden[k]) { same = false; break }
                 if (same) return
                 root.userHidden = h
-                root.appIdx = ({})
+                root.hcache = ({}); root.chipsDirty = true
                 refreshT.restart()
             }
         }
@@ -397,7 +473,10 @@ Item {
     readonly property var calcOut: evalCalc(q0.charAt(0) === "=" ? q0.substring(1) : q0)
 
     // ---- size the bar should grow to (the island follows these)
-    readonly property real wantedWidth: glass ? th.width : (gridMode ? 580 : 540)
+    // the apps grid wants six tiles of the chosen icon size across (a list stays as narrow as the bar); the glass card keeps ONE width in every
+    // mode, so typing ">" or "=" does not make it jump
+    readonly property real gridW: listView ? 0 : 6 * LL.tileFor(iconKey, "grid").cellW + 2 * pal.s3
+    readonly property real wantedWidth: glass ? Math.max(th.width, gridW + 2 * th.pad) : (gridMode ? Math.max(580, gridW + 44) : 540)
     readonly property int searchH: glass ? th.pillH : (pal.zen ? 52 : 46)
     readonly property int footH: pal.zen && mode === "cmd" ? 22 : 16          // the new style puts the command groups down there
     // Glass search: its card is the content + 2 * th.pad (it was + 44 when the pad was 22), so the modes below that are not the plain
@@ -412,74 +491,24 @@ Item {
         if (aiMode) return 36 + searchH + 12 + Math.max(64, aiBox.implicitHeight) + 12 + 16 - glassTrim
         if (mode === "cmd") return base + Math.max(1, Math.min(7, cmdResults.length)) * 46 + (infoIdx >= 0 && cmdResults[infoIdx] ? infoBox.height + 12 : 0) - glassTrim
         // glass: the card is the padding (th.pad) on both sides + the search pill, and nothing under it until something is typed
-        if (glass && gridMode) return 2 * th.pad + searchH + (query.trim() === "" ? 0 : 12 + (results.length === 0 ? 40 : Math.min(6, results.length) * (th.rowH + th.rowGap) + 4))
-        return base + (results.length === 0 ? 40 : Math.min(6, results.length) * 52 + 4)
-    }
-
-    // the command groups (All / Desktop / System ...): beside "Commands" in the earlier styles, under the list in the new one
-    // (nothing button-like sits above the results there)
-    component CatTabs: Row {
-        spacing: 4
-        Repeater {
-            model: [
-                { id: "all", label: "All" },
-                { id: "desktop", label: "Desktop" },
-                { id: "system", label: "System" },
-                { id: "security", label: "Security" },
-                { id: "tools", label: "Tools" },
-                { id: "games", label: "Games" },
-                { id: "power", label: "Power" }
-            ]
-            delegate: Rectangle {
-                required property var modelData
-                readonly property bool activeCat: root.cmdCategory === modelData.id
-                visible: modelData.id !== "security" || root.securityOn
-                height: root.pal.zen ? 22 : 20
-                width: catText.implicitWidth + (root.pal.zen ? 20 : 16)
-                radius: height / 2
-                color: activeCat ? (root.pal.zen ? root.pal.chosenFill : Qt.alpha(root.pal.accent, 0.20)) : (catMa.containsMouse ? Qt.alpha(root.pal.text, 0.08) : Qt.alpha(root.pal.text, root.pal.zen ? 0.04 : 0.03))
-                border.width: root.pal.bw
-                border.color: activeCat ? Qt.alpha(root.pal.accent, 0.45) : Qt.alpha(root.pal.lineSoft, 0.4)
-                Behavior on color { ColorAnimation { duration: 120; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
-                Behavior on border.color { ColorAnimation { duration: 120; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
-
-                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
-                    id: catText
-                    anchors.centerIn: parent
-                    text: modelData.label
-                    font.family: root.pal.uiFont
-                    font.pixelSize: root.pal.zen ? 11 : 10
-                    font.weight: activeCat ? Font.Medium : Font.Normal
-                    color: activeCat ? (root.pal.zen ? root.pal.chosenText : root.pal.accent) : (catMa.containsMouse ? root.pal.text : root.pal.muted)
-                    Behavior on color { ColorAnimation { duration: 120; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
-                }
-
-                MouseArea {
-                    id: catMa
-                    anchors.fill: parent
-                    hoverEnabled: true
-                    cursorShape: Qt.PointingHandCursor
-                    onClicked: {
-                        root.cmdCategory = modelData.id
-                        root.refresh()
-                    }
-                }
-            }
+        // the apps: the search box, the category chips and the apps view (its own height, up to maxViewH); the menu or the gear need a minimum
+        var h = searchH
+        if (appsShown) {
+            if (showCats && chipList.length > 1) h += pal.s3 + 28
+            h += pal.s3 + apps.wantedViewH
         }
+        if (gearOpen) h = Math.max(h, searchH + pal.s1 + gear.panelH + pal.s2)
+        return (glass ? 2 * th.pad : 44) + Math.round(h)
     }
 
+    // the command groups (All / Desktop / System ...) are CmdCatTabs.qml: beside "Commands" in the earlier styles, under the list in the new one
     // ---- usage ranking (decayed launch count, log in ~/.local/state/island/usage.log)
     property bool dirty: true           // the result list is out of date (usage changed); rebuilt on the next open
     function bumpScore(id) {
         dirty = true
-        serial++
-        var u = usage[id]
-        usage[id] = { s: (u ? u.s * Math.pow(decay, serial - u.n) : 0) + 1, n: serial }
+        LL.bump(ust, id, decay)
     }
-    function score(id) {
-        var u = usage[id]
-        return u ? u.s * Math.pow(decay, serial - u.n) : 0
-    }
+    function score(id) { return LL.score(ust, id, decay) }
     function fuzzy(q, s) {
         var j = 0
         for (var i = 0; i < s.length && j < q.length; i++) if (s[i] === q[j]) j++
@@ -731,7 +760,7 @@ Item {
         refresh()
     }
 
-    function refresh() {
+    function refresh(keepId, keepScroll) {
         dirty = false
         if (mode === "cmd") {
             var cq = q0.substring(1).trim().toLowerCase()
@@ -796,55 +825,50 @@ Item {
             return
         }
         if (mode === "calc" || aiMode || mode === "install") return
+        refreshApps(keepId, keepScroll)
+    }
 
+    // the apps view: nothing typed = Pinned / Recent / A-Z (or only the search box when "Apps on open" is off); typed = the matches, best first
+    // ("." = every app, hidden ones too). keepId keeps the same app chosen when the list changes under it (a pin, a size).
+    readonly property string appQ: (mode === "all" ? q0.substring(1) : query).trim()
+    // the Glass search is only the search pill until you type; Spotlight opens on the default view (unless the gear's "Apps on open" is off)
+    readonly property bool appsShown: gridMode && ((browseOn && !glass) || appQ !== "" || mode === "all")
+    function refreshApps(keepId, keepScroll) {
+        if (!live) return
+        if (entriesStale) rebuildEntries()
         var showAll = mode === "all"
-        var apps = DesktopEntries.applications.values
-        var q = (showAll ? q0.substring(1) : query).trim().toLowerCase()
-        var out = []
-        for (var i = 0; i < apps.length; i++) {
-            var a = apps[i]
-            if (a.noDisplay) continue
-            var ix = info(a)
-            if (!showAll && ix.hidden) continue
-            var name = ix.name
-            var rank = 1
-            if (q !== "") {
-                if (name.indexOf(q) === 0) rank = 5
-                else if (name.indexOf(" " + q) >= 0) rank = 4
-                else if (name.indexOf(q) >= 0) rank = 3
-                else if (ix.extra.indexOf(q) >= 0) rank = 2
-                else if (q.length > 1 && fuzzy(q, name)) rank = 1
-                else continue
-            }
-            out.push({ e: a, rank: rank, s: score(a.id) })
+        var hid = function (e) { return hiddenE(e) }
+        if (chipsDirty) {
+            chipList = LL.usedChips(entries.filter(function (e) { return showAll || !hid(e) }))
+            chipsDirty = false
+            if (appCat !== "all" && !chipList.some(function (c) { return c.id === appCat })) appCat = "all"
         }
-        if (showAll && q === "") {
-            out.sort(function (x, y) { return x.e.name.localeCompare(y.e.name) })
+        var secs = []
+        if (appQ === "") {
+            if (appsShown)
+                secs = LL.sections(entries, { pins: showAll ? [] : pins, scoreOf: score, hidden: hid, includeHidden: showAll, cat: appCat,
+                                              showRecents: showRecents && !showAll, recentN: listView ? 5 : Math.max(4, apps.cols), sorted: sortedEntries })
         } else {
-            out.sort(function (x, y) {
-                return (y.rank - x.rank) || (y.s - x.s) || x.e.name.localeCompare(y.e.name)
-            })
+            var res = LL.search(entries, appQ, { scoreOf: score, hidden: hid, includeHidden: showAll, cat: appCat })
+            if (res.length > 0) secs = [{ key: "results", items: res }]
         }
-        // nothing typed: only what you actually use (padded a little on a fresh install)
-        if (!showAll && q === "") {
-            var used = out.filter(function (o) { return o.s > 0.02 }).slice(0, 12)
-            if (used.length < 6) {
-                var have = {}
-                used.forEach(function (o) { have[o.e.id] = true })
-                var pad = out.filter(function (o) { return !have[o.e.id] })
-                    .sort(function (x, y) { return x.e.name.localeCompare(y.e.name) })
-                used = used.concat(pad.slice(0, 12 - used.length))
-            }
-            out = used
-        }
-        if (glass && !showAll && q === "") out = []         // nothing typed: nothing listed (and Enter has nothing to open)
-        var nres = out.map(function (o) { return o.e })
-        if (!sameList(nres, results)) {
-            prevApps = lastListMode === "apps" ? results : []
-            results = nres
+        var sel = 0
+        if (keepId) {
+            var n = 0, found = -1
+            for (var i = 0; i < secs.length && found < 0; i++)
+                for (var j = 0; j < secs[i].items.length; j++) { if (secs[i].items[j].id === keepId) { found = n; break } n++ }
+            if (found >= 0) sel = found
         }
         lastListMode = "apps"
-        grid.currentIndex = 0
+        apps.apply(secs, sel, keepScroll === true)
+    }
+    function stepCat(d) {
+        var n = chipList.length
+        if (n < 2) return
+        var at = 0
+        for (var i = 0; i < n; i++) if (chipList[i].id === appCat) at = i
+        appCat = chipList[(at + d + n) % n].id
+        refresh()
     }
 
     function iconFor(e) {
@@ -854,15 +878,34 @@ Item {
         return Quickshell.iconPath(ic, "application-x-executable")
     }
 
-    function launch(i) {
-        var e = results[i]
-        if (!e) return
+    // every launch is remembered: usage.log ranks the launcher; launch-times.log ("<unix time> <id>") tells Startup & processes > Unused when
+    // an app was last started
+    function noteLaunch(e) {
         saveHistory(query)
         bumpScore(e.id)
-        // usage.log ranks the launcher; launch-times.log ("<unix time> <id>") tells Startup & processes > Unused when an app was last started
         Quickshell.execDetached(["sh", "-c", "mkdir -p ~/.local/state/island && echo \"$0\" >> ~/.local/state/island/usage.log && echo \"$(date +%s) $0\" >> ~/.local/state/island/launch-times.log", e.id])
-        e.execute()
+    }
+    function launchEntry(e) {
+        if (!e) return
+        noteLaunch(e)
+        e.ref.execute()
         closeRequested()
+    }
+    function launch(i) {
+        var f = apps.flatAt(i)
+        if (f) launchEntry(f.e)
+    }
+    function launchPinned(n) {              // Ctrl + 1..9
+        var p = drawnPins()
+        if (n >= 1 && n <= p.length) launchEntry(p[n - 1])
+    }
+    // "Clear history" (the gear): the apps' launch counts and the searches you typed. Commands keep theirs.
+    function clearHistory() {
+        LL.clearApps(ust)
+        history = []; histIdx = -1
+        dirty = true
+        Quickshell.execDetached(["sh", "-c", "d=~/.local/state/island; rm -f \"$d/launcher-history.log\"; [ -f \"$d/usage.log\" ] && { grep '^cmd:' \"$d/usage.log\" > \"$d/usage.log.tmp\"; mv -f \"$d/usage.log.tmp\" \"$d/usage.log\"; }; true"])
+        refresh(null, true)
     }
 
     // `island command games` (and the Games row) opens the bar on the game list
@@ -984,29 +1027,31 @@ Item {
             stagger = true
             staggerT.restart()
             lastListMode = ""
-            var had = query
             input.text = ""
             query = ""
             cmdCategory = "all"
+            appCat = "all"
             infoIdx = -1
+            gearOpen = false
             closeMenu()
             instResults = []
             loadHidden()
             pendingConfirm = ""
             histIdx = -1; histDraft = ""
-            // rebuilding the grid while the island starts to grow is what made opening choppy: only do it when it is needed
-            if (had !== "" || dirty) refresh()
-            else grid.currentIndex = 0             // the arrows start from the first app
+            refresh()
             Qt.callLater(function () { input.forceActiveFocus() })
             if (pendingQuery !== "") Qt.callLater(applyPending)
+        } else {
+            gearOpen = false
+            closeMenu()
         }
     }
 
-    Component.onCompleted: { refresh(); loadHidden() }
+    Component.onCompleted: { built = true; loadHidden(); refresh() }
 
     Connections {
         target: DesktopEntries.applications
-        function onValuesChanged() { root.appIdx = ({}); refreshT.restart() }
+        function onValuesChanged() { root.entriesStale = true; root.hcache = ({}); refreshT.restart() }
     }
     Timer { id: refreshT; interval: 150; onTriggered: root.refresh() }
 
@@ -1086,9 +1131,10 @@ Item {
             }
             TextInput { font.hintingPreference: Font.PreferNoHinting;
                 id: input
+                focus: true
                 anchors.left: mag.right
                 anchors.leftMargin: 12
-                anchors.right: badge.left
+                anchors.right: gearBtn.visible ? gearBtn.left : parent.right
                 anchors.rightMargin: 10
                 anchors.verticalCenter: parent.verticalCenter
                 color: root.pal.text
@@ -1107,13 +1153,20 @@ Item {
                     var ctrl = (e.modifiers & Qt.ControlModifier) !== 0
                     // unless you are paging through old searches, the arrow keys walk through the apps from the moment the bar opens:
                     // Up / Down a row, Left / Right one app. Shift / Alt + Left / Right and Ctrl + Left / Right still move the text cursor.
-                    var nav = root.gridMode && root.results.length > 0 && root.histIdx === -1
+                    var nav = root.gridMode && apps.layout.flat.length > 0 && root.histIdx === -1
                     var hist = root.query === "" || root.histIdx !== -1
+                    var shift = (e.modifiers & Qt.ShiftModifier) !== 0
+                    var alt = (e.modifiers & Qt.AltModifier) !== 0
                     var plain = (e.modifiers & (Qt.ControlModifier | Qt.ShiftModifier | Qt.AltModifier | Qt.MetaModifier)) === 0
-                    // the app menu has the keyboard while it is open: Up / Down / Tab move, Enter does the row, Esc / Left / Ctrl+K close it
+                    // the gear: Esc / Ctrl+, close it; typing goes on
+                    if (root.gearOpen && (e.key === Qt.Key_Escape || (ctrl && e.key === Qt.Key_Comma))) { root.gearOpen = false; e.accepted = true; return }
+                    // the app menu has the keyboard while it is open: Up / Down / Tab move, Enter does the row, Right opens "More",
+                    // Esc / Left / Ctrl+K close it (Left first folds "More")
                     if (root.menuOpen) {
-                        var mn = root.menuRows.length
-                        if (e.key === Qt.Key_Escape || e.key === Qt.Key_Left || (ctrl && e.key === Qt.Key_K)) root.closeMenu()
+                        var mn = Math.max(1, root.menuRows.length)
+                        if (e.key === Qt.Key_Escape || (ctrl && e.key === Qt.Key_K)) root.closeMenu()
+                        else if (e.key === Qt.Key_Left) { if (root.menuMore) root.menuMore = false; else root.closeMenu() }
+                        else if (e.key === Qt.Key_Right) { var rw = root.menuRows[root.menuSel]; if (rw && rw.more && !root.menuMore) root.menuMore = true }
                         else if (e.key === Qt.Key_Down || e.key === Qt.Key_Tab || (ctrl && e.key === Qt.Key_N)) { root.menuSel = (root.menuSel + 1) % mn; root.menuArm = "" }
                         else if (e.key === Qt.Key_Up || e.key === Qt.Key_Backtab || (ctrl && e.key === Qt.Key_P)) { root.menuSel = (root.menuSel - 1 + mn) % mn; root.menuArm = "" }
                         else if (e.key === Qt.Key_Return || e.key === Qt.Key_Enter) root.menuRun(root.menuSel)
@@ -1126,70 +1179,75 @@ Item {
                         if (e.key === Qt.Key_Up || e.key === Qt.Key_Backtab || (ctrl && e.key === Qt.Key_P)) { root.stepInst(-1); e.accepted = true; return }
                         if (e.key === Qt.Key_Return || e.key === Qt.Key_Enter) { root.installRow(root.instSel); e.accepted = true; return }
                     }
-                    if (ctrl && e.key === Qt.Key_K && root.gridMode && root.results.length > 0) { root.openMenu(grid.currentIndex); e.accepted = true; return }
-                    if ((e.modifiers & Qt.AltModifier) && (e.key === Qt.Key_Return || e.key === Qt.Key_Enter) && root.gridMode && root.results.length > 0) {
-                        root.openMenu(grid.currentIndex); e.accepted = true; return
+                    // Ctrl + 1..9: the Nth pinned app, from wherever you are; Ctrl + , the options; Ctrl + Tab the next category
+                    if (ctrl && !shift && !alt && e.key >= Qt.Key_1 && e.key <= Qt.Key_9) { root.launchPinned(e.key - Qt.Key_0); e.accepted = true; return }
+                    if (ctrl && e.key === Qt.Key_Comma && root.gridMode) { root.gearOpen = !root.gearOpen; e.accepted = true; return }
+                    if (ctrl && (e.key === Qt.Key_Tab || e.key === Qt.Key_Backtab) && root.gridMode && root.showCats) { root.stepCat((shift || e.key === Qt.Key_Backtab) ? -1 : 1); e.accepted = true; return }
+                    if (ctrl && e.key === Qt.Key_K && root.gridMode && apps.layout.flat.length > 0) { root.openMenu(apps.current); e.accepted = true; return }
+                    if (alt && (e.key === Qt.Key_Return || e.key === Qt.Key_Enter) && root.gridMode && apps.layout.flat.length > 0) {
+                        root.openMenu(apps.current); e.accepted = true; return
                     }
-                    if (e.key === Qt.Key_Escape) { if (root.infoIdx >= 0) root.infoIdx = -1; else root.closeRequested(); e.accepted = true }
+                    // Esc: the description, then the text, then the launcher
+                    if (e.key === Qt.Key_Escape) {
+                        if (root.infoIdx >= 0) root.infoIdx = -1
+                        else if (root.query !== "") input.text = ""
+                        else root.closeRequested()
+                        e.accepted = true
+                    }
                     else if (e.key === Qt.Key_Down) {
                         if (cmd) { cmdList.incrementCurrentIndex(); root.pendingConfirm = "" }
                         else if (ctrl && hist) root.histStep(-1)
-                        else if (ctrl) { if (!calc) root.moveSel(1) }
-                        else if (nav) root.moveSel(1)
+                        else if (ctrl) { if (!calc) root.moveSel("down") }
+                        else if (nav) root.moveSel("down")
                         else root.histStep(-1)
                         e.accepted = true
                     }
                     else if (e.key === Qt.Key_Up) {
                         if (cmd) { cmdList.decrementCurrentIndex(); root.pendingConfirm = "" }
                         else if (ctrl && hist) root.histStep(1)
-                        else if (ctrl) { if (!calc) root.moveSel(-1) }
-                        else if (nav) root.moveSel(-1)
+                        else if (ctrl) { if (!calc) root.moveSel("up") }
+                        else if (nav) root.moveSel("up")
                         else root.histStep(1)
                         e.accepted = true
                     }
+                    // in the grid Left / Right walk along a row (Shift / Alt / Ctrl + Left / Right still move the text cursor; in the list they do too)
+                    else if (nav && plain && !root.listView && (e.key === Qt.Key_Left || e.key === Qt.Key_Right)) {
+                        root.moveSel(e.key === Qt.Key_Left ? "left" : "right")
+                        e.accepted = true
+                    }
                     else if (cmd && ctrl && e.key === Qt.Key_F) { root.toggleFav(cmdList.currentIndex); e.accepted = true }
+                    // Tab / Shift+Tab: the next / previous section (Pinned, Recent, the letters ... one per Tab); where there is only one, the next result
                     else if (e.key === Qt.Key_Tab || (ctrl && e.key === Qt.Key_N)) {
-                        if (cmd) { cmdList.incrementCurrentIndex(); root.pendingConfirm = "" } else if (!calc) root.stepResult(1)
+                        if (cmd) { cmdList.incrementCurrentIndex(); root.pendingConfirm = "" }
+                        else if (!calc) { if (e.key === Qt.Key_Tab && root.gridMode && apps.layout.secStarts.length > 1) apps.jumpSection(1); else root.stepResult(1) }
                         e.accepted = true
                     }
                     else if (e.key === Qt.Key_Backtab || (ctrl && e.key === Qt.Key_P)) {
-                        if (cmd) { cmdList.decrementCurrentIndex(); root.pendingConfirm = "" } else if (!calc) root.stepResult(-1)
+                        if (cmd) { cmdList.decrementCurrentIndex(); root.pendingConfirm = "" }
+                        else if (!calc) { if (e.key === Qt.Key_Backtab && root.gridMode && apps.layout.secStarts.length > 1) apps.jumpSection(-1); else root.stepResult(-1) }
                         e.accepted = true
                     }
                     else if (e.key === Qt.Key_Return || e.key === Qt.Key_Enter) {
                         if (root.aiMode) root.aiEnter()
                         else if (cmd) root.runCmd(cmdList.currentIndex)
                         else if (calc) root.copyCalc()
-                        else root.launch(grid.currentIndex)
+                        else root.launch(apps.current)
                         e.accepted = true
                     }
                 }
             }
 
-            // current mode, so "." / ">" / "=" are never a mystery
-            Rectangle {
-                id: badge
-                anchors.right: parent.right
-                anchors.rightMargin: 12
-                anchors.verticalCenter: parent.verticalCenter
-                height: 24
-                width: 0                        // the mode word ("Apps", "commands", ...) is gone: the icon on the left already changes with the mode
-                visible: false
-                radius: 12
-                // new: just the word, quietly ("Apps"), as the mode is a fact and not a button
-                color: root.pal.zen ? "transparent" : Qt.alpha(root.pal.accent, 0.14)
-                Behavior on width { NumberAnimation { duration: 240; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.88, 0.34, 1, 1, 1] } }
-                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
-                    id: badgeTxt
-                    anchors.centerIn: parent
-                    readonly property string word: root.mode === "ask" ? "ask" : (root.mode === "do" ? "do" : (root.mode === "cmd" ? "commands" : (root.mode === "calc" ? "calculator" : (root.mode === "all" ? "all apps" : "apps"))))
-                    text: root.pal.zen ? root.pal.cap(word) : word
-                    color: root.pal.zen ? root.pal.muted : root.pal.accent
-                    font.family: root.pal.uiFont
-                    font.pixelSize: root.pal.zen ? 12 : 11
-                    font.weight: root.pal.zen ? Font.Normal : Font.Medium
-                    font.letterSpacing: root.pal.zen ? 0 : 0.4
-                }
+            // the one place for everything optional (AppsView / LauncherGear.qml); only where there are apps to show
+            CalmIconBtn {
+                id: gearBtn
+                pal: root.pal
+                visible: root.gridMode
+                glyph: 0xF0493
+                tip: "Options"
+                size: 32
+                active: root.gearOpen
+                anchors { right: parent.right; rightMargin: root.pal.s2; verticalCenter: parent.verticalCenter }
+                onClicked: { root.gearOpen = !root.gearOpen; input.forceActiveFocus() }
             }
         }
 
@@ -1207,7 +1265,7 @@ Item {
                 Layout.fillWidth: root.pal.zen
                 horizontalAlignment: root.pal.zen ? Text.AlignHCenter : Text.AlignLeft
                 readonly property string word: root.mode === "cmd" ? "COMMANDS"
-                    : root.mode === "all" ? "ALL APPS · " + root.results.length
+                    : root.mode === "all" ? "ALL APPS · " + apps.layout.flat.length
                     : (root.query === "" ? "MOST USED" : "RESULTS")
                 text: root.pal.zen ? root.pal.cap(word) : word
                 color: root.pal.muted
@@ -1220,296 +1278,36 @@ Item {
 
             Item { visible: !root.pal.zen; Layout.fillWidth: true }
 
-            CatTabs {
+            CmdCatTabs {
+                pal: root.pal
+                category: root.cmdCategory
+                securityOn: root.securityOn
+                onPicked: id => { root.cmdCategory = id; root.refresh() }
                 visible: root.mode === "cmd" && !root.pal.zen
                 Layout.alignment: Qt.AlignVCenter
             }
         }
 
-        // ---------- apps: one calm list, best match first (`grid` above only holds the selection) ----------
-        RoundMask { id: slistMask; width: slist.width; height: slist.height; topRadius: root.pal.rMd; bottomRadius: root.pal.rMd }
-        ListView {
-            id: slist
-            visible: root.gridMode && root.results.length > 0 && !root.menuOpen
+        // ---------- the apps: Pinned / Recent / A-Z, or the matches ----------
+        AppsView {
+            id: apps
+            visible: root.appsShown
             Layout.fillWidth: true
             Layout.fillHeight: true
-            clip: true
-            layer.enabled: true         // curved edges: the content is cut by slistMask (RoundMask.qml), not by a straight line
-            layer.effect: MultiEffect { maskEnabled: true; maskSource: slistMask; maskThresholdMin: 0.5; maskSpreadAtMin: 1.0 }
-            spacing: root.glass ? root.th.rowGap : 2
-            model: root.results
-            currentIndex: grid.currentIndex
-            boundsBehavior: Flickable.StopAtBounds
-            onCurrentIndexChanged: if (currentIndex >= 0) positionViewAtIndex(currentIndex, ListView.Contain)
-            delegate: Item {
-                id: srow
-                required property var modelData
-                required property int index
-                readonly property bool cur: index === grid.currentIndex
-                readonly property bool querying: root.mode === "apps" && root.query.trim() !== ""
-                readonly property bool searching: querying || root.mode === "all"
-                // one line of context while you search: the app's own generic name, else its comment. The best match says so
-                // in front of it, so the first row reads as a sentence instead of a bare label ("." lists A-Z: no best match there).
-                readonly property string sub: {
-                    var g = String(srow.modelData.genericName || "").trim()
-                    if (g !== "") return g
-                    var c = String(srow.modelData.comment || "").trim()
-                    return c
-                }
-                readonly property string subLine: true ? ""        // no second line of text under an app
-                    : !searching ? ""
-                    : querying && index === 0 ? (sub !== "" ? "Best match  ·  " + sub : "Best match")
-                    : sub
-                width: slist.width
-                height: root.glass ? root.th.rowH : 50
-                // how the chosen row shows (Glass search: the theme; else the tint + bar)
-                readonly property string selKind: root.glass ? root.th.sel : "tint"
-                readonly property bool selNeutral: root.glass && root.th.selTone === "neutral"
-                readonly property color selBase: selNeutral ? root.pal.text : root.pal.accent
-                readonly property bool showSub: srow.subLine !== "" && (!root.glass || root.th.sub)
-                property real appear: 0
-                opacity: Math.min(1, srow.appear * 1.6)
-                transform: Translate { y: (1 - srow.appear) * 16 }
-                Component.onCompleted: { if (root.pal && root.pal.motion > 0.05 && !root.wasShown(root.prevApps, srow.modelData.id)) sEnter.start(); else srow.appear = 1 }
-                SequentialAnimation {
-                    id: sEnter
-                    PauseAnimation { duration: root.stagger ? Math.round((40 + Math.min(srow.index, 12) * 22) * root.speedK) : 0 }
-                    NumberAnimation {
-                        target: srow; property: "appear"; to: 1
-                        duration: Math.max(80, Math.round(380 * root.speedK))
-                        easing.type: Easing.BezierSpline
-                        easing.bezierCurve: root.pal ? root.pal.curveSize : [0.34, 0.8, 0.34, 1, 1, 1]
-                    }
-                }
-                Rectangle {
-                    anchors.fill: parent
-                    radius: root.glass ? root.th.rowR : 14
-                    color: srow.cur ? (srow.selKind === "tint" ? Qt.alpha(srow.selBase, 0.14)
-                                     : srow.selKind === "soft" ? Qt.alpha(srow.selBase, srow.selNeutral ? 0.10 : 0.18)
-                                     : srow.selKind === "bar" ? Qt.alpha(srow.selBase, 0.07)
-                                     : Qt.alpha(srow.selBase, 0.06))
-                               : (sma.containsMouse ? Qt.alpha(root.pal.text, 0.05) : "transparent")
-                    border.width: srow.cur && srow.selKind === "outline" ? 1 : 0
-                    border.color: Qt.alpha(srow.selBase, 0.65)
-                    Behavior on color { ColorAnimation { duration: 120; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
-                }
-                // the keyboard selection gets a second cue beside the tint, so it is findable while scanning the list
-                Rectangle {
-                    visible: srow.cur && (srow.selKind === "tint" || srow.selKind === "bar")
-                    anchors { left: parent.left; leftMargin: 2; top: parent.top; bottom: parent.bottom; topMargin: 11; bottomMargin: 11 }
-                    width: 3
-                    radius: 1.5
-                    color: root.pal.accent
-                }
-                Row {
-                    anchors { left: parent.left; leftMargin: 14; right: parent.right; rightMargin: 84; verticalCenter: parent.verticalCenter }
-                    spacing: 12
-                    Item {
-                        id: ico
-                        anchors.verticalCenter: parent.verticalCenter
-                        width: root.glass ? Math.max(root.th.iconPx, root.th.tile) : 30
-                        height: width
-                        // Glass themes may set the icon on a rounded tile
-                        Rectangle {
-                            visible: root.glass && root.th.tile > 0
-                            anchors.fill: parent
-                            radius: root.th.tileR
-                            color: Qt.alpha(root.pal.text, 0.08)
-                        }
-                        Image {
-                            anchors.centerIn: parent
-                            width: root.glass ? root.th.iconPx : 30
-                            height: width
-                            sourceSize: Qt.size(width * 2, width * 2)
-                            source: root.iconFor(srow.modelData)
-                            asynchronous: true
-                            smooth: true
-                        }
-                    }
-                    Column {
-                        anchors.verticalCenter: parent.verticalCenter
-                        width: parent.width - ico.width - parent.spacing
-                        spacing: 1
-                        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
-                            width: parent.width
-                            elide: Text.ElideRight
-                            text: srow.modelData.name
-                            color: root.pal.text
-                            font.family: root.pal.uiFont
-                            font.pixelSize: root.glass ? Math.max(13, Math.round(root.th.rowH * 0.27)) : 14
-                            font.weight: Font.Medium
-                        }
-                        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
-                            visible: srow.showSub
-                            width: parent.width
-                            elide: Text.ElideRight
-                            text: srow.subLine
-                            color: root.pal.muted
-                            font.family: root.pal.uiFont
-                            font.pixelSize: 11
-                        }
-                    }
-                }
-                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
-                    visible: srow.cur && (!root.glass || root.th.enter)
-                    anchors { right: parent.right; rightMargin: 46; verticalCenter: parent.verticalCenter }
-                    text: "Enter"
-                    color: root.glass && root.th.border === "glow" ? root.pal.accent : root.pal.muted
-                    font.family: root.pal.uiFont
-                    font.pixelSize: 11
-                }
-                MouseArea {
-                    id: sma
-                    anchors.fill: parent
-                    hoverEnabled: true
-                    acceptedButtons: Qt.LeftButton | Qt.RightButton
-                    onPositionChanged: m => {
-                        var g = mapToItem(root, m.x, m.y)
-                        if (Math.abs(g.x - root.hx) > 1 || Math.abs(g.y - root.hy) > 1) { root.hx = g.x; root.hy = g.y; grid.currentIndex = srow.index }
-                    }
-                    onClicked: m => { if (m.button === Qt.RightButton) root.openMenu(srow.index); else root.launch(srow.index) }
-                }
-                // the same menu for a touchpad without a right click: a quiet "..." on the chosen row (or the one under the pointer)
-                Rectangle {
-                    id: moreBtn
-                    visible: srow.cur || sma.containsMouse || moreMa.containsMouse
-                    anchors { right: parent.right; rightMargin: 10; verticalCenter: parent.verticalCenter }
-                    width: 30; height: 26; radius: 9
-                    color: moreMa.containsMouse ? Qt.alpha(root.pal.text, 0.12) : "transparent"
-                    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
-                        anchors.centerIn: parent
-                        text: "\u22EF"
-                        color: moreMa.containsMouse ? root.pal.text : root.pal.muted
-                        font.family: root.pal.uiFont
-                        font.pixelSize: 16
-                    }
-                    MouseArea { id: moreMa; anchors.fill: parent; hoverEnabled: true; onClicked: root.openMenu(srow.index) }
-                }
-            }
-        }
-        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
-            visible: root.gridMode && root.results.length === 0 && !(root.glass && root.query.trim() === "")
-            text: root.mode === "all" ? "No app matches that" : "No apps found — type  .  to see every app,  >  for commands"
-            color: root.pal.muted
-            font.family: root.pal.uiFont
-            font.pixelSize: 13
-            Layout.leftMargin: 10
-            Layout.fillHeight: true
-            verticalAlignment: Text.AlignVCenter
-        }
-
-        // ---------- app menu: what fits this app (scripts/app-manager.py) ----------
-        Item {
-            id: amenu
-            visible: root.menuOpen
-            Layout.fillWidth: true
-            Layout.fillHeight: true
-
-            Item {
-                id: amHead
-                anchors { left: parent.left; right: parent.right; top: parent.top }
-                height: 48
-                Image {
-                    id: amIcon
-                    anchors { left: parent.left; leftMargin: 14; verticalCenter: parent.verticalCenter }
-                    width: 28; height: 28
-                    sourceSize: Qt.size(56, 56)
-                    source: root.results[root.menuFor] ? root.iconFor(root.results[root.menuFor]) : ""
-                    asynchronous: true
-                    smooth: true
-                }
-                Column {
-                    anchors { left: amIcon.right; leftMargin: 12; right: amEsc.left; rightMargin: 10; verticalCenter: parent.verticalCenter }
-                    spacing: 1
-                    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
-                        width: parent.width
-                        elide: Text.ElideRight
-                        text: root.results[root.menuFor] ? root.results[root.menuFor].name : ""
-                        color: root.pal.text
-                        font.family: root.pal.uiFont
-                        font.pixelSize: 14
-                        font.weight: Font.Medium
-                    }
-                    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
-                        width: parent.width
-                        elide: Text.ElideRight
-                        text: root.menuLoading ? "Looking at it…" : root.srcLabel(root.menuSrc, root.menuPkg) + (root.menuRunning ? "   ·   running" : "")
-                        color: root.pal.muted
-                        font.family: root.pal.uiFont
-                        font.pixelSize: 11
-                    }
-                }
-                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
-                    id: amEsc
-                    anchors { right: parent.right; rightMargin: 16; verticalCenter: parent.verticalCenter }
-                    text: "Esc"
-                    color: escMa.containsMouse ? root.pal.text : root.pal.muted
-                    font.family: root.pal.uiFont
-                    font.pixelSize: 11
-                    MouseArea { id: escMa; anchors.fill: parent; anchors.margins: -8; hoverEnabled: true; onClicked: root.closeMenu() }
-                }
-            }
-            ListView {
-                id: amList
-                anchors { left: parent.left; right: parent.right; top: amHead.bottom; bottom: parent.bottom }
-                clip: true
-                model: root.menuRows
-                currentIndex: root.menuSel
-                boundsBehavior: Flickable.StopAtBounds
-                onCurrentIndexChanged: if (currentIndex >= 0) positionViewAtIndex(currentIndex, ListView.Contain)
-                delegate: Item {
-                    id: mrow
-                    required property var modelData
-                    required property int index
-                    readonly property bool cur: index === root.menuSel
-                    readonly property bool armed: root.menuArm === modelData.id
-                    readonly property color tone: modelData.danger ? root.pal.bad : root.pal.accent
-                    width: amList.width
-                    height: 38
-                    Rectangle {
-                        anchors { fill: parent; leftMargin: 4; rightMargin: 4 }
-                        radius: 12
-                        color: mrow.armed ? Qt.alpha(root.pal.bad, 0.22) : (mrow.cur ? Qt.alpha(mrow.tone, 0.14) : "transparent")
-                    }
-                    Rectangle {
-                        visible: mrow.cur
-                        anchors { left: parent.left; leftMargin: 6; top: parent.top; bottom: parent.bottom; topMargin: 10; bottomMargin: 10 }
-                        width: 3
-                        radius: 1.5
-                        color: mrow.tone
-                    }
-                    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
-                        id: mlab
-                        anchors { left: parent.left; leftMargin: 20; verticalCenter: parent.verticalCenter }
-                        width: mrow.armed ? parent.width - 40 : 190
-                        elide: Text.ElideRight
-                        text: mrow.armed ? "Press Enter again to " + modelData.label.toLowerCase() : modelData.label
-                        color: modelData.danger ? root.pal.bad : root.pal.text
-                        font.family: root.pal.uiFont
-                        font.pixelSize: 13
-                        font.weight: Font.Medium
-                    }
-                    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
-                        visible: !mrow.armed
-                        anchors { left: mlab.right; leftMargin: 10; right: parent.right; rightMargin: 18; verticalCenter: parent.verticalCenter }
-                        elide: Text.ElideRight
-                        horizontalAlignment: Text.AlignRight
-                        text: modelData.desc
-                        color: root.pal.muted
-                        font.family: root.pal.uiFont
-                        font.pixelSize: 11
-                    }
-                    MouseArea {
-                        anchors.fill: parent
-                        hoverEnabled: true
-                        onPositionChanged: m => {
-                            var g = mapToItem(root, m.x, m.y)
-                            if (Math.abs(g.x - root.hx) > 1 || Math.abs(g.y - root.hy) > 1) { root.hx = g.x; root.hy = g.y; if (root.menuSel !== mrow.index) { root.menuSel = mrow.index; root.menuArm = "" } }
-                        }
-                        onClicked: root.menuRun(mrow.index)
-                    }
-                }
-            }
+            pal: root.pal
+            neutral: root.glass && root.th.selTone === "neutral"
+            live: root.live
+            rowMode: root.listView
+            iconSize: root.iconKey
+            showIndex: root.appQ === ""
+            dragOn: root.appQ === "" && root.appCat === "all" && root.mode === "apps"
+            speedK: root.speedK
+            iconUrl: root.iconFor
+            maxViewH: root.maxViewH
+            emptyText: root.appQ === "" ? "" : (root.mode === "all" ? "No app matches that" : "Nothing found  \u00b7  . lists every app")
+            onActivated: i => root.launch(i)
+            onMenuRequested: i => root.openMenu(i)
+            onPinMoved: (from, to) => root.movePin(from, to)
         }
 
         // ---------- install: type  +name  ----------
@@ -1898,7 +1696,11 @@ Item {
         }
 
         // ---------- footer hints ----------
-        CatTabs {
+        CmdCatTabs {
+            pal: root.pal
+            category: root.cmdCategory
+            securityOn: root.securityOn
+            onPicked: id => { root.cmdCategory = id; root.refresh() }
             visible: root.pal.zen && root.mode === "cmd"
             Layout.alignment: Qt.AlignHCenter
             Layout.preferredHeight: 22
@@ -1942,5 +1744,37 @@ Item {
                 }
             }
         }
+    }
+
+    // ---------- over everything: the app's menu and the options ----------
+    AppMenu {
+        id: appMenu
+        visible: root.menuOpen
+        z: 20
+        anchors.fill: parent
+        pal: root.pal
+        neutral: root.glass && root.th.selTone === "neutral"
+        rows: root.menuRows
+        sel: root.menuSel
+        armId: root.menuArm
+        anchorRect: root.menuAnchor
+        onChosen: i => root.menuRun(i)
+        onHovered: i => { root.menuSel = i; root.menuArm = "" }
+        onDismissed: { root.closeMenu(); input.forceActiveFocus() }
+    }
+    LauncherGear {
+        id: gear
+        visible: root.gearOpen
+        z: 21
+        anchors.fill: parent
+        pal: root.pal
+        topInset: root.searchH + root.pal.s1
+        iconSize: root.iconKey
+        recents: root.showRecents
+        browse: root.browseOn
+        showBrowse: !root.glass
+        onChanged: (k, v) => root.setOptRequested(k, v)
+        onClearRequested: root.clearHistory()
+        onDismissed: { root.gearOpen = false; input.forceActiveFocus() }
     }
 }

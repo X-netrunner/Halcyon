@@ -1,10 +1,9 @@
 import QtQuick
 
-// The Calendar tab of the rail dashboard: the tab the box opens on, in the spotlight (Dashboard.qml).
-//   left    today: the weekday, a big date, the month and the time, and the next task when a calendar is connected
-//   middle  the month: arrows, "Today", the days (a dot per event, the accent disc is today, a ring is the chosen day)
-//   right   the chosen day's events (the same ones CalPage.qml lists), "Open full calendar" at the foot; with no calendar connected
-//           yet, a short note and a Connect button that opens the full calendar's connect page
+// The Calendar tab of the rail dashboard: the tab the box opens on (Dashboard.qml). Two calm columns with room round everything, no boxes:
+//   left   the month: its name and two quiet arrows, the days (a dot per event, the accent disc is today, a ring is the chosen day)
+//   right  the chosen day: a big date, what is on it (the same events CalPage.qml lists), the next task and "Open calendar" at the foot;
+//          with no calendar connected yet, a short note and a Connect button that opens the full calendar's connect page
 // Everything comes from the Calendar scope (Calendar.qml, shell.qml's `calendar`): nothing is read or invented here.
 Item {
     id: root
@@ -14,136 +13,53 @@ Item {
     signal openFull()
 
     implicitWidth: 704
-    implicitHeight: 276
+    implicitHeight: 292
 
     readonly property bool ok: cal !== null && cal !== undefined
     readonly property bool linked: ok && cal.cfg && cal.cfg.configured === true
     readonly property date nowD: new Date(ok ? cal.now : Date.now())
     readonly property var months: ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"]
     readonly property var days: ["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"]
-    readonly property int cellW: 41
-    readonly property int cellH: 31
+    readonly property int cellW: 44
+    readonly property int cellH: 35
+    readonly property int leftW: cellW * 7
+    readonly property int gutter: 56
+    readonly property var soft: [0.34, 0.8, 0.34, 1, 1, 1]
 
-    // ------------------------------------------------------------ left: today
-    DashCard {
-        id: todayCard
-        pal: root.pal
+    // ------------------------------------------------------------ left: the month
+    Item {
+        id: monthCol
         x: 0; y: 0
-        width: 128; height: root.height
-
-        Column {
-            anchors { left: parent.left; right: parent.right; top: parent.top; margins: 14 }
-            spacing: 0
-            Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
-                width: parent.width
-                text: Qt.formatDate(root.nowD, "dddd")
-                elide: Text.ElideRight
-                color: root.pal.muted
-                font.family: root.pal.uiFont
-                font.pixelSize: root.pal.tBody
-            }
-            Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
-                text: root.nowD.getDate()
-                color: root.pal.accent
-                font.family: root.pal.uiFont
-                font.pixelSize: 56
-                font.weight: Font.Medium
-            }
-            Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
-                width: parent.width
-                text: root.months[root.nowD.getMonth()] + " " + root.nowD.getFullYear()
-                elide: Text.ElideRight
-                color: root.pal.text
-                font.family: root.pal.uiFont
-                font.pixelSize: root.pal.tBody
-            }
-            Item { width: 1; height: 10 }
-            Rectangle {
-                width: parent.width; height: 1
-                color: root.pal.line
-            }
-            Item { width: 1; height: 10 }
-            Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
-                text: Qt.formatTime(root.nowD, Qt.locale().timeFormat(Locale.ShortFormat))
-                color: root.pal.text
-                font.family: root.pal.uiFont
-                font.pixelSize: root.pal.tTitle
-                font.weight: Font.Medium
-            }
-        }
-
-        // the next task, when there is one
-        Column {
-            visible: root.linked && root.cal.nextTask !== null && root.cal.nextTask !== undefined
-            anchors { left: parent.left; right: parent.right; bottom: parent.bottom; margins: 14 }
-            spacing: 2
-            Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
-                text: "Next task"
-                color: root.pal.muted
-                font.family: root.pal.uiFont
-                font.pixelSize: root.pal.tCap
-            }
-            Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
-                width: parent.width
-                maximumLineCount: 2
-                wrapMode: Text.WordWrap
-                elide: Text.ElideRight
-                text: root.linked && root.cal.nextTask ? root.cal.nextTask.title : ""
-                color: root.pal.text
-                font.family: root.pal.uiFont
-                font.pixelSize: root.pal.tBody - 1
-                font.weight: Font.Medium
-            }
-            Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
-                text: root.linked && root.cal.nextTask ? root.cal.clock(root.cal.nextTask.start) : ""
-                color: root.pal.accent
-                font.family: root.pal.uiFont
-                font.pixelSize: root.pal.tCap
-            }
-        }
-    }
-
-    // ------------------------------------------------------------ middle: the month
-    DashCard {
-        id: monthCard
-        pal: root.pal
-        x: todayCard.width + 12; y: 0
-        width: 308; height: root.height
+        width: root.leftW
+        height: root.height
 
         Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
             id: monthTitle
-            x: 14; y: 12
+            x: 6; y: 2
             text: root.ok ? root.months[root.cal.viewM] + " " + root.cal.viewY : ""
             color: root.pal.text
             font.family: root.pal.uiFont
-            font.pixelSize: root.pal.tBody + 3
+            font.pixelSize: root.pal.tBody + 4
             font.weight: Font.Medium
         }
         Row {
-            anchors { right: parent.right; rightMargin: 12; verticalCenter: monthTitle.verticalCenter }
-            spacing: 4
-            Rectangle {
-                width: 26; height: 24; radius: 12
-                color: Qt.alpha(root.pal.text, prevMa.containsMouse ? 0.14 : 0.07)
-                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; anchors.centerIn: parent; text: "‹"; color: root.pal.text; font.family: root.pal.uiFont; font.pixelSize: root.pal.tCap + 4 }
-                MouseArea { id: prevMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: if (root.ok) root.cal.moveMonth(-1) }
-            }
-            Rectangle {
-                width: 26; height: 24; radius: 12
-                color: Qt.alpha(root.pal.text, nextMa.containsMouse ? 0.14 : 0.07)
-                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; anchors.centerIn: parent; text: "›"; color: root.pal.text; font.family: root.pal.uiFont; font.pixelSize: root.pal.tCap + 4 }
-                MouseArea { id: nextMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: if (root.ok) root.cal.moveMonth(1) }
-            }
-            Rectangle {
-                width: 48; height: 24; radius: 12
-                color: todayMa.containsMouse ? Qt.alpha(root.pal.accent, 0.25) : Qt.alpha(root.pal.accent, 0.13)
-                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; anchors.centerIn: parent; text: "Today"; color: root.pal.accent; font.family: root.pal.uiFont; font.pixelSize: root.pal.tCap; font.weight: Font.Medium }
-                MouseArea { id: todayMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: if (root.ok) root.cal.gotoDay(new Date()) }
+            anchors { right: parent.right; rightMargin: 2; verticalCenter: monthTitle.verticalCenter }
+            spacing: 6
+            Repeater {
+                model: [{ t: "‹", d: -1 }, { t: "›", d: 1 }]
+                delegate: Rectangle {
+                    required property var modelData
+                    width: 28; height: 28; radius: 14
+                    color: Qt.alpha(root.pal.text, navMa.containsMouse ? 0.10 : 0)
+                    Behavior on color { ColorAnimation { duration: root.pal.dFast } }
+                    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; anchors.centerIn: parent; anchors.verticalCenterOffset: -1; text: modelData.t; color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: root.pal.tBody + 4 }
+                    MouseArea { id: navMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: if (root.ok) root.cal.moveMonth(modelData.d) }
+                }
             }
         }
         Row {
             id: head
-            x: 10; y: 46
+            x: 0; y: 46
             Repeater {
                 model: root.days
                 delegate: Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
@@ -151,7 +67,7 @@ Item {
                     width: root.cellW
                     horizontalAlignment: Text.AlignHCenter
                     text: modelData
-                    color: root.pal.muted
+                    color: Qt.alpha(root.pal.muted, 0.8)
                     font.family: root.pal.uiFont
                     font.pixelSize: root.pal.tCap
                 }
@@ -159,8 +75,8 @@ Item {
         }
         Grid {
             id: grid
-            x: 10
-            anchors.top: head.bottom; anchors.topMargin: 6
+            x: 0
+            anchors.top: head.bottom; anchors.topMargin: 8
             columns: 7; spacing: 0
             readonly property int offset: root.ok ? (new Date(root.cal.viewY, root.cal.viewM, 1).getDay() + 6) % 7 : 0
             Repeater {
@@ -178,19 +94,21 @@ Item {
                     // today: the accent disc; the chosen day: a ring; the pointer: a soft disc
                     Rectangle {
                         anchors.centerIn: parent
-                        width: 27; height: 27; radius: 13.5
-                        color: cell.isToday ? root.pal.accent : (cellMa.containsMouse ? Qt.alpha(root.pal.text, 0.10) : "transparent")
-                        border.width: (cell.isSel && !cell.isToday) ? 1.5 : 0
-                        border.color: root.pal.accent
+                        anchors.verticalCenterOffset: -1
+                        width: 30; height: 30; radius: 15
+                        color: cell.isToday ? root.pal.accent : (cellMa.containsMouse ? Qt.alpha(root.pal.text, 0.08) : "transparent")
+                        border.width: (cell.isSel && !cell.isToday) ? 1.2 : 0
+                        border.color: Qt.alpha(root.pal.accent, 0.8)
+                        Behavior on color { ColorAnimation { duration: root.pal.dFast } }
                     }
                     Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                         anchors.centerIn: parent
                         anchors.verticalCenterOffset: -1
                         text: cell.d.getDate()
                         color: cell.isToday ? root.pal.bg : root.pal.text
-                        opacity: cell.inMonth ? 1 : 0.32
+                        opacity: cell.inMonth ? 1 : 0.28
                         font.family: root.pal.uiFont
-                        font.pixelSize: root.pal.tBody - 1
+                        font.pixelSize: root.pal.tBody
                         font.weight: (cell.isToday || cell.isSel) ? Font.Medium : Font.Normal
                     }
                     Row {
@@ -202,7 +120,7 @@ Item {
                             delegate: Rectangle {
                                 width: 3; height: 3; radius: 1.5
                                 color: cell.isToday ? root.pal.bg : root.pal.accent
-                                opacity: cell.inMonth ? 0.9 : 0.35
+                                opacity: cell.inMonth ? 0.85 : 0.3
                             }
                         }
                     }
@@ -221,48 +139,81 @@ Item {
         }
     }
 
+    // one hairline between the two columns
+    Rectangle {
+        x: root.leftW + root.gutter / 2
+        y: 6
+        width: 1; height: root.height - 12
+        color: Qt.alpha(root.pal.text, 0.07)
+    }
+
     // ------------------------------------------------------------ right: the chosen day
-    DashCard {
-        id: dayCard
-        pal: root.pal
-        x: monthCard.x + monthCard.width + 12; y: 0
-        width: root.width - x; height: root.height
+    Item {
+        id: dayCol
+        x: root.leftW + root.gutter
+        y: 0
+        width: root.width - x
+        height: root.height
 
-        // a calendar is connected: the day's events
-        Item {
-            anchors.fill: parent
-            visible: root.linked
-
+        // the big date, the weekday and the month beside it, the time at the far end
+        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
+            id: bigDate
+            x: 0; y: -6
+            text: root.ok ? root.cal.sel.getDate() : root.nowD.getDate()
+            color: root.pal.accent
+            font.family: root.pal.uiFont
+            font.pixelSize: 58
+            font.weight: Font.Medium
+        }
+        Column {
+            anchors { left: bigDate.right; leftMargin: 14; verticalCenter: bigDate.verticalCenter; verticalCenterOffset: 2 }
+            spacing: 1
             Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
-                id: dayTitle
-                x: 14; y: 12
-                width: parent.width - 28
-                elide: Text.ElideRight
-                text: root.ok ? Qt.formatDate(root.cal.sel, "dddd d MMMM") : ""
+                text: Qt.formatDate(root.ok ? root.cal.sel : root.nowD, "dddd")
                 color: root.pal.text
                 font.family: root.pal.uiFont
-                font.pixelSize: root.pal.tBody + 1
+                font.pixelSize: root.pal.tBody + 3
                 font.weight: Font.Medium
             }
             Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
+                text: Qt.formatDate(root.ok ? root.cal.sel : root.nowD, "MMMM yyyy")
+                color: root.pal.muted
+                font.family: root.pal.uiFont
+                font.pixelSize: root.pal.tBody
+            }
+        }
+        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
+            anchors { right: parent.right; top: parent.top; topMargin: 6 }
+            text: Qt.formatTime(root.nowD, Qt.locale().timeFormat(Locale.ShortFormat))
+            color: root.pal.muted
+            font.family: root.pal.uiFont
+            font.pixelSize: root.pal.tBody + 1
+        }
+
+        // a calendar is connected: the day's events
+        Item {
+            visible: root.linked
+            anchors { left: parent.left; right: parent.right; top: parent.top; topMargin: 80; bottom: parent.bottom }
+
+            Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                 id: dayCount
-                x: 14
-                anchors.top: dayTitle.bottom; anchors.topMargin: 2
+                x: 0; y: 0
                 text: !root.linked ? "" : (root.cal.selEvents.length === 0 ? "Free day" : root.cal.selEvents.length + (root.cal.selEvents.length === 1 ? " event" : " events"))
                 color: root.pal.muted
                 font.family: root.pal.uiFont
                 font.pixelSize: root.pal.tCap
+                font.letterSpacing: 0.4
             }
             Flickable {
                 id: fl
-                anchors { top: dayCount.bottom; topMargin: 10; left: parent.left; leftMargin: 10; right: parent.right; rightMargin: 10; bottom: openBtn.top; bottomMargin: 8 }
+                anchors { top: dayCount.bottom; topMargin: 10; left: parent.left; right: parent.right; bottom: foot.top; bottomMargin: 10 }
                 clip: true
                 contentHeight: col.implicitHeight
                 boundsBehavior: Flickable.StopAtBounds
                 Column {
                     id: col
                     width: fl.width
-                    spacing: 6
+                    spacing: 8
                     Repeater {
                         model: root.linked ? root.cal.selEvents : []
                         delegate: Rectangle {
@@ -271,19 +222,19 @@ Item {
                             readonly property bool live: modelData.start * 1000 <= root.cal.now && modelData.end * 1000 > root.cal.now
                             readonly property bool past: modelData.end * 1000 < root.cal.now
                             width: col.width
-                            height: Math.max(44, tx.implicitHeight + 18)
+                            height: Math.max(48, tx.implicitHeight + 20)
                             radius: root.pal.rMd
-                            color: live ? Qt.alpha(root.pal.accent, 0.16) : Qt.alpha(root.pal.text, 0.06)
-                            opacity: past ? 0.55 : 1
+                            color: live ? Qt.alpha(root.pal.accent, 0.13) : Qt.alpha(root.pal.text, 0.045)
+                            opacity: past ? 0.5 : 1
                             Rectangle {
-                                x: 0; y: 8
-                                width: 3; height: parent.height - 16; radius: 1.5
-                                color: row.live ? root.pal.accent : Qt.alpha(root.pal.accent, 0.45)
+                                x: 0; y: 10
+                                width: 3; height: parent.height - 20; radius: 1.5
+                                color: row.live ? root.pal.accent : Qt.alpha(root.pal.accent, 0.4)
                             }
                             Column {
                                 id: tx
-                                x: 14; y: 9
-                                width: parent.width - 24 - marks.width - 6
+                                x: 16; y: 10
+                                width: parent.width - 28 - marks.width - 6
                                 spacing: 2
                                 Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                     width: parent.width
@@ -292,7 +243,7 @@ Item {
                                     font.strikeout: root.cal.isDone(modelData)
                                     color: root.pal.text
                                     font.family: root.pal.uiFont
-                                    font.pixelSize: root.pal.tBody - 1
+                                    font.pixelSize: root.pal.tBody
                                     font.weight: Font.Medium
                                 }
                                 Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
@@ -307,41 +258,45 @@ Item {
                             CalMarks {
                                 id: marks
                                 pal: root.pal; cal: root.cal; ev: modelData
-                                anchors { right: parent.right; rightMargin: 8; verticalCenter: parent.verticalCenter }
+                                anchors { right: parent.right; rightMargin: 10; verticalCenter: parent.verticalCenter }
                             }
                         }
                     }
-                    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
-                        visible: root.linked && root.cal.selEvents.length === 0
-                        text: "Nothing planned"
-                        color: root.pal.muted
-                        font.family: root.pal.uiFont
-                        font.pixelSize: root.pal.tBody
-                        topPadding: 14
-                    }
                 }
             }
-            Rectangle {
-                id: openBtn
-                anchors { left: parent.left; leftMargin: 10; right: parent.right; rightMargin: 10; bottom: parent.bottom; bottomMargin: 10 }
-                height: 28; radius: 14
-                color: Qt.alpha(root.pal.accent, openMa.containsMouse ? 0.26 : 0.14)
+            // the foot: the next task on the left, the way to the full calendar on the right
+            Item {
+                id: foot
+                anchors { left: parent.left; right: parent.right; bottom: parent.bottom; bottomMargin: 6 }
+                height: 26
                 Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
-                    anchors.centerIn: parent
-                    text: "Open full calendar"
+                    anchors { left: parent.left; right: openTxt.left; rightMargin: 12; verticalCenter: parent.verticalCenter }
+                    elide: Text.ElideRight
+                    visible: root.linked && root.cal.nextTask !== null && root.cal.nextTask !== undefined
+                    text: root.linked && root.cal.nextTask ? "Next  ·  " + root.cal.nextTask.title + "  " + root.cal.clock(root.cal.nextTask.start) : ""
+                    color: root.pal.muted
+                    font.family: root.pal.uiFont
+                    font.pixelSize: root.pal.tCap
+                }
+                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
+                    id: openTxt
+                    anchors { right: parent.right; verticalCenter: parent.verticalCenter }
+                    text: "Open calendar  ›"
                     color: root.pal.accent
+                    opacity: openMa.containsMouse ? 1 : 0.8
                     font.family: root.pal.uiFont
                     font.pixelSize: root.pal.tCap
                     font.weight: Font.Medium
+                    Behavior on opacity { NumberAnimation { duration: root.pal.dFast } }
+                    MouseArea { id: openMa; anchors.fill: parent; anchors.margins: -8; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.openFull() }
                 }
-                MouseArea { id: openMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.openFull() }
             }
         }
 
         // no calendar connected yet
         Column {
             visible: !root.linked
-            anchors { left: parent.left; right: parent.right; verticalCenter: parent.verticalCenter; margins: 16 }
+            anchors { left: parent.left; right: parent.right; top: parent.top; topMargin: 96 }
             spacing: 10
             Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                 width: parent.width
@@ -361,8 +316,9 @@ Item {
                 font.pixelSize: root.pal.tBody - 1
             }
             Rectangle {
-                width: connectTxt.implicitWidth + 28; height: 30; radius: 15
-                color: Qt.alpha(root.pal.accent, connectMa.containsMouse ? 0.30 : 0.18)
+                width: connectTxt.implicitWidth + 32; height: 32; radius: 16
+                color: Qt.alpha(root.pal.accent, connectMa.containsMouse ? 0.26 : 0.15)
+                Behavior on color { ColorAnimation { duration: root.pal.dFast } }
                 Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; id: connectTxt; anchors.centerIn: parent; text: "Connect"; color: root.pal.accent; font.family: root.pal.uiFont; font.pixelSize: root.pal.tBody - 1; font.weight: Font.Medium }
                 MouseArea { id: connectMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.openFull() }
             }

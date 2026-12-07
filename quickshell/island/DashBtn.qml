@@ -1,6 +1,6 @@
 import QtQuick
 
-// A small button of the dashboard styles (DashBento.qml, DashCommand.qml, DashStrip.qml): one glyph on a soft fill, lit with an accent wash while `on`.
+// A small button of the dashboard styles (DashStrip.qml): one glyph on a soft fill, lit with an accent wash while `on`.
 Rectangle {
     id: root
     property var pal

@@ -55,6 +55,10 @@ ShellRoot {
     property var opt: ({
         launcherStyle: "glass",   // glass | spotlight : the look of the app menu (glass = only a search pill over a blurred screen, SpotlightHost.qml; the old "classic" grid is gone and is read as glass) (Settings > Keyboard & launcher > Launcher style)
         launchSpeed: "normal",     // normal | quick | instant : how fast the launcher grows out of the bar (root.launchK)
+        launcherPins: [],         // desktop ids pinned in the launcher, in order (right click > Pin, drag to reorder; Ctrl+1..9 opens the first nine)
+        launcherIcons: "m",        // s | m | l : the launcher's icon size (the gear)
+        launcherRecents: true,    // the Recent row of the launcher's default view (the gear)
+        launcherBrowse: true,     // false: the launcher opens as only a search box, like the old Glass search (the gear: Apps on open)
         accentMode: "fixed",       // fixed | cycle : the accent is the wallpaper's main colour, or drifts through all of its colours
         cycleSecs: 30,             // seconds from one wallpaper colour to the next
         termMode: "spectrum",      // spectrum | accent : terminal colours from every wallpaper colour, or from the one accent
@@ -161,9 +165,7 @@ ShellRoot {
         treeDots: "load",          // load | even | off : floating dots gather around the heaviest workspaces / windows, spread evenly, or none
         lines: "gpu",              // gpu | cpu : who draws the constellation lines and the tree branches (gpu = plain quads + a small shader, no path tessellation)
         frame: false, frameW: 12, frameR: 22, boxOut: "corner",   // a border around the screen: on/off, thickness (px), inner corner radius (px)
-        dashStyle: "tabs",         // tabs | bento | command : the box that drops from the top middle beside a rail bar (Settings > Bar > Dashboard style; RailPages.qml, Dashboard.qml)
-        dashStrip: true,           // the stat strip (CPU, memory, GPU, temperature, what is playing) under the Calendar page of the Tabs style
-        perfLook: "auto",          // auto | sky | orbit | pulse | tiles | sea | forecast | radar | cockpit | recorder | editorial | stars | classic : the look of the Performance tab on every bar (auto: rail = sky, island / notch = classic) (PerfTab.qml; Settings > Bar)
+        dashStrip: false,          // the optional stat strip (CPU, memory, GPU, temperature, what is playing) under the dashboard's Calendar page (RailPages.qml, Dashboard.qml)
         barStyle: "island",        // island | notch | custom | off : the floating pill, or a bar hanging from the top edge (NotchBar.qml), or no bar (desktop widgets instead)
         notchTime: true, notchAccent: "theme", notchWs: true, notchWsMin: 5, notchSpecials: true, notchSpecialsSide: "auto", notchViz: true, notchDate: false,   // what the notch shows (Settings > Bar style)
         netRoute: "off", netRouteWifi: false, netRouteSkip: [], netRouteMptcp: false, notchWifi: true, notchBtMode: "connected", notchWifiStyle: "bars", notchSpacing: "compact",
@@ -183,7 +185,7 @@ ShellRoot {
         notchCombo: true, islCombo: true, islSpacing: "compact",   // Wi-Fi + Bluetooth + battery as ONE round icon (StatusRing.qml); off = three separate icons
         bgWhere: "bar",            // corner | bar : where the number of background apps is shown (the box itself always opens bottom-left)
         stars: false,              // constellations in the boxes: off (the default; the Overview keeps its own, treeConst) = none anywhere; the ones below switch single boxes
-        starsSettings: true, starsNotifs: true, starsCheatsheet: true, starsCalendar: true, starsPower: true, starsLock: true, starsTerm: true, starsBar: false,   // starsBar = the moving stars (bar, island, bar builder, wallpaper picker); not tied to `stars`
+        starsSettings: true, starsNotifs: true, starsCheatsheet: true, starsCalendar: true, starsPower: true, starsLock: true, starsTerm: true, starsBar: false, barBreathe: true,   // barBreathe = the bar's icons breathe softly while something is going on (Focus running, Caffeine on, charging, background apps, music); starsBar = the moving stars (bar, island, bar builder, wallpaper picker); not tied to `stars`
         dialogStarStyle: "none",   // moving | constellations | both | none : dialog star style (none by default: quiet, clean boxes)
         lazyLoad: true,            // unload closed heavy dialog trees when hidden
         memRuthless: false,        // No-mercy memory freeing: the local model goes 10 s after its last answer, the antivirus analyzer 30 s after its last alert, a closed dialog is freed at once and the idle trim runs every 20 s (Settings > Performance)
@@ -231,10 +233,11 @@ ShellRoot {
                 bl.shape = "rail"
                 bl.caps = true
                 if (!bl.side || bl.side === "top") bl.side = "left"
+                var hasEl = function (a, id) { for (var q = 0; q < a.length; q++) if (BL.baseOf(a[q]) === id) return true; return false }
                 if (!bl.left || bl.left.length === 0) bl.left = ["logo", "workspaces", "specials"]
-                else if (bl.left.indexOf("logo") < 0) bl.left.unshift("logo")
+                else if (!hasEl(bl.left, "logo")) bl.left.unshift("logo")
                 if (!bl.right || bl.right.length === 0) bl.right = ["status", "power"]
-                else if (bl.right.indexOf("power") < 0) bl.right.push("power")
+                else if (!hasEl(bl.right, "power")) bl.right.push("power")
                 root.setOpt("barLayout", bl)
             }
             break
@@ -306,7 +309,7 @@ ShellRoot {
     // Settings > Performance > Resource use: three presets that set many options at once. The options stay changeable afterwards.
     // (Startup items and the GPU are NOT part of it: they only change at the next login, see Settings > Startup & background.)
     readonly property var resPresets: ({
-        low:    { opt: { perf: "low",    fps: 30, lines: "gpu", stars: false, starsBar: false, dialogStarStyle: "moving", accentMode: "fixed", termDrift: false, clockSeconds: false, viz: "light", lazyLoad: true },
+        low:    { opt: { perf: "low",    fps: 30, lines: "gpu", stars: false, starsBar: false, barBreathe: false, dialogStarStyle: "moving", accentMode: "fixed", termDrift: false, clockSeconds: false, viz: "light", lazyLoad: true },
                   blur: false, shadows: false, hyprAnim: false, motion: 0.5, profileStars: false, notifHistoryMax: 10, notifMax: 3,
                   hy: { blurSize: 4, blurPasses: 1, resizeAnim: false } },
         medium: { opt: { perf: "medium", fps: 60, lines: "gpu", viz: "full", lazyLoad: true },        // the stars are your choice (Settings > Stars), not the preset's
@@ -1205,13 +1208,6 @@ ShellRoot {
         popStatus(kind, "top", c.x, b.y, hover === true)
     }
 
-    // the Performance tab's look, resolved in this ONE place for the rail's dashboard and the island / notch page: 'auto' = sky beside a rail,
-    // classic (rings, specs, disks) on the island and the notch
-    readonly property string perfLookNow: {
-        var l = String(opt.perfLook || "auto")
-        if (l === "auto" || ["sky", "tiles", "editorial", "classic"].indexOf(l) < 0) return railOn ? "sky" : "classic"     // a look that was removed (orbit, pulse, sea, ...) falls back to auto
-        return l
-    }
     // a rail bar: the music window (pointer near the top of the rail) and the performance window (near the bottom) come out sideways
     readonly property bool railOn: customBarLoader.item !== null && customBarLoader.item.rail === true
     RailPages {
@@ -1225,7 +1221,6 @@ ShellRoot {
         disks: root.disks
         net: root.net
         cal: calendar
-        perfLook: root.perfLookNow
         profile: root.profile
         profileLabel: root.profileLabel
         autoPower: root.autoPower
@@ -1234,19 +1229,9 @@ ShellRoot {
         side: customBarLoader.item ? customBarLoader.item.side : "left"
         edge: customBarLoader.item ? customBarLoader.item.edgeDist : 0
         frameT: root.frameT
+        seed: customBarLoader.item ? customBarLoader.item.seedRect : Qt.rect(0, 0, 0, 0)
         railHeld: root.dashZoneOn
-        dashStyle: root.opt.dashStyle || "tabs"
-        dashStrip: root.opt.dashStrip !== false
-        wifiOn: root.net.wifi === "on"
-        btOn: root.net.bt === "on"
-        dndOn: root.dnd
-        caffeineOn: root.caffeine
-        airplaneOn: root.net.wifi !== "on" && root.net.bt !== "on"
-        muteOn: root.muted
-        gamingOn: root.gaming
-        dimOn: root.opt.extraDim === true
-        onOpenLauncher: { railPages.hide(); root.overviewOpen = false; root.page = "launcher" }
-        onRunCmd: id => root.runCommand(id)
+        dashStrip: root.opt.dashStrip === true
         onOpenCalendar: calendar.toggle()
         closeMs: root.opt.pageClose !== undefined ? root.opt.pageClose : 600
         onToggleWifi: root.toggleWifi()
@@ -1512,7 +1497,9 @@ ShellRoot {
         runningGame: root.gameId
         firewallInstalled: root.fwInstalled
         antivirusInstalled: root.avInstalled
+        opt: root.opt
         onCommandRequested: c => root.runCommand(c)
+        onSetOptRequested: (k, v) => root.setOpt(k, v)
     }
 
     // SUPER + SHIFT + S, >screenshot: Region / Window / Full screen, then Copy, Save or Both (ShotMenu.qml, scripts/halcyon-shot.py)
@@ -2235,7 +2222,8 @@ ShellRoot {
         if (deskNeeds.numlock) return true
         var l = root.opt.barLayout
         if ((root.opt.barStyle !== "custom" && root.opt.barStyle !== "rail") || !l) return false
-        return [].concat(l.left || [], l.center || [], l.right || []).indexOf("numlock") >= 0
+        // an instance key may carry a copy number ("numlock#2", BarLayout.js)
+        return [].concat(l.left || [], l.center || [], l.right || []).some(function (k) { return BL.baseOf(k) === "numlock" })
     }
     property string numLockLed: ""          // /sys/class/leds/...::numlock/brightness ("" = none, or not looked for yet)
     property bool numLockProbed: false
@@ -3289,14 +3277,6 @@ ShellRoot {
         function builder(): void { settingsWin.toggleBuilderHub() }
         function bar(): void { root.setOpt("barStyle", root.opt.barStyle === "off" ? "island" : "off") }      // the top bar on / off
         function setopt(key: string, json: string): void { try { root.setOpt(key, JSON.parse(json)) } catch (e) {} }     // any opt.* by hand / from scripts: setopt hideHints true
-        // preview a Performance tab look: `qs ipc call island perfLook forecast` (or auto); returns the name, or an error with the valid names
-        function perfLook(name: string): string {
-            var ok = ["auto", "sky", "tiles", "editorial", "classic"]
-            var n = String(name).trim().toLowerCase()
-            if (ok.indexOf(n) < 0) return "error: unknown look '" + name + "'. Valid: " + ok.join(", ")
-            root.setOpt("perfLook", n)
-            return n
-        }
         function gallery(): void { settingsWin.toggleGallery() }
         function startup(): void { settingsWin.toggleStartup() }
         function splash(): void { splashPreview.play() }
@@ -3547,7 +3527,7 @@ ShellRoot {
             spread: 22
             peak: 0.18
             transform: Scale { origin.x: haloA.width / 2; origin.y: 0; xScale: islandJelly.sx; yScale: islandJelly.sy }
-            opacity: (win.shown && !root.notchStyle) ? 1 : 0
+            opacity: (win.shown && (!root.notchStyle || root.vizMode)) ? 1 : 0
             Behavior on opacity { NumberAnimation { duration: pal.dMed; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
         }
 
@@ -3568,7 +3548,7 @@ ShellRoot {
             pal: pal
             earR: root.notchEar
             cornR: island.radius
-            anchors.horizontalCenter: parent.horizontalCenter
+            x: island.x - root.notchEar
             y: root.frameT
             width: island.width + root.notchEar * 2
             height: island.height
@@ -3584,21 +3564,26 @@ ShellRoot {
             pal: pal
             jellyOn: false          // it has its own Jelly below, and the halos and the notch shape follow that one
             shadow: false           // drawn by the HaloShadow above (this item clips its content)
-            flat: root.notchStyle || root.hangPage   // style Notch: the NotchShape behind it is the surface
+            flat: (root.notchStyle || root.hangPage) && !root.vizActive   // style Notch: the NotchShape behind it is the surface (not while it is the media card that grew out of the visualizer)
             // light glass as the bar, a bit more solid once it grows into a page / the launcher
             opacityBody: root.page === "home" ? pal.glassBar : pal.glassBarOpen
             Behavior on opacityBody { NumberAnimation { duration: pal.dMed; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
             anchors.top: parent.top
-            anchors.topMargin: (root.notchStyle || root.hangPage) ? root.frameT : (win.shown ? root.padSet.top + root.frameT : -(height + 30))
-            anchors.horizontalCenter: parent.horizontalCenter
+            anchors.topMargin: root.vizActive ? (root.page === "media" ? root.vizCardTop : root.vizTop) : ((root.notchStyle || root.hangPage) ? root.frameT : (win.shown ? root.padSet.top + root.frameT : -(height + 30)))
+            // Where the box grows from along the top edge: the middle of the screen, except for the media page opened by a click on the music
+            // visualizer of a custom bar on the top edge: that grows out of the visualizer, wherever the person put it, and slides back to the
+            // middle while it folds. (The box is kept inside the screen, a little away from both sides.)
+            property real anchorX: root.vizActive ? root.vizCx : ((root.page === "media" && root.mediaOriginX >= 0) ? root.mediaOriginX : win.width / 2)
+            Behavior on anchorX { enabled: !root.vizTeleport; NumberAnimation { duration: root.pageMs(pal.dSlow); easing.type: Easing.BezierSpline; easing.bezierCurve: pal.curve } }
+            x: Math.round(Math.max(root.frameT + 8, Math.min(win.width - width - root.frameT - 8, anchorX - width / 2)))
             clip: true
             // squash and stretch while the island grows into a page, folds back or slides (Jelly.qml); the notch shape and the halos below
             // follow the same numbers so the whole silhouette moves as one
             Jelly { id: islandJelly; target: island; pal: pal; originX: 0.5; originY: 0 }
             // notch style: at rest the island is not there (the notch is); the pages drop down from under it
-            opacity: (root.notchStyle && root.page === "home") ? 0 : 1
+            opacity: (root.notchStyle && root.page === "home" && !root.vizMode) ? 0 : 1
             visible: opacity > 0.01
-            Behavior on opacity { NumberAnimation { duration: pal.dMed; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
+            Behavior on opacity { enabled: !root.vizTeleport; NumberAnimation { duration: (root.vizMode && root.page === "media") ? 0 : pal.dMed; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
 
             // with the border around the screen the pages come out of the BORDER (they grow down from nothing at the page's own width);
             // without it they grow out of the notch bar
@@ -3611,7 +3596,7 @@ ShellRoot {
                  : launcher.wantedWidth
             property real lastPageW: 500
             onPageWChanged: if (root.page !== "home") lastPageW = pageW
-            width: root.page === "home" ? (root.notchStyle ? ((root.frameOn && !root.notchMorph) ? island.lastPageW : root.notchBodyW) : home.implicitWidth + root.padSet.x)
+            width: root.page === "home" ? (root.vizActive ? root.vizW : (root.notchStyle ? ((root.frameOn && !root.notchMorph) ? island.lastPageW : root.notchBodyW) : home.implicitWidth + root.padSet.x))
                  : root.page === "media" ? 500
                  : root.page === "perf" ? 720
                  : root.page === "fw" ? 720
@@ -3619,15 +3604,15 @@ ShellRoot {
                  : root.page === "util" ? root.dropW
                  : root.page === "notif" ? root.dropNotifW
                  : launcher.wantedWidth
-            height: root.page === "home" ? (root.notchStyle ? ((root.frameOn && !root.notchMorph) ? 0 : root.notchBarH) : root.padSet.h)
+            height: root.page === "home" ? (root.vizActive ? root.vizH : (root.notchStyle ? ((root.frameOn && !root.notchMorph) ? 0 : root.notchBarH) : root.padSet.h))
                   : (root.page === "media" ? 156
                   : root.page === "perf" ? 316
                   : root.page === "fw" ? 330
                   : root.page === "cal" ? 356
                   : root.page === "util" ? root.dropH
                   : root.page === "notif" ? root.dropNotifH
-                  : launcher.wantedHeight) + ((root.notchStyle || root.hangPage) ? root.notchPad : 0)
-            radius: root.page === "home" ? (root.notchStyle ? root.notchEar : height / 2) : ((root.notchStyle || root.hangPage) ? 26 : pal.rXl)
+                  : launcher.wantedHeight) + (((root.notchStyle || root.hangPage) && !root.vizActive) ? root.notchPad : 0)
+            radius: root.page === "home" ? ((root.notchStyle && !root.vizActive) ? root.notchEar : height / 2) : ((root.notchStyle || root.hangPage) ? 26 : pal.rXl)
 
             property real dragX: 0
             property real dragY: 0
@@ -3636,10 +3621,10 @@ ShellRoot {
             // Growing into a page springs a little past its size and settles (curveSize: allowed with the border too, because a size that
             // overshoots never pulls the box away from the edge it hangs from). Folding back to the bar uses the calm ease-in-out.
             readonly property bool folding: root.page === "home"
-            Behavior on anchors.topMargin { NumberAnimation { duration: root.pageMs(pal.dSlow); easing.type: Easing.BezierSpline; easing.bezierCurve: pal.curve } }
-            Behavior on width { NumberAnimation { duration: root.pageMs(island.folding ? pal.dClose : pal.dSlow); easing.type: Easing.BezierSpline; easing.bezierCurve: island.folding ? pal.curveClose : pal.curveSize } }
-            Behavior on height { NumberAnimation { duration: root.pageMs(island.folding ? pal.dClose : pal.dSlow); easing.type: Easing.BezierSpline; easing.bezierCurve: island.folding ? pal.curveClose : pal.curveSize } }
-            Behavior on radius { NumberAnimation { duration: root.pageMs(pal.dSlow); easing.type: Easing.BezierSpline; easing.bezierCurve: pal.curveCalm } }
+            Behavior on anchors.topMargin { enabled: !root.vizTeleport; NumberAnimation { duration: root.pageMs(pal.dSlow); easing.type: Easing.BezierSpline; easing.bezierCurve: pal.curve } }
+            Behavior on width { enabled: !root.vizTeleport; NumberAnimation { duration: root.pageMs(island.folding ? pal.dClose : pal.dSlow); easing.type: Easing.BezierSpline; easing.bezierCurve: island.folding ? pal.curveClose : pal.curveSize } }
+            Behavior on height { enabled: !root.vizTeleport; NumberAnimation { duration: root.pageMs(island.folding ? pal.dClose : pal.dSlow); easing.type: Easing.BezierSpline; easing.bezierCurve: island.folding ? pal.curveClose : pal.curveSize } }
+            Behavior on radius { enabled: !root.vizTeleport; NumberAnimation { duration: root.pageMs(pal.dSlow); easing.type: Easing.BezierSpline; easing.bezierCurve: pal.curveCalm } }
 
             // swallow clicks so they don't reach the backdrop
             MouseArea { anchors.fill: parent }
@@ -3668,7 +3653,7 @@ ShellRoot {
                     var l = root.opt.scrollLinger !== undefined ? root.opt.scrollLinger : 3000
                     return root.scrollOpened ? Math.max(c, l) : c
                 }
-                running: (root.opt.pageClose === 0 ? false : ((root.page === "media" || root.page === "perf" || root.page === "fw" || (root.page === "cal" && island.calArmed) || ((root.page === "util" || root.page === "notif") && island.dropArmed && !barPanel.wantsKeys)) && !hov.hovered && !tour.open))
+                running: (root.opt.pageClose === 0 ? false : ((root.page === "media" || root.page === "perf" || root.page === "fw" || (root.page === "cal" && island.calArmed) || ((root.page === "util" || root.page === "notif") && island.dropArmed && !barPanel.wantsKeys)) && !hov.hovered && !(root.vizMode && root.notchHovered) && !tour.open))
                 onTriggered: { root.page = "home"; root.hoverOpened = false; root.scrollOpened = false }
             }
 
@@ -3676,11 +3661,22 @@ ShellRoot {
             // (Settings > Bar > scroll: how much scrolling counts as "one swipe")
             Timer { id: wheelCool; interval: 450 }
             property real wheelAcc: 0
-            Timer { id: wheelReset; interval: 300; onTriggered: island.wheelAcc = 0 }
+            property real wsAcc: 0
+            Timer { id: wheelReset; interval: 300; onTriggered: { island.wheelAcc = 0; island.wsAcc = 0 } }
             WheelHandler {
                 enabled: root.page !== "launcher"
                 acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
                 onWheel: e => {
+                    // on the home page (the bar itself) up / down ANYWHERE on the island walks through the workspaces; a sideways swipe
+                    // (and up / down on the other pages) still moves between the pages
+                    if (root.page === "home" && Math.abs(e.angleDelta.y) >= Math.abs(e.angleDelta.x) && e.angleDelta.y !== 0) {
+                        island.wsAcc += e.angleDelta.y
+                        wheelReset.restart()
+                        if (Math.abs(island.wsAcc) < 100) return
+                        Quickshell.execDetached(["bash", Quickshell.env("HOME") + "/.config/Halcyon/scripts/ws-nav.sh", island.wsAcc > 0 ? "wheel-up" : "wheel-down"])
+                        island.wsAcc = 0
+                        return
+                    }
                     if (wheelCool.running) return
                     var d = Math.abs(e.angleDelta.x) > Math.abs(e.angleDelta.y) ? e.angleDelta.x : e.angleDelta.y
                     if (d === 0) return
@@ -3730,7 +3726,7 @@ ShellRoot {
             Item {
                 id: pager
                 anchors.fill: parent
-                anchors.topMargin: (root.notchStyle || root.hangPage) ? root.notchPad : 0
+                anchors.topMargin: ((root.notchStyle || root.hangPage) && !root.vizActive) ? root.notchPad : 0
                 x: island.dragX * 0.35
                 Behavior on x { enabled: !dragH.active; NumberAnimation { duration: pal.dMed; easing.type: Easing.BezierSpline; easing.bezierCurve: pal.curve } }
 
@@ -3804,7 +3800,7 @@ ShellRoot {
 
                 PerfTab {
                     width: 704
-                    height: 316
+                    height: 300
                     anchors.horizontalCenter: parent.horizontalCenter
                     anchors.verticalCenter: parent.verticalCenter
                     pal: pal
@@ -3818,7 +3814,6 @@ ShellRoot {
                     autoPower: root.autoPower
                     autoNote: root.autoNote
                     sysmode: root.stats.sysmode || ""
-                    look: root.perfLookNow
                     active: root.page === "perf"
                     opacity: root.page === "perf" ? 1 : 0
                     visible: opacity > 0.01
@@ -4059,6 +4054,7 @@ ShellRoot {
                 antivirusInstalled: root.avInstalled
                 active: root.page === "launcher"
                 speedK: root.launchK
+                opt: root.opt
                 opacity: root.page === "launcher" ? 1 : 0
                 visible: opacity > 0.01
                 // fades in over the first half of the grow (the box is already opening around it), out a little quicker
@@ -4071,6 +4067,7 @@ ShellRoot {
                 }
                 onCloseRequested: root.page = "home"
                 onCommandRequested: c => root.runCommand(c)
+                onSetOptRequested: (k, v) => root.setOpt(k, v)
             }
         }
     }
@@ -4087,9 +4084,9 @@ ShellRoot {
     // a page (launcher / media / performance / calendar ...) that is open hangs from the top border in the notch silhouette: always in the
     // Notch / Custom / Off styles, and with the border around the screen also in the Island style (it used to open as a floating box
     // under the pill, not attached to the border)
-    readonly property bool hangPage: (notchStyle || frameOn) && page !== "home"
+    readonly property bool hangPage: (notchStyle || frameOn) && page !== "home" && !vizActive
     // the silhouette is drawn while a page hangs, and (Notch / Custom / Off with the border) while it is still folding back into the border
-    readonly property bool hangShape: hangPage || (frameOn && notchStyle && island.height > (notchMorph ? notchBarH + 2 : 2))
+    readonly property bool hangShape: hangPage || (frameOn && notchStyle && !vizActive && island.height > (notchMorph ? notchBarH + 2 : 2))
     // With a notch bar on the top edge the page is the notch itself growing into the page (and shrinking back into the bar): at rest the
     // silhouette has the bar's size, so nothing is laid over the notch. Without it (rail / bar on another edge / no bar) the page grows out
     // of the border as before.
@@ -4098,10 +4095,62 @@ ShellRoot {
     // hovering the notch opens perf / media after a moment (Settings > Bar > When you hover the bar), like hovering the island
     Timer {
         interval: 350
-        running: root.notchStyle && !root.railOn && root.notchHovered && root.page === "home" && !island.hoverSpent && (root.hoverAction === "perf" || root.hoverAction === "media")
+        // the custom bar / rail never opens a page by hover: the dashboard comes from the wake spot at the top middle of the screen
+        running: root.notchStyle && root.opt.barStyle !== "custom" && root.opt.barStyle !== "rail" && !root.railOn && root.notchHovered && root.page === "home" && !island.hoverSpent && (root.hoverAction === "perf" || root.hoverAction === "media")
         onTriggered: { root.hoverOpened = true; root.page = root.hoverAction }
     }
     onNotchHoveredChanged: if (!notchHovered) island.hoverSpent = false
+    // The music visualizer of the custom bar / rail is a button: a click opens (or closes) the dashboard's media page. Hovering never opens it.
+    // `cx` = the middle of the visualizer along the top edge (-1 = unknown / not a top bar): the media page grows out of that spot
+    property real mediaOriginX: -1
+    // The media card grows OUT OF the visualizer (custom bar on the top edge): the island is set down on the visualizer as a small pill
+    // (Behaviors off for that one step), then grows into the card just under the bar, the bar staying where it is. Closing shrinks it back
+    // into the pill, which then fades. vizActive = the island is that pill / card; vizMode = it is showing (open or still folding).
+    property bool vizActive: false
+    property bool vizTeleport: false
+    property bool vizGeomOk: false
+    property real vizCx: 0
+    property real vizW: 0
+    property real vizH: 0
+    property real vizTop: 0
+    property real vizCardTop: 0
+    property string vizLastPage: "home"
+    readonly property bool vizMode: vizActive && (page === "media" || vizFold.running)
+    function setViz(x, y, w, h, barBottom) {
+        var ph = Math.max(22, h + 12)
+        vizW = Math.round(w + 28)
+        vizH = Math.round(ph)
+        vizCx = Math.round(x + w / 2)
+        vizTop = Math.round(y + h / 2 - ph / 2)
+        vizCardTop = Math.round(barBottom - 2)      // touching the bar: the card hangs from it, no gap
+        vizGeomOk = true
+    }
+    Timer { id: vizFold; interval: root.palObj.dClose + 60; onTriggered: vizClear.restart() }
+    Timer { id: vizClear; interval: root.palObj.dMed + 80; onTriggered: { if (root.page === "home") { root.vizTeleport = true; root.vizActive = false; root.vizTeleport = false } } }
+    Connections {
+        target: root
+        function onPageChanged() {
+            if (root.page === "home" && root.vizLastPage === "media" && root.vizActive) vizFold.restart()
+            else if (root.page !== "home") { vizFold.stop(); vizClear.stop() }
+            if (root.page !== "home" && root.page !== "media") root.vizActive = false
+            root.vizLastPage = root.page
+        }
+    }
+    function musicTap(cx) {
+        if (page === "launcher" || page === "util" || page === "notif" || page === "cal") return
+        hoverOpened = false
+        island.hoverSpent = true
+        mediaOriginX = (cx === undefined || cx === null) ? -1 : cx
+        if (page !== "media" && vizGeomOk && cx >= 0 && (opt.barStyle === "custom" || opt.barStyle === "rail") && customBarLoader.item !== null && customBarLoader.item.side === "top") {
+            vizFold.stop(); vizClear.stop()
+            vizTeleport = true      // set the island down on the visualizer without any animation ...
+            vizActive = true
+            vizTeleport = false     // ... then let it grow
+        }
+        page = (page === "media") ? "home" : "media"
+    }
+    // the origin only belongs to the media page that the click opened: any other way into / out of a page starts from the middle again
+    Connections { target: root; function onPageChanged() { if (root.page !== "media") root.mediaOriginX = -1 } }
     LazyLoader {
         active: root.opt.barStyle === "notch"
         NotchBar {
@@ -4127,7 +4176,7 @@ ShellRoot {
             Component.onCompleted: root.notchBodyW = bodyWidth
             onBodyWidthChanged: root.notchBodyW = bodyWidth
             showStats: root.hoverAction === "stats" && root.notchHovered
-            pageOpen: root.page !== "home"
+            pageOpen: root.page !== "home" && !root.vizMode
             onWorkspaceClicked: n => root.hypr("hl.dsp.focus({ workspace = " + n + " })")
             onWorkspaceScrolled: d => Quickshell.execDetached(["bash", Quickshell.env("HOME") + "/.config/Halcyon/scripts/ws-nav.sh", d > 0 ? "wheel-up" : "wheel-down"])
             onSpecialClicked: name => root.toggleSpecial(name)
@@ -4183,7 +4232,8 @@ ShellRoot {
             Component.onCompleted: root.notchBodyW = bodyWidth
             onBodyWidthChanged: root.notchBodyW = bodyWidth
             showStats: root.hoverAction === "stats" && root.notchHovered
-            pageOpen: root.page !== "home"
+            pageOpen: root.page !== "home" && !root.vizMode
+            seedOpen: railPages.open
             onWorkspaceClicked: n => root.hypr("hl.dsp.focus({ workspace = " + n + " })")
             onWorkspaceScrolled: d => Quickshell.execDetached(["bash", Quickshell.env("HOME") + "/.config/Halcyon/scripts/ws-nav.sh", d > 0 ? "wheel-up" : "wheel-down"])
             onSpecialClicked: name => root.toggleSpecial(name)
@@ -4203,6 +4253,8 @@ ShellRoot {
             onPageDrop: dir => root.drop(dir)
             onPageStep: dir => { if (!rail) root.go(dir) }
             onHoverEdited: on => root.notchHovered = on
+            onVizGeometry: (x, y, w, h, bb) => root.setViz(x, y, w, h, bb)
+            onMusicClicked: cx => root.musicTap(cx)
         }
     }
 

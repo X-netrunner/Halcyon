@@ -20,6 +20,8 @@ Item {
     property var stats: ({})
     property color tint: pal.accent          // lit parts (Wi-Fi, ring, dots)
     property color btTint: tint              // lit Bluetooth dots
+    property color goodCol: pal.good         // the ring while it charges
+    property color lowCol: pal.bad           // the ring when the battery is low
     property int size: 26                    // diameter of the round icon in px
 
     property bool showWifi: true
@@ -44,7 +46,7 @@ Item {
     readonly property real pct: Math.max(0, Math.min(100, Number(stats.bat || 0))) / 100
     property real shownPct: pct
     Behavior on shownPct { NumberAnimation { duration: root.pal.dSlow; easing.type: Easing.BezierSpline; easing.bezierCurve: root.pal.curve } }
-    readonly property color batCol: stats.charging ? pal.good : (Number(stats.bat || 0) <= 20 ? pal.bad : tint)
+    readonly property color batCol: stats.charging ? goodCol : (Number(stats.bat || 0) <= 20 ? lowCol : tint)
 
     readonly property bool btOn: net.bt === "on"
     readonly property int btCount: Math.max(Number(net.btn || 0), (net.btdev || "") !== "" ? 1 : 0)

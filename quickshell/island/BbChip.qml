@@ -1,59 +1,60 @@
 import QtQuick
-import QtQuick.Layouts
-import QtQuick.Shapes
 import "BarLayout.js" as BL
 
 // Part of the bar builder window (BarBuilderWindow.qml). `bb` is that window.
+// One tile of the "ready to place" row: the element as it will look on the bar (the real component, sample data), no words.
+// Click it, then click a spot on the grid; or drag it there. It can be placed as often as you like. Its name shows while the pointer rests on it.
 Rectangle {
     required property var bb
     id: ch
-    property string wid: ""
-    property int idx: 0
-    readonly property bool carried: bb.dragId === wid
+    property string wid: ""               // the catalog id
+    readonly property bool armedNow: bb.armed === wid
+    readonly property bool carried: bb.dragId === wid && bb.dragFrom === "tray"
     readonly property bool hot: cma.containsMouse && bb.dragId === ""
+    readonly property bool useless: wid === "specials" && bb.specOver      // "Over workspaces": they have no room of their own on the bar
+    readonly property real k: Math.min(1, 88 / Math.max(1, bm.width))
 
-    implicitWidth: lbl.implicitWidth + 34
-    implicitHeight: 30
-    width: implicitWidth
-    height: implicitHeight
-    radius: Math.min(height / 2, 10)
-    opacity: carried ? 0.28 : 1
-    color: hot ? Qt.alpha(bb.pal.surfaceHi, 0.9) : Qt.alpha(bb.pal.surface, 0.8)
-    border.width: bb.pal.zen && !(hot) ? 0 : 1
-    border.color: hot ? Qt.alpha(bb.pal.accent, 0.7) : bb.pal.lineSoft
+    width: Math.max(56, Math.round(bm.width * k) + 28)
+    height: 48
+    radius: 12
+    opacity: carried ? 0.3 : (useless ? 0.45 : 1)
+    color: armedNow ? Qt.alpha(bb.pal.accent, 0.20) : (hot ? Qt.alpha(bb.pal.surfaceHi, 0.9) : Qt.alpha(bb.pal.surface, 0.8))
+    border.width: (armedNow || hot || !bb.pal.zen) ? 1 : 0
+    border.color: armedNow ? bb.pal.accent : (hot ? Qt.alpha(bb.pal.accent, 0.6) : bb.pal.lineSoft)
     Behavior on color { ColorAnimation { duration: bb.pal.dFast; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
     Behavior on border.color { ColorAnimation { duration: bb.pal.dFast; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
     Behavior on opacity { NumberAnimation { duration: bb.pal.dFast; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
 
-    Rectangle { x: 11; anchors.verticalCenter: parent.verticalCenter; width: 6; height: 6; radius: 3; color: hot ? bb.pal.accent : bb.pal.muted; opacity: 0.7 }
-    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
-        id: lbl
-        x: 24
-        anchors.verticalCenter: parent.verticalCenter
-        text: BL.shortOf(ch.wid)
-        color: Qt.alpha(bb.pal.text, 0.78)
-        font.family: bb.pal.uiFont
-        font.pixelSize: bb.pal.tBody
-        font.weight: Font.Medium
+    BbMock { id: bm; bb: ch.bb; wid: ch.wid; flat: true; anchors.centerIn: parent; scale: ch.k }
+
+    // a small dot while it is already on the bar
+    Rectangle {
+        visible: BL.count(ch.bb.cur, ch.wid) > 0
+        x: parent.width - 11; y: 5
+        width: 5; height: 5; radius: 2.5
+        color: Qt.alpha(bb.pal.accent, 0.8)
     }
+
     MouseArea {
         id: cma
         anchors.fill: parent
         hoverEnabled: true
         preventStealing: true
-        cursorShape: bb.dragId !== "" ? Qt.ClosedHandCursor : Qt.OpenHandCursor
+        cursorShape: bb.dragId !== "" ? Qt.ClosedHandCursor : Qt.PointingHandCursor
         property real sx: 0
         property real sy: 0
-        onPressed: m => { var p = mapToItem(bb, m.x, m.y); sx = p.x; sy = p.y }
+        property bool dragged: false
+        onPressed: m => { bb.menuOpen = ""; var p = mapToItem(bb, m.x, m.y); sx = p.x; sy = p.y; dragged = false }
         onPositionChanged: m => {
             if (!pressed) return
             var p = mapToItem(bb, m.x, m.y)
             if (bb.dragId === "") {
-                if (Math.abs(p.x - sx) + Math.abs(p.y - sy) > 6) bb.beginDrag(ch.wid, "tray", ch.idx, p.x, p.y)
+                if (Math.abs(p.x - sx) + Math.abs(p.y - sy) > 6) { dragged = true; bb.armed = ""; bb.beginDrag(ch.wid, "tray", -1, p.x, p.y) }
             } else if (bb.dragId === ch.wid) bb.moveDrag(p.x, p.y)
         }
-        onReleased: m => { if (bb.dragId === ch.wid) bb.dropDrag() }
+        onReleased: m => { if (bb.dragId === ch.wid && bb.dragFrom === "tray") bb.dropDrag() }
         onCanceled: bb.cancelDrag()
+        onClicked: m => { if (!dragged) bb.armed = (bb.armed === ch.wid ? "" : ch.wid) }
         onEntered: if (bb.dragId === "") bb.hint = BL.nameOf(ch.wid) + ": " + BL.hintOf(ch.wid)
         onExited: if (bb.dragId === "") bb.hint = ""
     }

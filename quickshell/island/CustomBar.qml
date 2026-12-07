@@ -45,7 +45,7 @@ PanelWindow {
     property bool pageOpen: false             // the performance / media page or the launcher is open (bar is not clickable behind it)
     // the pages and the launcher grow out of the TOP edge, so only a notch / island there steps aside for them. A rail (and any bar on
     // another edge) has nothing in their way and stays.
-    readonly property bool hideOnPage: pageOpen && side === "top" && !rail
+    readonly property bool hideOnPage: pageOpen && side === "top" && !splitRail && !bareRail
     property int gaps: 8                      // Hyprland's gaps (see exclusiveZone)
 
     signal workspaceClicked(int wsId)
@@ -62,6 +62,8 @@ PanelWindow {
     signal logoClicked()                      // click on the OS/Launcher logo (shell.qml toggles launcher)
     signal powerClicked()                     // click on the Power button (shell.qml opens session menu)
     signal pageStep(int dir)                  // wheel / drag along the bar: -1 = media, +1 = performance (shell.qml go()); a rail never sends it
+    signal vizGeometry(real x, real y, real w, real h, real barBottom)   // where the visualizer is (screen coordinates) and where the bar ends: the media card grows out of that spot (shell.qml)
+    signal musicClicked(real cx)              // a click on the music visualizer: the media page opens / closes (shell.qml). cx = the middle of the visualizer along the screen's top edge (-1 = not on a top bar), so the page grows out of THAT spot
     signal hoverEdited(bool on)               // the pointer is on the bar / left it (shell.qml opens perf / media after a moment)
 
     // ---- layout: what is on the bar, where, and how it looks
@@ -69,7 +71,9 @@ PanelWindow {
     readonly property string side: lay.side                        // top | bottom | left | right
     readonly property bool vert: side === "left" || side === "right"
     readonly property int inSign: (side === "bottom" || side === "right") ? -1 : 1        // +1: the screen's inside is towards +x / +y of the bar
-    readonly property string shape: (opt && opt.barStyle === "rail") ? "rail" : lay.shape
+    // the shape comes from the layout only (the builder's Style menu, Settings > Shape): the preview and the bar can never disagree.
+    // (It used to be forced to a rail whenever Bar style was "Rail", whatever shape the builder showed.)
+    readonly property string shape: lay.shape
     readonly property bool rail: shape === "rail"
     readonly property bool isl: shape === "island"
     // the rail's look (BarLayout.js rstyle): capsules = a strip along the whole edge; pill = one floating pill; bare = icons only, no
@@ -93,6 +97,10 @@ PanelWindow {
         var c = pal.accent
         return Qt.hsla(pal.hueOf(c, 0.5), Math.min(1, Math.max(0.6, c.hslSaturation * 1.7)), pal.light ? 0.40 : 0.58, 1)
     }
+    // the bar speaks in the two accents and nothing else: `ac` = lit / icons, `ink` = the other accent, for text and emphasis (charging, a
+    // low battery, a hot reading). No green, red or amber, no white / grey text.
+    readonly property color ink: opt.notchAccent === "accent2" ? pal.accent : pal.accent2
+    readonly property color inkDim: Qt.alpha(ink, 0.65)
     readonly property int wsMin: Math.max(1, Math.min(10, Number(opt.notchWsMin || 5)))
     readonly property bool showSeconds: opt.clockSeconds === true
     readonly property string btMode: opt.notchBtMode || "connected"
@@ -102,13 +110,33 @@ PanelWindow {
     readonly property var sp: BL.resolve(lay, barH, spacious)
     // a typed gap is used everywhere; otherwise each zone keeps its own automatic one
     // (a rail keeps a clear gap between its capsules, see BL.railMetrics; the dots of the workspaces sit closer: innerGap)
-    readonly property int midGap: lay.gap !== null ? lay.gap : (rail ? rm.gap : sp.autoMidGap)
+    readonly property int midGap: lay.gap !== null ? lay.gap : (rail ? (splitRail ? 5 : rm.gap) : sp.autoMidGap)
     readonly property int groupGap: sp.clear
     readonly property int itemGap: sp.gap
-    readonly property int zoneGap: (rail && lay.gap === null) ? rm.gap : sp.gap
-    readonly property int innerGap: rail ? (lay.gap !== null ? lay.gap : rm.dotGap) : sp.gap
-    readonly property int rightGap: lay.gap !== null ? lay.gap : (rail ? rm.gap : sp.autoRightGap)
+    readonly property int zoneGap: (rail && lay.gap === null) ? (splitRail ? 5 : rm.gap) : sp.gap
+    readonly property int innerGap: rail ? (lay.gap !== null ? lay.gap : rm.dotGap) : sp.inner
+    readonly property int rightGap: lay.gap !== null ? lay.gap : (rail ? (splitRail ? 5 : rm.gap) : Math.round(sp.autoRightGap * 0.7))      // the end of the bar (battery -> power) is tighter than the gap between places
     readonly property bool showBatPct: opt.notchBatPct === true
+    readonly property bool breathe: opt.barBreathe !== false          // icons breathe softly while something is going on (Settings > Bar contents)
+    // the battery as a symbol: the level in the drawing (steps of 10 %), a bolt while it charges (the same ones the rail's status capsule uses)
+    readonly property var batGlyphs: [0xF008E, 0xF007A, 0xF007B, 0xF007C, 0xF007D, 0xF007E, 0xF007F, 0xF0080, 0xF0081, 0xF0082, 0xF0079]
+    readonly property var chgGlyphs: [0xF089F, 0xF089C, 0xF0086, 0xF0087, 0xF0088, 0xF089D, 0xF0089, 0xF089E, 0xF008A, 0xF008B, 0xF0085]
+    readonly property int batLvl: Math.max(0, Math.min(10, Math.round(Number(stats.bat || 0) / 10)))
+    readonly property color batCol: (stats.charging || (stats.bat || 0) <= 20) ? ink : ac
+    // Split rail: the extra air inside each floating pill, so nothing sits against its rounded ends
+    readonly property real zonePad: splitRail ? 8 : 0
+    // The dashboard (RailPages.qml) of a Split-islands / Bare-icons bar on the TOP edge grows out of the middle island: this is that island's
+    // rectangle in screen pixels (width 0 = nothing to grow from: the dashboard slides out of the edge as before), and `seedOpen` (set by
+    // shell.qml while the dashboard is open) hides the island's own pill and widgets so the dashboard takes their place.
+    property bool seedOpen: false
+    readonly property rect seedRect: {
+        if (!rail || side !== "top" || !(splitRail || bareRail) || !shown) return Qt.rect(0, 0, 0, 0)
+        var pad = 6 + zonePad
+        var w = midBox.along > 0 ? midBox.along + pad * 2 : 56
+        var cx = notch.x + midBox.x + midBox.width / 2
+        return Qt.rect(Math.round(cx - w / 2), notch.y + midBox.y, w, win.bt)
+    }
+    readonly property bool seedHidden: seedOpen && seedRect.width > 0
     signal clockClicked()                 // a left click on the time while Settings > Calendar > Clock click is on
     readonly property bool calClock: opt.calOn !== false && opt.calClock !== false
     readonly property bool dropOn: false          // the "drag the bar down" mode (utilities and notifications inside the bar) was removed: the corner utilities box, the notification centre and the calendar each keep their own activation
@@ -131,6 +159,12 @@ PanelWindow {
     readonly property int offW: Math.round(curW * 0.8)
     readonly property int icoH: rail ? rm.ico : offH                          // a rail has one calm icon size (BL.railMetrics)
     readonly property int comboSize: Math.round(barH * 0.78)
+    // the status stack: one icon size, one cell, one gap (a rail keeps its own numbers, BL.railMetrics)
+    readonly property bool stackOn: opt.barStatusRing !== true          // the status element is the stack (false: the old round ring)
+    readonly property int stackPx: rail ? rm.ico : Math.round(barH * 0.56)
+    // the gap is measured between what is DRAWN (each icon is as wide as its symbol), so a wide cable and a narrow key are the same distance apart
+    readonly property int stackGap: rail ? 9 : Math.max(6, Math.round(barH * 0.22))      // icons of ONE group sit close together
+    readonly property bool stackBt: lay.statusBt !== "hide"      // Bluetooth is in the stack unless the builder says Hide (crossed out and dim while it is off, lit while a device is connected); the old Bluetooth setting (Never / When connected) only applies to the separate Bluetooth widget
 
     // what shell.qml needs to know: how wide the bar is while it hangs from the TOP (the pages grow out of it). A bar on another edge,
     // or a rail, leaves the top free, like Bar style = Off: the pages just hang from the top edge.
@@ -239,7 +273,10 @@ PanelWindow {
         }
         readonly property real sideW: Math.max(leftZone.along, rightZone.along)
         readonly property real centerW: midBox.along
-        readonly property real bodyW: sideW * 2 + centerW + (sideW > 0 ? (centerW > 0 ? win.groupGap * 2 : win.groupGap) : 0) + win.padX * 2
+        // With nothing in the middle there is nothing to centre: the bar is left + one gap + right (it was twice the longer side: a hole between the clock and the status icons).
+        readonly property real bodyW: (win.rail || centerW > 0)
+            ? sideW * 2 + centerW + (sideW > 0 ? (centerW > 0 ? win.groupGap * 2 : win.groupGap) : 0) + win.padX * 2
+            : leftZone.along + rightZone.along + ((leftZone.along > 0 && rightZone.along > 0) ? win.groupGap : 0) + win.padX * 2
         // a notch / island is as long as its content; a rail is as long as the edge (inside the border)
         property real alongLen: win.rail ? Math.max(0, winLen - 2 * win.frameT - (win.floatRail ? 2 * win.edgeM : 0)) : bodyW + e * 2
         Behavior on alongLen { NumberAnimation { duration: win.pal.dMed; easing.type: Easing.BezierSpline; easing.bezierCurve: win.pal.curve } }
@@ -319,8 +356,8 @@ PanelWindow {
                     anchors.margins: 1
                     radius: Math.max(0, parent.radius - 1)
                     gradient: Gradient {
-                        GradientStop { position: 0.0; color: Qt.alpha(win.pal.text, win.pal.frameOn ? 0 : 0.05) }
-                        GradientStop { position: 0.55; color: Qt.alpha(win.pal.text, 0.0) }
+                        GradientStop { position: 0.0; color: Qt.alpha(win.ac, win.pal.frameOn ? 0 : 0.05) }
+                        GradientStop { position: 0.55; color: Qt.alpha(win.ac, 0.0) }
                     }
                 }
             }
@@ -351,8 +388,8 @@ PanelWindow {
                     strokeWidth: 0
                     fillGradient: LinearGradient {
                         x1: 0; y1: 0; x2: 0; y2: notch.bh
-                        GradientStop { position: 0.0; color: Qt.alpha(win.pal.text, win.pal.frameOn ? 0 : 0.05) }
-                        GradientStop { position: 0.55; color: Qt.alpha(win.pal.text, 0.0) }
+                        GradientStop { position: 0.0; color: Qt.alpha(win.ac, win.pal.frameOn ? 0 : 0.05) }
+                        GradientStop { position: 0.55; color: Qt.alpha(win.ac, 0.0) }
                     }
                     startX: 0; startY: 0
                     PathArc { x: notch.r; y: notch.r; radiusX: notch.r; radiusY: notch.r; direction: PathArc.Clockwise }
@@ -430,18 +467,28 @@ PanelWindow {
         }
         readonly property color fillCol: win.frameT > 0 ? win.pal.frameCol : Qt.alpha(win.pal.bg, Math.min(0.97, win.pal.glassBar + 0.26))
 
-        // scroll / two-finger swipe on the bar = change page (the wheel over the workspaces walks through workspaces instead)
+        // scroll on the bar: up / down ANYWHERE on it (over the clock, the icons, the gaps ...) walks through the workspaces; a sideways
+        // two-finger swipe changes the page (media / performance; a rail has no pages)
         property real wheelAcc: 0
+        property real wsAcc: 0
         Timer { id: wheelCool; interval: 450 }
-        Timer { id: wheelReset; interval: 300; onTriggered: notch.wheelAcc = 0 }
+        Timer { id: wheelReset; interval: 300; onTriggered: { notch.wheelAcc = 0; notch.wsAcc = 0 } }
         WheelHandler {
-            enabled: !win.rail                                         // a rail has no pages to step through
             acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
             onWheel: e => {
-                if (wheelCool.running) return
-                var d = Math.abs(e.angleDelta.x) > Math.abs(e.angleDelta.y) ? e.angleDelta.x : e.angleDelta.y
-                if (d === 0) return
-                notch.wheelAcc += d
+                var ax = Math.abs(e.angleDelta.x), ay = Math.abs(e.angleDelta.y)
+                if (ax === 0 && ay === 0) return
+                if (ay >= ax) {
+                    // a mouse notch is 120; a touchpad sends many small steps, so they are added up before one workspace step
+                    notch.wsAcc += e.angleDelta.y
+                    wheelReset.restart()
+                    if (Math.abs(notch.wsAcc) < 100) return
+                    win.workspaceScrolled(notch.wsAcc > 0 ? 1 : -1)
+                    notch.wsAcc = 0
+                    return
+                }
+                if (win.rail || wheelCool.running) return
+                notch.wheelAcc += e.angleDelta.x
                 wheelReset.restart()
                 if (Math.abs(notch.wheelAcc) < 90) return
                 win.pageStep(notch.wheelAcc > 0 ? -1 : 1)
@@ -501,7 +548,7 @@ PanelWindow {
                     radius: Math.min(width, height) / 2
                     color: wsItem.cur ? win.ac
                          : wsItem.occ ? (win.rail ? Qt.alpha(win.ac, wsMa.containsMouse ? 0.80 : 0.55) : Qt.alpha(win.ac, wsMa.containsMouse ? 0.55 : 0.36))
-                         : (win.rail ? Qt.alpha(win.ac, wsMa.containsMouse ? 0.45 : 0.22) : Qt.alpha(win.pal.text, wsMa.containsMouse ? 0.28 : 0.14))
+                         : (win.rail ? Qt.alpha(win.ac, wsMa.containsMouse ? 0.45 : 0.22) : Qt.alpha(win.ac, wsMa.containsMouse ? 0.40 : 0.20))
                     Behavior on color { ColorAnimation { duration: win.pal.dMed; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
                 }
                 MouseArea {
@@ -525,10 +572,6 @@ PanelWindow {
                 readonly property real along: win.specUp ? Math.max(wsFlow.along, ovFlow.along) : wsFlow.along
                 implicitWidth: win.vert ? notch.bh : along
                 implicitHeight: win.vert ? along : notch.bh
-                WheelHandler {
-                    acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
-                    onWheel: function (e) { if (e.angleDelta.y !== 0) win.workspaceScrolled(e.angleDelta.y > 0 ? 1 : -1) }
-                }
                 BarFlow {
                     id: wsFlow
                     anchors.centerIn: parent
@@ -570,7 +613,7 @@ PanelWindow {
                 Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                     anchors.centerIn: parent
                     text: String.fromCodePoint(spItem.modelData.glyph)
-                    color: spItem.lit ? win.ac : Qt.alpha(win.pal.text, spMa.containsMouse ? 0.8 : 0.5)
+                    color: spItem.lit ? win.ac : Qt.alpha(win.ac, spMa.containsMouse ? 0.85 : 0.55)
                     font.family: win.pal.font
                     font.pixelSize: win.icoH
                     Behavior on color { ColorAnimation { duration: win.pal.dFast; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
@@ -606,9 +649,11 @@ PanelWindow {
         Component { id: cMusic
             Item {
                 id: musicBox
+                property real stretch: 0          // extra length (px, both ends together) the bar builder gave this copy: more, wider-spread bars
                 // on a left / right bar the bars are turned on their side: the room they need along the bar is their WIDTH (it was the height,
                 // so the capsule was a short stub and the bars stuck out of it, and the middle looked off-centre)
                 readonly property real aLen: win.opt.viz === "off" ? 0 : viz.implicitWidth
+                Breath { target: musicBox; active: win.breathe && win.playing && win.opt.viz !== "off"; low: 0.62; period: 3600 }
                 implicitWidth: win.vert ? notch.bh : aLen
                 implicitHeight: win.vert ? aLen : notch.bh
                 Visualizer {
@@ -618,6 +663,19 @@ PanelWindow {
                     pal: win.pal
                     values: win.cava
                     active: win.playing
+                    extra: musicBox.stretch
+                    tint: win.ac
+                }
+                // the dashboard: a click on the visualizer opens / closes it (the media page); hovering never does
+                TapHandler {
+                    onTapped: {
+                        var c = musicBox.mapToItem(null, musicBox.width / 2, musicBox.height / 2)
+                        if (win.side === "top") {
+                            var tl = viz.mapToItem(null, 0, 0)
+                            win.vizGeometry(tl.x, tl.y, viz.width, viz.height, notch.y + notch.crossOff + win.bt)
+                        }
+                        win.musicClicked(win.side === "top" ? c.x : -1)
+                    }
                 }
             }
         }
@@ -625,7 +683,7 @@ PanelWindow {
         // a left / right bar: hours over minutes (over seconds, and am / pm in 12 h)
         // on a rail (like Caelestia's clock): ONE colour for the whole clock, a calendar icon over small, tight hours and minutes,
         // lowercase am / pm; the numbers are small (12 px) so they sit calmly in the 40 px capsule
-        readonly property color railTint: win.pal.accent2
+        readonly property color railTint: win.ink
         Component { id: cClock
             Item {
                 id: clkBox
@@ -637,7 +695,7 @@ PanelWindow {
                     height: notch.bh
                     verticalAlignment: Text.AlignVCenter
                     text: notch.timeStr
-                    color: win.rail ? notch.railTint : win.pal.text
+                    color: notch.railTint
                     font.family: win.pal.uiFont
                     font.pixelSize: win.rail ? win.rm.clockPx + 1 : win.textPx
                     font.weight: Font.Medium
@@ -658,11 +716,11 @@ PanelWindow {
                     }
                     Column {
                         spacing: 0
-                        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; width: notch.bh; horizontalAlignment: Text.AlignHCenter; text: notch.hourStr; color: win.rail ? notch.railTint : win.pal.text; font.family: win.pal.uiFont; font.pixelSize: win.rail ? win.rm.clockPx : win.textPx; font.weight: Font.Medium; lineHeight: win.rail ? 0.92 : 1.0; lineHeightMode: Text.ProportionalHeight }
-                        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; width: notch.bh; horizontalAlignment: Text.AlignHCenter; text: notch.minStr; color: win.rail ? notch.railTint : win.pal.text; font.family: win.pal.uiFont; font.pixelSize: win.rail ? win.rm.clockPx : win.textPx; font.weight: Font.Medium; lineHeight: win.rail ? 0.92 : 1.0; lineHeightMode: Text.ProportionalHeight }
-                        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; visible: win.showSeconds; width: notch.bh; horizontalAlignment: Text.AlignHCenter; text: notch.secStr; color: win.rail ? Qt.alpha(notch.railTint, 0.7) : win.pal.muted; font.family: win.pal.uiFont; font.pixelSize: win.rail ? win.rm.smallPx : Math.max(9, win.textPx - 3); lineHeight: win.rail ? 0.92 : 1.0; lineHeightMode: Text.ProportionalHeight }
+                        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; width: notch.bh; horizontalAlignment: Text.AlignHCenter; text: notch.hourStr; color: notch.railTint; font.family: win.pal.uiFont; font.pixelSize: win.rail ? win.rm.clockPx : win.textPx; font.weight: Font.Medium; lineHeight: win.rail ? 0.92 : 1.0; lineHeightMode: Text.ProportionalHeight }
+                        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; width: notch.bh; horizontalAlignment: Text.AlignHCenter; text: notch.minStr; color: notch.railTint; font.family: win.pal.uiFont; font.pixelSize: win.rail ? win.rm.clockPx : win.textPx; font.weight: Font.Medium; lineHeight: win.rail ? 0.92 : 1.0; lineHeightMode: Text.ProportionalHeight }
+                        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; visible: win.showSeconds; width: notch.bh; horizontalAlignment: Text.AlignHCenter; text: notch.secStr; color: Qt.alpha(notch.railTint, 0.7); font.family: win.pal.uiFont; font.pixelSize: win.rail ? win.rm.smallPx : Math.max(9, win.textPx - 3); lineHeight: win.rail ? 0.92 : 1.0; lineHeightMode: Text.ProportionalHeight }
                     }
-                    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; visible: !win.clock24; width: notch.bh; horizontalAlignment: Text.AlignHCenter; text: win.rail ? notch.apStr.toLowerCase() : notch.apStr; color: win.rail ? Qt.alpha(notch.railTint, 0.75) : win.pal.muted; font.family: win.pal.uiFont; font.pixelSize: win.rail ? win.rm.smallPx : Math.max(9, win.textPx - 4) }
+                    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; visible: !win.clock24; width: notch.bh; horizontalAlignment: Text.AlignHCenter; text: win.rail ? notch.apStr.toLowerCase() : notch.apStr; color: Qt.alpha(notch.railTint, 0.75); font.family: win.pal.uiFont; font.pixelSize: win.rail ? win.rm.smallPx : Math.max(9, win.textPx - 4) }
                 }
                 TapHandler { acceptedButtons: Qt.LeftButton; onTapped: { if (win.calClock) win.clockClicked(); else win.statusTap() } }
                 TapHandler { acceptedButtons: Qt.RightButton; onTapped: win.clockToggled("24h") }
@@ -681,7 +739,7 @@ PanelWindow {
                     height: notch.bh
                     verticalAlignment: Text.AlignVCenter
                     text: notch.dateStr
-                    color: win.rail ? Qt.alpha(notch.railTint, 0.8) : win.pal.muted
+                    color: Qt.alpha(notch.railTint, 0.8)
                     font.family: win.pal.uiFont
                     font.pixelSize: win.rail ? win.rm.smallPx + 1 : Math.max(10, win.textPx - 2)
                 }
@@ -689,9 +747,9 @@ PanelWindow {
                     id: dateV
                     visible: win.vert
                     anchors.centerIn: parent
-                    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; width: notch.bh; horizontalAlignment: Text.AlignHCenter; text: notch.dayStr; color: win.rail ? Qt.alpha(notch.railTint, 0.75) : win.pal.muted; font.family: win.pal.uiFont; font.pixelSize: win.rail ? win.rm.smallPx : Math.max(9, win.textPx - 3) }
-                    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; width: notch.bh; horizontalAlignment: Text.AlignHCenter; text: notch.dayNumStr; color: win.rail ? notch.railTint : win.pal.text; font.family: win.pal.uiFont; font.pixelSize: win.rail ? win.rm.clockPx : Math.max(10, win.textPx - 1); font.weight: Font.Medium }
-                    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; width: notch.bh; horizontalAlignment: Text.AlignHCenter; text: notch.monStr; color: win.rail ? Qt.alpha(notch.railTint, 0.75) : win.pal.muted; font.family: win.pal.uiFont; font.pixelSize: win.rail ? win.rm.smallPx : Math.max(9, win.textPx - 3) }
+                    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; width: notch.bh; horizontalAlignment: Text.AlignHCenter; text: notch.dayStr; color: Qt.alpha(notch.railTint, 0.75); font.family: win.pal.uiFont; font.pixelSize: win.rail ? win.rm.smallPx : Math.max(9, win.textPx - 3) }
+                    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; width: notch.bh; horizontalAlignment: Text.AlignHCenter; text: notch.dayNumStr; color: notch.railTint; font.family: win.pal.uiFont; font.pixelSize: win.rail ? win.rm.clockPx : Math.max(10, win.textPx - 1); font.weight: Font.Medium }
+                    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; width: notch.bh; horizontalAlignment: Text.AlignHCenter; text: notch.monStr; color: Qt.alpha(notch.railTint, 0.75); font.family: win.pal.uiFont; font.pixelSize: win.rail ? win.rm.smallPx : Math.max(9, win.textPx - 3) }
                 }
             }
         }
@@ -718,8 +776,8 @@ PanelWindow {
                             required property var modelData
                             spacing: 4
                             anchors.verticalCenter: parent ? parent.verticalCenter : undefined
-                            Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; text: modelData.k; color: win.pal.muted; font.family: win.pal.uiFont; font.pixelSize: win.pal.tCap; font.weight: Font.Medium; anchors.verticalCenter: parent.verticalCenter }
-                            Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; text: modelData.v; color: modelData.frac > 0.9 ? win.pal.bad : (modelData.frac > 0.75 ? win.pal.warn : win.pal.text); font.family: win.pal.uiFont; font.pixelSize: win.pal.tBody; font.weight: Font.Medium; anchors.verticalCenter: parent.verticalCenter }
+                            Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; text: modelData.k; color: win.inkDim; font.family: win.pal.uiFont; font.pixelSize: win.pal.tCap; font.weight: Font.Medium; anchors.verticalCenter: parent.verticalCenter }
+                            Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; text: modelData.v; color: modelData.frac > 0.75 ? win.ac : win.ink; font.family: win.pal.uiFont; font.pixelSize: win.pal.tBody; font.weight: Font.Medium; anchors.verticalCenter: parent.verticalCenter }
                         }
                     }
                 }
@@ -733,8 +791,8 @@ PanelWindow {
                         delegate: Column {
                             required property var modelData
                             width: notch.bh
-                            Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; width: parent.width; horizontalAlignment: Text.AlignHCenter; text: modelData.k; color: win.pal.muted; font.family: win.pal.uiFont; font.pixelSize: Math.max(8, win.pal.tCap - 1); font.weight: Font.Medium }
-                            Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; width: parent.width; horizontalAlignment: Text.AlignHCenter; text: modelData.v; color: modelData.frac > 0.9 ? win.pal.bad : (modelData.frac > 0.75 ? win.pal.warn : win.pal.text); font.family: win.pal.uiFont; font.pixelSize: win.pal.tBody; font.weight: Font.Medium }
+                            Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; width: parent.width; horizontalAlignment: Text.AlignHCenter; text: modelData.k; color: win.inkDim; font.family: win.pal.uiFont; font.pixelSize: Math.max(8, win.pal.tCap - 1); font.weight: Font.Medium }
+                            Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; width: parent.width; horizontalAlignment: Text.AlignHCenter; text: modelData.v; color: modelData.frac > 0.75 ? win.ac : win.ink; font.family: win.pal.uiFont; font.pixelSize: win.pal.tBody; font.weight: Font.Medium }
                         }
                     }
                 }
@@ -742,110 +800,132 @@ PanelWindow {
             }
         }
 
-        // (the battery percentage next to the ring is left out on a left / right bar: there is no room beside it)
-        // on a rail (Caelestia style): vertical stack with wifi, bluetooth (if on) and battery indicator
+        // The status stack: Num Lock, Caffeine, Wi-Fi, Bluetooth and the battery as ONE calm group on every bar (a row on a top / bottom
+        // bar, a column on a left / right one). Every icon has the same size, sits in a cell of the same size and is the same distance from
+        // its neighbours, so nothing is tighter than the rest. One hue for all of them: lit = the accent, quiet = the accent at 40 %; the
+        // battery's fill and its bolt use the second accent while it charges or runs low (it pulses then) and never red or green.
+        // The round combined ring is still there for anyone who wants it: Settings opt `barStatusRing: true`.
         Component { id: cStatus
             Item {
                 id: stsBox
-                readonly property real aLen: win.rail ? (win.vert ? stsRailCol.implicitHeight : stsRailCol.implicitWidth) : (ring.any ? (win.vert ? ring.height : ring.width) : 0)
+                readonly property real aLen: win.stackOn ? (win.vert ? stsCol.implicitHeight : stsCol.implicitWidth) : (ring.any ? (win.vert ? ring.height : ring.width) : 0)
                 implicitWidth: win.vert ? notch.bh : aLen
                 implicitHeight: win.vert ? aLen : notch.bh
                 StatusRing {
                     id: ring
-                    visible: !win.rail
+                    visible: !win.stackOn
                     anchors.centerIn: parent
                     pal: win.pal
                     net: win.net
                     stats: win.stats
                     tint: win.ac
+                    goodCol: win.ink
+                    lowCol: win.ink
                     size: win.comboSize
                     showWifi: true
                     showBat: true
                     btMode: win.btMode
                     showPct: win.showBatPct && !win.vert
-                    textColor: win.pal.text
+                    textColor: win.ink
                     textFont: win.pal.uiFont
                     textPx: Math.max(10, win.textPx - 2)
                 }
-                // a rail: every status icon is the same size in a cell of the same size, one hue (the accent) for all of them: lit = the
-                // accent, quiet = the accent at 40 %. Only the battery speaks another colour (green charging, red low).
                 Grid {
-                    id: stsRailCol
-                    visible: win.rail
+                    id: stsCol
+                    visible: win.stackOn
                     anchors.centerIn: parent
-                    // a left / right rail stacks the icons; a top / bottom rail lays them side by side
                     flow: win.vert ? Grid.TopToBottom : Grid.LeftToRight
                     rows: win.vert ? 100 : 1
                     columns: win.vert ? 1 : 100
-                    spacing: win.rm.icoGap
-                    readonly property int px: win.rm.ico
-                    readonly property int cell: win.rm.icoCell
-                    readonly property bool wifiUp: win.net.eth || (win.net.wifi === "on" && (win.net.ssid || "") !== "")
+                    spacing: win.stackGap
+                    readonly property int px: win.stackPx
+                                        readonly property bool wifiUp: win.net.eth || (win.net.wifi === "on" && (win.net.ssid || "") !== "")
                     readonly property real sig: Number(win.net.signal || 0)
-                    readonly property int lvl: Math.max(0, Math.min(10, Math.round(Number(win.stats.bat || 0) / 10)))
-                    readonly property var batGlyphs: [0xF008E, 0xF007A, 0xF007B, 0xF007C, 0xF007D, 0xF007E, 0xF007F, 0xF0080, 0xF0081, 0xF0082, 0xF0079]
-                    readonly property var chgGlyphs: [0xF089F, 0xF089C, 0xF0086, 0xF0087, 0xF0088, 0xF089D, 0xF0089, 0xF089E, 0xF008A, 0xF008B, 0xF0085]
                     // Caffeine: only while the screen is kept awake
                     InkIcon {
+                        id: stCaf
                         visible: win.caffeine
-                        width: win.vert ? notch.bh : stsRailCol.cell
-                        height: win.vert ? stsRailCol.cell : notch.bh
+                        width: win.vert ? notch.bh : inkW
+                        height: win.vert ? stsCol.px + 2 : notch.bh
                         glyph: String.fromCodePoint(0xF0176)
                         color: win.ac
                         fontFamily: win.pal.font
-                        px: stsRailCol.px
+                        px: stsCol.px
+                        Breath { target: stCaf; active: win.breathe && win.caffeine }
                     }
                     // Num Lock: a keyboard icon, lit while it is on (click = switch it)
                     InkIcon {
-                        width: win.vert ? notch.bh : stsRailCol.cell
-                        height: win.vert ? stsRailCol.cell : notch.bh
+                        visible: win.numLock      // only while Num Lock is on: a dim icon for "off" was dead space in the middle of the stack
+                        width: win.vert ? notch.bh : inkW
+                        height: win.vert ? stsCol.px + 2 : notch.bh
                         glyph: String.fromCodePoint(0xF0313)
                         color: win.numLock ? win.ac : Qt.alpha(win.ac, nlStsMa.containsMouse ? 0.65 : 0.40)
                         fontFamily: win.pal.font
-                        px: stsRailCol.px
+                        px: stsCol.px
                         Behavior on color { ColorAnimation { duration: win.pal.dFast; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
                         MouseArea { id: nlStsMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: win.numLockClicked() }
                     }
                     // Wi-Fi: the strength shows in the symbol itself; cable for ethernet; crossed out while it is off
                     InkIcon {
-                        width: win.vert ? notch.bh : stsRailCol.cell
-                        height: win.vert ? stsRailCol.cell : notch.bh
+                        width: win.vert ? notch.bh : inkW
+                        height: win.vert ? stsCol.px + 2 : notch.bh
                         glyph: String.fromCodePoint(win.net.eth ? 0xF0200
-                              : !stsRailCol.wifiUp ? 0xF05AA
-                              : (stsRailCol.sig <= 0 || stsRailCol.sig > 75) ? 0xF0928 : (stsRailCol.sig > 50 ? 0xF0925 : (stsRailCol.sig > 25 ? 0xF0922 : 0xF091F)))
-                        color: stsRailCol.wifiUp ? win.ac : Qt.alpha(win.ac, 0.40)
+                              : !stsCol.wifiUp ? 0xF05AA
+                              : (stsCol.sig <= 0 || stsCol.sig > 75) ? 0xF0928 : (stsCol.sig > 50 ? 0xF0925 : (stsCol.sig > 25 ? 0xF0922 : 0xF091F)))
+                        color: stsCol.wifiUp ? win.ac : Qt.alpha(win.ac, 0.40)
                         fontFamily: win.pal.font
-                        px: stsRailCol.px
+                        px: stsCol.px
                         TapHandler { onTapped: win.popFor("wifi", parent) }
                         HoverHandler { onHoveredChanged: win.hoverFor("wifi", parent, hovered) }
                     }
-                    // bluetooth (only while it is on; lit while a device is connected)
+                    // Bluetooth (only while it is on; lit while a device is connected)
                     InkIcon {
-                        visible: win.btShown
-                        width: win.vert ? notch.bh : stsRailCol.cell
-                        height: win.vert ? stsRailCol.cell : notch.bh
-                        glyph: String.fromCodePoint((win.net.btdev || "") !== "" ? 0xF00B1 : 0xF00AF)
-                        color: (win.net.btdev || "") !== "" ? win.ac : Qt.alpha(win.ac, 0.50)
+                        visible: win.stackBt
+                        width: win.vert ? notch.bh : inkW
+                        height: win.vert ? stsCol.px + 2 : notch.bh
+                        glyph: String.fromCodePoint((win.net.btdev || "") !== "" ? 0xF00B1 : (win.net.bt === "on" ? 0xF00AF : 0xF00B2))
+                        color: (win.net.btdev || "") !== "" ? win.ac : Qt.alpha(win.ac, win.net.bt === "on" ? 0.50 : 0.30)
                         fontFamily: win.pal.font
-                        px: stsRailCol.px
+                        px: stsCol.px
                         TapHandler { onTapped: win.popFor("bt", parent) }
                         HoverHandler { onHoveredChanged: win.hoverFor("bt", parent, hovered) }
                     }
-                    // battery: the level in the symbol, a bolt while charging, red when low
-                    InkIcon {
+                    // battery: the level in the drawing, a bolt while charging; the percentage beside it on a top / bottom bar when it is on
+                    Item {
+                        id: stBat
                         visible: win.stats.hasBat === true
-                        width: win.vert ? notch.bh : stsRailCol.cell
-                        height: win.vert ? stsRailCol.cell : notch.bh
-                        glyph: String.fromCodePoint(win.stats.charging ? stsRailCol.chgGlyphs[stsRailCol.lvl] : stsRailCol.batGlyphs[stsRailCol.lvl])
-                        color: win.stats.charging ? win.pal.good : ((win.stats.bat || 0) <= 20 ? win.pal.bad : win.ac)
-                        fontFamily: win.pal.font
-                        px: stsRailCol.px
-                        TapHandler { onTapped: win.popFor("battery", parent) }
-                        HoverHandler { onHoveredChanged: win.hoverFor("battery", parent, hovered) }
+                        readonly property bool pct: win.showBatPct && !win.vert
+                        width: win.vert ? notch.bh : (stBatIco.width + (pct ? 5 + stBatPct.implicitWidth : 0))
+                        height: win.vert ? stBatIco.height : notch.bh
+                        BatteryIcon {
+                            id: stBatIco
+                            x: win.vert ? Math.round((stBat.width - width) / 2) : 0
+                            y: Math.round((stBat.height - height) / 2)
+                            size: stsCol.px
+                            level: Number(win.stats.bat || 0)
+                            charging: win.stats.charging === true
+                            tint: win.ac
+                            fillColor: win.batCol
+                            boltColor: win.pal.bg
+                        }
+                        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
+                            id: stBatPct
+                            visible: stBat.pct
+                            x: stBatIco.width + 5
+                            anchors.verticalCenter: parent.verticalCenter
+                            text: Math.round(Number(win.stats.bat || 0)) + "%"
+                            color: win.ink
+                            font.family: win.pal.uiFont
+                            font.pixelSize: Math.max(10, win.textPx - 2)
+                            font.weight: Font.Medium
+                        }
+                        TapHandler { onTapped: win.popFor("battery", stBat) }
+                        HoverHandler { onHoveredChanged: win.hoverFor("battery", stBat, hovered) }
+                        Breath { target: stBat; active: win.breathe && win.stats.hasBat === true && (win.stats.charging === true || (win.stats.bat || 0) <= 10); low: win.stats.charging ? 0.5 : 0.35; period: win.stats.charging ? 3000 : 1600 }
                     }
                 }
-                TapHandler { enabled: !win.rail; onTapped: win.popFor("wifi", ring) }       // (on a rail each icon takes its own tap; Num Lock has its own)
-                HoverHandler { enabled: !win.rail; onHoveredChanged: win.hoverFor("wifi", ring, hovered) }
+                TapHandler { enabled: !win.stackOn; onTapped: win.popFor("wifi", ring) }       // (in the stack each icon takes its own tap; Num Lock has its own)
+                HoverHandler { enabled: !win.stackOn; onHoveredChanged: win.hoverFor("wifi", ring, hovered) }
             }
         }
 
@@ -889,44 +969,35 @@ PanelWindow {
             }
         }
 
-        // the pill lies flat on every bar; on a left / right bar the percentage goes under it
+        // the battery: a symbol with the level drawn in it (a bolt while it charges), the accent normally, green charging, red when low.
+        // It breathes while it charges (and while it is nearly empty). The percentage goes beside it, or under it on a left / right bar.
         Component { id: cBattery
             Item {
                 id: bat
-                readonly property int bh: Math.round(win.icoH * 0.8)
-                readonly property int bw: Math.round(win.icoH * 1.75)
                 readonly property bool has: win.stats.hasBat === true
-                implicitWidth: win.vert ? notch.bh : (has ? bw + (win.showBatPct ? pctText.implicitWidth + 5 : 0) : 0)
-                implicitHeight: win.vert ? (has ? bh + (win.showBatPct ? pctText.implicitHeight + 3 : 0) : 0) : notch.bh
-                Rectangle {
-                    x: win.vert ? Math.round((notch.bh - bat.bw) / 2) : 0
-                    y: win.vert ? 0 : Math.round((notch.bh - bat.bh) / 2)
-                    width: bat.bw
-                    height: bat.bh
-                    radius: height / 2
-                    antialiasing: true
-                    color: "transparent"
-                    border.width: 1.5
-                    border.color: Qt.alpha(win.ac, 0.85)
-                    Rectangle {
-                        x: 2.5; y: 2.5
-                        height: parent.height - 5
-                        width: Math.max(height, (parent.width - 5) * Math.max(0, Math.min(100, win.stats.bat || 0)) / 100)
-                        radius: height / 2
-                        antialiasing: true
-                        color: win.stats.charging ? win.pal.good : ((win.stats.bat || 0) <= 20 ? win.pal.bad : win.ac)
-                        Behavior on width { NumberAnimation { duration: win.pal.dMed; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
-                    }
+                implicitWidth: win.vert ? notch.bh : (has ? batIco.width + (win.showBatPct ? pctText.implicitWidth + 5 : 0) : 0)
+                implicitHeight: win.vert ? (has ? batIco.height + (win.showBatPct ? pctText.implicitHeight + 2 : 0) : 0) : notch.bh
+                BatteryIcon {
+                    id: batIco
+                    x: win.vert ? Math.round((notch.bh - width) / 2) : 0
+                    y: win.vert ? 0 : Math.round((notch.bh - height) / 2)
+                    size: win.icoH
+                    level: Number(win.stats.bat || 0)
+                    charging: win.stats.charging === true
+                    tint: win.ac
+                    fillColor: win.batCol
+                    boltColor: win.pal.bg
+                    Breath { target: batIco; active: win.breathe && bat.has && (win.stats.charging === true || (win.stats.bat || 0) <= 10); low: win.stats.charging ? 0.5 : 0.35; period: win.stats.charging ? 3000 : 1600 }
                 }
                 Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                     id: pctText
                     visible: win.showBatPct
-                    x: win.vert ? Math.round((notch.bh - implicitWidth) / 2) : bat.bw + 5
-                    y: win.vert ? bat.bh + 3 : 0
+                    x: win.vert ? Math.round((notch.bh - implicitWidth) / 2) : batIco.width + 5
+                    y: win.vert ? batIco.height + 2 : 0
                     height: win.vert ? implicitHeight : notch.bh
                     verticalAlignment: Text.AlignVCenter
                     text: (win.stats.bat || 0) + "%"
-                    color: win.pal.text
+                    color: win.ink
                     font.family: win.pal.uiFont
                     font.pixelSize: Math.max(10, win.textPx - 2)
                     font.weight: Font.Medium
@@ -943,7 +1014,8 @@ PanelWindow {
                 implicitWidth: win.vert ? notch.bh : aLen
                 implicitHeight: win.vert ? aLen : notch.bh
                 clip: true
-                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; id: cafText; anchors.centerIn: parent; text: String.fromCodePoint(0xF0176); color: win.ac; font.family: win.pal.font; font.pixelSize: win.icoH }
+                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; id: cafText; anchors.centerIn: parent; text: String.fromCodePoint(0xF0176); color: win.ac; font.family: win.pal.font; font.pixelSize: win.icoH
+                    Breath { target: cafText; active: win.breathe && win.caffeine } }
             }
         }
 
@@ -983,15 +1055,15 @@ PanelWindow {
                     width: nlText.implicitWidth + 12
                     height: Math.round(win.textPx * 1.35)
                     radius: height / 2
-                    color: win.numLock ? win.ac : (nlMa.containsMouse ? Qt.alpha(win.pal.text, 0.10) : "transparent")
+                    color: win.numLock ? win.ac : (nlMa.containsMouse ? Qt.alpha(win.ac, 0.12) : "transparent")
                     border.width: win.numLock ? 0 : 1
-                    border.color: Qt.alpha(win.pal.text, nlMa.containsMouse ? 0.45 : 0.28)
+                    border.color: Qt.alpha(win.ac, nlMa.containsMouse ? 0.55 : 0.35)
                     Behavior on color { ColorAnimation { duration: win.pal.dFast; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
                     Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                         id: nlText
                         anchors.centerIn: parent
                         text: "123"
-                        color: win.numLock ? win.pal.bg : Qt.alpha(win.pal.text, nlMa.containsMouse ? 0.8 : 0.5)
+                        color: win.numLock ? win.pal.bg : Qt.alpha(win.ac, nlMa.containsMouse ? 0.9 : 0.6)
                         font.family: win.pal.uiFont
                         font.pixelSize: Math.max(9, win.textPx - 4)
                         font.weight: Font.Medium
@@ -1024,15 +1096,17 @@ PanelWindow {
                     anchors.centerIn: parent
                     spacing: 4
                     Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; text: String.fromCodePoint(0xF051B); color: win.ac; font.family: win.pal.font; font.pixelSize: win.icoH; anchors.verticalCenter: parent.verticalCenter }
-                    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; text: win.focusText; color: win.pal.text; font.family: win.pal.uiFont; font.pixelSize: Math.max(10, win.textPx - 2); font.weight: Font.Medium; anchors.verticalCenter: parent.verticalCenter }
+                    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; text: win.focusText; color: win.ink; font.family: win.pal.uiFont; font.pixelSize: Math.max(10, win.textPx - 2); font.weight: Font.Medium; anchors.verticalCenter: parent.verticalCenter }
                 }
+                Breath { target: focusRow; active: win.breathe && focBox.on && !win.focusPaused && !win.vert; low: 0.55; period: 3200 }
+                Breath { target: focusCol; active: win.breathe && focBox.on && !win.focusPaused && win.vert; low: 0.55; period: 3200 }
                 Column {
                     id: focusCol
                     visible: win.vert
                     anchors.centerIn: parent
                     spacing: 2
                     Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; width: notch.bh; horizontalAlignment: Text.AlignHCenter; text: String.fromCodePoint(0xF051B); color: win.ac; font.family: win.pal.font; font.pixelSize: win.icoH }
-                    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; width: notch.bh; horizontalAlignment: Text.AlignHCenter; text: win.focusText; color: win.pal.text; font.family: win.pal.uiFont; font.pixelSize: Math.max(9, win.textPx - 4); font.weight: Font.Medium }
+                    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; width: notch.bh; horizontalAlignment: Text.AlignHCenter; text: win.focusText; color: win.ink; font.family: win.pal.uiFont; font.pixelSize: Math.max(9, win.textPx - 4); font.weight: Font.Medium }
                 }
             }
         }
@@ -1049,6 +1123,7 @@ PanelWindow {
                     anchors.centerIn: parent
                     width: bgIco.implicitWidth
                     height: bgIco.implicitHeight
+                    Breath { target: bgRow; active: win.breathe && win.bgCount > 0; low: 0.5; period: 2600 }
                     Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; id: bgIco; text: String.fromCodePoint(0xF003B); color: win.ac; font.family: win.pal.font; font.pixelSize: win.icoH }
                     // a dot on the icon's corner: something is running in the background (click to see what)
                     Rectangle {
@@ -1068,8 +1143,9 @@ PanelWindow {
             Item {
                 id: logoBox
                 readonly property int lg: win.rail ? win.rm.logo : win.icoH       // the arch logo does not grow with the other rail icons
-                implicitWidth: win.vert ? notch.bh : lg + (win.rail ? 14 : 8)
-                implicitHeight: win.vert ? lg + (win.rail ? 14 : 8) : notch.bh
+                // a split rail: the box is as wide as the logo, so the space to the pill's end and to the next widget is the same everywhere
+                implicitWidth: win.vert ? notch.bh : lg + (win.splitRail ? 4 : (win.rail ? 14 : 8))
+                implicitHeight: win.vert ? lg + (win.splitRail ? 4 : (win.rail ? 14 : 8)) : notch.bh
                 Rectangle {
                     anchors.centerIn: parent
                     width: Math.min(notch.bh - 4, lg + (win.rail ? 14 : 12))
@@ -1080,7 +1156,7 @@ PanelWindow {
                     Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                         anchors.centerIn: parent
                         text: String.fromCodePoint(0xF08C7)
-                        color: logoMa.containsMouse ? win.ac : (win.rail ? notch.railTint : Qt.alpha(win.pal.text, 0.85))
+                        color: logoMa.containsMouse ? win.ac : notch.railTint
                         font.family: win.pal.font
                         font.pixelSize: win.rail ? lg + 2 : Math.round(win.icoH * 1.1)
                         Behavior on color { ColorAnimation { duration: win.pal.dFast; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
@@ -1089,6 +1165,7 @@ PanelWindow {
                 MouseArea {
                     id: logoMa
                     anchors.fill: parent
+                    anchors.margins: win.splitRail ? -6 : 0
                     hoverEnabled: true
                     cursorShape: Qt.PointingHandCursor
                     onClicked: win.logoClicked()
@@ -1100,31 +1177,35 @@ PanelWindow {
         Component { id: cPower
             Item {
                 id: pwrBox
-                readonly property color errCol: win.pal.bad || "#f16061"
-                implicitWidth: win.vert ? notch.bh : win.icoH + (win.rail ? 14 : 8)
-                implicitHeight: win.vert ? win.icoH + (win.rail ? 14 : 8) : notch.bh
+                readonly property color tone: win.ac
+                // a split rail: the box is only as wide as the symbol (centred by what is drawn), like the battery and the Wi-Fi icon next to
+                // it, so the gaps between them are all the same (it used to keep 14 px of slack, which put it too far from the battery)
+                implicitWidth: win.vert ? notch.bh : (win.splitRail ? pwrIco.inkW : (win.rail ? win.icoH + 14 : pwrIco.inkW))
+                implicitHeight: win.vert ? (win.splitRail ? pwrIco.height + 4 : win.icoH + (win.rail ? 14 : 8)) : notch.bh
                 Rectangle {
                     anchors.centerIn: parent
                     width: Math.min(notch.bh - 4, win.icoH + (win.rail ? 14 : 12))
                     height: width
                     radius: width / 2
-                    color: pwrMa.containsMouse ? Qt.alpha(pwrBox.errCol, 0.20) : (win.rail ? "transparent" : Qt.alpha(pwrBox.errCol, 0.10))
+                    color: pwrMa.containsMouse ? Qt.alpha(pwrBox.tone, 0.20) : (win.rail ? "transparent" : Qt.alpha(pwrBox.tone, 0.10))
                     border.width: (!win.rail && pwrMa.containsMouse) ? 1 : 0
-                    border.color: Qt.alpha(pwrBox.errCol, 0.45)
+                    border.color: Qt.alpha(pwrBox.tone, 0.45)
                     Behavior on color { ColorAnimation { duration: win.pal.dFast; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
                     Behavior on border.color { ColorAnimation { duration: win.pal.dFast; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
-                    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
+                    InkIcon {
+                        id: pwrIco
                         anchors.centerIn: parent
-                        text: String.fromCodePoint(0xF0425)
-                        color: pwrBox.errCol
-                        font.family: win.pal.font
-                        font.pixelSize: win.rail ? win.rm.powerPx : Math.round(win.icoH * 1.05)
-                        font.weight: Font.DemiBold
+                        width: inkW
+                        glyph: String.fromCodePoint(0xF0425)
+                        color: pwrBox.tone
+                        fontFamily: win.pal.font
+                        px: win.rail ? win.rm.powerPx : Math.round(win.icoH * 1.05)
                     }
                 }
                 MouseArea {
                     id: pwrMa
                     anchors.fill: parent
+                    anchors.margins: (win.splitRail || !win.rail) ? -7 : 0
                     hoverEnabled: true
                     cursorShape: Qt.PointingHandCursor
                     onClicked: win.powerClicked()
@@ -1166,7 +1247,10 @@ PanelWindow {
             model: win.splitRail ? [leftZone, midBox, rightZone] : []
             delegate: Rectangle {
                 required property var modelData
-                readonly property real endPad: 6
+                required property int index
+                readonly property real endPad: 6 + win.zonePad          // the air between the pill's rounded end and the first widget
+                opacity: (index === 1 && win.seedHidden) ? 0 : 1
+                Behavior on opacity { SequentialAnimation { PauseAnimation { duration: win.seedHidden ? 0 : Math.round(win.pal.dClose * 0.65) } NumberAnimation { duration: 160; easing.type: Easing.OutCubic } } }
                 visible: modelData.along > 0
                 x: win.vert ? modelData.x : modelData.x - endPad
                 y: win.vert ? modelData.y - endPad : modelData.y
@@ -1184,8 +1268,8 @@ PanelWindow {
             spacing: win.zoneGap
             model: win.lay.left
             delegate: slotDelegate
-            x: win.vert ? notch.crossOff : notch.e + win.padX
-            y: win.vert ? notch.e + win.padX : notch.crossOff
+            x: win.vert ? notch.crossOff : notch.e + win.padX + win.zonePad
+            y: win.vert ? notch.e + win.padX + win.zonePad : notch.crossOff
         }
         Item {
             id: midBox
@@ -1194,6 +1278,8 @@ PanelWindow {
             height: win.vert ? along : win.bt
             x: win.vert ? notch.crossOff : Math.round(notch.width / 2 - width / 2)
             y: win.vert ? Math.round(notch.height / 2 - height / 2) : notch.crossOff
+            opacity: win.seedHidden ? 0 : 1
+            Behavior on opacity { SequentialAnimation { PauseAnimation { duration: win.seedHidden ? 0 : Math.round(win.pal.dClose * 0.65) } NumberAnimation { duration: 160; easing.type: Easing.OutCubic } } }
             BarFlow {
                 id: midZone
                 vert: win.vert
@@ -1205,7 +1291,7 @@ PanelWindow {
             // Not shown when the Stats widget is already placed on the bar: that one is always there.
             Item {
                 id: liveStats
-                readonly property bool want: win.showStats && win.lay.left.indexOf("stats") < 0 && win.lay.center.indexOf("stats") < 0 && win.lay.right.indexOf("stats") < 0
+                readonly property bool want: win.showStats && !BL.hasId(win.lay, "stats")
                 property real p: want ? 1 : 0
                 Behavior on p { NumberAnimation { duration: win.pal.dMed; easing.type: Easing.BezierSpline; easing.bezierCurve: win.pal.curve } }
                 readonly property real along: Math.round(p * statsLd.along)
@@ -1229,8 +1315,8 @@ PanelWindow {
             spacing: win.rightGap
             model: win.lay.right
             delegate: slotDelegate
-            x: win.vert ? notch.crossOff : notch.width - notch.e - win.padX - width
-            y: win.vert ? notch.height - notch.e - win.padX - height : notch.crossOff
+            x: win.vert ? notch.crossOff : notch.width - notch.e - win.padX - win.zonePad - width
+            y: win.vert ? notch.height - notch.e - win.padX - win.zonePad - height : notch.crossOff
         }
     }
 
