@@ -326,8 +326,8 @@ Scope {
     // so their width, inner padding and distance from the screen edge always match ----------
     readonly property int boxW: 392
     readonly property int boxPad: 20
-    readonly property int boxEdge: 24
-    readonly property int boxTop: 90         // top of the notification centre AND the console, so they line up
+    readonly property int boxEdge: 12        // a floating box: gap to the screen edge (was 24: too much air round it)
+    readonly property int boxTop: 68         // top of the notification centre AND the console, so they line up (was 90; clears the bar)
 
     // ---------- type ----------
     // icons / glyphs (Nerd Font)

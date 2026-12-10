@@ -45,6 +45,14 @@ Scope {
     property string ssid: ""
     property int notifCount: 0
     property bool clock24: true           // shell.qml: the bar's Time format (Settings > Bar > Clock), so both clocks agree
+    // the layout (Settings > Lock screen / the Login builder): classic = the look from before (all the items below), or hearth / ledger / constellation
+    // from LoginHearth.qml ... (the same files the login screen uses). shell.qml resolves them with LoginLayouts.js.
+    property string layoutId: "classic"
+    property var loginParts: ({})         // { clock, date, avatar, session, power, wifi, battery, keyboard, fingerprint }
+    readonly property var partsEff: { var o = {}; for (var k in loginParts) o[k] = loginParts[k]; o.power = loginParts.power !== false && allowPower; return o }   // the lock screen's own power switch also counts
+    property real clockScale: 1.0
+    property real dimLook: -1             // -1: the layout's own dimming
+    property var loginCustom: ({})        // the Custom layout's pieces (shell.qml: LL.custom, already checked)
     // Caps Lock: asked from Hyprland (hyprctl devices) a moment after each key and when the screen locks; shown under the password
     property bool capsOn: false
     Process {
@@ -235,6 +243,8 @@ Scope {
             // (with the login splash on, it starts when the splash hands over, so the splash plays on the bare, already locked surface)
             property real appear: 0
             NumberAnimation { id: appearAnim; target: surf; property: "appear"; from: 0; to: 1; duration: 1100; easing.type: Easing.OutCubic }
+            // the keyboard goes to the box of whichever layout is on
+            function focusInput() { if (root.layoutId === "classic") input.forceActiveFocus(); else loginLayer.focusInput() }
             Component.onCompleted: {
                 if (root.splashWanted) {
                     splashItem.start()
@@ -326,8 +336,8 @@ Scope {
                 anchors.fill: parent
                 hoverEnabled: true
                 acceptedButtons: Qt.AllButtons
-                onPositionChanged: input.forceActiveFocus()
-                onPressed: { root.switchOpen = false; input.forceActiveFocus() }
+                onPositionChanged: surf.focusInput()
+                onPressed: { root.switchOpen = false; surf.focusInput() }
             }
 
             // ---- your widgets (above the focus catcher, so the music buttons can be clicked; below the clock and the password, which always win)
@@ -347,6 +357,52 @@ Scope {
                 }
             }
 
+            // ---- the new layouts (LoginLayer.qml): the same files the login screen and the Login builder use
+            LoginState {
+                id: ls
+                pal: root.pal
+                layout: root.layoutId
+                parts: root.partsEff
+                custom: root.loginCustom
+                canPower: root.allowPower
+                clockScale: root.clockScale
+                dim: root.dimLook >= 0 ? root.dimLook : ({ hearth: 0.15, ledger: 0.45, constellation: 0.1, custom: 0.1 })[root.layoutId] || 0
+                now: clock.date
+                clock24: root.clock24
+                appear: surf.appear; energy: root.energy; kickTick: root.kickTick; shakeTick: root.shakeTick
+                users: [{ name: root.name, label: root.name, sub: "", avatar: root.avatarPath }]
+                userLabel: root.name; avatar: root.avatarPath
+                canSwitchMenu: root.allowSwitch
+                buffer: root.buffer; busy: root.busy; leaving: !root.locked
+                status: root.busy ? "Checking…" : (root.failure !== "" ? root.failure : (root.capsOn ? "Caps Lock is on" : ""))
+                statusKind: root.busy ? "" : (root.failure !== "" ? "bad" : (root.capsOn ? "caps" : ""))
+                wifiName: root.ssid
+                batText: root.hasBat ? root.batPct + "%" + (root.batCharging ? " · charging" : "") : ""
+                batLow: root.hasBat && !root.batCharging && root.batPct <= 15
+                sysmode: root.sysmode
+                menu: root.switchOpen ? "user" : ""
+                menuTitle: "Switch user"
+                menuItems: {
+                    var o = []
+                    for (var i = 0; i < root.sessions.length; i++) o.push({ label: root.sessions[i].user, sub: root.sessions[i].tty, showPic: false, current: false })
+                    o.push({ label: "Log in as someone else", sub: "", showPic: false, current: false })
+                    return o
+                }
+                powerAsk: root.powerArmed === "reboot" ? "Restart" : (root.powerArmed === "shutdown" ? "Shut down" : "")
+                onSubmit: root.tryUnlock()
+                onTyped: t => { root.buffer = t; root.kick(false) }
+                onMenuToggle: k => { if (k === "user") { root.switchOpen = !root.switchOpen; if (root.switchOpen) sessList.running = true } }
+                onMenuPick: i => { if (i < root.sessions.length) root.switchTo(root.sessions[i].id); else root.switchTo("") }
+                onUserPick: i => surf.focusInput()
+                onPowerPress: w => root.powerAct(w === "Sleep" ? "suspend" : (w === "Restart" ? "reboot" : "shutdown"))
+            }
+            LoginLayer { id: loginLayer; anchors.fill: parent; host: ls }
+
+            // ---- the classic layout: everything below up to the power button stays exactly as it was; it only hides while another layout is on
+            Item {
+                id: classicLayer
+                anchors.fill: parent
+                visible: root.layoutId === "classic"
             // ---- clock
             Column {
                 anchors.horizontalCenter: parent.horizontalCenter
@@ -410,7 +466,7 @@ Scope {
                         border.width: 1.5; border.color: Qt.alpha(root.pal.accent, 0.6)
                         ParallelAnimation {
                             loops: Animation.Infinite
-                            running: root.locked && root.pal.motion > 0.3
+                            running: root.layoutId === "classic" && root.locked && root.pal.motion > 0.3
                             NumberAnimation { target: ripple; property: "scale"; from: 1.0; to: 1.5; duration: 2800; easing.type: Easing.OutCubic }
                             NumberAnimation { target: ripple; property: "opacity"; from: 0.55; to: 0; duration: 2800; easing.type: Easing.OutQuad }
                         }
@@ -520,7 +576,7 @@ Scope {
 
                     // the password as dots: each one pops in with a little overshoot; they ripple while PAM checks
                     property real wave: 0
-                    NumberAnimation on wave { from: 0; to: 6.2832; duration: 900; loops: Animation.Infinite; running: root.busy }
+                    NumberAnimation on wave { from: 0; to: 6.2832; duration: 900; loops: Animation.Infinite; running: root.layoutId === "classic" && root.busy }
                     Row {
                         id: dotRow
                         anchors.centerIn: parent
@@ -570,7 +626,7 @@ Scope {
                         // Component.onCompleted: retry until the box really has focus, and re-take it whenever it is lost
                         Timer {
                             interval: 80; repeat: true
-                            running: root.locked && !input.activeFocus
+                            running: root.layoutId === "classic" && root.locked && !input.activeFocus
                             onTriggered: input.forceActiveFocus()
                         }
                     }
@@ -849,6 +905,8 @@ Scope {
                     }
                 }
             }
+
+            }   // classicLayer
 
             // sysmode tag, bottom centre
             Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;

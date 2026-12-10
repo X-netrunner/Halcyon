@@ -59,6 +59,7 @@ local glass = {
     ["island-barbuilder"] = 0.25,
     ["island-notifbuilder"] = 0.25,
     ["island-desktopbuilder"] = 0.25,
+    ["island-loginbuilder"] = 0.25,
     ["island-widgetbuilder"] = 0.25,
     ["island-startup"] = 0.25,
     ["island-calendar"] = 0.25,

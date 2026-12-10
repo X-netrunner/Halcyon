@@ -5,7 +5,8 @@
 #   2. Gaming mode: halcyon-tune wrote performance straight into the CPU / ASUS fan settings, behind power-profiles-daemon's back,
 #      so a lower profile picked now would only change the label. Picking anything below Performance hands those back first.
 #   3. sets the profile (and the vendor profile on ASUS, where asusd keeps a separate one per power source)
-#   4. watches for 40 s: if something puts another profile back, it is set again AND the log says who did it
+#   4. watches for about 6 minutes (long enough to outlast a charger being plugged in or out, which asusd / sysmode / TLP react to):
+#      if something puts another profile back, it is set again AND the log says who did it
 #      (~/.local/state/island/profile.log: send it if the profile still jumps back)
 p="${1:-}"
 case "$p" in power-saver|balanced|performance) ;; *) echo "usage: set-profile.sh power-saver|balanced|performance" >&2; exit 2 ;; esac
@@ -13,6 +14,8 @@ state="$HOME/.local/state/island"; mkdir -p "$state"; log="$state/profile.log"
 say() { printf '%s %s\n' "$(date +%T)" "$*" >> "$log"; }
 [ "$(wc -l < "$log" 2>/dev/null || echo 0)" -gt 200 ] && tail -n 100 "$log" > "$log.new" && mv "$log.new" "$log"
 
+# the pick is the user's and final: written down so the Auto daemon and anything else can see who decided
+printf '%s %s\n' "$p" "$(date +%s)" > "$state/power-pick" 2>/dev/null
 say "pick $p (gaming: $([ -f /dev/shm/halcyon-gamemode ] && echo on || echo off))"
 timeout 6 systemctl --user stop power-manager.service 2>/dev/null
 
@@ -29,7 +32,7 @@ apply
 
 # the watcher: detached, ends by itself
 (
-  for t in 1 2 5 10 20 40; do
+  for t in 1 2 5 10 20 40 60 90 120; do
     sleep "$t"
     now=$(powerprofilesctl get 2>/dev/null)
     if [ -n "$now" ] && [ "$now" != "$p" ]; then

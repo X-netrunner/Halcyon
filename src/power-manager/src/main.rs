@@ -1,6 +1,6 @@
 //! Halcyon Auto power manager.
 //!
-//! Wakes every 15 s (or immediately when a second instance pings the lock socket), works out the
+//! Wakes every 15 s (or immediately when a second instance pings the lock socket, or when the charger is plugged / unplugged: a kernel uevent), works out the
 //! right power mode from AC state, temperature, CPU/GPU load, input activity and what is on screen,
 //! and applies it: power-profiles-daemon profile, Hyprland refresh rate, NVIDIA runtime PM and the
 //! gaming tweaks. The current mode is published to `$XDG_RUNTIME_DIR/power-manager.state` for the island.
@@ -21,7 +21,7 @@ use std::os::unix::fs::{MetadataExt, OpenOptionsExt};
 use std::os::unix::net::{UnixListener, UnixStream};
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
-use std::time::{Duration, SystemTime, UNIX_EPOCH};
+use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 // ---------------------------------------------------------------------------------------------
 // Tunables
@@ -46,6 +46,8 @@ const GPU_IDLE_PCT: f64 = 5.0;
 /// Consecutive quiet polls before dropping to Idle (~45 s).
 const IDLE_POLLS_REQUIRED: u32 = 3;
 const POLL_MS: i32 = 15_000;
+/// After heavy load ends on AC, stay in performance this many more polls (~30 s) so a short pause between two bursts does not flap the profile.
+const PERF_HOLD_POLLS: u32 = 2;
 /// Re-enumerate input devices every N polls (~5 min) so hot-plugged mice/keyboards are picked up.
 const RESCAN_POLLS: u32 = 20;
 /// Ignore CPU deltas covering fewer than this many jiffies (an early wake-up would give noisy percentages).
@@ -89,6 +91,8 @@ enum PowerMode {
     ACPerformance,
     Idle,
     Gaming,
+    /// Gamemoded says a game runs, but the charger is out and Gaming mode was not asked for by hand: balanced, not performance.
+    GamingBattery,
     Thermal,
 }
 
@@ -101,6 +105,7 @@ impl PowerMode {
             PowerMode::ACPerformance => "ac-performance",
             PowerMode::Idle => "idle",
             PowerMode::Gaming => "gaming",
+            PowerMode::GamingBattery => "gaming-battery",
             PowerMode::Thermal => "thermal",
         }
     }
@@ -109,7 +114,7 @@ impl PowerMode {
     fn profile(self, ac: bool) -> &'static str {
         match self {
             PowerMode::Battery | PowerMode::Idle => "power-saver",
-            PowerMode::ACBalanced => "balanced",
+            PowerMode::ACBalanced | PowerMode::GamingBattery => "balanced",
             PowerMode::ACPerformance | PowerMode::Gaming => "performance",
             PowerMode::Thermal => {
                 if ac {
@@ -199,6 +204,28 @@ fn set_profile(profile: &str) {
         .args(["set", profile])
         .stdin(Stdio::null())
         .stdout(Stdio::null())
+        .status();
+}
+
+/// What power-profiles-daemon itself says (one short process: only used to confirm a suspected outside change).
+fn ppd_get() -> Option<String> {
+    let o = Command::new("powerprofilesctl")
+        .arg("get")
+        .stdin(Stdio::null())
+        .stderr(Stdio::null())
+        .output()
+        .ok()
+        .filter(|o| o.status.success())?;
+    let t = String::from_utf8_lossy(&o.stdout).trim().to_string();
+    (!t.is_empty()).then_some(t)
+}
+
+fn notify(body: &str) {
+    let _ = Command::new("notify-send")
+        .args(["-a", "Halcyon", "-i", "battery", "Power manager", body])
+        .stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .stderr(Stdio::null())
         .status();
 }
 
@@ -469,57 +496,108 @@ impl Hypr {
 // Sensors (all cached / allocation-free on the hot path)
 // ---------------------------------------------------------------------------------------------
 
-/// AC adapter `online` files, discovered once (and again only if they stop being readable).
+/// Is the machine on mains power? The battery's own status is asked first: it cannot be fooled, while a USB-C port
+/// (`ucsi-source-psy-*`, type USB) can report `online = 1` with nothing charging the laptop, which used to make Auto
+/// believe in a charger and pick Performance on battery. Only when the battery says Full / Not charging (or there is
+/// none to ask) do the adapter files decide: Mains first, USB / USB-PD ones only on a laptop that has no Mains adapter at all.
+/// A machine with no battery of its own (a desktop) is always on mains.
 struct Ac {
-    files: Vec<PathBuf>,
+    mains: Vec<PathBuf>,
+    usb: Vec<PathBuf>,
+    /// `status` of the machine's own batteries (not a wireless mouse's: those have scope = Device)
+    bats: Vec<PathBuf>,
+    scanned: bool,
 }
 
 impl Ac {
+    fn new() -> Self {
+        Ac {
+            mains: Vec::new(),
+            usb: Vec::new(),
+            bats: Vec::new(),
+            scanned: false,
+        }
+    }
+
     fn discover(&mut self) {
-        self.files.clear();
+        self.mains.clear();
+        self.usb.clear();
+        self.bats.clear();
+        self.scanned = true;
         let Ok(rd) = fs::read_dir("/sys/class/power_supply") else {
             return;
         };
         let mut b = [0u8; 16];
         for e in rd.flatten() {
             let dir = e.path();
-            let name = e.file_name();
-            let name = name.to_string_lossy();
-            let is_ac = name.starts_with("AC")
-                || name.starts_with("ADP")
-                || name.starts_with("ucsi")
-                || read_trim(dir.join("type"), &mut b).is_some_and(|t| {
-                    t.eq_ignore_ascii_case("Mains")
-                        || t.eq_ignore_ascii_case("USB")
-                        || t.eq_ignore_ascii_case("USB_PD")
-                });
-            if is_ac {
-                let online = dir.join("online");
-                if online.exists() {
-                    self.files.push(online);
+            let name = e.file_name().to_string_lossy().into_owned();
+            let kind = read_trim(dir.join("type"), &mut b)
+                .map(|t| t.to_ascii_lowercase())
+                .unwrap_or_default();
+            if kind == "battery" {
+                let device_scope = read_trim(dir.join("scope"), &mut b)
+                    .is_some_and(|s| s.eq_ignore_ascii_case("device"));
+                let status = dir.join("status");
+                if !device_scope && status.exists() {
+                    self.bats.push(status);
                 }
+                continue;
+            }
+            let online = dir.join("online");
+            if !online.exists() {
+                continue;
+            }
+            if kind == "mains" || name.starts_with("AC") || name.starts_with("ADP") {
+                self.mains.push(online);
+            } else if kind.starts_with("usb") || name.starts_with("ucsi") {
+                self.usb.push(online);
             }
         }
     }
 
     fn online(&mut self) -> bool {
-        if self.files.is_empty() {
+        if !self.scanned {
             self.discover();
         }
-        let mut b = [0u8; 8];
-        let mut readable = false;
-        for f in &self.files {
+        let mut b = [0u8; 16];
+
+        // 1. the battery knows best
+        let (mut charging, mut discharging, mut readable) = (false, false, false);
+        for f in &self.bats {
             if let Some(s) = read_trim(f, &mut b) {
                 readable = true;
-                if s == "1" {
-                    return true;
+                match s {
+                    "Charging" => charging = true,
+                    "Discharging" => discharging = true,
+                    _ => {}
                 }
             }
         }
-        if !readable {
-            self.files.clear();
+        if charging {
+            return true;
         }
-        false
+        if discharging {
+            return false;
+        }
+        if self.bats.is_empty() {
+            return true; // no battery of its own: always on mains
+        }
+        if !readable {
+            self.scanned = false; // the battery vanished (or was hot-plugged): look again next time
+        }
+
+        // 2. battery says Full / Not charging / unknown: the adapters decide
+        for f in &self.mains {
+            if read_trim(f, &mut b) == Some("1") {
+                return true;
+            }
+        }
+        if !self.mains.is_empty() {
+            return false;
+        }
+        self.usb
+            .iter()
+            .any(|f| read_trim(f, &mut b) == Some("1"))
     }
 }
 
@@ -845,10 +923,23 @@ fn json_int(j: &str) -> Option<i64> {
     }
 }
 
+#[derive(PartialEq, Clone, Copy)]
+enum GameSrc {
+    Flag,
+    Gamemoded,
+}
+
 struct Daemon {
     mode: Option<PowerMode>,
     idle_streak: u32,
     prof_tick: u32,
+    /// the profile this daemon last asked for, the kernel's reading right after, and whether somebody else changed it since
+    last_set: Option<&'static str>,
+    kernel_after_set: Option<&'static str>,
+    /// somebody else (you, a terminal, sysmode) changed the profile: Auto steps aside and exits, it never takes it back
+    yielded: bool,
+    perf_hold: u32,
+    last_ac: Option<bool>,
     gamemoded_pid: Option<i32>,
     state_path: String,
     state_tmp: String,
@@ -869,6 +960,11 @@ impl Daemon {
             mode: None,
             idle_streak: 0,
             prof_tick: 0,
+            last_set: None,
+            kernel_after_set: None,
+            yielded: false,
+            perf_hold: 0,
+            last_ac: None,
             gamemoded_pid: None,
             state_tmp: format!("{state_path}.tmp"),
             state_path,
@@ -878,7 +974,7 @@ impl Daemon {
                 path: None,
                 monitor_cfg: None,
             },
-            ac: Ac { files: Vec::new() },
+            ac: Ac::new(),
             temp: Temp { files: Vec::new() },
             cpu: Cpu {
                 prev: cpu_snapshot(),
@@ -910,10 +1006,19 @@ impl Daemon {
     }
 
     fn gaming_active(&mut self) -> bool {
+        self.gaming_source().is_some()
+    }
+
+    /// Why we think a game is on: Halcyon's Gaming mode (asked for by hand) or only Feral's gamemoded (a launcher option).
+    fn gaming_source(&mut self) -> Option<GameSrc> {
         // Halcyon's own gamemode flag: instant, no process lookup
         if Path::new(GAMEMODE_FLAG).exists() {
-            return true;
+            return Some(GameSrc::Flag);
         }
+        self.gamemoded_running().then_some(GameSrc::Gamemoded)
+    }
+
+    fn gamemoded_running(&mut self) -> bool {
         // gamemoded (Steam/Lutris launch options, `gamemoderun`) works under any shell
         let mut b = [0u8; 32];
         let running = match self.gamemoded_pid {
@@ -928,7 +1033,8 @@ impl Daemon {
         if !running {
             return false;
         }
-        let need_check = self.mode == Some(PowerMode::Gaming) || self.prof_tick.is_multiple_of(4);
+        let need_check = matches!(self.mode, Some(PowerMode::Gaming | PowerMode::GamingBattery))
+            || self.prof_tick.is_multiple_of(4);
         if !need_check {
             return false;
         }
@@ -945,7 +1051,8 @@ impl Daemon {
     }
 
     fn determine_mode(&mut self, ac: bool) -> PowerMode {
-        let gaming = self.gaming_active();
+        let game = self.gaming_source();
+        let gaming = game.is_some();
 
         // Thermal guard: hold throttled while hot, with hysteresis
         if let Some(t) = self.temp.read() {
@@ -962,7 +1069,14 @@ impl Daemon {
 
         if gaming {
             self.idle_streak = 0;
-            return PowerMode::Gaming;
+            self.perf_hold = 0;
+            // Gaming mode switched on by hand = performance, as asked. A game that only gamemoded noticed gets performance
+            // on the charger and a balanced profile on battery (power-saver would make it unplayable, performance drains it).
+            return if game == Some(GameSrc::Flag) || ac {
+                PowerMode::Gaming
+            } else {
+                PowerMode::GamingBattery
+            };
         }
 
         // Cheap telemetry every poll (the CPU delta and the input queue must be consumed each cycle) ...
@@ -982,12 +1096,19 @@ impl Daemon {
             } else {
                 self.idle_streak = 0;
             }
+            self.perf_hold = 0;
             return PowerMode::Battery;
         }
 
         // AC: heavy AI/compile/video work -> performance. (If we get past this, no heavy window exists.)
         if cpu > CPU_HEAVY_PCT || gpu > GPU_HEAVY_PCT || self.hypr.heavy_window() {
             self.idle_streak = 0;
+            self.perf_hold = PERF_HOLD_POLLS;
+            return PowerMode::ACPerformance;
+        }
+        // load just ended: hold performance a little so two bursts close together do not flap the profile
+        if self.mode == Some(PowerMode::ACPerformance) && self.perf_hold > 0 {
+            self.perf_hold -= 1;
             return PowerMode::ACPerformance;
         }
         if !input && quiet && !self.hypr.fullscreen() {
@@ -1002,18 +1123,39 @@ impl Daemon {
         PowerMode::ACBalanced
     }
 
-    /// Keep the power-profiles-daemon profile in line with the mode. `powerprofilesctl` is a Python
-    /// script (~100 ms of CPU per start), so it only runs when the kernel says the profile differs
-    /// (this also reverts external overrides, e.g. sysmode forcing performance). Without the
-    /// platform_profile file it runs on a mode change and then every 8th poll (~2 min).
-    fn sync_profile(&mut self, target: &str, changed: bool) {
+    /// Keep the power-profiles-daemon profile in line with the mode, and never fight you for it.
+    ///   * `powerprofilesctl` (a Python script, ~100 ms of CPU) only runs when the wanted profile changes, not every poll.
+    ///   * If the profile is no longer what this daemon set (you picked one, a terminal or sysmode changed it), that is
+    ///     YOUR decision: Auto does not put its own back. It steps aside (`yielded`) and exits; the island then shows Auto
+    ///     off and the profile that is really active. Turn Auto on again to hand control back.
+    fn sync_profile(&mut self, target: &'static str) {
         self.prof_tick = self.prof_tick.wrapping_add(1);
-        let needed = match active_profile() {
-            Some(p) => p != target,
-            None => changed || self.prof_tick.is_multiple_of(8),
-        };
-        if needed {
-            set_profile(target);
+        if self.yielded {
+            return;
+        }
+        if let Some(set) = self.last_set {
+            if self.externally_changed(set) {
+                self.yielded = true;
+                eprintln!("Profile changed from outside (was {set}): Auto steps aside.");
+                notify("Auto stepped aside: the power profile was changed by you, so it stays as you set it. Turn Auto on again to hand control back.");
+                return;
+            }
+            if set == target {
+                return;
+            }
+        }
+        set_profile(target);
+        self.last_set = Some(target);
+        self.kernel_after_set = active_profile();
+    }
+
+    /// Has anything but this daemon changed the profile since it last set one? The kernel's reading is compared with the
+    /// one taken right after our own change (free); only when that moved is power-profiles-daemon asked to confirm. Without
+    /// a kernel file, it is asked every 8th poll.
+    fn externally_changed(&mut self, set: &str) -> bool {
+        match (active_profile(), self.kernel_after_set) {
+            (Some(now), Some(then)) => now != then && ppd_get().is_some_and(|p| p != set),
+            _ => self.prof_tick.is_multiple_of(8) && ppd_get().is_some_and(|p| p != set),
         }
     }
 
@@ -1122,7 +1264,10 @@ impl Daemon {
                 self.hypr.set_refresh(false);
                 self.gpu_runtime_pm(true);
             }
-            PowerMode::ACBalanced | PowerMode::ACPerformance | PowerMode::Gaming => {
+            PowerMode::ACBalanced
+            | PowerMode::ACPerformance
+            | PowerMode::Gaming
+            | PowerMode::GamingBattery => {
                 self.hypr.set_refresh(true);
                 self.gpu_runtime_pm(false);
             }
@@ -1145,13 +1290,23 @@ impl Daemon {
         let mode = self.determine_mode(ac);
         let changed = self.mode != Some(mode);
         let profile = mode.profile(ac);
+        self.last_ac = Some(ac);
 
-        self.sync_profile(profile, changed);
+        self.sync_profile(profile);
+        if self.yielded {
+            return;
+        }
         if changed {
             self.apply_mode(mode);
             self.mode = Some(mode);
         }
         self.write_state(mode.name(), profile);
+    }
+
+    /// Did the charger go in or out since the last tick? (checked on every power-supply uevent; costs a few tiny reads)
+    fn ac_changed(&mut self) -> bool {
+        let now = self.ac.online();
+        self.last_ac != Some(now)
     }
 
     /// Never leave apps frozen / animations off if we are stopped while gaming.
@@ -1185,6 +1340,62 @@ fn termination_signalfd() -> RawFd {
     }
 }
 
+/// Kernel uevents (netlink group 1, readable without root): the charger going in or out arrives as a `power_supply`
+/// event, so Auto reacts at once instead of up to 15 s later, and the poll timer can stay slow. -1 when unavailable
+/// (poll() ignores a negative fd, and the timer alone still works).
+fn uevent_socket() -> RawFd {
+    // SAFETY: socket/bind are given a zeroed sockaddr_nl of the right size; the fd is closed again if bind fails.
+    unsafe {
+        let fd = libc::socket(
+            libc::AF_NETLINK,
+            libc::SOCK_DGRAM | libc::SOCK_CLOEXEC | libc::SOCK_NONBLOCK,
+            libc::NETLINK_KOBJECT_UEVENT,
+        );
+        if fd < 0 {
+            return -1;
+        }
+        let mut addr: libc::sockaddr_nl = std::mem::zeroed();
+        addr.nl_family = libc::AF_NETLINK as libc::sa_family_t;
+        addr.nl_groups = 1;
+        let rc = libc::bind(
+            fd,
+            &addr as *const libc::sockaddr_nl as *const libc::sockaddr,
+            std::mem::size_of::<libc::sockaddr_nl>() as libc::socklen_t,
+        );
+        if rc < 0 {
+            libc::close(fd);
+            return -1;
+        }
+        fd
+    }
+}
+
+/// Read every queued uevent; true if any of them was about a power supply.
+fn drain_power_uevents(fd: RawFd) -> bool {
+    const NEEDLE: &[u8] = b"SUBSYSTEM=power_supply";
+    let mut buf = [0u8; 2048];
+    let mut seen = false;
+    for _ in 0..256 {
+        // SAFETY: the pointer and length describe the live `buf`.
+        let n = unsafe { libc::recv(fd, buf.as_mut_ptr().cast(), buf.len(), libc::MSG_DONTWAIT) };
+        if n < 0 {
+            // a queue overflow (ENOBUFS) may have eaten a power event: assume one; anything else (EAGAIN) = drained
+            if io::Error::last_os_error().raw_os_error() == Some(libc::ENOBUFS) {
+                seen = true;
+                continue;
+            }
+            break;
+        }
+        if n == 0 {
+            break;
+        }
+        if buf[..n as usize].windows(NEEDLE.len()).any(|w| w == NEEDLE) {
+            seen = true;
+        }
+    }
+    seen
+}
+
 fn main() {
     let runtime = runtime_dir();
     let lock_path = format!("{runtime}/power-manager.lock.sock");
@@ -1206,6 +1417,7 @@ fn main() {
     let _ = listener.set_nonblocking(true);
 
     let sfd = termination_signalfd();
+    let ufd = uevent_socket();
     let mut pfds = [
         libc::pollfd {
             fd: listener.as_raw_fd(),
@@ -1217,6 +1429,11 @@ fn main() {
             events: libc::POLLIN,
             revents: 0,
         }, // a negative fd is ignored by poll()
+        libc::pollfd {
+            fd: ufd,
+            events: libc::POLLIN,
+            revents: 0,
+        },
     ];
 
     println!("Power Manager Daemon started...");
@@ -1224,13 +1441,24 @@ fn main() {
     daemon.recover();
     daemon.write_state("starting", "-");
 
+    let poll_every = Duration::from_millis(POLL_MS as u64);
+    let mut next_tick = Instant::now();
     loop {
-        daemon.tick();
+        if Instant::now() >= next_tick {
+            daemon.tick();
+            if daemon.yielded {
+                break; // you changed the profile yourself: Auto leaves it alone and exits (see sync_profile)
+            }
+            next_tick = Instant::now() + poll_every;
+        }
 
-        pfds[0].revents = 0;
-        pfds[1].revents = 0;
+        for p in pfds.iter_mut() {
+            p.revents = 0;
+        }
+        let wait = next_tick.saturating_duration_since(Instant::now());
+        let wait_ms = wait.as_millis().min(POLL_MS as u128) as i32;
         // SAFETY: pointer and length come from the same live pollfd array.
-        let n = unsafe { libc::poll(pfds.as_mut_ptr(), 2, POLL_MS) };
+        let n = unsafe { libc::poll(pfds.as_mut_ptr(), pfds.len() as libc::nfds_t, wait_ms) };
         if n > 0 {
             if pfds[1].revents & libc::POLLIN != 0 {
                 println!("Received termination signal, cleaning up...");
@@ -1242,15 +1470,29 @@ fn main() {
                     let _ = s.set_nonblocking(true);
                     let _ = s.read(&mut [0u8; 8]);
                 }
+                next_tick = Instant::now();
+            }
+            if pfds[2].revents & libc::POLLIN != 0 {
+                // a charger plugged / unplugged: look again now. Battery-percentage events change nothing and cost only this check.
+                if drain_power_uevents(ufd) && daemon.ac_changed() {
+                    next_tick = Instant::now();
+                }
+            } else if pfds[2].revents & (libc::POLLERR | libc::POLLHUP | libc::POLLNVAL) != 0 {
+                pfds[2].fd = -1; // a broken socket must not spin the loop: the timer alone carries on
             }
         }
     }
 
     daemon.shutdown();
     let _ = fs::remove_file(&lock_path);
-    if sfd >= 0 {
-        // SAFETY: sfd came from termination_signalfd and is closed exactly once here.
-        unsafe { libc::close(sfd) };
+    // SAFETY: both fds were opened above and are closed exactly once here.
+    unsafe {
+        if sfd >= 0 {
+            libc::close(sfd);
+        }
+        if ufd >= 0 {
+            libc::close(ufd);
+        }
     }
 }
 

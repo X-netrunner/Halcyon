@@ -40,7 +40,7 @@ function defaults() {
 }
 
 function clamp(k, v) {
-    var lim = limits[k], n = Math.round(Number(v))
+    var lim = limits[k], n = Math.round(Number(v) * 100) / 100
     if (isNaN(n)) return defaults()[k]
     return Math.max(lim[0], Math.min(lim[1], n))
 }

@@ -6,10 +6,12 @@ import QtQuick.Layouts
 import "WidgetData.js" as WD
 
 // The widget builder window (Settings > Appearance > Widget builder, or the Widgets tab of `>builder`). It is about ONE widget at a time:
-//   Left:    your widgets (click one to work on it) and "Add a widget" with every kind there is.
-//   Middle:  the picked widget, life size, exactly as it will look on the desktop.
-//   Right:   its layout (style), its options, its size, its look (box, colours, font, text size), saved styles of your own,
-//            and a quick place on the screen. Where everything sits overall is the Desktop builder's job.
+//   Left:    your widgets and "Add a widget" with every kind there is. Nothing is picked when the window opens; click a widget to
+//            work on it, click it again to let go.
+//   Middle:  only while a widget is picked (it slides in): its layout (style), its options, its size, its look (box, colours,
+//            font, text size), saved styles of your own, and a quick place on the screen. Where everything sits overall is
+//            the Desktop builder's job.
+//   Right:   the picked widget, life size, exactly as it will look on the desktop (the catalog while adding one).
 // Every change is saved and shows on the real desktop at once (changed("deskWidgets", layout) / changed("deskStyles", list)).
 // The switch in the header picks WHICH screen's widgets you shape: the desktop's (opt.deskWidgets) or the lock screen's (opt.lockDeskWidgets, only the
 // types WidgetData.js allows there). The saved looks (deskStyles) are shared by both.
@@ -50,7 +52,7 @@ Item {
     readonly property var curLook: WD.look(cur ? cur.look : null)
     readonly property var curType: cur ? WD.typeOf(cur.type) : null
 
-    function select(uid) { sel = uid; adding = false }
+    function select(uid) { sel = (sel === uid && !adding) ? "" : uid; adding = false }      // the picked one again = let go
 
     // links: this widget follows another one (same width, same size, a fixed gap; see WidgetData.js)
     readonly property string curLinkTo: cur && cur.link ? cur.link : ""
@@ -92,11 +94,10 @@ Item {
     function setLinkTo(to) { edit(WD.setLink(layout, sel, to, curLinkSide, curLinkGap), false) }
     function setLinkSlot(n) { edit(WD.setLinkSlot(layout, sel, n), false) }
     function setLinkV(side, gap, live) { edit(WD.setLink(layout, sel, curLinkTo, side, gap), live === true) }
-    // the picked one disappeared (or nothing is picked yet): pick the first
-    onLayoutChanged: if (WD.find(layout, sel) === null) sel = layout.items.length ? layout.items[0].uid : ""
+    // the picked one disappeared: nothing is picked (nothing is picked either when the window opens)
+    onLayoutChanged: if (sel !== "" && WD.find(layout, sel) === null) sel = ""
     // the other screen's list: send what a slider had waiting (it still carries its own key), then start on that list's first widget
-    onTargetChanged: { flushLive(); livePending = null; adding = false; sel = layout.items.length ? layout.items[0].uid : "" }
-    Component.onCompleted: if (sel === "" && layout.items.length) sel = layout.items[0].uid
+    onTargetChanged: { flushLive(); livePending = null; adding = false; sel = "" }
 
     // sliders send a value for every pixel: pass the first at once, then at most one every 70 ms, ending on the last
     property var pending: ({})
@@ -179,12 +180,15 @@ Item {
         id: card
         pal: root.pal
         anchors.centerIn: parent
-        width: Math.min(parent.width - root.pal.bwSideGap * 2, root.pal.bwMaxW)
-        height: Math.min(parent.height - root.pal.bwVertGap, root.pal.bwMaxH)
+        // roomier than the other windows: the list, the controls and a real preview side by side
+        width: Math.min(parent.width - root.pal.bwSideGap * 2, Math.max(root.pal.bwMaxW, 1560))
+        height: Math.min(parent.height - root.pal.bwVertGap, Math.max(root.pal.bwMaxH, 900))
         radius: root.pal.rXl
         opacityBody: root.pal.solid ? 1 : root.pal.bwBody
         border.color: root.pal.calm ? root.pal.line : Qt.alpha(root.pal.accent, 0.35)
         scale: root.open ? 1 : 0.96
+        opacity: root.open ? 1 : 0
+        Behavior on opacity { NumberAnimation { duration: root.pal.dSlow; easing.type: Easing.OutCubic } }
         Behavior on scale { NumberAnimation { duration: root.pal.dSlow; easing.type: Easing.BezierSpline; easing.bezierCurve: root.pal.curve } }
         MouseArea { anchors.fill: parent; onPressed: m => { root.forceActiveFocus(); m.accepted = true } }
 
@@ -219,17 +223,19 @@ Item {
 
             BuilderTabs { pal: root.pal; current: "widget"; onPicked: k => root.tabPicked(k) }
 
-            RowLayout {
+            // the preview takes the whole window; the list floats at its left, the picked widget's options slide in at its right
+            Item {
+                id: area
                 Layout.fillWidth: true
                 Layout.fillHeight: true
-                spacing: 24
 
                 // ================================================= left: the list
                 Rectangle {
-                    Layout.fillHeight: true
-                    Layout.preferredWidth: 260
+                    z: 2
+                    anchors { left: parent.left; top: parent.top; bottom: parent.bottom; margins: 12 }
+                    width: 260
                     radius: root.pal.rLg
-                    color: Qt.alpha(root.pal.bg, 0.35)
+                    color: Qt.alpha(root.pal.bg, 0.88)
                     border.width: root.pal.calm ? 0 : 1; border.color: root.pal.lineTint
 
                     ColumnLayout {
@@ -283,6 +289,7 @@ Item {
                                             x: rowD.grouped ? 14 : 0; y: rowD.hdr
                                             width: rowD.width - x; height: 44; radius: 12
                                             color: rowD.on ? Qt.alpha(root.pal.accent, 0.18) : (lm.containsMouse ? Qt.alpha(root.pal.surfaceHi, 0.8) : Qt.alpha(root.pal.surface, 0.5))
+                                            Behavior on color { ColorAnimation { duration: root.pal.dMed } }
                                             border.width: root.pal.calm ? 0 : 1; border.color: rowD.on ? Qt.alpha(root.pal.accent, 0.5) : (rowD.grouped ? Qt.alpha(rowD.grpCol, 0.35) : root.pal.lineSoft)
                                             Row {
                                                 anchors.fill: parent; anchors.leftMargin: 12; anchors.rightMargin: 10
@@ -329,178 +336,30 @@ Item {
                     }
                 }
 
-                // ================================================= middle: the widget, life size, or the catalog
-                Rectangle {
-                    id: stage
-                    Layout.fillHeight: true
-                    Layout.fillWidth: true
-                    Layout.preferredWidth: 420
-                    radius: root.pal.rLg
-                    color: Qt.alpha(root.pal.bg, 0.55)
-                    border.width: root.pal.calm ? 0 : 1; border.color: root.pal.lineTint
+                // ================================================= middle: the controls of the picked widget, in four calm tabs (slide in only while one is picked)
+                Item {
+                    id: ctlWrap
+                    z: 3
+                    anchors { top: parent.top; bottom: parent.bottom; right: parent.right; margins: 12 }
+                    readonly property bool shown: root.cur !== null && !root.adding
+                    property real w: shown ? 520 : 0
+                    Behavior on w { NumberAnimation { duration: root.pal.dSlow; easing.type: Easing.BezierSpline; easing.bezierCurve: root.pal.curve } }
+                    width: w
+                    visible: w > 0.5
                     clip: true
+                    opacity: Math.min(1, w / 520 * 1.5)
                     Rectangle {
-                        z: 5
-                        anchors.left: parent.left; anchors.bottom: parent.bottom; anchors.margins: 14
-                        width: capT.implicitWidth + 20; height: 24; radius: 12
-                        color: Qt.alpha(root.pal.bg, 0.7)
-                        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; id: capT; anchors.centerIn: parent; text: root.adding ? "Add a widget" : "Live preview · life size"; color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: 11 }
+                        anchors.fill: parent
+                        radius: root.pal.rLg
+                        color: Qt.alpha(root.pal.bg, 0.92)
+                        border.width: 1; border.color: root.pal.lineTint
                     }
-
-                    // the backdrop: your wallpaper, dimmed the way the desktop dims it (Settings > Widget builder > Dim the wallpaper),
-                    // so the preview shows the widget as it really sits; a soft accent wash when there is no picture
-                    Rectangle {
-                        anchors.fill: parent; anchors.margins: 1; radius: root.pal.rLg
-                        visible: !root.adding
-                        gradient: Gradient {
-                            GradientStop { position: 0; color: Qt.alpha(root.pal.accent, 0.10) }
-                            GradientStop { position: 1; color: Qt.alpha(root.pal.accent2, 0.06) }
-                        }
-                    }
-                    // (rounded like the box it sits in; Softened blurs and darkens it so the widget stands out, and the
-                    //  colours you are matching still show through; Plain leaves the picture out)
-                    ClippingRectangle {
-                        anchors.fill: parent; anchors.margins: 1
-                        radius: Math.max(0, stage.radius - 1)
-                        color: "transparent"
-                        visible: !root.adding && !root.lockT && root.pvBack !== "plain" && (root.liveSky || (root.backPath !== "" && wallPv.status === Image.Ready))
-                        Loader {
-                            anchors.fill: parent
-                            active: root.open && root.liveSky
-                            sourceComponent: LiveSky { pal: root.pal }
-                            layer.enabled: root.pvBack === "soft"
-                            layer.effect: MultiEffect { blurEnabled: true; blurMax: 24; blur: 0.5; saturation: -0.1; autoPaddingEnabled: false }
-                        }
-                        Image {
-                            id: wallPv
-                            anchors.fill: parent
-                            layer.enabled: root.pvBack === "soft"
-                            layer.effect: MultiEffect { blurEnabled: true; blurMax: 24; blur: 0.5; saturation: -0.1; autoPaddingEnabled: false }
-                            visible: !root.liveSky
-                            source: root.backPath !== "" && root.open && !root.liveSky ? "file://" + encodeURI(root.backPath).replace(/#/g, "%23").replace(/\?/g, "%3F") : ""
-                            sourceSize: Qt.size(Math.max(1, Math.round(width)), Math.max(1, Math.round(height)))
-                            fillMode: Image.PreserveAspectCrop
-                            asynchronous: true
-                            cache: false
-                        }
-                        Rectangle {
-                            anchors.fill: parent
-                            color: "black"
-                            readonly property string mode: (root.opt && root.opt.widgetDim) || "wall"
-                            opacity: (mode === "off" ? 0.08 : Math.max(0.1, Math.min(0.8, root.opt && root.opt.widgetDimAmt !== undefined ? Number(root.opt.widgetDimAmt) : 0.35)))
-                                     + (root.pvBack === "soft" ? 0.12 : 0)
-                        }
-                    }
-                    // what is behind the preview
-                    Row {
-                        z: 6
-                        visible: !root.adding && (root.wallpaper !== "" || root.liveSky) && !root.lockT
-                        anchors { top: parent.top; right: parent.right; margins: 12 }
-                        spacing: 2
-                        Rectangle {
-                            width: pbRow.implicitWidth + 8; height: 30; radius: 15
-                            color: Qt.alpha(root.pal.bg, 0.72)
-                            Row {
-                                id: pbRow
-                                anchors.centerIn: parent
-                                spacing: 2
-                                Repeater {
-                                    model: [["wall", "Wallpaper"], ["soft", "Softened"], ["plain", "Plain"]]
-                                    delegate: Rectangle {
-                                        id: pbB
-                                        required property var modelData
-                                        readonly property bool on: root.pvBack === modelData[0]
-                                        width: pbT.implicitWidth + 20; height: 24; radius: 12
-                                        color: on ? Qt.alpha(root.pal.accent, 0.22) : (pbMa.containsMouse ? Qt.alpha(root.pal.text, 0.08) : "transparent")
-                                        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; id: pbT; anchors.centerIn: parent; text: pbB.modelData[1]; color: pbB.on ? root.pal.accent : root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: 11; font.weight: pbB.on ? Font.Medium : Font.Normal }
-                                        MouseArea { id: pbMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.changed("wbPreviewBack", pbB.modelData[0]) }
-                                    }
-                                }
-                            }
-                        }
-                    }
-                    Item {
-                        visible: !root.adding && root.cur !== null
-                        anchors.centerIn: parent
-                        width: pv.vw; height: pv.vh
-                        WidgetHost {
-                            id: pv
-                            pal: root.pal
-                            env: root.env
-                            item: root.cur
-                            // a linked widget is previewed in its group's colours (the group's area is not known here: the whole picture is)
-                            leadLook: root.cur && root.curLook.groupColours && WD.linkRoot(root.layout, root.sel) !== root.sel ? (WD.find(root.layout, WD.linkRoot(root.layout, root.sel)) || {}).look || {} : null
-                            groupHosts: leadLook !== null ? [pv, pv] : []
-                            preview: true
-                            inert: root.lockT
-                            lockLum: (root.lockT && root.env && root.env.lockBackLum !== undefined) ? root.env.lockBackLum : -1
-                            shown: root.open
-                        }
-                    }
-                    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
-                        visible: !root.adding && root.cur === null
-                        anchors.centerIn: parent
-                        text: "Add a widget to start"
-                        color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: root.pal.tTitle
-                    }
-                    // (the kind's hint now sits under "Layout" in the Content tab)
-
-                    // the catalog
-                    Flickable {
-                        visible: root.adding
-                        anchors.fill: parent; anchors.margins: 28; anchors.bottomMargin: 48
-                        contentWidth: width
-                        contentHeight: cat.implicitHeight + 8
-                        clip: true
-                        boundsBehavior: Flickable.StopAtBounds
-                        Column {
-                            id: cat
-                            width: parent.width
-                            spacing: 24
-                            Repeater {
-                                model: WD.cats
-                                delegate: Column {
-                                    id: catGroup
-                                    required property var modelData
-                                    readonly property var kinds: WD.catalog.filter(function (t) { return t.cat === modelData[0] })
-                                    visible: kinds.length > 0
-                                    width: cat.width
-                                    spacing: 8
-                                    NbCap { pal: root.pal; text: root.pal.cap(modelData[1]) }
-                                    Flow {
-                                        width: parent.width
-                                        spacing: 8
-                                        Repeater {
-                                            model: catGroup.kinds
-                                            delegate: Rectangle {
-                                                required property var modelData
-                                                readonly property bool priv: root.lockT && WD.lockPrivateOf(modelData.id) !== ""
-                                                width: 188; height: 44; radius: 12
-                                                color: am.containsMouse ? Qt.alpha(root.pal.surfaceHi, 0.9) : Qt.alpha(root.pal.surface, 0.6)
-                                                border.width: 1; border.color: am.containsMouse ? Qt.alpha(root.pal.accent, 0.5) : root.pal.lineSoft
-                                                Row {
-                                                    anchors.verticalCenter: parent.verticalCenter
-                                                    x: 14; spacing: 10
-                                                    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; anchors.verticalCenter: parent.verticalCenter; text: String.fromCodePoint(modelData.icon); color: root.pal.accent; font.family: root.pal.font; font.pixelSize: 18 }
-                                                    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; anchors.verticalCenter: parent.verticalCenter; text: modelData.name; color: root.pal.text; font.family: root.pal.uiFont; font.pixelSize: root.pal.tBody; font.weight: Font.Medium; elide: Text.ElideRight; width: parent.parent.priv ? 100 : 132 }
-                                                }
-                                                Rectangle { visible: parent.priv; anchors.right: parent.right; anchors.rightMargin: 10; anchors.verticalCenter: parent.verticalCenter; width: 6; height: 6; radius: 3; color: root.pal.warn }
-                                                MouseArea { id: am; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.addWidget(modelData.id) }
-                                            }
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-
-                // ================================================= right: the controls, in four calm tabs
                 ColumnLayout {
-                    Layout.fillHeight: true
-                    Layout.preferredWidth: 480
-                    Layout.maximumWidth: 480
-                    visible: root.cur !== null && !root.adding
+                    // fixed width, so the controls slide in instead of re-wrapping while the panel grows
+                    width: 492
+                    height: parent.height - 28
+                    y: 14
+                    x: 14 - 40 * (1 - Math.min(1, ctlWrap.w / 520))
                     spacing: 14
 
                     // the widget's name and its show / hide switch, then the tabs
@@ -542,6 +401,8 @@ Item {
                             id: cc
                             width: ctl.width - 10
                             spacing: 14
+                            Connections { target: root; function onTabChanged() { tabIn.restart() } }
+                            NumberAnimation { id: tabIn; target: cc; property: "opacity"; from: 0; to: 1; duration: root.pal.dMed; easing.type: Easing.OutCubic }
 
                             // ======================= Content: what it shows
                             WbSection {
@@ -587,7 +448,7 @@ Item {
                                             id: oSlider
                                             NbSlider {
                                                 pal: root.pal; label: ol.o.label; from: ol.o.min; to: ol.o.max; unit: ol.o.unit
-                                                value: Math.round(Number(ol.val))
+                                                value: Number(ol.val)
                                                 onPicked: v => root.setOptV(ol.o.k, v, true)
                                             }
                                         }
@@ -638,7 +499,7 @@ Item {
                                     enabled: root.curLinkTo === ""
                                     opacity: enabled ? 1 : 0.45
                                     pal: root.pal; label: "Size"; from: 50; to: 250; unit: " %"
-                                    value: Math.round((root.cur ? root.cur.scale : 1) * 100)
+                                    value: (root.cur ? root.cur.scale : 1) * 100
                                     onPicked: v => root.edit(WD.setScale(root.layout, root.sel, v / 100), true)
                                 }
                                 // the nine spots as a small screen (16:10)
@@ -711,7 +572,7 @@ Item {
                                         Layout.fillWidth: true
                                         spacing: 2
                                         Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; width: parent.width; text: "Same colours as its group"; color: root.pal.text; font.family: root.pal.uiFont; font.pixelSize: root.pal.tBody }
-                                        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; width: parent.width; text: "Takes the colours of the first widget of the group and reads the wallpaper behind the whole group, so linked widgets never split into different colours."; color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: 11; wrapMode: Text.WordWrap; lineHeight: 1.15 }
+                                        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; width: parent.width; text: "Linked widgets share one colour."; color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: 11; wrapMode: Text.WordWrap; lineHeight: 1.15 }
                                     }
                                     Toggle { pal: root.pal; on: root.curLook.groupColours; onToggled: root.setLookV("groupColours", !root.curLook.groupColours) }
                                 }
@@ -751,7 +612,7 @@ Item {
                                     Layout.fillWidth: true
                                     visible: root.curLook.surface !== "clear"
                                     pal: root.pal; label: "Opacity"; from: 0; to: 100; unit: " %"
-                                    value: Math.round(root.curLook.op * 100)
+                                    value: root.curLook.op * 100
                                     onPicked: v => root.setLookV("op", v / 100, true)
                                 }
                                 NbSlider {
@@ -781,13 +642,13 @@ Item {
                                 NbSlider {
                                     Layout.fillWidth: true
                                     pal: root.pal; label: "Size"; from: 60; to: 180; unit: " %"
-                                    value: Math.round(root.curLook.fs * 100)
+                                    value: root.curLook.fs * 100
                                     onPicked: v => root.setLookV("fs", v / 100, true)
                                 }
                                 NbSlider {
                                     Layout.fillWidth: true
                                     pal: root.pal; label: "Readability"; from: 0; to: 100; unit: " %"; zeroText: "Off"
-                                    value: Math.round(root.curLook.contrast * 100)
+                                    value: root.curLook.contrast * 100
                                     onPicked: v => root.setLookV("contrast", v / 100, true)
                                 }
                             }
@@ -802,7 +663,7 @@ Item {
                                         Layout.fillWidth: true
                                         spacing: 2
                                         Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; width: parent.width; text: "Follow the wallpaper accent"; color: root.pal.text; font.family: root.pal.uiFont; font.pixelSize: root.pal.tBody }
-                                        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; width: parent.width; text: "Text, bars and box change with every wallpaper."; color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: 11; wrapMode: Text.WordWrap }
+                                        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; width: parent.width; text: "Colours follow each wallpaper."; color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: 11; wrapMode: Text.WordWrap }
                                     }
                                     Toggle { pal: root.pal; on: root.curLook.match; onToggled: root.setLookV("match", !root.curLook.match) }
                                 }
@@ -871,7 +732,7 @@ Item {
                                 NbSlider {
                                     Layout.fillWidth: true
                                     pal: root.pal; label: "Colour depth"; from: 0; to: 100; unit: " %"; zeroText: "Plain"
-                                    value: Math.round(root.curLook.depth * 100)
+                                    value: root.curLook.depth * 100
                                     onPicked: v => root.setLookV("depth", v / 100, true)
                                 }
                             }
@@ -893,7 +754,7 @@ Item {
                             // ======================= Styles: ready-made and your own
                             WbSection {
                                 visible: root.tab === "styles"
-                                pal: root.pal; title: "Ready-made"; sub: "One click puts that look on this widget."
+                                pal: root.pal; title: "Ready-made"; sub: "One click applies it."
                                 Flow {
                                     Layout.fillWidth: true
                                     spacing: 8
@@ -935,7 +796,181 @@ Item {
                         }
                     }
                 }
-                Item { visible: root.cur === null && !root.adding; Layout.preferredWidth: 480; Layout.fillHeight: true }
+                }
+                // ================================================= right: the widget, life size, or the catalog
+                Rectangle {
+                    id: stage
+                    z: 0
+                    anchors.fill: parent
+                    radius: root.pal.rLg
+                    color: Qt.alpha(root.pal.bg, 0.55)
+                    border.width: root.pal.calm ? 0 : 1; border.color: root.pal.lineTint
+                    clip: true
+                    Rectangle {
+                        z: 5
+                        anchors.left: parent.left; anchors.bottom: parent.bottom; anchors.leftMargin: 290; anchors.bottomMargin: 14
+                        width: capT.implicitWidth + 20; height: 24; radius: 12
+                        color: Qt.alpha(root.pal.bg, 0.7)
+                        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; id: capT; anchors.centerIn: parent; text: root.adding ? "Add a widget" : "Preview"; color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: 11 }
+                    }
+
+                    // the backdrop: your wallpaper, dimmed the way the desktop dims it (Settings > Widget builder > Dim the wallpaper),
+                    // so the preview shows the widget as it really sits; a soft accent wash when there is no picture
+                    Rectangle {
+                        anchors.fill: parent; anchors.margins: 1; radius: root.pal.rLg
+                        visible: !root.adding
+                        gradient: Gradient {
+                            GradientStop { position: 0; color: Qt.alpha(root.pal.accent, 0.10) }
+                            GradientStop { position: 1; color: Qt.alpha(root.pal.accent2, 0.06) }
+                        }
+                    }
+                    // (rounded like the box it sits in; Softened blurs and darkens it so the widget stands out, and the
+                    //  colours you are matching still show through; Plain leaves the picture out)
+                    ClippingRectangle {
+                        anchors.fill: parent; anchors.margins: 1
+                        radius: Math.max(0, stage.radius - 1)
+                        color: "transparent"
+                        visible: !root.adding && !root.lockT && root.pvBack !== "plain" && (root.liveSky || (root.backPath !== "" && wallPv.status === Image.Ready))
+                        Loader {
+                            anchors.fill: parent
+                            active: root.open && root.liveSky
+                            sourceComponent: LiveSky { pal: root.pal }
+                            layer.enabled: root.pvBack === "soft"
+                            layer.effect: MultiEffect { blurEnabled: true; blurMax: 24; blur: 0.5; saturation: -0.1; autoPaddingEnabled: false }
+                        }
+                        Image {
+                            id: wallPv
+                            anchors.fill: parent
+                            layer.enabled: root.pvBack === "soft"
+                            layer.effect: MultiEffect { blurEnabled: true; blurMax: 24; blur: 0.5; saturation: -0.1; autoPaddingEnabled: false }
+                            visible: !root.liveSky
+                            source: root.backPath !== "" && root.open && !root.liveSky ? "file://" + encodeURI(root.backPath).replace(/#/g, "%23").replace(/\?/g, "%3F") : ""
+                            sourceSize: Qt.size(Math.max(1, Math.round(width)), Math.max(1, Math.round(height)))
+                            fillMode: Image.PreserveAspectCrop
+                            asynchronous: true
+                            cache: false
+                        }
+                        Rectangle {
+                            anchors.fill: parent
+                            color: "black"
+                            readonly property string mode: (root.opt && root.opt.widgetDim) || "wall"
+                            opacity: (mode === "off" ? 0.08 : Math.max(0.1, Math.min(0.8, root.opt && root.opt.widgetDimAmt !== undefined ? Number(root.opt.widgetDimAmt) : 0.35)))
+                                     + (root.pvBack === "soft" ? 0.12 : 0)
+                        }
+                    }
+                    // what is behind the preview
+                    Row {
+                        z: 6
+                        visible: !root.adding && (root.wallpaper !== "" || root.liveSky) && !root.lockT
+                        anchors { top: parent.top; right: parent.right; topMargin: 12; rightMargin: 12 + ctlWrap.w + (ctlWrap.w > 1 ? 12 : 0) }
+                        spacing: 2
+                        Rectangle {
+                            width: pbRow.implicitWidth + 8; height: 30; radius: 15
+                            color: Qt.alpha(root.pal.bg, 0.72)
+                            Row {
+                                id: pbRow
+                                anchors.centerIn: parent
+                                spacing: 2
+                                Repeater {
+                                    model: [["wall", "Wallpaper"], ["soft", "Softened"], ["plain", "Plain"]]
+                                    delegate: Rectangle {
+                                        id: pbB
+                                        required property var modelData
+                                        readonly property bool on: root.pvBack === modelData[0]
+                                        width: pbT.implicitWidth + 20; height: 24; radius: 12
+                                        color: on ? Qt.alpha(root.pal.accent, 0.22) : (pbMa.containsMouse ? Qt.alpha(root.pal.text, 0.08) : "transparent")
+                                        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; id: pbT; anchors.centerIn: parent; text: pbB.modelData[1]; color: pbB.on ? root.pal.accent : root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: 11; font.weight: pbB.on ? Font.Medium : Font.Normal }
+                                        MouseArea { id: pbMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.changed("wbPreviewBack", pbB.modelData[0]) }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    Item {
+                        id: pvBox
+                        visible: !root.adding && root.cur !== null
+                        anchors.centerIn: parent
+                        anchors.horizontalCenterOffset: (284 - (ctlWrap.w + 12)) / 2
+                        width: pv.vw; height: pv.vh
+                        Connections { target: root; function onSelChanged() { pvIn.restart() } }
+                        ParallelAnimation {
+                            id: pvIn
+                            NumberAnimation { target: pvBox; property: "opacity"; from: 0; to: 1; duration: root.pal.dSlow; easing.type: Easing.OutCubic }
+                            NumberAnimation { target: pvBox; property: "scale"; from: 0.93; to: 1; duration: root.pal.dSlow; easing.type: Easing.BezierSpline; easing.bezierCurve: root.pal.curve }
+                        }
+                        WidgetHost {
+                            id: pv
+                            pal: root.pal
+                            env: root.env
+                            item: root.cur
+                            // a linked widget is previewed in its group's colours (the group's area is not known here: the whole picture is)
+                            leadLook: root.cur && root.curLook.groupColours && WD.linkRoot(root.layout, root.sel) !== root.sel ? (WD.find(root.layout, WD.linkRoot(root.layout, root.sel)) || {}).look || {} : null
+                            groupHosts: leadLook !== null ? [pv, pv] : []
+                            preview: true
+                            inert: root.lockT
+                            lockLum: (root.lockT && root.env && root.env.lockBackLum !== undefined) ? root.env.lockBackLum : -1
+                            shown: root.open
+                        }
+                    }
+                    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
+                        visible: !root.adding && root.cur === null
+                        anchors.centerIn: parent
+                        anchors.horizontalCenterOffset: (284 - (ctlWrap.w + 12)) / 2
+                        text: root.layout.items.length === 0 ? "Add a widget to start" : "Pick a widget to see it here"
+                        color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: root.pal.tTitle
+                    }
+                    // (the kind's hint now sits under "Layout" in the Content tab)
+
+                    // the catalog
+                    Flickable {
+                        visible: root.adding
+                        anchors.fill: parent; anchors.margins: 28; anchors.leftMargin: 300; anchors.bottomMargin: 48
+                        contentWidth: width
+                        contentHeight: cat.implicitHeight + 8
+                        clip: true
+                        boundsBehavior: Flickable.StopAtBounds
+                        Column {
+                            id: cat
+                            width: parent.width
+                            spacing: 24
+                            Repeater {
+                                model: WD.cats
+                                delegate: Column {
+                                    id: catGroup
+                                    required property var modelData
+                                    readonly property var kinds: WD.catalog.filter(function (t) { return t.cat === modelData[0] })
+                                    visible: kinds.length > 0
+                                    width: cat.width
+                                    spacing: 8
+                                    NbCap { pal: root.pal; text: root.pal.cap(modelData[1]) }
+                                    Flow {
+                                        width: parent.width
+                                        spacing: 8
+                                        Repeater {
+                                            model: catGroup.kinds
+                                            delegate: Rectangle {
+                                                required property var modelData
+                                                readonly property bool priv: root.lockT && WD.lockPrivateOf(modelData.id) !== ""
+                                                width: 188; height: 44; radius: 12
+                                                color: am.containsMouse ? Qt.alpha(root.pal.surfaceHi, 0.9) : Qt.alpha(root.pal.surface, 0.6)
+                                                border.width: 1; border.color: am.containsMouse ? Qt.alpha(root.pal.accent, 0.5) : root.pal.lineSoft
+                                                Row {
+                                                    anchors.verticalCenter: parent.verticalCenter
+                                                    x: 14; spacing: 10
+                                                    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; anchors.verticalCenter: parent.verticalCenter; text: String.fromCodePoint(modelData.icon); color: root.pal.accent; font.family: root.pal.font; font.pixelSize: 18 }
+                                                    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; anchors.verticalCenter: parent.verticalCenter; text: modelData.name; color: root.pal.text; font.family: root.pal.uiFont; font.pixelSize: root.pal.tBody; font.weight: Font.Medium; elide: Text.ElideRight; width: parent.parent.priv ? 100 : 132 }
+                                                }
+                                                Rectangle { visible: parent.priv; anchors.right: parent.right; anchors.rightMargin: 10; anchors.verticalCenter: parent.verticalCenter; width: 6; height: 6; radius: 3; color: root.pal.warn }
+                                                MouseArea { id: am; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.addWidget(modelData.id) }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+
             }
         }
 

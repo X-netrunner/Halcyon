@@ -241,7 +241,7 @@ PanelWindow {
                 anchors.fill: parent
                 radius: notch.cr
                 spread: 20
-                peak: 0.16
+                peak: 0.10
             }
         }
 

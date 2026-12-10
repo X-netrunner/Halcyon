@@ -365,7 +365,7 @@ Scope {
         exclusionMode: ExclusionMode.Ignore
         WlrLayershell.namespace: "island-chat"
         // (with the border around the screen it stays under the border, so it slides out from it, like the console)
-        WlrLayershell.layer: (root.pinned && !root.pal.frameOn) ? WlrLayer.Overlay : WlrLayer.Top
+        WlrLayershell.layer: WlrLayer.Overlay      // above everything, the bars too
         WlrLayershell.keyboardFocus: !root.focused ? WlrKeyboardFocus.None
                                    : ((root.grabKeys || root.zoneHover || root.typing || root.panelOpen) ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.OnDemand)
 

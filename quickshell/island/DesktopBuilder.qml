@@ -23,7 +23,7 @@ ColumnLayout {
 
     Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
         Layout.fillWidth: true
-        text: "Wallpaper, blur, stars, where widgets sit and which corner each box opens from, with a live preview."
+        text: "Wallpaper, stars and where the boxes open."
         color: db.pal.muted
         font.family: db.pal.uiFont
         font.pixelSize: 10

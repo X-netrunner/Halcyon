@@ -9,10 +9,14 @@ SequentialAnimation {
     property bool active: false
     property real low: 0.45
     property int period: 2800
+    // Calm by construction: whatever a caller asks for, one full breath is never shorter than 4.2 s (callers' periods are stretched
+    // by 1.7) and the dip is shallow (the faintest it gets is pulled 45 % of the way back toward full), so nothing ever flickers.
+    readonly property int calmPeriod: Math.max(4200, Math.round(period * 1.7))
+    readonly property real calmLow: 1 - (1 - low) * 0.55
 
     loops: Animation.Infinite
     running: active && target !== null
-    NumberAnimation { target: br.target; property: "opacity"; from: 1; to: br.low; duration: br.period / 2; easing.type: Easing.InOutSine }
-    NumberAnimation { target: br.target; property: "opacity"; from: br.low; to: 1; duration: br.period / 2; easing.type: Easing.InOutSine }
+    NumberAnimation { target: br.target; property: "opacity"; from: 1; to: br.calmLow; duration: br.calmPeriod / 2; easing.type: Easing.InOutSine }
+    NumberAnimation { target: br.target; property: "opacity"; from: br.calmLow; to: 1; duration: br.calmPeriod / 2; easing.type: Easing.InOutSine }
     onRunningChanged: if (!running && target) target.opacity = 1
 }

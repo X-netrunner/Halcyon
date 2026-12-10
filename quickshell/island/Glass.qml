@@ -142,8 +142,10 @@ Rectangle {
         radius: root.radius
         // calm: wider and fainter, the pane floats instead of sitting on a dark edge
         // new: wide, soft and a little deeper, the one pane floats over the wallpaper
-        spread: (root.pal.zen ? 34 : root.pal.calm ? 28 : 22) * root.shadowReach
-        drop: (root.pal.zen ? 14 : root.pal.calm ? 10 : 6) * root.shadowReach
-        strength: (root.pal.zen ? 0.024 : root.pal.calm ? 0.02 : 0.026) * root.shadowScale
+        // (the first three were 0.024 / 0.02 / 0.026 and a stronger edge: the box looked ringed in dark. Now about half the alpha, a
+        // smooth falloff (Shadow.qml) and less drop, so the box floats instead of sitting on a dark halo)
+        spread: (root.pal.zen ? 26 : root.pal.calm ? 22 : 16) * root.shadowReach
+        drop: (root.pal.zen ? 5 : root.pal.calm ? 4 : 3) * root.shadowReach
+        strength: (root.pal.zen ? 0.0075 : root.pal.calm ? 0.0062 : 0.0082) * root.shadowScale
     }
 }

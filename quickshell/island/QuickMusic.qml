@@ -67,7 +67,7 @@ Scope {
         color: "transparent"
         exclusionMode: ExclusionMode.Ignore
         WlrLayershell.namespace: "island-music"
-        WlrLayershell.layer: (root.pinned && !root.pal.frameOn) ? WlrLayer.Overlay : WlrLayer.Top
+        WlrLayershell.layer: WlrLayer.Overlay      // above everything, the bars too
         WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
 
         mask: Region { item: zone }

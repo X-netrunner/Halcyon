@@ -629,18 +629,19 @@ Scope {
     function openBuilder() { builderOpen = true }
     // ONE builder window with four tabs (BuilderTabs.qml): >builder opens it on the tab you used last; a tab opens that builder and closes this one
     property string lastBuilder: "bar"          // bar | desktop | widget | notif
-    readonly property bool anyBuilderOpen: builderOpen || dbOpen || wbOpen || nbOpen
+    readonly property bool anyBuilderOpen: builderOpen || dbOpen || wbOpen || nbOpen || lbOpen
     function switchBuilder(k) {
         if (k !== "bar") builderOpen = false
         if (k !== "desktop") dbOpen = false
         if (k !== "widget") { wbOpen = false; wbPick = "" }
         if (k !== "notif") nbOpen = false
+        lbOpen = false                        // the Login screen builder is a third screen of the Desktop tab: any tab closes it
         if (k === "bar") builderOpen = true
         else if (k === "desktop") dbOpen = true
         else if (k === "widget") wbOpen = true
         else if (k === "notif") nbOpen = true
     }
-    function toggleBuilderHub() { if (anyBuilderOpen) { builderOpen = false; dbOpen = false; wbOpen = false; nbOpen = false } else switchBuilder(lastBuilder) }
+    function toggleBuilderHub() { if (anyBuilderOpen) { builderOpen = false; dbOpen = false; wbOpen = false; nbOpen = false; lbOpen = false } else switchBuilder(lastBuilder) }
     // the notification box builder window (Settings > Panels & notifications > Notification box builder)
     function openNotifBuilder() { nbOpen = true }
     // the desktop builder window (Settings > Appearance > Desktop builder): wallpaper on / off + blur, moving stars, the corner each box opens from
@@ -658,6 +659,12 @@ Scope {
     property bool dbLoaded: false
     Timer { id: dbUnload; interval: 320; onTriggered: { root.dbLoaded = false; settingsGc.restart() } }
     onDbOpenChanged: { if (dbOpen) { lastBuilder = "desktop"; dbUnload.stop(); dbLoaded = true } else dbUnload.restart() }
+    // the Login screen builder (LoginBuilderWindow.qml): the third entry of the Desktop builder's Desktop | Lock screen | Login screen switch
+    property bool lbOpen: false
+    property bool lbLoaded: false
+    Timer { id: lbUnload; interval: 320; onTriggered: { root.lbLoaded = false; settingsGc.restart() } }
+    onLbOpenChanged: { if (lbOpen) { lastBuilder = "desktop"; lbUnload.stop(); lbLoaded = true } else lbUnload.restart() }
+    function openLoginBuilder() { dbOpen = false; lbOpen = true }
     property bool nbOpen: false
     property bool nbLoaded: false
     Timer { id: nbUnload; interval: 320; onTriggered: { root.nbLoaded = false; settingsGc.restart() } }
@@ -668,7 +675,7 @@ Scope {
     Timer { id: startupUnload; interval: 320; onTriggered: { root.startupLoaded = false; settingsGc.restart() } }
     onStartupOpenChanged: { if (startupOpen) { startupUnload.stop(); startupLoaded = true } else startupUnload.restart() }
     function openStartup() { startupOpen = true }
-    function hide() { galleryOpen = false; builderOpen = false; nbOpen = false; dbOpen = false; wbOpen = false; startupOpen = false; open = false }
+    function hide() { galleryOpen = false; builderOpen = false; nbOpen = false; dbOpen = false; lbOpen = false; wbOpen = false; startupOpen = false; open = false }
     function toggle() { if (open) hide(); else show() }
     // the same press opens and closes: used by the launcher commands, shortcuts and bar buttons (the buttons inside Settings keep their open*)
     function toggleGallery() { galleryOpen = !galleryOpen }
@@ -1020,6 +1027,7 @@ Scope {
             { type: "seg", key: "opt:loginMode", label: "At boot: how you log in", desc: "Halcyon login manager: greetd + Halcyon's own login screen (pretty, locked down, NO widgets). Auto-login + lock screen: tty1 logs you in and Halcyon starts locked (the lock screen can show widgets). Pick one, then press Apply. Takes effect at the next boot; Ctrl+Alt+F2 is always a plain text login.", opts: [o("keep", "Keep as is"), o("greeter", "Login manager"), o("lock", "Auto-login + lock")] },
             { type: "action", id: "login-apply", label: "Apply the boot choice", btn: "Apply", done: "", desc: "Opens a terminal and sets up what you picked above (asks for your sudo password once). Your old login manager is only switched off and can be put back." },
             { type: "action", adv: true, id: "greeter-preview", label: "Login screen", btn: "Preview", done: "", desc: "Opens the login screen as a window on your desktop. Nothing is logged in: type  preview  and Enter to close it." },
+            { type: "seg", key: "opt:loginLayout", label: "Login screen layout", desc: "Classic is the look from before. Hearth: no card, a huge clock bottom left and one line to type on. Ledger: a plain monospace form. Constellation: the people are stars. Custom: you place every piece yourself (Login builder > Elements). The lock screen follows it unless you turn off \"Same for the lock screen\" in the Login builder (Desktop builder > Login screen). The lock screen changes at once; the login manager at the next login, after Sync now.", opts: [o("classic", "Classic"), o("hearth", "Hearth"), o("ledger", "Ledger"), o("constellation", "Constellation"), o("custom", "Custom")] },
             { type: "seg", adv: true, key: "opt:greeterBg", label: "Login screen background", desc: "Same as lock screen: the login screen copies the lock screen's background (Settings > Lock screen: wallpaper, solid or sky; sky shows as solid here), blur and tint. Or force the blurred wallpaper, or the plain theme colour.", opts: [o("lock", "Same as lock"), o("wallpaper", "Wallpaper"), o("solid", "Solid")] },
             { type: "toggle", adv: true, key: "opt:greeterAvatar", def: true, label: "Login screen profile picture", desc: "Your picture in its ring above the name. Off: just the name and the password box. (The picture as a constellation is part of the constellation switch.)" },
             { type: "toggle", adv: true, key: "opt:greeterClock", def: true, label: "Login screen clock", desc: "The big clock and date on the login screen." },
@@ -2572,6 +2580,7 @@ Scope {
                 pal: root.pal
                 layout: root.get("opt:notifLayout")
                 look: root.get("opt:notifStyle") || "stack"
+                wallpaperPath: root.wallpaperPath
                 sysmode: root.sysmode
                 starData: root.starData
                 profileStars: root.profileStars
@@ -2580,7 +2589,44 @@ Scope {
                 onClosed: root.nbOpen = false
                 onTabPicked: k => root.switchBuilder(k)
                 onEdited: l => root.setting("opt:notifLayout", l)
+                spot: DS.normalize(root.opt.boxSpots).notif
                 onLookChosen: v => root.setting("opt:notifStyle", v)
+            }
+        }
+    }
+
+    // ======================================================================== the Login screen builder window
+    LazyLoader {
+        active: root.lbLoaded
+        PanelWindow {
+            id: lbwin
+            visible: true
+            anchors { top: true; bottom: true; left: true; right: true }
+            exclusionMode: ExclusionMode.Ignore
+            color: "transparent"
+            WlrLayershell.namespace: "island-loginbuilder"
+            WlrLayershell.layer: WlrLayer.Top
+            WlrLayershell.keyboardFocus: (root.lbOpen && !root.consoleOpen) ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
+
+            // opens one frame after the window exists, so the fade-in plays
+            property bool shown: false
+            Timer { running: true; interval: 30; onTriggered: lbwin.shown = true }
+
+            LoginBuilderWindow {
+                anchors.fill: parent
+                open: root.lbOpen && lbwin.shown
+                pal: root.pal
+                opt: root.opt
+                sysmode: root.sysmode
+                starData: root.starData
+                profileStars: root.profileStars
+                clock24: root.clock24
+                wallpaperPath: root.wallpaperPath
+                onClosed: root.lbOpen = false
+                onTabPicked: k => root.switchBuilder(k)
+                onTargetPicked: t => { root.lbOpen = false; root.openDesktopBuilder(t) }
+                onChanged: (k, v) => root.setting("opt:" + k, v)
+                onSyncRequested: Quickshell.execDetached(["bash", Quickshell.env("HOME") + "/.config/Halcyon/scripts/halcyon-greeter.sh", "sync"])
             }
         }
     }
@@ -2610,7 +2656,7 @@ Scope {
                 wallpaperPath: root.wallpaperPath
                 globalClick: root.clickMode
                 target: root.dbTarget
-                onTargetPicked: t => root.dbTarget = (t === "lock") ? "lock" : "desktop"
+                onTargetPicked: t => { if (t === "login") root.openLoginBuilder(); else root.dbTarget = (t === "lock") ? "lock" : "desktop" }
                 onClosed: root.dbOpen = false
                 onTabPicked: k => root.switchBuilder(k)
                 onOpenWidgets: t => { root.dbOpen = false; root.openWidgetBuilder("", t) }

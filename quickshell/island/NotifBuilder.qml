@@ -17,7 +17,7 @@ ColumnLayout {
 
     Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
         Layout.fillWidth: true
-        text: "Parts, order, stars, size and position of the notification box, with a live preview."
+        text: "Parts, stars, size and position."
         color: nb.pal.muted
         font.family: nb.pal.uiFont
         font.pixelSize: 10
