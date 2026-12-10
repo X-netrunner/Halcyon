@@ -126,7 +126,7 @@ function zoneTitle(l, zone) {
 // px value or null (= automatic)
 function num(v, max) {
     if (v === null || v === undefined || v === "") return null
-    var n = Math.round(Number(v))
+    var n = Math.round(Number(v) * 100) / 100
     if (isNaN(n)) return null
     return Math.max(0, Math.min(max, n))
 }

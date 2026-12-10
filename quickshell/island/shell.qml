@@ -12,6 +12,7 @@ import "Tour.js" as TourData
 import "DeskSpots.js" as DS
 import "WidgetData.js" as WD
 import "BarLayout.js" as BL
+import "LoginLayouts.js" as LL
 
 ShellRoot {
     id: root
@@ -124,6 +125,15 @@ ShellRoot {
         greeterSession: true,      // the session name (Tab changes it)
         greeterBattery: false,     // battery level (system data only)
         greeterWifi: false,        // Wi-Fi name (system data only)
+        loginLayout: "classic",    // classic | hearth | ledger | constellation | custom : the layout of the login screen (and, with loginSame, of the lock screen). classic = the look from before
+        loginSame: true,           // true: the lock screen uses the login screen's layout / parts / look; false: it has its own (lockLayout, lockParts, lockLook)
+        loginParts: ({}),          // { clock, date, avatar, session, power, wifi, battery, keyboard, fingerprint } : only the ones you touched (LoginLayouts.js has the rest)
+        loginLook: ({}),           // { clockScale 0.6 .. 1.5, dim 0 .. 0.9 (-1 = the layout's own) }
+        lockLayout: "classic",     // the lock screen's own layout (only while loginSame is false)
+        lockParts: ({}),
+        loginCustom: ({}),         // the Custom layout: where each piece sits and how it looks (LoginCustom.js); lockCustom is the lock screen's own
+        lockCustom: ({}),
+        lockLook: ({}),
         utilStyle: "tiles",        // tiles | split | classic : the utilities box (bottom-right corner): icon tiles with stars, two tall sliders + round buttons, or the old text pills (Panel.qml)
         utilBtShow: "stars",       // stars | percent : what the Bluetooth tile shows for the connected device
         utilWords: true,           // OFF: the utilities box keeps only the glyphs (the names live in the hover bubbles; Wi-Fi / BT keep their stars)
@@ -668,7 +678,7 @@ ShellRoot {
 
     // why Auto is where it is (from the daemon's current mode); "" for the plain AC-balanced case
     readonly property string autoNote: ({ "battery": "on battery", "ac-performance": "heavy load", "idle": "idle",
-                                          "gaming": "gaming", "thermal": "thermal hold", "starting": "starting" })[stats.pmode] || ""
+                                          "gaming": "gaming", "gaming-battery": "game on battery", "thermal": "thermal hold", "starting": "starting" })[stats.pmode] || ""
 
     readonly property string profileLabel: ({ "power-saver": "Battery saver", "balanced": "Balanced", "performance": "Performance" })[profile] || profile
 
@@ -934,7 +944,7 @@ ShellRoot {
     function lookJson() {
         var c = function (x) { return String(x) }
         return JSON.stringify({
-            v: 1, zen: pal.zen, calm: pal.calm, solid: pal.solid, light: pal.light, uiFont: pal.uiFont,
+            v: 1, zen: pal.zen, calm: pal.calm, solid: pal.solid, light: pal.light, uiFont: pal.uiFont, serifFont: pal.serifFont, monoFont: pal.mono, clock24: root.clock24,
             tCap: pal.tCap, tBody: pal.tBody, tTitle: pal.tTitle, tDisplay: pal.tDisplay,
             bg: c(pal.bg), surface: c(pal.surface), accent: c(pal.accent), accent2: c(pal.accent2), text: c(pal.text), muted: c(pal.muted), bad: c(pal.bad),
             boxFill: c(pal.box(Qt.alpha(pal.surface, 0.85))), line: c(pal.line), lineFocus: c(pal.lineFocus),
@@ -992,6 +1002,11 @@ ShellRoot {
         clock24: root.clock24
         allowSwitch: root.opt.lockSwitch === true && root.opt.lockMode !== "login"
         allowPower: root.opt.lockPower !== false
+        layoutId: LL.layout(root.opt, "lock")
+        loginParts: LL.parts(root.opt, "lock")
+        clockScale: LL.look(root.opt, "lock").clockScale
+        dimLook: LL.look(root.opt, "lock").dim
+        loginCustom: LL.custom(root.opt, "lock")
         splash: root.opt.splash !== false && root.opt.splashLock !== false
         splashSound: root.opt.splashSound === true
         splashDim: root.opt.splashDim !== undefined ? root.opt.splashDim : 0.75
@@ -1556,7 +1571,7 @@ ShellRoot {
     readonly property bool anyOverlay: cheat.open || cmdTree.open || overviewOpen || settingsWin.open
         || calendar.open || notesMenu.open || clipMenu.open || gameCenter.open || studyCenter.open || lunaCenter.open || securityCenter.open || versionCenter.open || shotMenu.open || captureMenu.open || musicMenu.open || powerMenu.open || wardrobeWin.open || tour.open || corner.open || appsWin.open
         || settingsWin.galleryOpen || settingsWin.builderOpen
-        || settingsWin.nbOpen || settingsWin.dbOpen || settingsWin.startupOpen
+        || settingsWin.nbOpen || settingsWin.dbOpen || settingsWin.lbOpen || settingsWin.startupOpen
     property int notifSeen: 0
     onAnyOverlayChanged: {
         if (anyOverlay) {
@@ -1834,6 +1849,7 @@ ShellRoot {
         if (settingsWin.builderOpen) { settingsWin.builderOpen = false; return true }
         if (settingsWin.nbOpen) { settingsWin.nbOpen = false; return true }
         if (settingsWin.dbOpen) { settingsWin.dbOpen = false; return true }
+        if (settingsWin.lbOpen) { settingsWin.lbOpen = false; return true }
         if (settingsWin.wbOpen) { settingsWin.wbOpen = false; return true }
         if (deskEditing) { deskEditing = false; return true }
         if (settingsWin.galleryOpen) { settingsWin.galleryOpen = false; return true }
@@ -3525,7 +3541,7 @@ ShellRoot {
             anchors.fill: island
             radius: island.radius
             spread: 22
-            peak: 0.18
+            peak: 0.11
             transform: Scale { origin.x: haloA.width / 2; origin.y: 0; xScale: islandJelly.sx; yScale: islandJelly.sy }
             opacity: (win.shown && (!root.notchStyle || root.vizMode)) ? 1 : 0
             Behavior on opacity { NumberAnimation { duration: pal.dMed; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
@@ -3538,7 +3554,7 @@ ShellRoot {
             anchors.topMargin: -60
             radius: island.radius
             spread: 22
-            peak: 0.18
+            peak: 0.11
             transform: Scale { origin.x: haloB.width / 2; origin.y: 60; xScale: islandJelly.sx; yScale: islandJelly.sy }
             opacity: root.hangShape ? 1 : 0
             Behavior on opacity { NumberAnimation { duration: pal.dMed; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
@@ -4376,7 +4392,7 @@ ShellRoot {
         color: "transparent"
 
         WlrLayershell.namespace: "island-panel"
-        WlrLayershell.layer: WlrLayer.Top
+        WlrLayershell.layer: WlrLayer.Overlay      // above everything, the bars too
         // only the Wi-Fi password field needs keys; click it to focus
         WlrLayershell.keyboardFocus: panel.wantsKeys ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
 
@@ -4625,7 +4641,7 @@ ShellRoot {
         color: "transparent"
 
         WlrLayershell.namespace: "island-apps"
-        WlrLayershell.layer: WlrLayer.Top
+        WlrLayershell.layer: WlrLayer.Overlay      // above everything, the bars too
         WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
 
         // same open / close behaviour as the utilities box in the opposite corner (hover or click, see Edge boxes)

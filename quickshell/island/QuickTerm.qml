@@ -601,7 +601,7 @@ Scope {
         // command (Startup & processes, Settings), and once it held the keyboard that window took no clicks: only Super + Q got out.
         // Opened by hovering the corner it stays on Top (changing the layer re-maps the surface, which would re-send enter / leave).
         // (with the border around the screen it stays under the border, so it slides out from it)
-        WlrLayershell.layer: (root.pinned && !root.pal.frameOn) ? WlrLayer.Overlay : WlrLayer.Top
+        WlrLayershell.layer: WlrLayer.Overlay      // above everything, the bars too
         // Exclusive while the pointer is over the console (Hyprland's follow_mouse would otherwise hand the keyboard to the
         // terminal beside it); the moment the pointer leaves it is on-demand again, so clicking another window just works
         // ...and while you are typing (text in the line, or answering a running command): the pointer drifting off the box must not

@@ -6,7 +6,8 @@ import Quickshell.Wayland
 // A border around the whole screen (Settings > Bar style > Border around the screen).
 //
 // The bar (Notch / Custom) hangs from its top edge, and every box (notifications, utilities, console, app menu ...) slides in from a
-// screen edge. The frame is drawn ABOVE all of them, so a box does not appear out of nowhere: it comes out from under the border.
+// screen edge. The boxes are on the Overlay layer too (above the bars); a box joined to the border is painted in the border's own colour
+// and flares into it, so it still reads as coming out of the border whichever of the two is drawn on top.
 // It is the same colour as the notch bar, the notifications and every other box (Pal.frameCol), so the bar and the pages that drop
 // from it are one piece with the top of the frame. Nothing is laid over that colour: no sheen and no outline, so the border, the notch and the boxes read as one piece.
 //

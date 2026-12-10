@@ -7,8 +7,8 @@ Item {
     id: root
     property real radius: 20
     property real spread: 22
-    property real peak: 0.18
-    readonly property int rings: 10
+    property real peak: 0.11
+    readonly property int rings: 8
     readonly property real step: spread / rings
 
     Repeater {

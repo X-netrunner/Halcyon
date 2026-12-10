@@ -47,7 +47,9 @@ Item {
     property real resPad: 0                    // its room per side, snapped to the grid
     property real resStart: 0
     readonly property var cur: resId !== "" ? BL.setRoom(baseCur, resId, resPad) : baseCur
-    property bool fineOpen: false              // the Fine-tune panel on the right
+    property string fineSec: ""                // the section whose side panel is open: bar | spacing | balance | element | border
+    readonly property bool fineOpen: fineSec !== ""
+    onSelChanged: if (sel !== "") fineSec = "element"
     property string menuOpen: ""               // which of the four menus is open ("" = none)
     property string armed: ""                  // the element picked in the ready row, waiting for a click on the grid ("" = none)
     readonly property bool aiming: dragId !== "" || armed !== ""
@@ -102,11 +104,11 @@ Item {
     readonly property real zoomV: Math.max(0.5, Math.min(1.4, (stage.height - 44) / Math.max(1, vBody.height)))
 
     // Special workspaces "Over workspaces": the real bar shows them on top of the workspaces only while one is open. The preview plays that:
-    // every couple of seconds the workspaces step back and the special ones come forward, then they swap again.
+    // every 5 s the workspaces step back (slowly, ~0.9 s) and the special ones come forward, then they swap again.
     readonly property bool specOver: cur.spMode === "over"
     property bool specDemo: false
     Timer {
-        interval: 2200; repeat: true; triggeredOnStart: true
+        interval: 5000; repeat: true; triggeredOnStart: true
         running: root.open && root.specOver
         onTriggered: root.specDemo = !root.specDemo
         onRunningChanged: if (!running) root.specDemo = false
@@ -319,8 +321,8 @@ Item {
                 spacing: root.rail ? root.rm.dotGap : root.gapL
                 opacity: wsm.up ? 0.14 : 1
                 scale: wsm.up ? 0.9 : 1
-                Behavior on opacity { NumberAnimation { duration: root.pal.dMed; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
-                Behavior on scale { NumberAnimation { duration: root.pal.dMed; easing.type: Easing.BezierSpline; easing.bezierCurve: root.pal.curve } }
+                Behavior on opacity { NumberAnimation { duration: Math.round(root.pal.dSlow * 1.8); easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
+                Behavior on scale { NumberAnimation { duration: Math.round(root.pal.dSlow * 1.8); easing.type: Easing.BezierSpline; easing.bezierCurve: root.pal.curve } }
                 Repeater {
                     model: 5
                     delegate: Item {
@@ -349,8 +351,8 @@ Item {
                 visible: root.specOver && opacity > 0.01
                 opacity: wsm.up ? 1 : 0
                 scale: wsm.up ? 1 : 1.12
-                Behavior on opacity { NumberAnimation { duration: root.pal.dMed; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
-                Behavior on scale { NumberAnimation { duration: root.pal.dMed; easing.type: Easing.BezierSpline; easing.bezierCurve: root.pal.curve } }
+                Behavior on opacity { NumberAnimation { duration: Math.round(root.pal.dSlow * 1.8); easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
+                Behavior on scale { NumberAnimation { duration: Math.round(root.pal.dSlow * 1.8); easing.type: Easing.BezierSpline; easing.bezierCurve: root.pal.curve } }
                 Repeater {
                     model: [0xF04CE, 0xF075A, 0xF04C5]
                     delegate: Item {
@@ -672,11 +674,20 @@ Item {
         Repeater { model: root.open ? BL.catalog : []; delegate: BbMock { bb: root; required property var modelData; wid: modelData.id } }
     }
 
+
+    // ---- the settings panel is its own panel beside the card: the card keeps its size (the preview is never made smaller); when the
+    // two do not fit side by side the card slides left to make room, and only then does the panel overlap the card's right edge
+    readonly property real sideGap: 12
+    readonly property real sideEdge: 12
+    readonly property real cardX0: Math.max(0, (width - card.width) / 2)
+    readonly property real cardShift: Math.max(0, Math.min(cardX0 - sideEdge, cardX0 + card.width + sideGap + fineWrap.panelW + sideEdge - width))
+
     // ---------------------------------------------------------------- the card
     Glass {
         id: card
         pal: root.pal
-        anchors.centerIn: parent
+        x: Math.round(root.cardX0 - root.cardShift * fineWrap.prog)
+        y: Math.round((parent.height - height) / 2)
         width: Math.min(parent.width - root.pal.bwSideGap * 2, root.pal.bwMaxW)
         height: Math.min(parent.height - root.pal.bwVertGap, root.pal.bwMaxH)
         radius: root.pal.rXl
@@ -708,15 +719,6 @@ Item {
                         onClicked: root.edited(BL.defaults())
                     }
                 ]
-                trailing: [
-                    CalmIconBtn {
-                        pal: root.pal
-                        glyph: 0xF062E
-                        tip: root.fineOpen ? "Hide fine-tune" : "Fine-tune"
-                        active: root.fineOpen
-                        onClicked: { root.menuOpen = ""; root.fineOpen = !root.fineOpen }
-                    }
-                ]
                 onClosed: root.closed()
             }
 
@@ -735,18 +737,28 @@ Item {
                     spacing: 14
 
                     // ---- 1. how it will look on the screen: the top strip of your wallpaper with the bar on it
-                    BbPreview {
-                        bb: root
+                    Item {
                         Layout.fillWidth: true
-                        Layout.preferredHeight: root.vert ? 190 : 124
-                        Layout.minimumHeight: 96
+                        Layout.fillHeight: true
+                        Layout.minimumHeight: 150
+                        BbPreview { bb: root; anchors.fill: parent }
+                        SecRail {
+                            pal: root.pal
+                            anchors.horizontalCenter: parent.horizontalCenter
+                            anchors.bottom: parent.bottom
+                            anchors.bottomMargin: 12
+                            items: [{ k: "bar", t: "Bar", g: 0xF1513 }, { k: "spacing", t: "Spacing", g: 0xF062E }, { k: "balance", t: "Balance", g: 0xF0379 },
+                                    { k: "element", t: "Element", g: 0xF0415 }, { k: "border", t: "Border", g: 0xF03D8 }]
+                            current: root.fineSec
+                            onPicked: k => root.fineSec = (root.fineSec === k ? "" : k)
+                        }
                     }
 
                     // ---- the placer: the bar as an editable grid
                     Rectangle {
                         id: stage
                         Layout.fillWidth: true
-                        Layout.fillHeight: root.vert
+                        Layout.fillHeight: false
                         Layout.preferredHeight: root.vert ? 270 : Math.round(root.barH * root.zoom) + (root.isl ? 60 : 44)
                         Layout.minimumHeight: root.vert ? 190 : Math.round(root.barH * root.zoom) + (root.isl ? 60 : 44)
                         radius: root.pal.rLg
@@ -1091,51 +1103,6 @@ Item {
                     }
 
 
-                    // ---- 3. the four menus, in one row
-                    RowLayout {
-                        id: menuRow
-                        Layout.fillWidth: true
-                        spacing: 12
-                        z: root.menuOpen !== "" ? 10 : 0
-                        BbMenu {
-                            bb: root; name: "style"; label: "Style"
-                            Layout.fillWidth: true; Layout.preferredWidth: 1; Layout.maximumWidth: 240
-                            options: [{ k: "notch", t: "Notch" }, { k: "island", t: "Island" }, { k: "rail", t: "Rail" }]
-                            current: root.cur.shape
-                            onPicked: k => root.edited(BL.setShape(root.cur, k))
-                        }
-                        BbMenu {
-                            bb: root; name: "edge"; label: "Edge"
-                            Layout.fillWidth: true; Layout.preferredWidth: 1; Layout.maximumWidth: 240
-                            options: [{ k: "top", t: "Top" }, { k: "bottom", t: "Bottom" }, { k: "left", t: "Left" }, { k: "right", t: "Right" }]
-                            current: root.cur.side
-                            onPicked: k => root.edited(BL.setSide(root.cur, k))
-                        }
-                        BbMenu {
-                            bb: root; name: "rail"; label: "Rail look"
-                            visible: root.rail
-                            Layout.fillWidth: true; Layout.preferredWidth: 1; Layout.maximumWidth: 240
-                            options: [{ k: "capsules", t: "Capsules" }, { k: "pill", t: "Pill" }, { k: "bare", t: "Bare" }, { k: "split", t: "Split" }]
-                            current: root.cur.rstyle
-                            onPicked: k => root.edited(BL.setRStyle(root.cur, k))
-                        }
-                        BbMenu {
-                            bb: root; name: "special"; label: "Special workspaces"
-                            Layout.fillWidth: true; Layout.preferredWidth: 1; Layout.maximumWidth: 300
-                            options: [{ k: "bar", t: "Beside" }, { k: "over", t: "Over workspaces" }]
-                            current: root.cur.spMode === "over" ? "over" : "bar"
-                            onPicked: k => root.edited(BL.setSpMode(root.cur, k))
-                        }
-                        BbMenu {
-                            bb: root; name: "statusbt"; label: "Bluetooth in status"
-                            Layout.fillWidth: true; Layout.preferredWidth: 1; Layout.maximumWidth: 240
-                            options: [{ k: "show", t: "Show" }, { k: "hide", t: "Hide" }]
-                            current: root.cur.statusBt === "hide" ? "hide" : "show"
-                            onPicked: k => root.edited(BL.setStatusBt(root.cur, k))
-                        }
-                        Item { Layout.fillWidth: true; Layout.preferredWidth: 1 }
-                    }
-
                     // ---- 4. ready to place: every element as it will look on the bar. Click one, then click a spot on the grid (or drag it there).
                     Rectangle {
                         id: wTray
@@ -1172,127 +1139,160 @@ Item {
                     }
                 }
 
-                // ======== Fine-tune, on the right, always inside the window
-                Item {
-                    id: fineWrap
-                    property real w: root.fineOpen ? 304 : 0
-                    Behavior on w { NumberAnimation { duration: root.pal.dMed; easing.type: Easing.BezierSpline; easing.bezierCurve: root.pal.curve } }
-                    Layout.preferredWidth: w
-                    Layout.fillHeight: true
-                    visible: w > 1
-                    clip: true
-
-                    Rectangle {
-                        x: 0; width: 304; height: parent.height
-                        radius: root.pal.rMd
-                        color: root.pal.box(Qt.alpha(root.pal.surface, 0.35))
-                        border.width: root.pal.calm ? 0 : 1
-                        border.color: root.pal.line
-
-                        Flickable {
-                            id: fineFlick
-                            anchors.fill: parent
-                            anchors.margins: 18
-                            contentWidth: width
-                            contentHeight: fineCol.implicitHeight
-                            clip: true
-                            boundsBehavior: Flickable.StopAtBounds
-                            flickableDirection: Flickable.VerticalFlick
-                            interactive: contentHeight > height && root.dragId === ""
-
-                            Column {
-                                id: fineCol
-                                width: fineFlick.width
-                                spacing: 6
-
-                                // spacing
-                                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; text: root.pal.cap("SPACING"); color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: root.pal.calm ? 12 : 10; font.letterSpacing: root.pal.calm ? 0.2 : 0.8; bottomPadding: 2 }
-                                BbRow { bb: root; labelW: 100; label: "From the edge"; BbNumBox { bb: root; value: root.cur.edge; shown: root.sp.edge; maxV: BL.padMax.edge; onCommit: v => root.edited(BL.setNum(root.cur, "edge", v)) } }
-                                BbRow { bb: root; labelW: 100; label: "Between"; BbNumBox { bb: root; value: root.cur.gap; shown: root.sp.gap; maxV: BL.padMax.gap; onCommit: v => root.edited(BL.setNum(root.cur, "gap", v)) } }
-                                BbRow { bb: root; labelW: 100; label: "Centre gap"; BbNumBox { bb: root; value: root.cur.clear; shown: root.sp.clear; maxV: BL.padMax.clear; onCommit: v => root.edited(BL.setNum(root.cur, "clear", v)) } }
-                                BbRow {
-                                    visible: root.rail && root.cur.rstyle === "capsules"
-                                    bb: root; labelW: 100; label: "Capsules"
-                                    Toggle { pal: root.pal; on: root.cur.caps; onToggled: root.edited(BL.setCaps(root.cur, !root.cur.caps)) }
-                                }
-                                Item { width: 1; height: 8 }
-
-                                // balance: the sizes of the three places and what would even the sides out
-                                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; text: root.pal.cap("BALANCE"); color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: root.pal.calm ? 12 : 10; font.letterSpacing: root.pal.calm ? 0.2 : 0.8; bottomPadding: 2 }
-                                Row {
-                                    width: parent.width
-                                    spacing: 8
-                                    Repeater {
-                                        model: [{ t: root.nameL, v: root.wLeft }, { t: "Middle", v: root.wMid }, { t: root.nameR, v: root.wRight }]
-                                        delegate: Rectangle {
-                                            required property var modelData
-                                            width: (fineCol.width - 16) / 3
-                                            height: 50
-                                            radius: root.pal.rSm
-                                            color: Qt.alpha(root.pal.text, 0.05)
-                                            border.width: 1
-                                            border.color: root.pal.lineSoft
-                                            Column {
-                                                anchors.centerIn: parent
-                                                spacing: 3
-                                                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; anchors.horizontalCenter: parent.horizontalCenter; text: modelData.t; color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: root.pal.tCap }
-                                                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; anchors.horizontalCenter: parent.horizontalCenter; text: root.px(modelData.v); color: root.pal.text; font.family: root.pal.uiFont; font.pixelSize: root.pal.tBody; font.weight: Font.Medium }
-                                            }
-                                        }
-                                    }
-                                }
-                                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
-                                    width: parent.width
-                                    wrapMode: Text.WordWrap
-                                    lineHeight: 1.1
-                                    color: Math.abs(root.diffLR) <= 6 ? root.pal.accent : root.pal.muted
-                                    font.family: root.pal.uiFont
-                                    font.pixelSize: root.pal.tCap
-                                    text: Math.abs(root.diffLR) <= 6 ? "Both sides match"
-                                          : (root.diffLR > 0 ? root.nameL : root.nameR) + " is " + Math.round(Math.abs(root.diffLR)) + " px " + root.longWord
-                                }
-                                Chip {
-                                    visible: root.tip !== null
-                                    pal: root.pal
-                                    implicitHeight: 28
-                                    label: "Move " + (root.tip !== null ? BL.shortOf(root.tip.id) : "")
-                                    on: true
-                                    onClicked: root.edited(root.tip.layout)
-                                }
-                                Item { width: 1; height: 8 }
-
-                                // the picked element: its room, per side
-                                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; visible: root.sel !== ""; text: root.sel !== "" ? root.pal.cap(BL.nameOf(root.sel).toUpperCase()) : ""; color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: root.pal.calm ? 12 : 10; font.letterSpacing: root.pal.calm ? 0.2 : 0.8; bottomPadding: 2; elide: Text.ElideRight; width: parent.width }
-                                BbRow {
-                                    visible: root.sel !== ""
-                                    bb: root; labelW: 100
-                                    label: root.sel !== "" && BL.growsItself(root.sel) ? "Longer by" : "Room each side"
-                                    BbNumBox {
-                                        bb: root
-                                        value: root.sel !== "" ? BL.roomOf(root.cur, root.sel) : 0
-                                        shown: 0
-                                        autoWord: "none"
-                                        maxV: root.sel !== "" ? BL.roomMax(root.sel) : BL.widgetPadMax
-                                        onCommit: v => root.edited(BL.setRoom(root.cur, root.sel, BL.snapPad(v === null ? 0 : v, BL.roomMax(root.sel))))
-                                    }
-                                }
-                                Chip { visible: root.sel !== ""; pal: root.pal; implicitHeight: 28; label: "Take off"; onClicked: root.edited(BL.remove(root.cur, root.sel)) }
-                                Item { visible: root.sel !== ""; width: 1; height: 8 }
-
-                                // the border around the screen
-                                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; text: root.pal.cap("SCREEN BORDER"); color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: root.pal.calm ? 12 : 10; font.letterSpacing: root.pal.calm ? 0.2 : 0.8; bottomPadding: 2 }
-                                BbRow { bb: root; labelW: 100; label: "Border"; Toggle { pal: root.pal; on: root.frameOn; onToggled: root.frameEdited("opt:frame", !root.frameOn) } }
-                                BbRow { visible: root.frameOn; bb: root; labelW: 100; label: "Thickness"; BbNumBox { bb: root; value: root.frameW; shown: root.frameW; maxV: 28; onCommit: v => root.frameEdited("opt:frameW", v === null ? 12 : Math.max(4, v)) } }
-                                BbRow { visible: root.frameOn; bb: root; labelW: 100; label: "Inner corners"; BbNumBox { bb: root; value: root.frameR; shown: root.frameR; maxV: 40; onCommit: v => root.frameEdited("opt:frameR", v === null ? 22 : v) } }
-                            }
-                        }
-                    }
-                }
             }
         }
 
         // a few stars flying over everything on the card (Settings > Look > Moving stars)
         BarStars { z: 20; anchors.fill: parent; anchors.margins: 14; pal: root.pal; count: 10; loopMs: 140000; sizeScale: 1.4; active: root.open; visible: root.open && root.movingStars }
+    }
+
+    // the fine-tune panel of the picked section (its own panel beside the card)
+    Item {
+        id: fineWrap
+        readonly property real panelW: 380
+        property real shownP: root.fineOpen ? 1 : 0
+        readonly property real prog: shownP
+        Behavior on shownP { NumberAnimation { duration: root.fineOpen ? root.pal.dSlow : root.pal.dClose; easing.type: Easing.BezierSpline; easing.bezierCurve: root.fineOpen ? root.pal.curve : root.pal.curveClose } }
+        // its own panel beside the card: the preview is never made smaller (see cardShift)
+        x: Math.min(card.x + card.width + root.sideGap, root.width - root.sideEdge - panelW)
+        y: card.y
+        width: panelW
+        height: card.height
+        visible: shownP > 0.002
+        opacity: shownP
+        transform: Translate { x: (1 - fineWrap.shownP) * (fineWrap.panelW * 0.55) }
+
+        Glass {
+            x: 0; width: fineWrap.panelW; height: parent.height
+            pal: root.pal
+            radius: root.pal.rXl
+            opacityBody: root.pal.solid ? 1 : root.pal.glassSolid - 0.04
+            MouseArea { anchors.fill: parent; onPressed: m => { root.forceActiveFocus(); m.accepted = true } }       // swallow clicks
+
+            Flickable {
+                id: fineFlick
+                anchors.fill: parent
+                anchors.margins: 18
+                contentWidth: width
+                contentHeight: fineCol.implicitHeight
+                clip: true
+                boundsBehavior: Flickable.StopAtBounds
+                flickableDirection: Flickable.VerticalFlick
+                interactive: contentHeight > height && root.dragId === ""
+
+                Column {
+                    id: fineCol
+                    width: fineFlick.width
+                    spacing: 6
+
+                    Column {
+                        visible: root.fineSec === "bar"; width: parent.width; spacing: 8
+                        ChipRow { drop: true; width: parent.width; pal: root.pal; label: "Style"; labelWidth: 110
+                            options: [["notch", "Notch"], ["island", "Island"], ["rail", "Rail"]]
+                            current: root.cur.shape; onPicked: id => root.edited(BL.setShape(root.cur, id)) }
+                        ChipRow { drop: true; width: parent.width; pal: root.pal; label: "Edge"; labelWidth: 110
+                            options: [["top", "Top"], ["bottom", "Bottom"], ["left", "Left"], ["right", "Right"]]
+                            current: root.cur.side; onPicked: id => root.edited(BL.setSide(root.cur, id)) }
+                        ChipRow { drop: true; visible: root.rail; width: parent.width; pal: root.pal; label: "Rail look"; labelWidth: 110
+                            options: [["capsules", "Capsules"], ["pill", "Pill"], ["bare", "Bare"], ["split", "Split"]]
+                            current: root.cur.rstyle; onPicked: id => root.edited(BL.setRStyle(root.cur, id)) }
+                        ChipRow { drop: true; width: parent.width; pal: root.pal; label: "Special workspaces"; labelWidth: 110
+                            options: [["bar", "Beside"], ["over", "Over workspaces"]]
+                            current: root.cur.spMode === "over" ? "over" : "bar"; onPicked: id => root.edited(BL.setSpMode(root.cur, id)) }
+                        ChipRow { drop: true; width: parent.width; pal: root.pal; label: "Bluetooth in status"; labelWidth: 110
+                            options: [["show", "Show"], ["hide", "Hide"]]
+                            current: root.cur.statusBt === "hide" ? "hide" : "show"; onPicked: id => root.edited(BL.setStatusBt(root.cur, id)) }
+                    }
+                    Column { visible: root.fineSec === "spacing"; width: parent.width; spacing: 6
+                    // spacing
+                    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; text: root.pal.cap("SPACING"); color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: root.pal.calm ? 12 : 10; font.letterSpacing: root.pal.calm ? 0.2 : 0.8; bottomPadding: 2 }
+                    BbRow { bb: root; labelW: 100; label: "From the edge"; BbNumBox { bb: root; value: root.cur.edge; shown: root.sp.edge; maxV: BL.padMax.edge; onCommit: v => root.edited(BL.setNum(root.cur, "edge", v)) } }
+                    BbRow { bb: root; labelW: 100; label: "Between"; BbNumBox { bb: root; value: root.cur.gap; shown: root.sp.gap; maxV: BL.padMax.gap; onCommit: v => root.edited(BL.setNum(root.cur, "gap", v)) } }
+                    BbRow { bb: root; labelW: 100; label: "Centre gap"; BbNumBox { bb: root; value: root.cur.clear; shown: root.sp.clear; maxV: BL.padMax.clear; onCommit: v => root.edited(BL.setNum(root.cur, "clear", v)) } }
+                    BbRow {
+                        visible: root.rail && root.cur.rstyle === "capsules"
+                        bb: root; labelW: 100; label: "Capsules"
+                        Toggle { pal: root.pal; on: root.cur.caps; onToggled: root.edited(BL.setCaps(root.cur, !root.cur.caps)) }
+                    }
+                    Item { width: 1; height: 8 }
+
+                    }
+                    Column { visible: root.fineSec === "balance"; width: parent.width; spacing: 6
+                    // balance: the sizes of the three places and what would even the sides out
+                    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; text: root.pal.cap("BALANCE"); color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: root.pal.calm ? 12 : 10; font.letterSpacing: root.pal.calm ? 0.2 : 0.8; bottomPadding: 2 }
+                    Row {
+                        width: parent.width
+                        spacing: 8
+                        Repeater {
+                            model: [{ t: root.nameL, v: root.wLeft }, { t: "Middle", v: root.wMid }, { t: root.nameR, v: root.wRight }]
+                            delegate: Rectangle {
+                                required property var modelData
+                                width: (fineCol.width - 16) / 3
+                                height: 50
+                                radius: root.pal.rSm
+                                color: Qt.alpha(root.pal.text, 0.05)
+                                border.width: 1
+                                border.color: root.pal.lineSoft
+                                Column {
+                                    anchors.centerIn: parent
+                                    spacing: 3
+                                    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; anchors.horizontalCenter: parent.horizontalCenter; text: modelData.t; color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: root.pal.tCap }
+                                    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; anchors.horizontalCenter: parent.horizontalCenter; text: root.px(modelData.v); color: root.pal.text; font.family: root.pal.uiFont; font.pixelSize: root.pal.tBody; font.weight: Font.Medium }
+                                }
+                            }
+                        }
+                    }
+                    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
+                        width: parent.width
+                        wrapMode: Text.WordWrap
+                        lineHeight: 1.1
+                        color: Math.abs(root.diffLR) <= 6 ? root.pal.accent : root.pal.muted
+                        font.family: root.pal.uiFont
+                        font.pixelSize: root.pal.tCap
+                        text: Math.abs(root.diffLR) <= 6 ? "Both sides match"
+                              : (root.diffLR > 0 ? root.nameL : root.nameR) + " is " + Math.round(Math.abs(root.diffLR)) + " px " + root.longWord
+                    }
+                    Chip {
+                        visible: root.tip !== null
+                        pal: root.pal
+                        implicitHeight: 28
+                        label: "Move " + (root.tip !== null ? BL.shortOf(root.tip.id) : "")
+                        on: true
+                        onClicked: root.edited(root.tip.layout)
+                    }
+                    Item { width: 1; height: 8 }
+
+                    }
+                    Column { visible: root.fineSec === "element"; width: parent.width; spacing: 6
+                    // the picked element: its room, per side
+                    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; visible: root.sel !== ""; text: root.sel !== "" ? root.pal.cap(BL.nameOf(root.sel).toUpperCase()) : ""; color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: root.pal.calm ? 12 : 10; font.letterSpacing: root.pal.calm ? 0.2 : 0.8; bottomPadding: 2; elide: Text.ElideRight; width: parent.width }
+                    BbRow {
+                        visible: root.sel !== ""
+                        bb: root; labelW: 100
+                        label: root.sel !== "" && BL.growsItself(root.sel) ? "Longer by" : "Room each side"
+                        BbNumBox {
+                            bb: root
+                            value: root.sel !== "" ? BL.roomOf(root.cur, root.sel) : 0
+                            shown: 0
+                            autoWord: "none"
+                            maxV: root.sel !== "" ? BL.roomMax(root.sel) : BL.widgetPadMax
+                            onCommit: v => root.edited(BL.setRoom(root.cur, root.sel, BL.snapPad(v === null ? 0 : v, BL.roomMax(root.sel))))
+                        }
+                    }
+                    Chip { visible: root.sel !== ""; pal: root.pal; implicitHeight: 28; label: "Take off"; onClicked: root.edited(BL.remove(root.cur, root.sel)) }
+                    Item { visible: root.sel !== ""; width: 1; height: 8 }
+
+                    }
+                    Column { visible: root.fineSec === "border"; width: parent.width; spacing: 6
+                    // the border around the screen
+                    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; text: root.pal.cap("SCREEN BORDER"); color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: root.pal.calm ? 12 : 10; font.letterSpacing: root.pal.calm ? 0.2 : 0.8; bottomPadding: 2 }
+                    BbRow { bb: root; labelW: 100; label: "Border"; Toggle { pal: root.pal; on: root.frameOn; onToggled: root.frameEdited("opt:frame", !root.frameOn) } }
+                    BbRow { visible: root.frameOn; bb: root; labelW: 100; label: "Thickness"; BbNumBox { bb: root; value: root.frameW; shown: root.frameW; maxV: 28; onCommit: v => root.frameEdited("opt:frameW", v === null ? 12 : Math.max(4, v)) } }
+                    BbRow { visible: root.frameOn; bb: root; labelW: 100; label: "Inner corners"; BbNumBox { bb: root; value: root.frameR; shown: root.frameR; maxV: 40; onCommit: v => root.frameEdited("opt:frameR", v === null ? 22 : v) } }
+                    }
+                }
+            }
+        }
     }
 
     // the element in the hand: the same icon the ready row and the bar show

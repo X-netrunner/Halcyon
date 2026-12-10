@@ -338,7 +338,7 @@ PanelWindow {
                     anchors.fill: parent
                     radius: notch.cr
                     spread: 20
-                    peak: 0.16
+                    peak: 0.10
                 }
             }
 
@@ -581,8 +581,8 @@ PanelWindow {
                     delegate: wsDelegate
                     opacity: win.specUp ? 0.14 : 1
                     scale: win.specUp ? 0.9 : 1
-                    Behavior on opacity { NumberAnimation { duration: win.pal.dMed; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
-                    Behavior on scale { NumberAnimation { duration: win.pal.dMed; easing.type: Easing.BezierSpline; easing.bezierCurve: win.pal.curve } }
+                    Behavior on opacity { NumberAnimation { duration: Math.round(win.pal.dSlow * 1.8); easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
+                    Behavior on scale { NumberAnimation { duration: Math.round(win.pal.dSlow * 1.8); easing.type: Easing.BezierSpline; easing.bezierCurve: win.pal.curve } }
                 }
                 // the special workspaces that are open (or shown now), on top
                 BarFlow {
@@ -595,8 +595,8 @@ PanelWindow {
                     opacity: win.specUp ? 1 : 0
                     visible: opacity > 0.01
                     scale: win.specUp ? 1 : 1.12
-                    Behavior on opacity { NumberAnimation { duration: win.pal.dMed; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
-                    Behavior on scale { NumberAnimation { duration: win.pal.dMed; easing.type: Easing.BezierSpline; easing.bezierCurve: win.pal.curve } }
+                    Behavior on opacity { NumberAnimation { duration: Math.round(win.pal.dSlow * 1.8); easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
+                    Behavior on scale { NumberAnimation { duration: Math.round(win.pal.dSlow * 1.8); easing.type: Easing.BezierSpline; easing.bezierCurve: win.pal.curve } }
                 }
             }
         }

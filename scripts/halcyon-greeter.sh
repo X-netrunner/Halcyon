@@ -5,6 +5,7 @@
 #   halcyon-greeter.sh refresh     copy this Halcyon folder's login-screen files over the installed (root-owned) copy: run it after an update
 #   halcyon-greeter.sh sync        copy your colours, wallpaper, picture and the user list for the greeter (no root; a user service does it for you)
 #   halcyon-greeter.sh preview     open the login screen as a window in your running desktop, nothing is logged in (password: preview)
+#                                  (try a layout: HALCYON_GREETER_LAYOUT=hearth|ledger|constellation|custom halcyon-greeter.sh preview; only the preview reads it)
 #   halcyon-greeter.sh apply [greeter|lock]   what happens at boot: this login screen, or auto-login + the lock screen
 #   halcyon-greeter.sh lockmode login|lock    what the lock screen is after sleep: login-screen look (no widgets) or the lock screen with widgets
 #   halcyon-greeter.sh fingerprint on|off|status   let the login screen use the fingerprint reader (fprintd; asks for sudo)
@@ -34,6 +35,8 @@ die() { say "halcyon-greeter: $*" >&2; exit 1; }
 
 OWN="shell.qml users.sh sessions.sh features.sh halcyon-session"   # the greeter's own files (halcyon-session is the executable wrapper greetd runs)
 ART="Backdrop.qml ModeArt.qml BarStars.qml StarData.js LiveSky.qml"       # the lock screen's own art (constellation, sky): one source of truth, copied from the island
+LAYOUTS="LoginState.qml LoginLayer.qml LoginField.qml LoginAvatar.qml LoginMenu.qml LoginWords.qml LoginInfo.qml LoginHearth.qml LoginLedger.qml LoginConstellation.qml LoginCustom.qml LoginElement.qml LoginCustom.js"   # the login layouts: ONE copy of each, in the island, used by the lock screen and (copied here) by the login screen
+ART="$ART $LAYOUTS"
 stage() {           # stage DIR: the greeter's files plus the shared art, as plain copies
   local d="$1" f
   for f in $OWN; do cp -f "$SRC/$f" "$d/$f" || return 1; done
@@ -121,6 +124,11 @@ def system_font(name):
     return ""
 f = system_font(look.get("uiFont", "")) or system_font("sans")
 if f: out["font"] = f
+# the new login layouts' two other fonts: the lock screen's serif (the clock) and mono (the small captions), the same way (system-wide only)
+fs = system_font(look.get("serifFont", "")) or system_font("serif")
+if fs: out["serifFont"] = fs
+fm = system_font(look.get("monoFont", "")) or system_font("monospace")
+if fm: out["monoFont"] = fm
 # avatars: only yours is copied (the greeter cannot read your home); other people's come from AccountsService when they have one.
 # Users and sessions are NOT written here: the greeter reads them from the system itself (a file you can write must not decide who logs in or what runs).
 avatars = {}
@@ -154,7 +162,7 @@ for p in pwd.getpwall():
     if p.pw_uid >= 1000 and p.pw_name != me and os.path.isfile("/var/lib/AccountsService/icons/" + p.pw_name):
         avatars[p.pw_name] = "/var/lib/AccountsService/icons/" + p.pw_name
 out["avatars"] = avatars
-out["blur"] = look.get("blur", opt.get("lockBlur", 40)) if gb == "lock" else opt.get("lockBlur", 40)
+out["blur"] = look.get("blur", opt.get("lockBlur", 40)) if gb == "lock" else opt.get("greeterBlur", opt.get("lockBlur", 40))
 out["tint"] = look.get("tint", opt.get("lockTint", 0.55)) if gb == "lock" else opt.get("lockTint", 0.55)
 # the options (Settings > Login screen)
 # the constellation is ONE switch for the lock screen and the login screen (Settings > Lock screen)
@@ -166,6 +174,58 @@ out["power"] = opt.get("greeterPower", True) is not False
 out["session"] = opt.get("greeterSession", True) is not False
 out["battery"] = opt.get("greeterBattery", False) is True
 out["wifi"] = opt.get("greeterWifi", False) is True
+# the login layout (Settings > Login screen / the Login builder). Only DECORATION is written: a layout name from a fixed list, nine on / off
+# switches and two clamped numbers. Never a user, a session, a command or a path; the greeter checks all of it again before it uses it.
+LAYOUTS = ("classic", "hearth", "ledger", "constellation", "custom")
+PARTS = ("clock", "date", "avatar", "session", "power", "wifi", "battery", "keyboard", "fingerprint")
+LEGACY = {"clock": "greeterClock", "avatar": "greeterAvatar", "session": "greeterSession", "power": "greeterPower", "wifi": "greeterWifi", "battery": "greeterBattery"}
+PDEF = {"clock": True, "date": True, "avatar": True, "session": True, "power": True, "wifi": False, "battery": False, "keyboard": True, "fingerprint": True}
+def num(v, lo, hi, d):
+    try:
+        v = float(v)
+        if v != v or v in (float("inf"), float("-inf")): return d
+        return max(lo, min(hi, v))
+    except Exception: return d
+lay = opt.get("loginLayout", "classic")
+out["loginLayout"] = lay if isinstance(lay, str) and lay in LAYOUTS else "classic"
+lp = opt.get("loginParts") if isinstance(opt.get("loginParts"), dict) else {}
+parts = {}
+for k in PARTS:
+    if isinstance(lp.get(k), bool): parts[k] = lp[k]
+    elif k in LEGACY and isinstance(opt.get(LEGACY[k]), bool): parts[k] = opt[LEGACY[k]]
+    else: parts[k] = PDEF[k]
+out["loginParts"] = parts
+# the Custom layout: eleven pieces from a FIXED list, each with a few switches / numbers / one of three words. The same rules as quickshell/island/LoginCustom.js
+# (tests/greeter-sync.test.sh checks the two agree); a piece that is not in the list is dropped.
+CIDS = ("clock", "date", "avatar", "name", "field", "status", "session", "power", "wifi", "battery", "keyboard")
+CDEF = {
+    "clock": (True, 0.5, 0.2, "serif", "text", False), "date": (True, 0.5, 0.31, "ui", "muted", False), "avatar": (True, 0.5, 0.46, "ui", "text", False),
+    "name": (True, 0.5, 0.58, "ui", "text", False), "field": (True, 0.5, 0.66, "ui", "text", False), "status": (True, 0.5, 0.73, "ui", "muted", False),
+    "session": (True, 0.12, 0.93, "mono", "accent", True), "power": (True, 0.88, 0.93, "ui", "muted", False), "wifi": (False, 0.84, 0.06, "mono", "muted", False),
+    "battery": (False, 0.94, 0.06, "mono", "muted", False), "keyboard": (False, 0.12, 0.06, "mono", "muted", False)}
+def cnum(v, lo, hi, d):
+    if isinstance(v, bool) or not isinstance(v, (int, float)) or v != v or v in (float("inf"), float("-inf")): return d
+    return max(lo, min(hi, v))
+cust = opt.get("loginCustom") if isinstance(opt.get("loginCustom"), dict) else {}
+cout = {}
+for cid in CIDS:
+    r = cust.get(cid) if isinstance(cust.get(cid), dict) else {}
+    on, dx, dy, df, dc, du = CDEF[cid]
+    cout[cid] = {"on": r["on"] if isinstance(r.get("on"), bool) else on,
+                 "x": cnum(r.get("x"), 0, 1, dx), "y": cnum(r.get("y"), 0, 1, dy),
+                 "s": cnum(r.get("s"), 0.6 if cid == "field" else 0.4, 2.5 if cid == "field" else 4, 1),
+                 "font": r.get("font") if r.get("font") in ("ui", "serif", "mono") else df,
+                 "col": r.get("col") if r.get("col") in ("text", "accent", "muted") else dc,
+                 "o": cnum(r.get("o"), 0.2, 1, 1),
+                 "up": r["up"] if isinstance(r.get("up"), bool) else du,
+                 "it": r["it"] if isinstance(r.get("it"), bool) else False,
+                 "v": r.get("v") if r.get("v") in ("pill", "line") else "pill"}
+out["loginCustom"] = cout
+ll = opt.get("loginLook") if isinstance(opt.get("loginLook"), dict) else {}
+dim = ll.get("dim", -1)
+out["loginLook"] = {"clockScale": num(ll.get("clockScale", 1), 0.6, 1.5, 1.0),
+                    "dim": -1 if (not isinstance(dim, (int, float)) or isinstance(dim, bool) or dim < 0) else num(dim, 0, 0.9, -1),
+                    "clock24": look.get("clock24") is True}
 tmp = os.path.join(var, "theme.json.tmp")
 with open(tmp, "w") as f: json.dump(out, f)
 os.chmod(tmp, 0o644); os.replace(tmp, os.path.join(var, "theme.json"))

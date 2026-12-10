@@ -78,10 +78,17 @@ on() {
   fi
 
   # Check if laptop is running on AC or Battery
+  # (the battery's own status first: a USB-C port can say online=1 with no charger behind it)
   ac_on=no
-  for f in /sys/class/power_supply/*/online; do
-    [ "$(cat "$f" 2>/dev/null)" = 1 ] && ac_on=yes
-  done
+  bat_st=$(cat /sys/class/power_supply/BAT*/status 2>/dev/null | head -n1)
+  case "$bat_st" in
+    Charging) ac_on=yes ;;
+    Discharging) ac_on=no ;;
+    *) for f in /sys/class/power_supply/*/online; do
+         case "$(cat "$(dirname "$f")/type" 2>/dev/null)" in Mains) [ "$(cat "$f" 2>/dev/null)" = 1 ] && ac_on=yes ;; esac
+       done
+       [ -z "$bat_st" ] && ac_on=yes ;;
+  esac
 
   (umask 077; {
     echo "profile=$prof"

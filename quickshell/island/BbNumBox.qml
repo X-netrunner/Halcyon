@@ -47,9 +47,9 @@ Row {
             font.family: bb.pal.uiFont
             font.pixelSize: bb.pal.tBody
             font.weight: Font.Medium
-            inputMethodHints: Qt.ImhDigitsOnly
-            validator: IntValidator { bottom: 0; top: nb.maxV }
-            onEditingFinished: { nb.commit(text === "" ? null : parseInt(text)); bb.forceActiveFocus() }
+            inputMethodHints: Qt.ImhFormattedNumbersOnly
+            validator: RegularExpressionValidator { regularExpression: /^\d{0,5}([.,]\d{0,2})?$/ }
+            onEditingFinished: { var n = parseFloat(String(text).replace(",", ".")); nb.commit(text === "" ? null : (isNaN(n) ? nb.value : Math.min(nb.maxV, Math.round(n * 100) / 100))); bb.forceActiveFocus() }
         }
         Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
             visible: fld.text === "" && !fld.activeFocus

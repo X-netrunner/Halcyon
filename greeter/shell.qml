@@ -1,4 +1,5 @@
 import QtQuick
+import "LoginCustom.js" as LC
 import QtQuick.Effects
 import Quickshell
 import Quickshell.Io
@@ -52,6 +53,8 @@ FloatingWindow {
         property color lineFocus: "#8c9aa9d4"
         property color ringFill: "#e61e2130"
         property string uiFont: "sans-serif"
+        property string serifFont: "serif"       // the new login layouts: the clock
+        property string mono: "monospace"        // the new login layouts: small captions
         property int tCap: 11
         property int tBody: 13
         property int tTitle: 18
@@ -75,6 +78,14 @@ FloatingWindow {
     property bool optSession: true
     property bool optBattery: false
     property bool optWifi: false
+    // the login layout (classic = the look from before). Only DECORATION comes from theme.json: a layout name from a fixed list, switches and two numbers.
+    property string layoutId: "classic"
+    readonly property bool classic: layoutId === "classic"
+    property var loginParts: ({})         // { clock, date, avatar, session, power, wifi, battery, keyboard, fingerprint }: booleans, nothing else
+    property real clockScale: 1.0         // 0.6 .. 1.5
+    property real dimLook: -1             // -1: the layout's own dimming
+    property bool clock24: true
+    property var loginCustom: LC.norm(null)   // the Custom layout's pieces, checked by LoginCustom.js norm() (a piece not in its list is dropped, numbers clamped, fonts / colours one of three words)
     property int flyCount: 0
     property int flyLoop: 150000
     property string sysmode: ""
@@ -128,6 +139,9 @@ FloatingWindow {
         var nums = ["tCap", "tBody", "tTitle", "tDisplay", "motion", "decor", "starSlow", "growth", "artQuality", "artFps"]
         for (var n = 0; n < nums.length; n++) if (typeof L[nums[n]] === "number" && isFinite(L[nums[n]])) pal[nums[n]] = L[nums[n]]
         if (typeof j.font === "string" && j.font !== "") pal.uiFont = j.font
+        var fam = function (v) { return typeof v === "string" && /^[^\x00-\x1f"\\]{1,80}$/.test(v) }
+        if (fam(j.serifFont)) pal.serifFont = j.serifFont
+        if (fam(j.monoFont)) pal.mono = j.monoFont
         // the island's wallpaper background (lock screen settings); sky / solid = the plain theme colour
         if (okPath(j.wallpaper)) wallpaper = j.wallpaper
         if (j.bgMode === "solid" || j.bgMode === "wallpaper" || j.bgMode === "sky") bgMode = j.bgMode
@@ -135,6 +149,7 @@ FloatingWindow {
         if (typeof j.tint === "number") tint = Math.max(0, Math.min(0.95, j.tint))
         var sw = { stars: "optStars", avatar: "optAvatar", clock: "optClock", seconds: "optSeconds", power: "optPower", session: "optSession", battery: "optBattery", wifi: "optWifi" }
         for (var k in sw) if (typeof j[k] === "boolean") win[sw[k]] = j[k]
+        loadLogin(j)
         if (typeof L.flyCount === "number") flyCount = Math.max(0, Math.min(40, Math.round(L.flyCount)))
         if (typeof L.flyLoop === "number" && L.flyLoop > 1000) flyLoop = L.flyLoop
         if (typeof L.sysmode === "string" && /^[a-z-]{0,20}$/.test(L.sysmode)) sysmode = L.sysmode
@@ -147,12 +162,48 @@ FloatingWindow {
         try { l = JSON.parse(lastFile.text()) } catch (e2) { l = {} }
         lastUser = typeof l.user === "string" ? l.user : ""; lastSession = typeof l.session === "string" ? l.session : ""
     }
+    // every key of the password box, for the classic box and the new layouts' box alike
+    function handleKey(event) {
+        // Caps Lock: the LED cannot be read here, so it is noticed from the letters: a capital without Shift (or a small letter with it)
+        if (event.key === Qt.Key_CapsLock) win.capsOn = !win.capsOn
+        else if (event.text.length === 1 && event.text.toLowerCase() !== event.text.toUpperCase())
+            win.capsOn = (event.text === event.text.toUpperCase()) !== ((event.modifiers & Qt.ShiftModifier) !== 0)
+        if (event.key === Qt.Key_Space && (event.modifiers & Qt.ControlModifier)) { win.reveal = !win.reveal; event.accepted = true }
+        else if (event.key === Qt.Key_Escape) { if (win.menu !== "") win.menu = ""; else if (win.powerAsk !== "") win.powerAsk = ""; else { win.buffer = ""; win.failure = ""; win.reveal = false } event.accepted = true }
+        else if (event.key === Qt.Key_Backtab) { win.cycleSession(-1); event.accepted = true }
+        else if (event.key === Qt.Key_Tab) { win.cycleSession(1); event.accepted = true }
+        else if (win.buffer.length === 0 && event.key === Qt.Key_Left) { win.cycleUser(-1); event.accepted = true }
+        else if (win.buffer.length === 0 && event.key === Qt.Key_Right) { win.cycleUser(1); event.accepted = true }
+        if (win.layoutId === "ledger" && win.loginParts.power !== false && (event.key === Qt.Key_F1 || event.key === Qt.Key_F2 || event.key === Qt.Key_F3)) {
+            win.powerDo(event.key === Qt.Key_F1 ? "Sleep" : (event.key === Qt.Key_F2 ? "Restart" : "Shut down")); event.accepted = true
+        }
+    }
+    // The login layout: a name from a FIXED list, nine on/off switches and two numbers. Anything else in theme.json is ignored. theme.json can
+    // decorate, it can never name a user, a session, a command or a path (those come from users.sh / sessions.sh / the fixed power table).
+    readonly property var layoutNames: ["classic", "hearth", "ledger", "constellation", "custom"]
+    readonly property var partNames: ["clock", "date", "avatar", "session", "power", "wifi", "battery", "keyboard", "fingerprint"]
+    function loadLogin(j) {
+        var lay = typeof j.loginLayout === "string" ? j.loginLayout : "classic"
+        if (win.preview && /^[a-z]{1,16}$/.test(Quickshell.env("HALCYON_GREETER_LAYOUT") || "")) lay = Quickshell.env("HALCYON_GREETER_LAYOUT")   // only to try a layout in the preview
+        layoutId = layoutNames.indexOf(lay) >= 0 ? lay : "classic"
+        // start from the older switches (Settings > Login screen), then the parts theme.json names (booleans only)
+        var p = { clock: optClock, date: true, avatar: optAvatar, session: optSession, power: optPower, wifi: optWifi, battery: optBattery, keyboard: true, fingerprint: true }
+        var jp = (j.loginParts && typeof j.loginParts === "object") ? j.loginParts : {}
+        for (var i = 0; i < partNames.length; i++) if (typeof jp[partNames[i]] === "boolean") p[partNames[i]] = jp[partNames[i]]
+        loginParts = p
+        loginCustom = LC.norm(j.loginCustom)
+        var lk = (j.loginLook && typeof j.loginLook === "object") ? j.loginLook : {}
+        if (typeof lk.clockScale === "number" && isFinite(lk.clockScale)) clockScale = Math.max(0.6, Math.min(1.5, lk.clockScale))
+        if (typeof lk.dim === "number" && isFinite(lk.dim)) dimLook = lk.dim < 0 ? -1 : Math.min(0.9, lk.dim)
+        if (typeof lk.clock24 === "boolean") clock24 = lk.clock24
+    }
+    function focusInput() { if (classic) input.forceActiveFocus(); else loginLayer.focusInput() }
     function sessMatch(s, key) { return key !== "" && (s.id === key || s.name === key) }   // the state file holds the desktop id; older ones the name
     function pickLast() {
         for (var u = 0; u < users.length; u++) if (users[u].name === lastUser) userIdx = u
         for (var s = 0; s < sessions.length; s++) if (sessMatch(sessions[s], lastSession)) sessIdx = s
     }
-    Component.onCompleted: { loadTheme(); appearAnim.start(); input.forceActiveFocus() }
+    Component.onCompleted: { loadTheme(); appearAnim.start(); win.focusInput() }
 
     Process {
         id: usersP
@@ -442,13 +493,69 @@ FloatingWindow {
         anchors.fill: parent
         hoverEnabled: true
         acceptedButtons: Qt.AllButtons
-        onPositionChanged: input.forceActiveFocus()
-        onPressed: { win.menu = ""; input.forceActiveFocus() }
+        onPositionChanged: win.focusInput()
+        onPressed: { win.menu = ""; win.focusInput() }
     }
+
+    // ---------------------------------------------------------------- the new layouts (hearth / ledger / constellation): LoginLayer.qml + LoginState.qml,
+    // the SAME files the lock screen and the builder use. The classic items below stay as they were and hide while a new layout is on.
+    readonly property string greeting: { var h = clock.date.getHours(); return h < 5 ? "Good night" : (h < 12 ? "Good morning" : (h < 18 ? "Good afternoon" : "Good evening")) }
+    readonly property var userModel: {
+        var o = []
+        for (var i = 0; i < users.length; i++) {
+            var u = users[i], lb = nameOf(u)
+            o.push({ name: u.name, label: lb, sub: (u.full && u.full !== "" && u.full !== lb) ? u.name : (lb !== u.name ? u.name : ""), avatar: avatarOf(u.name) })
+        }
+        return o
+    }
+    readonly property var menuList: {
+        var o = []
+        if (menu === "user") for (var i = 0; i < userModel.length; i++) o.push({ label: userModel[i].label, sub: userModel[i].sub, showPic: true, initial: (userModel[i].label || "?").charAt(0).toUpperCase(), current: i === userIdx })
+        else if (menu === "session") for (var k = 0; k < sessions.length; k++) o.push({ label: sessions[k].name, sub: "", showPic: false, current: k === sessIdx })
+        return o
+    }
+    LoginState {
+        id: ls
+        pal: pal
+        layout: win.layoutId
+        parts: win.loginParts
+        custom: win.loginCustom
+        clockScale: win.clockScale
+        dim: win.dimLook >= 0 ? win.dimLook : ({ hearth: 0.15, ledger: 0.45, constellation: 0.1, custom: 0.1 })[win.layoutId] || 0
+        now: clock.date
+        seconds: win.optSeconds
+        clock24: win.clock24
+        appear: win.appear; exitT: win.exitT; energy: win.energy; kickTick: win.kickTick; shakeTick: win.shakeTick
+        spin: win.spin; spinDir: win.spinDir; sspin: win.sspin; sdir: win.sdir
+        users: win.userModel; userIdx: win.userIdx; userLabel: win.shownName; avatar: win.curAvatar
+        sessionName: win.curSess.name; sessionCount: win.sessions.length
+        canSwitchMenu: win.users.length > 1
+        buffer: win.buffer; busy: win.busy; leaving: win.leaving; reveal: win.reveal; canReveal: true; scanning: win.scanning
+        status: win.busy ? "Checking…" : (win.failure !== "" ? win.failure : (win.notice !== "" ? win.notice : (win.capsOn ? "Caps Lock is on" : "")))
+        statusKind: win.busy ? "" : (win.failure !== "" ? "bad" : ((win.notice === "" && win.capsOn) ? "caps" : ""))
+        hint: win.scanning ? "Touch the fingerprint reader, or type your password" : (win.fpFeature ? "Type your password, or press Enter to use your fingerprint" : win.greeting)
+        fpHint: win.scanning || win.fpFeature
+        wifiName: win.wifiName; batText: win.batText
+        kbText: win.layouts !== "" ? win.layouts.replace(/,/g, " · ") + (win.kbToggle !== "" && win.layouts.indexOf(",") >= 0 ? "   (" + win.kbToggle + ")" : "") : ""
+        sysmode: win.sysmode
+        menu: win.menu; menuTitle: win.menu === "user" ? "Log in as" : "Desktop"; menuItems: win.menuList
+        powerAsk: win.powerAsk
+        onSubmit: win.submit()
+        onTyped: t => { win.buffer = t; if (t.length > 0 && win.failure !== "" && !cooldownT.running) win.failure = ""; win.kick(false) }
+        onKeyed: ev => win.handleKey(ev)
+        onUserStep: d => win.cycleUser(d)
+        onUserPick: i => win.pickUser(i)
+        onSessionStep: d => win.cycleSession(d)
+        onMenuToggle: k => { win.menu = win.menu === k ? "" : k; win.focusInput() }
+        onMenuPick: i => { if (win.menu === "user") win.pickUser(i); else if (win.menu === "session") win.pickSession(i) }
+        onRevealToggle: { win.reveal = !win.reveal; win.focusInput() }
+        onPowerPress: w => win.powerDo(w)
+    }
+    LoginLayer { id: loginLayer; anchors.fill: parent; host: ls }
 
     // ---------------------------------------------------------------- clock
     Column {
-        visible: win.optClock
+        visible: win.classic && win.optClock
         anchors.horizontalCenter: parent.horizontalCenter
         y: parent.height * 0.16 - 22 * (1 - win.appear)
         opacity: win.appear * (1 - win.exitT)
@@ -475,6 +582,7 @@ FloatingWindow {
     // ---------------------------------------------------------------- you + password (same as the lock screen)
     Column {
         id: who
+        visible: win.classic
         anchors.horizontalCenter: parent.horizontalCenter
         readonly property real late: Math.max(0, Math.min(1, (win.appear - 0.3) / 0.7))
         y: parent.height * 0.52 + 22 * (1 - late)
@@ -498,7 +606,7 @@ FloatingWindow {
                 border.width: 1.5; border.color: Qt.alpha(pal.accent, 0.6)
                 ParallelAnimation {
                     loops: Animation.Infinite
-                    running: win.visible && pal.motion > 0.3 && !win.leaving
+                    running: win.classic && win.visible && pal.motion > 0.3 && !win.leaving
                     NumberAnimation { target: ripple; property: "scale"; from: 1.0; to: 1.5; duration: 2800; easing.type: Easing.OutCubic }
                     NumberAnimation { target: ripple; property: "opacity"; from: 0.55; to: 0; duration: 2800; easing.type: Easing.OutQuad }
                 }
@@ -569,7 +677,7 @@ FloatingWindow {
                 anchors.verticalCenter: parent.verticalCenter
                 text: "‹"; color: pal.muted
                 font.family: pal.uiFont; font.pixelSize: pal.tDisplay
-                MouseArea { anchors.fill: parent; anchors.margins: -12; onClicked: { win.cycleUser(-1); input.forceActiveFocus() } }
+                MouseArea { anchors.fill: parent; anchors.margins: -12; onClicked: { win.cycleUser(-1); win.focusInput() } }
             }
             Text {
                 text: win.shownName
@@ -588,7 +696,7 @@ FloatingWindow {
                 anchors.verticalCenter: parent.verticalCenter
                 text: "›"; color: pal.muted
                 font.family: pal.uiFont; font.pixelSize: pal.tDisplay
-                MouseArea { anchors.fill: parent; anchors.margins: -12; onClicked: { win.cycleUser(1); input.forceActiveFocus() } }
+                MouseArea { anchors.fill: parent; anchors.margins: -12; onClicked: { win.cycleUser(1); win.focusInput() } }
             }
         }
 
@@ -620,7 +728,7 @@ FloatingWindow {
                 opacity: 0.2
                 SequentialAnimation on opacity {
                     loops: Animation.Infinite
-                    running: win.scanning && !win.busy && pal.motion > 0.05
+                    running: win.classic && win.scanning && !win.busy && pal.motion > 0.05
                     NumberAnimation { to: 0.75; duration: 1000; easing.type: Easing.InOutSine }
                     NumberAnimation { to: 0.2; duration: 1000; easing.type: Easing.InOutSine }
                 }
@@ -643,7 +751,7 @@ FloatingWindow {
 
             // the password as dots: each one pops in with a little overshoot; they ripple while PAM checks
             property real wave: 0
-            NumberAnimation on wave { from: 0; to: 6.2832; duration: 900; loops: Animation.Infinite; running: win.busy }
+            NumberAnimation on wave { from: 0; to: 6.2832; duration: 900; loops: Animation.Infinite; running: win.classic && win.busy }
             Row {
                 anchors.centerIn: parent
                 spacing: 8
@@ -684,20 +792,9 @@ FloatingWindow {
                 onTextEdited: { win.buffer = text; if (text.length > 0 && win.failure !== "" && !cooldownT.running) win.failure = ""; win.kick(false) }
                 onAccepted: win.submit()
                 Connections { target: win; function onBufferChanged() { if (input.text !== win.buffer) input.text = win.buffer } }
-                Keys.onPressed: event => {
-                    // Caps Lock: the LED cannot be read here, so it is noticed from the letters: a capital without Shift (or a small letter with it)
-                    if (event.key === Qt.Key_CapsLock) win.capsOn = !win.capsOn
-                    else if (event.text.length === 1 && event.text.toLowerCase() !== event.text.toUpperCase())
-                        win.capsOn = (event.text === event.text.toUpperCase()) !== ((event.modifiers & Qt.ShiftModifier) !== 0)
-                    if (event.key === Qt.Key_Space && (event.modifiers & Qt.ControlModifier)) { win.reveal = !win.reveal; event.accepted = true }
-                    else if (event.key === Qt.Key_Escape) { if (win.menu !== "") win.menu = ""; else if (win.powerAsk !== "") win.powerAsk = ""; else { win.buffer = ""; win.failure = ""; win.reveal = false } event.accepted = true }
-                    else if (event.key === Qt.Key_Backtab) { win.cycleSession(-1); event.accepted = true }
-                    else if (event.key === Qt.Key_Tab) { win.cycleSession(1); event.accepted = true }
-                    else if (win.buffer.length === 0 && event.key === Qt.Key_Left) { win.cycleUser(-1); event.accepted = true }
-                    else if (win.buffer.length === 0 && event.key === Qt.Key_Right) { win.cycleUser(1); event.accepted = true }
-                }
+                Keys.onPressed: event => win.handleKey(event)
                 // keep the keyboard on the box (the window only gets focus once the compositor maps it)
-                Timer { interval: 80; repeat: true; running: !input.activeFocus && !win.leaving; onTriggered: input.forceActiveFocus() }
+                Timer { interval: 80; repeat: true; running: win.classic && !input.activeFocus && !win.leaving; onTriggered: input.forceActiveFocus() }
             }
             Text {
                 anchors.centerIn: parent
@@ -716,7 +813,7 @@ FloatingWindow {
                 text: win.reveal ? "hide" : "show"
                 color: eyeMa.containsMouse ? pal.text : pal.muted
                 font.family: pal.uiFont; font.pixelSize: pal.tCap
-                MouseArea { id: eyeMa; anchors.fill: parent; anchors.margins: -8; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: { win.reveal = !win.reveal; input.forceActiveFocus() } }
+                MouseArea { id: eyeMa; anchors.fill: parent; anchors.margins: -8; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: { win.reveal = !win.reveal; win.focusInput() } }
             }
             Text {
                 anchors.centerIn: parent
@@ -745,7 +842,7 @@ FloatingWindow {
 
     // ---------------------------------------------------------------- sysmode tag, bottom centre (as on the lock screen)
     Text {
-        visible: win.sysmode !== ""
+        visible: win.classic && win.sysmode !== ""
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.bottom: parent.bottom
         anchors.bottomMargin: 36
@@ -761,6 +858,7 @@ FloatingWindow {
     // ---------------------------------------------------------------- Wi-Fi name / battery, top right (switches in Settings; system data only)
     property string wifiName: ""
     property string batText: ""
+    readonly property bool wantSys: classic ? (optWifi || optBattery) : (layoutId === "custom" ? (loginCustom.wifi.on || loginCustom.battery.on) : (loginParts.wifi === true || loginParts.battery === true))
     Process {
         id: sysPoll
         command: ["sh", "-c", "w=$(nmcli -t -f ACTIVE,SSID dev wifi 2>/dev/null | sed -n 's/^yes://p' | head -n1); [ -n \"$w\" ] || w=$(iwgetid -r 2>/dev/null); "
@@ -770,9 +868,9 @@ FloatingWindow {
             onStreamFinished: { var l = text.split("\n"); win.wifiName = l[0] || ""; win.batText = l[1] || "" }
         }
     }
-    Timer { interval: 30000; repeat: true; running: (win.optWifi || win.optBattery) && !win.leaving; triggeredOnStart: true; onTriggered: sysPoll.running = true }
+    Timer { interval: 30000; repeat: true; running: win.wantSys && !win.leaving; triggeredOnStart: true; onTriggered: sysPoll.running = true }
     Row {
-        visible: (win.optWifi && win.wifiName !== "") || (win.optBattery && win.batText !== "")
+        visible: win.classic && ((win.optWifi && win.wifiName !== "") || (win.optBattery && win.batText !== ""))
         anchors.top: parent.top
         anchors.right: parent.right
         anchors.topMargin: 28
@@ -786,8 +884,8 @@ FloatingWindow {
     // ---------------------------------------------------------------- bottom left: Switch user + the desktop (session), as chips like the lock screen's
     // "Switch user"; each opens a small list above it. Left / Right and Tab still work from the keyboard. Power stays bottom right.
     property string menu: ""              // "" | "user" | "session"
-    function pickUser(i) { if (i !== userIdx) cycleUser(i - userIdx); menu = ""; input.forceActiveFocus() }
-    function pickSession(i) { if (i !== sessIdx) { spinSession(i - sessIdx); sessIdx = i } menu = ""; input.forceActiveFocus() }
+    function pickUser(i) { if (i !== userIdx) cycleUser(i - userIdx); menu = ""; win.focusInput() }
+    function pickSession(i) { if (i !== sessIdx) { spinSession(i - sessIdx); sessIdx = i } menu = ""; win.focusInput() }
     component SwChip: Rectangle {
         id: chip
         property string label: ""
@@ -875,7 +973,7 @@ FloatingWindow {
         anchors.leftMargin: 32; anchors.bottomMargin: 32
         width: swCol.width; height: swCol.height
         opacity: win.appear * (1 - win.exitT)
-        visible: opacity > 0.01
+        visible: win.classic && opacity > 0.01
         Column {
             id: swCol
             spacing: 8
@@ -938,9 +1036,9 @@ FloatingWindow {
                     label: win.users.length > 1 ? "Switch user" : win.curUser.name
                     on: win.menu === "user"
                     arrows: win.users.length > 1
-                    onPrev: { win.cycleUser(-1); input.forceActiveFocus() }
-                    onNext: { win.cycleUser(1); input.forceActiveFocus() }
-                    onClicked: { win.menu = win.menu === "user" ? "" : "user"; input.forceActiveFocus() }
+                    onPrev: { win.cycleUser(-1); win.focusInput() }
+                    onNext: { win.cycleUser(1); win.focusInput() }
+                    onClicked: { win.menu = win.menu === "user" ? "" : "user"; win.focusInput() }
                 }
                 SwChip {
                     visible: win.optSession
@@ -949,9 +1047,9 @@ FloatingWindow {
                     on: win.menu === "session"
                     arrows: win.sessions.length > 1
                     slide: win.sspin; slideDir: win.sdir
-                    onPrev: { win.cycleSession(-1); input.forceActiveFocus() }
-                    onNext: { win.cycleSession(1); input.forceActiveFocus() }
-                    onClicked: { win.menu = win.menu === "session" ? "" : "session"; input.forceActiveFocus() }
+                    onPrev: { win.cycleSession(-1); win.focusInput() }
+                    onNext: { win.cycleSession(1); win.focusInput() }
+                    onClicked: { win.menu = win.menu === "session" ? "" : "session"; win.focusInput() }
                 }
                 Text {
                     visible: win.layouts !== ""
@@ -964,8 +1062,18 @@ FloatingWindow {
         }
     }
     Timer { id: powerT; interval: 4000; onTriggered: win.powerAsk = "" }      // an unanswered "Click again" is forgotten
+    // the three power actions: the commands are fixed HERE, a layout (or theme.json) only ever sends one of these three names
+    readonly property var powerItems: [{ t: "Sleep", c: ["systemctl", "suspend"], ask: false }, { t: "Restart", c: ["systemctl", "reboot"], ask: true }, { t: "Shut down", c: ["systemctl", "poweroff"], ask: true }]
+    function powerDo(t) {
+        var it = null
+        for (var i = 0; i < powerItems.length; i++) if (powerItems[i].t === t) it = powerItems[i]
+        if (!it) return
+        if (it.ask && win.powerAsk !== it.t) { win.powerAsk = it.t; powerT.restart(); return }
+        win.powerAsk = ""
+        if (win.preview) win.failure = it.t + " (not in preview)"; else Quickshell.execDetached(it.c)
+    }
     Row {
-        visible: win.optPower
+        visible: win.classic && win.optPower
         anchors.right: parent.right; anchors.bottom: parent.bottom
         anchors.rightMargin: 32; anchors.bottomMargin: 24
         opacity: win.appear * (1 - win.exitT)
@@ -982,11 +1090,7 @@ FloatingWindow {
                 MouseArea {
                     id: hov
                     anchors.fill: parent; anchors.margins: -8; hoverEnabled: true
-                    onClicked: {
-                        if (modelData.ask && win.powerAsk !== modelData.t) { win.powerAsk = modelData.t; powerT.restart(); return }
-                        win.powerAsk = ""
-                        if (win.preview) win.failure = modelData.t + " (not in preview)"; else Quickshell.execDetached(modelData.c)
-                    }
+                    onClicked: win.powerDo(modelData.t)
                 }
             }
         }

@@ -245,17 +245,32 @@ def wallpaper_of(name, d):
     return ""
 
 
-def set_wallpaper(path, reload):
-    """Show this picture now (the running island also makes the palette), or just remember it for the next start."""
-    ok = False
-    if reload and fx.island_running():
-        qs = shutil.which("quickshell") or shutil.which("qs")
-        if qs:
-            ok, _ = fx.run([qs, "ipc", "-p", fx.ISLAND_DIR, "call", "wallpaper", "set", path], 8)
-    if not ok:
-        script = os.path.join(fx.ISLAND_DIR, "scripts", "wallpaper.sh")
-        if os.path.exists(script):
-            ok, _ = fx.run(["bash", script, "set", path], 8)
+def remember_wallpaper(path):
+    """Write the picture into the wallpaper state file (what a freshly started island reads). True when it was written."""
+    script = os.path.join(fx.ISLAND_DIR, "scripts", "wallpaper.sh")
+    if not os.path.exists(script):
+        return False
+    ok, _ = fx.run(["bash", script, "set", path], 8)
+    return ok
+
+
+def set_wallpaper(path, reload, waited=False):
+    """Show this picture now (the running island also makes the palette).
+    The state file is written FIRST: an island that is restarting (a look that removes a setting restarts it) reads it when it
+    comes up, and the live call below may land on the old, dying island. So the live call is repeated for up to ~12 s until an
+    island answers (the one that just restarted), and whichever island is up at the end shows the picture."""
+    ok = remember_wallpaper(path)
+    if not (reload and fx.island_running() or waited):
+        return ok
+    qs = shutil.which("quickshell") or shutil.which("qs")
+    if not qs:
+        return ok
+    tries = 12 if waited else 3
+    for i in range(tries):
+        shown, _ = fx.run([qs, "ipc", "-p", fx.ISLAND_DIR, "call", "wallpaper", "set", path], 8)
+        if shown:
+            return True
+        time.sleep(1)
     return ok
 
 
@@ -324,15 +339,16 @@ def apply_look(name, parts_in, reload, remember=True):
         s["themeTouched"] = True if "colours" in parts else s.get("themeTouched", False)
         s["hyprTouched"] = True if "effects" in parts else s.get("hyprTouched", False)
     fx.write_json(fx.SETTINGS, s)
+    pic = wallpaper_of(name, d) if "wallpaper" in parts else ""
+    if pic:
+        remember_wallpaper(pic)               # before any restart, so a new island starts on this picture
     msg = ""
     if reload:
         # a key that was taken away is only forgotten by a fresh island; otherwise reading the file again is enough
         msg = fx.reload_hard() if removed else fx.reload_soft()
     wp_done = None
-    if "wallpaper" in parts:
-        pic = wallpaper_of(name, d)
-        if pic:
-            wp_done = set_wallpaper(pic, reload)
+    if pic:
+        wp_done = set_wallpaper(pic, reload, waited=bool(reload and removed))
     if name != BEFORE:
         set_current(name)
     fx.say("look '%s' is on (%s)%s" % (d.get("name") or name, ", ".join(PART_LABELS[p] for p in parts),

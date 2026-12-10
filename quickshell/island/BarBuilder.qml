@@ -30,7 +30,7 @@ ColumnLayout {
         visible: !bb.editable
         Layout.fillWidth: true
         wrapMode: Text.WordWrap
-        text: "The present bar is the " + bb.barStyle + ": it has no layout to edit. Set Style to Rail or Custom to place the elements yourself."
+        text: "The " + bb.barStyle + " bar has no layout. Use Rail or Custom."
         color: bb.pal.muted
         font.family: bb.pal.uiFont
         font.pixelSize: 11

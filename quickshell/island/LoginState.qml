@@ -1,0 +1,97 @@
+import QtQuick
+import "LoginCustom.js" as LC
+
+// The ONE interface between a screen that logs someone in (Lock.qml, greeter/shell.qml, the Login builder's preview) and the layouts
+// (LoginHearth / LoginLedger / LoginConstellation). The host fills these properties in and answers the signals; a layout
+// reads only `host.*` and never knows who it runs in. So the same layout file is the lock screen, the login manager and the preview.
+// Everything here is DATA to show: no user, session or command is ever named by a layout, a host maps the short words below itself.
+QtObject {
+    id: s
+    property var pal
+    property string layout: "classic"
+    property var parts: ({})                 // { clock, date, avatar, session, power, wifi, battery, keyboard, fingerprint } booleans
+    property real clockScale: 1.0            // 0.6 .. 1.5
+    property real dim: 0                     // 0 .. 0.9: the theme colour laid over the background under the layout
+    property var custom: ({})                // the Custom layout: { clock: { on, x, y, s, font, col, o, up, it, v }, ... } already checked by LoginCustom.js norm()
+    property bool editing: false             // the builder is placing pieces: they get a frame and can be dragged
+    property string selected: ""
+    property bool canPower: true             // the host allows Sleep / Restart / Shut down at all
+    property bool interactive: true          // false in the builder's preview: nothing takes the keyboard
+    // time
+    property var now: new Date()
+    property bool seconds: false
+    property bool clock24: true
+    // motion (the host's own numbers)
+    property real appear: 1
+    property real exitT: 0
+    property real energy: 0
+    property int kickTick: 0
+    property int shakeTick: 0
+    property real spin: 0
+    property int spinDir: 1
+    property real sspin: 0
+    property int sdir: 1
+    // who logs in
+    property var users: []                   // [{ name, label, sub, avatar }]   avatar = a file path or ""
+    property int userIdx: 0
+    property string userLabel: ""
+    property string avatar: ""
+    property string sessionName: ""
+    property int sessionCount: 0
+    property bool canSwitchMenu: false       // a list of users to pick from can open (greeter: more than one user; lock: Switch user allowed)
+    // the password
+    property string buffer: ""
+    property bool busy: false
+    property bool leaving: false
+    property bool reveal: false
+    property bool canReveal: false
+    property bool scanning: false
+    property string status: ""               // Checking... / the failure / a PAM message / Caps Lock is on
+    property string statusKind: ""           // "" | bad | caps
+    property string hint: ""                 // what is shown while nothing else is to say
+    property bool fpHint: false              // the hint is about the fingerprint reader (the Fingerprint hint part hides it)
+    // small facts
+    property string wifiName: ""
+    property string batText: ""
+    property bool batLow: false
+    property string kbText: ""
+    property string sysmode: ""
+    // lists (the host's "Switch user" / desktop lists)
+    property string menu: ""                 // "" | user | session
+    property string menuTitle: ""
+    property var menuItems: []               // [{ label, sub, pic, initial, current, showPic }]
+    property string powerAsk: ""             // "Restart" / "Shut down" asked once, waiting for the second click
+
+    signal elementPicked(string id)
+    signal elementMoved(string id, real fx, real fy)
+    signal submit()
+    signal typed(string text)
+    signal keyed(var event)
+    signal userStep(int d)
+    signal userPick(int i)
+    signal sessionStep(int d)
+    signal menuToggle(string kind)
+    signal menuPick(int i)
+    signal revealToggle()
+    signal powerPress(string what)           // "Sleep" | "Restart" | "Shut down": the host maps it to its own fixed command
+
+    function ce(id) { var c = custom ? custom[id] : null; return c ? c : LC.def(id) }
+    function on(k) { return !parts || parts[k] !== false }
+    readonly property bool pClock: on("clock")
+    readonly property bool pDate: on("date")
+    readonly property bool pAvatar: on("avatar")
+    readonly property bool pSession: on("session") && sessionName !== ""
+    readonly property bool pPower: on("power")
+    readonly property bool pWifi: on("wifi") && wifiName !== ""
+    readonly property bool pBattery: on("battery") && batText !== ""
+    readonly property bool pKeyboard: on("keyboard") && kbText !== ""
+    readonly property bool pFingerprint: on("fingerprint")
+
+    readonly property string timeText: clock24 ? Qt.formatDateTime(now, seconds ? "HH:mm:ss" : "HH:mm")
+                                               : Qt.formatDateTime(now, seconds ? "h:mm:ss AP" : "h:mm AP").replace(/\s*[AP]M$/i, "")
+    readonly property string ampm: clock24 ? "" : Qt.formatDateTime(now, "AP")
+    readonly property string dateText: Qt.formatDateTime(now, "dddd, d MMMM")
+    // the line under the password: what is going on, else the hint (the fingerprint wording can be switched off)
+    readonly property string line: status !== "" ? status : ((fpHint && !pFingerprint) ? "" : hint)
+    readonly property color lineColor: !pal ? "white" : (statusKind === "bad" ? pal.bad : (statusKind === "caps" ? (pal.warn !== undefined ? pal.warn : pal.accent2) : pal.muted))
+}
