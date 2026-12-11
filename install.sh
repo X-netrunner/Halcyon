@@ -1532,16 +1532,16 @@ detect_hardware_tier() {
     # Tier 3: High-Performance / Dedicated GPU (>= 16 GB RAM OR dedicated GPU with >= 4 GB VRAM, 8+ CPU threads)
     if [[ "$ram_gb" -lt 8 ]] || [[ "$cpus" -le 2 ]]; then
         tier_name="Tier 1: Minimal / Low-end"
-        rec_model="qwen2.5:0.5b"
-        tier_reason="Low RAM/CPU detected. qwen2.5:0.5b (~390 MB) provides instant response with virtually zero RAM footprint. (The Notes AI overview is better on qwen2.5:3b-instruct, ~1.9 GB, if you have room.)"
+        rec_model="qwen3.5:0.8b"
+        tier_reason="Low RAM/CPU detected. qwen3.5:0.8b (~1.2 GB) is shared across Halcyon AI advisor, Notes, and security assistants with a minimal RAM footprint."
     elif [[ "$vram_mb" -ge 4000 ]] || ([[ "$ram_gb" -ge 16 ]] && [[ "$cpus" -ge 8 ]]); then
         tier_name="Tier 3: High-Performance / Dedicated GPU"
         rec_model="gemma4:e2b-it-qat"
-        tier_reason="Strong hardware detected (${cpus} threads, ~${ram_gb} GB RAM, ${gpu_desc}). gemma4:e2b-it-qat (~4.3 GB, Google 2026) refused every harmful request in Halcyon's eval (docs/ai-models.md), answers Settings questions well and also reads pictures, so Notes needs no second model. It is let go from memory soon after use."
+        tier_reason="Strong hardware detected (${cpus} threads, ~${ram_gb} GB RAM, ${gpu_desc}). gemma4:e2b-it-qat (~4.3 GB, Google 2026) refused every harmful request in Halcyon's eval (docs/ai-models.md), runs >2x faster than qwen3.5:4b, reads pictures for Notes, and is shared with ai-firewall and ai-antivirus so no second model is needed."
     else
         tier_name="Tier 2: Mid-Range / Standard"
-        rec_model="qwen2.5:1.5b"
-        tier_reason="Standard hardware detected. qwen2.5:1.5b (~1.0 GB) delivers ideal balance of speed, low memory usage, and structured advice. (The Notes AI overview is better on qwen2.5:3b-instruct, ~1.9 GB: pick it below if you want that.)"
+        rec_model="qwen3.5:2b"
+        tier_reason="Standard hardware detected. qwen3.5:2b (~2.7 GB) delivers the best balance of speed, low memory usage, and quality across Halcyon AI advisor, Notes, and security assistants."
     fi
 
     echo "$ram_gb|$cpus|$gpu_desc|$vram_mb|$tier_name|$rec_model|$tier_reason"
@@ -1956,16 +1956,11 @@ choose_extras() {
 }
 [[ "$REMOVE_LOGIN" != "true" ]] && choose_extras
 
-# The qwen3.5 size the security assistants should use here: the GPU's memory when it has a big enough NVIDIA card, else RAM and threads.
-# qwen3.5 download sizes: 0.8b 1.2 GB, 2b 2.7 GB, 4b 3.3 GB, 9b 6.6 GB.
+# Use the same recommended model picked for Halcyon AI advisor and Notes so ai-firewall/ai-antivirus do not pull a separate model.
 security_model_for_hardware() {
     local hw=() IFS='|'; hw=($(detect_hardware_tier)); unset IFS
-    local ram=${hw[0]:-8} cpus=${hw[1]:-4} vram=${hw[3]:-0}
-    [[ "$vram" =~ ^[0-9]+$ ]] || vram=0
-    if   [[ "$ram" -lt 8 || "$cpus" -le 2 ]]; then echo qwen3.5:0.8b
-    elif [[ "$vram" -ge 8000 ]]; then echo qwen3.5:9b
-    elif [[ "$vram" -ge 4000 || ( "$ram" -ge 16 && "$cpus" -ge 8 ) ]]; then echo qwen3.5:4b
-    else echo qwen3.5:2b; fi
+    local rec=${hw[5]:-gemma4:e2b-it-qat}
+    echo "$rec"
 }
 SECURITY_MODEL_PICKED=false   # true when you chose it now (then it also replaces the model in ai-antivirus.toml)
 
@@ -2013,10 +2008,11 @@ choose_security() {
         elif [[ -n "$s_m" && "$CHOOSE" != "true" ]]; then SECURITY_MODEL="$s_m"
         elif [[ "$interactive" == "true" ]]; then
             menu_pick SECURITY_MODEL "Security assistants' model (Ollama)" "$rec" 0 \
+                "gemma4:e2b-it-qat|Gemma 4 E2B|~4.3 GB, 2026, shared with Halcyon AI & Notes (Tier 3 Pick)" \
                 "qwen3.5:0.8b|Qwen 3.5 0.8B|~1.2 GB, for weak laptops (under 8 GB RAM): short answers only" \
-                "qwen3.5:2b|Qwen 3.5 2B|~2.7 GB, light: 8 GB RAM, no big GPU" \
-                "qwen3.5:4b|Qwen 3.5 4B|~3.3 GB, the balance: 16 GB RAM or a 4 GB GPU" \
-                "qwen3.5:9b|Qwen 3.5 9B|~6.6 GB, the best analysis: an 8 GB+ GPU" \
+                "qwen3.5:2b|Qwen 3.5 2B|~2.7 GB, light: 8 GB RAM, no big GPU (Tier 2 Pick)" \
+                "qwen3.5:4b|Qwen 3.5 4B|~3.3 GB, alternative balance: 16 GB RAM or a 4 GB GPU" \
+                "qwen3.5:9b|Qwen 3.5 9B|~6.6 GB, heavy analysis: an 8 GB+ GPU" \
                 "none|None|no model: the assistants answer from the doctor and status"
             [[ "$SECURITY_MODEL" == "$rec" ]] || SECURITY_MODEL_PICKED=true
         else SECURITY_MODEL="$rec"; fi
@@ -3393,10 +3389,9 @@ install_luna_voice() {
 # The list is the stack in luna.toml (main / fast / deep / security / embeddings / vision) plus any model named in an existing
 # ~/.config/luna/luna.toml, so a config you edited is followed. Already-present models are skipped. About 26 GB in total: override
 # with LUNA_MODELS="name name ..." (replaces the list) or LUNA_MODELS=none (skip). Retry later: ./install.sh --luna
-# Main: qwen3.5:9b (2026, tools + thinking + vision, 256K context; replaces qwen3:8b). Vision: qwen3.5:4b (the same family reads
-# pictures; replaces qwen2.5vl:3b). Fast: phi4-mini stays (no hidden reasoning, so greetings are instant). Embeddings: nomic-embed-text
-# stays on purpose: Luna's embedding cache is keyed by the text only, so another embedding model would mix two vector spaces.
-LUNA_MODELS_DEFAULT="qwen3.5:9b qwen3.5:4b phi4-mini nomic-embed-text richardyoung/qwen2.5-coder-14b-instruct-abliterated richardyoung/qwythos-9b-abliterated"
+# Main: qwen3.5:9b (2026, tools + thinking + vision, 256K context). Fast + Vision: gemma4:e2b-it-qat (shared with Halcyon AI,
+# Notes, ai-firewall, and ai-antivirus — removes redundant qwen3.5:4b and phi4-mini). Embeddings: nomic-embed-text.
+LUNA_MODELS_DEFAULT="qwen3.5:9b gemma4:e2b-it-qat nomic-embed-text richardyoung/qwen2.5-coder-14b-instruct-abliterated richardyoung/qwythos-9b-abliterated"
 # luna.toml roles still on the old shipped defaults move to the newer models once those are downloaded; a model you chose is kept
 upgrade_luna_roles() {
     local cfg="$TARGET_HOME/.config/luna/luna.toml" have
@@ -3405,8 +3400,11 @@ upgrade_luna_roles() {
     if [[ "$have" == *" qwen3.5:9b "* ]] && grep -qE '^[[:space:]]*model[[:space:]]*=[[:space:]]*"qwen3:8b"' "$cfg"; then
         run_as_user sed -i -E 's/^([[:space:]]*model[[:space:]]*=[[:space:]]*)"qwen3:8b"/\1"qwen3.5:9b"/' "$cfg" && log_success "LUNA: main model is now qwen3.5:9b"
     fi
-    if [[ "$have" == *" qwen3.5:4b "* ]] && grep -qE '^[[:space:]]*model[[:space:]]*=[[:space:]]*"qwen2\.5vl:3b"' "$cfg"; then
-        run_as_user sed -i -E 's/^([[:space:]]*model[[:space:]]*=[[:space:]]*)"qwen2\.5vl:3b"/\1"qwen3.5:4b"/' "$cfg" && log_success "LUNA: vision model is now qwen3.5:4b"
+    if [[ "$have" == *" gemma4:e2b-it-qat "* ]] && grep -qE '^[[:space:]]*model[[:space:]]*=[[:space:]]*"qwen2\.5vl:3b"' "$cfg"; then
+        run_as_user sed -i -E 's/^([[:space:]]*model[[:space:]]*=[[:space:]]*)"qwen2\.5vl:3b"/\1"gemma4:e2b-it-qat"/' "$cfg" && log_success "LUNA: vision model is now gemma4:e2b-it-qat"
+    fi
+    if [[ "$have" == *" gemma4:e2b-it-qat "* ]] && grep -qE '^[[:space:]]*fast_model[[:space:]]*=[[:space:]]*"phi4-mini"' "$cfg"; then
+        run_as_user sed -i -E 's/^([[:space:]]*fast_model[[:space:]]*=[[:space:]]*)"phi4-mini"/\1"gemma4:e2b-it-qat"/' "$cfg" && log_success "LUNA: fast model is now gemma4:e2b-it-qat"
     fi
     return 0
 }
