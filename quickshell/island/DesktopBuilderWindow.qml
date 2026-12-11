@@ -10,8 +10,8 @@ import "WidgetData.js" as WD
 //           stars and the four corners with the box that opens from each: click a box, then the corner you want it in.
 //           (The widgets are not in the picture: "Place them on the desktop" puts them right on the real screen.)
 //   Right:  wallpaper on / off + blur + background, the moving stars, the corner of each box, the notification trigger.
-// The switch in the header picks WHICH screen you build: the desktop, or the lock screen (its background, blur and tint, its constellations
-// and splash, the built-in and your own widgets, and the same "Open the widget builder" / "Place them" buttons, aimed at the lock screen).
+// (The lock screen now lives in the Lock & login builder, LoginBuilderWindow.qml; this branch is no longer opened from the tab strip.) Settings > "Lock screen" used to show the lock screen instead: it is edited right in the picture (LockPreview.qml),
+// with a tray of widgets under it to drag in.
 // Every change is saved and applied to the real desktop at once (it emits changed(key, value); Settings writes "opt:<key>").
 Item {
     id: root
@@ -20,12 +20,13 @@ Item {
     property var opt: ({})
     property string wallpaperPath: ""
     property bool globalClick: false     // Settings > Edge boxes: what a box with no own choice does (see DS.trig)
-    property string target: "desktop"    // "desktop" or "lock" (Settings dbTarget); the header switch also offers "login", which Settings answers by opening the Login screen builder
+    property string target: "desktop"    // "desktop" or "lock" (Settings dbTarget)
     readonly property bool lockT: target === "lock"
     signal changed(string key, var value)
     signal closed()
     signal tabPicked(string k)        // the tab strip: Settings.qml (switchBuilder) opens that builder
-    signal targetPicked(string t)
+    property var env: null                     // the shell: the lock screen picture draws the real widgets with its feeds
+    signal openWidget(string uid)
     signal openWidgets(string which)     // the Widget builder (how each widget looks); which = "desktop" or "lock"
     signal editDesktop(string which)     // place the widgets right on that screen
 
@@ -51,7 +52,6 @@ Item {
     readonly property bool lockWall: !!opt && opt.lockBg === "wallpaper"
     readonly property real lockBlurAmt: Math.max(0, Math.min(1, num("lockBlur", 40) / 64))
     readonly property real lockTint: Math.max(0, Math.min(0.95, num("lockTint", 0.55)))
-    readonly property var lockLayout: WD.normalizeFor(opt ? opt.lockDeskWidgets : null, "lock")
     readonly property bool lockOwnOn: WD.isOn(opt, "lock")
     readonly property bool starsMaster: !opt || opt.stars !== false
     readonly property bool splashMaster: !opt || opt.splash !== false
@@ -105,7 +105,7 @@ Item {
     Behavior on opacity { NumberAnimation { duration: root.pal.dMed; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
     onOpenChanged: { if (open) { pick = ""; sec = ""; Qt.callLater(function () { root.forceActiveFocus() }) } else flushLive() }
     Component.onCompleted: if (open) Qt.callLater(function () { root.forceActiveFocus() })
-    Keys.onPressed: function (e) { if (e.key === Qt.Key_Escape) { if (root.sec !== "") root.sec = ""; else root.closed(); e.accepted = true } }
+    Keys.onPressed: function (e) { if (root.lockT && lockPv.key(e)) e.accepted = true; else if (e.key === Qt.Key_Escape) { if (root.sec !== "") root.sec = ""; else root.closed(); e.accepted = true } }
 
     Rectangle {
         anchors.fill: parent
@@ -148,19 +148,11 @@ Item {
                 pal: root.pal
                 glyph: root.lockT ? 0xF033E : 0xF0379
                 title: root.lockT ? "Lock screen builder" : "Desktop builder"
-                leading: [
-                    // the same Desktop | Lock screen switch as in the Widget builder's header (the two cards under the picture do the same)
-                    SegSwitch {
-                        pal: root.pal
-                        options: [{ k: "desktop", t: "Desktop" }, { k: "lock", t: "Lock screen" }, { k: "login", t: "Login screen" }]
-                        current: root.target
-                        onPicked: k => { if (k !== root.target) { root.pick = ""; root.flushLive(); root.targetPicked(k) } }
-                    },
-                    CalmIconBtn { pal: root.pal; glyph: 0xF0450; tip: root.lockT ? "Reset the lock screen" : "Reset the desktop"; onClicked: root.lockT ? root.resetLock() : root.resetAll() } ]
+                leading: [ CalmIconBtn { pal: root.pal; glyph: 0xF0450; tip: root.lockT ? "Reset the lock screen" : "Reset the desktop"; onClicked: root.lockT ? root.resetLock() : root.resetAll() } ]
                 onClosed: root.closed()
             }
 
-            BuilderTabs { pal: root.pal; current: "desktop"; onPicked: k => root.tabPicked(k) }
+            BuilderTabs { pal: root.pal; current: root.lockT ? "lock" : "desktop"; onPicked: k => root.tabPicked(k) }
 
             // ---- the preview takes the whole window; every section opens in a side panel over its right edge
             Item {
@@ -173,7 +165,7 @@ Item {
                 // three equal gaps: stage edge | preview | menu | stage edge (so it is centred and the gap is the same left and right)
                 readonly property real railW: 184
                 readonly property real availW: width - 3 * 28 - railW
-                readonly property real availH: height - 56 - 26
+                readonly property real availH: height - 56 - 26 - (root.lockT ? 40 : 0)
                 Rectangle {
                     anchors.fill: parent
                     radius: root.pal.rLg
@@ -181,7 +173,15 @@ Item {
                     border.width: root.pal.calm ? 0 : 1
                     border.color: root.pal.lineTint
                 }
+                Text {
+                    visible: root.lockT
+                    anchors.horizontalCenter: scr.horizontalCenter
+                    y: scr.y - height - 6
+                    text: "Drag to move  ·  right-click for options  ·  Del removes  ·  Ctrl+Z undoes"
+                    color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: 11
+                }
                 Row {
+                    visible: !root.lockT
                     anchors.left: parent.left; anchors.bottom: parent.bottom; anchors.margins: 16
                     spacing: 8
                     Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; text: root.pal.cap("PREVIEW"); color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: root.pal.calm ? 12 : 10; font.letterSpacing: root.pal.calm ? 0.1 : 0.8 }
@@ -194,7 +194,7 @@ Item {
                         width: Math.max(40, Math.min(stage.availW, stage.availH * ratio))
                         height: width / ratio
                         x: Math.round((stage.width - width - stage.railW) / 3)
-                        y: Math.round((stage.height - height) / 2)
+                        y: Math.round((stage.height - height) / 2) - (root.lockT ? 14 : 0)
                         readonly property real k: width / Math.max(1, root.width)      // preview scale
 
                         Rectangle {
@@ -250,58 +250,8 @@ Item {
                                 visible: root.open && !root.lockT
                             }
 
-                            // ---- the lock screen: the theme colour, or the wallpaper blurred under the tint sheet (Lock.qml), and its furniture
-                            Item {
-                                anchors.fill: parent
-                                visible: root.lockT
-                                Rectangle { anchors.fill: parent; color: root.pal.bg }
-                                Image {
-                                    anchors.fill: parent
-                                    anchors.margins: -Math.round(root.lockBlurAmt * 56 * scr.k)
-                                    visible: root.lockWall && source.toString() !== ""
-                                    source: (root.open && root.lockT && root.lockWall && root.wallpaperPath !== "") ? "file://" + encodeURI(root.wallpaperPath).replace(/#/g, "%23").replace(/\?/g, "%3F") : ""
-                                    sourceSize: Qt.size(640, 400)
-                                    fillMode: Image.PreserveAspectCrop
-                                    asynchronous: true
-                                    cache: false
-                                    layer.enabled: root.lockBlurAmt > 0.001
-                                    layer.effect: MultiEffect { blurEnabled: true; blurMax: 64; blur: root.lockBlurAmt; autoPaddingEnabled: false }
-                                }
-                                Rectangle { anchors.fill: parent; visible: root.lockWall; color: root.pal.bg; opacity: root.lockTint }
-                                // the same places DesktopEditor.qml outlines (Lock.qml: the clock at 16 % of the height, the password box from 52 %)
-                                Rectangle {
-                                    x: (parent.width - width) / 2; y: parent.height * 0.16
-                                    width: 360 * scr.k; height: 170 * scr.k; radius: 16 * scr.k
-                                    color: "transparent"; border.width: 1; border.color: Qt.alpha(root.pal.text, 0.35)
-                                    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; anchors.centerIn: parent; text: Qt.formatTime(new Date(), "hh:mm"); color: Qt.alpha(root.pal.text, 0.75); font.family: root.pal.uiFont; font.pixelSize: Math.max(10, 64 * scr.k); font.weight: Font.Light }
-                                }
-                                Rectangle {
-                                    x: (parent.width - width) / 2; y: parent.height * 0.52
-                                    width: 340 * scr.k; height: 210 * scr.k; radius: 16 * scr.k
-                                    color: "transparent"; border.width: 1; border.color: Qt.alpha(root.pal.text, 0.35)
-                                    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; anchors.centerIn: parent; text: "password"; color: Qt.alpha(root.pal.text, 0.5); font.family: root.pal.uiFont; font.pixelSize: Math.max(8, 13 * scr.k) }
-                                }
-                                // your own lock screen widgets, as boxes about where they sit (linked ones by their own place; the exact
-                                // spot and size: "Place them on the lock screen")
-                                Repeater {
-                                    model: root.lockOwnOn ? root.lockLayout.items.filter(function (it) { return it.off !== true }) : []
-                                    delegate: Rectangle {
-                                        required property var modelData
-                                        readonly property var t: WD.typeOf(modelData.type)
-                                        readonly property real rw: (t ? t.size[0] : 160) * modelData.scale
-                                        readonly property real rh: (t ? t.size[1] : 60) * modelData.scale
-                                        x: WD.posX(modelData, root.width, rw, 24) * scr.k
-                                        y: WD.posY(modelData, root.height, rh, 24, 24) * scr.k
-                                        width: Math.max(6, rw * scr.k); height: Math.max(6, rh * scr.k)
-                                        radius: 4
-                                        color: Qt.alpha(root.pal.accent, 0.18); border.width: 1; border.color: Qt.alpha(root.pal.accent, 0.6)
-                                        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; anchors.centerIn: parent; width: parent.width - 4; horizontalAlignment: Text.AlignHCenter; elide: Text.ElideRight; text: WD.nameOf(modelData.type); color: root.pal.text; font.family: root.pal.uiFont; font.pixelSize: Math.max(7, 11 * scr.k) }
-                                    }
-                                }
-                            }
-
                             // a click on the picture opens its section (the tags above it take their own clicks)
-                            MouseArea { anchors.fill: parent; z: 1; cursorShape: Qt.PointingHandCursor; onClicked: root.sec = (root.sec === (root.lockT ? "lbg" : "wall") ? "" : (root.lockT ? "lbg" : "wall")) }
+                            MouseArea { anchors.fill: parent; z: 1; cursorShape: Qt.PointingHandCursor; onClicked: root.sec = (root.sec === "wall" ? "" : "wall") }
 
                             // ---- the boxes: each one is drawn as the card it really is; drag it to any place on any edge, that is where the box wakes (hover / click)
                             // and opens from. A box on its own corner = the default (double-click puts it back).
@@ -385,7 +335,68 @@ Item {
                                 }
                             }
                         }
+
+                        LockPreview {
+                            id: lockPv
+                            anchors.fill: parent
+                            visible: root.lockT
+                            pal: root.pal
+                            env: root.env
+                            opt: root.opt
+                            screenW: root.width; screenH: root.height
+                            wallpaperSource: (root.open && root.lockT && root.lockWall && root.wallpaperPath !== "") ? "file://" + encodeURI(root.wallpaperPath).replace(/#/g, "%23").replace(/\?/g, "%3F") : ""
+                            blurAmt: root.lockBlurAmt
+                            tint: root.lockTint
+                            onChanged: (k, v) => root.put(k, v)
+                            onOpenWidget: uid => root.openWidget(uid)
+                            onFocusWanted: root.forceActiveFocus()
+                        }
                     }
+
+                // lock screen: the widgets to drag onto the picture (a click adds one in the middle)
+                ListView {
+                    id: tray
+                    visible: root.lockT
+                    x: scr.x; width: scr.width; height: 30
+                    y: stage.height - height - 12
+                    orientation: ListView.Horizontal
+                    spacing: 6
+                    clip: true
+                    interactive: false
+                    model: root.lockT ? WD.catalog : []
+                    WheelHandler { onWheel: w => tray.contentX = Math.max(0, Math.min(Math.max(0, tray.contentWidth - tray.width), tray.contentX - (w.angleDelta.y || w.angleDelta.x))) }
+                    delegate: Rectangle {
+                        id: chip
+                        required property var modelData
+                        width: chipT.implicitWidth + 22; height: 30; radius: 15
+                        color: chipMa.containsMouse ? root.pal.fillHover : Qt.alpha(root.pal.text, 0.07)
+                        Text { id: chipT; anchors.centerIn: parent; text: "+ " + chip.modelData.name; color: root.pal.text; font.family: root.pal.uiFont; font.pixelSize: 11 }
+                        MouseArea {
+                            id: chipMa
+                            anchors.fill: parent; hoverEnabled: true; preventStealing: true
+                            cursorShape: pressed ? Qt.ClosedHandCursor : Qt.OpenHandCursor
+                            property real px: 0
+                            property real py: 0
+                            property bool moved: false
+                            onPressed: m => { px = m.x; py = m.y; moved = false }
+                            onPositionChanged: m => {
+                                if (!pressed) return
+                                if (Math.abs(m.x - px) + Math.abs(m.y - py) > 6) moved = true
+                                if (!moved) return
+                                var p = mapToItem(root, m.x, m.y)
+                                ghost.x = p.x - ghost.width / 2; ghost.y = p.y - ghost.height / 2
+                                ghost.label = chip.modelData.name
+                            }
+                            onReleased: m => {
+                                ghost.label = ""
+                                if (!moved) { lockPv.add(chip.modelData.id, 0.5, 0.82); return }
+                                var p = mapToItem(lockPv, m.x, m.y)
+                                lockPv.dropAt(chip.modelData.id, p.x, p.y)
+                            }
+                            onCanceled: ghost.label = ""
+                        }
+                    }
+                }
                 // the sections
                 SecRail {
                     pal: root.pal
@@ -685,5 +696,16 @@ Item {
                 Toggle { pal: root.pal; on: root.flag("lockSwitch", false); onToggled: root.put("lockSwitch", !root.flag("lockSwitch", false)) }
             }
         }
+    }
+
+    // what follows the pointer while a widget is dragged out of the tray
+    Rectangle {
+        id: ghost
+        property string label: ""
+        visible: label !== ""
+        z: 100
+        width: ghostT.implicitWidth + 24; height: 32; radius: 10
+        color: Qt.alpha(root.pal.accent, 0.9)
+        Text { id: ghostT; anchors.centerIn: parent; text: ghost.label; color: root.pal.bg; font.family: root.pal.uiFont; font.pixelSize: 12 }
     }
 }

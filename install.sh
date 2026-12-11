@@ -3400,8 +3400,8 @@ upgrade_luna_roles() {
     if [[ "$have" == *" qwen3.5:9b "* ]] && grep -qE '^[[:space:]]*model[[:space:]]*=[[:space:]]*"qwen3:8b"' "$cfg"; then
         run_as_user sed -i -E 's/^([[:space:]]*model[[:space:]]*=[[:space:]]*)"qwen3:8b"/\1"qwen3.5:9b"/' "$cfg" && log_success "LUNA: main model is now qwen3.5:9b"
     fi
-    if [[ "$have" == *" gemma4:e2b-it-qat "* ]] && grep -qE '^[[:space:]]*model[[:space:]]*=[[:space:]]*"qwen2\.5vl:3b"' "$cfg"; then
-        run_as_user sed -i -E 's/^([[:space:]]*model[[:space:]]*=[[:space:]]*)"qwen2\.5vl:3b"/\1"gemma4:e2b-it-qat"/' "$cfg" && log_success "LUNA: vision model is now gemma4:e2b-it-qat"
+    if [[ "$have" == *" gemma4:e2b-it-qat "* ]] && grep -qE '^[[:space:]]*model[[:space:]]*=[[:space:]]*"(qwen2\.5vl:3b|qwen3\.5:4b)"' "$cfg"; then
+        run_as_user sed -i -E 's/^([[:space:]]*model[[:space:]]*=[[:space:]]*)"(qwen2\.5vl:3b|qwen3\.5:4b)"/\1"gemma4:e2b-it-qat"/' "$cfg" && log_success "LUNA: vision model is now gemma4:e2b-it-qat"
     fi
     if [[ "$have" == *" gemma4:e2b-it-qat "* ]] && grep -qE '^[[:space:]]*fast_model[[:space:]]*=[[:space:]]*"phi4-mini"' "$cfg"; then
         run_as_user sed -i -E 's/^([[:space:]]*fast_model[[:space:]]*=[[:space:]]*)"phi4-mini"/\1"gemma4:e2b-it-qat"/' "$cfg" && log_success "LUNA: fast model is now gemma4:e2b-it-qat"

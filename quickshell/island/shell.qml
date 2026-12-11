@@ -125,7 +125,7 @@ ShellRoot {
         greeterSession: true,      // the session name (Tab changes it)
         greeterBattery: false,     // battery level (system data only)
         greeterWifi: false,        // Wi-Fi name (system data only)
-        loginLayout: "classic",    // classic | hearth | ledger | constellation | custom : the layout of the login screen (and, with loginSame, of the lock screen). classic = the look from before
+        loginLayout: "classic",    // classic | hearth | ledger | custom : the layout of the login screen (and, with loginSame, of the lock screen). classic = the look from before
         loginSame: true,           // true: the lock screen uses the login screen's layout / parts / look; false: it has its own (lockLayout, lockParts, lockLook)
         loginParts: ({}),          // { clock, date, avatar, session, power, wifi, battery, keyboard, fingerprint } : only the ones you touched (LoginLayouts.js has the rest)
         loginLook: ({}),           // { clockScale 0.6 .. 1.5, dim 0 .. 0.9 (-1 = the layout's own) }
@@ -137,6 +137,7 @@ ShellRoot {
         utilStyle: "tiles",        // tiles | split | classic : the utilities box (bottom-right corner): icon tiles with stars, two tall sliders + round buttons, or the old text pills (Panel.qml)
         utilBtShow: "stars",       // stars | percent : what the Bluetooth tile shows for the connected device
         utilWords: true,           // OFF: the utilities box keeps only the glyphs (the names live in the hover bubbles; Wi-Fi / BT keep their stars)
+        lockEngine: "halcyon",     // halcyon | hyprlock : which screen SUPER+L, the idle lock and the power menu's Lock bring up (scripts/lock.sh reads ~/.cache/island/lock-engine). The login at boot is always the Halcyon login manager.
         lockMode: "lock",          // lock | login : after sleep / when locked: the lock screen (widgets allowed) or the login-screen look (no widgets at all)
         loginMode: "keep",         // keep | greeter | lock : what happens at BOOT (Settings > Power & lock > At boot; "Apply" runs scripts/halcyon-greeter.sh apply in a terminal)
         lockWidgets: false,        // OFF by default: the lock screen is just the clock + password. On = battery, Wi-Fi, a notification COUNT and a media card with play / skip buttons
@@ -2437,9 +2438,22 @@ ShellRoot {
         }
     }
 
+    // lock with the screen picked in Settings > Lock screen: Halcyon's own, or hyprlock (through scripts/lock.sh, which starts it once)
+    function lockNow() {
+        if (opt.lockEngine === "hyprlock") Quickshell.execDetached(["bash", Quickshell.env("HOME") + "/.config/Halcyon/scripts/lock.sh"])
+        else lockScreen.lock()
+    }
+    // lock.sh runs from hypridle and the keybind with the island out of the loop, so the choice is also kept in a one-word file
+    Process {
+        id: engProc
+        command: ["sh", "-c", "d=\"$HOME/.cache/island\"; mkdir -p \"$d\"; printf %s \"$1\" > \"$d/lock-engine\"", "sh", root.opt.lockEngine === "hyprlock" ? "hyprlock" : "halcyon"]
+    }
+    Timer { id: engT; interval: 400; onTriggered: engProc.running = true }
+    Connections { target: root; function onOptChanged() { engT.restart() } function onSettingsLoadedChanged() { if (root.settingsLoaded) engT.restart() } }
+
     function session(action) {
         switch (action) {
-        case "lock": lockScreen.lock(); break
+        case "lock": lockNow(); break
         case "suspend": Quickshell.execDetached(["systemctl", "suspend"]); break
         case "logout": hypr("hl.dsp.exit()"); break
         case "reboot": goodbye("reboot"); break
@@ -2932,7 +2946,7 @@ ShellRoot {
         case "numlock": toggleNumLock(); break
         case "theme": toggleTheme(); break
         case "night": Quickshell.execDetached(["bash", Quickshell.env("HOME") + "/.config/Halcyon/scripts/toggle_nightlight.sh"]); break
-        case "lock": lockScreen.lock(); break
+        case "lock": lockNow(); break
         case "power": powerMenu.toggle(); break
         case "console": root.consoleKey(); break
         case "notes": notesMenu.toggle(); break

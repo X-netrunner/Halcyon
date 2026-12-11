@@ -181,7 +181,7 @@ FloatingWindow {
     }
     // The login layout: a name from a FIXED list, nine on/off switches and two numbers. Anything else in theme.json is ignored. theme.json can
     // decorate, it can never name a user, a session, a command or a path (those come from users.sh / sessions.sh / the fixed power table).
-    readonly property var layoutNames: ["classic", "hearth", "ledger", "constellation", "custom"]
+    readonly property var layoutNames: ["classic", "hearth", "ledger", "custom"]
     readonly property var partNames: ["clock", "date", "avatar", "session", "power", "wifi", "battery", "keyboard", "fingerprint"]
     function loadLogin(j) {
         var lay = typeof j.loginLayout === "string" ? j.loginLayout : "classic"
@@ -499,7 +499,7 @@ FloatingWindow {
         onPressed: { win.menu = ""; win.focusInput() }
     }
 
-    // ---------------------------------------------------------------- the new layouts (hearth / ledger / constellation): LoginLayer.qml + LoginState.qml,
+    // ---------------------------------------------------------------- the new layouts (hearth / ledger / custom): LoginLayer.qml + LoginState.qml,
     // the SAME files the lock screen and the builder use. The classic items below stay as they were and hide while a new layout is on.
     readonly property string greeting: { var h = clock.date.getHours(); return h < 5 ? "Good night" : (h < 12 ? "Good morning" : (h < 18 ? "Good afternoon" : "Good evening")) }
     readonly property var userModel: {
@@ -523,7 +523,7 @@ FloatingWindow {
         parts: win.loginParts
         items: win.loginItems
         clockScale: win.clockScale
-        dim: win.dimLook >= 0 ? win.dimLook : ({ hearth: 0.15, ledger: 0.45, constellation: 0.1, custom: 0.1 })[win.layoutId] || 0
+        dim: win.dimLook >= 0 ? win.dimLook : ({ hearth: 0.15, ledger: 0.45, custom: 0.1 })[win.layoutId] || 0
         now: clock.date
         seconds: win.optSeconds
         clock24: win.clock24
