@@ -66,7 +66,7 @@ Scope {
         { title: "Halcyon windows", items: [
             { cmd: "halcyon launcher", put: "halcyon launcher", sudo: false, desc: "app menu and commands" },
             { cmd: "halcyon settings", put: "halcyon settings", sudo: false, desc: "Settings" },
-            { cmd: "builder", put: "builder", sudo: false, desc: "the builders: Bar, Desktop, Widgets and Notifications, one window with tabs" },
+            { cmd: "builder", put: "builder", sudo: false, desc: "the builders: Bar, Desktop, Widgets, Notifications and Lock & login, one window with tabs" },
             { cmd: "desktop-edit", put: "desktop-edit", sudo: false, desc: "drag your widgets around right on the desktop" },
             { cmd: "halcyon bar", put: "halcyon bar", sudo: false, desc: "top bar on / off (toggle)" },
             { cmd: "wallpaper-gallery", put: "wallpaper-gallery", sudo: false, desc: "wallpaper gallery" },

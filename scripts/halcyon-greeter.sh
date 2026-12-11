@@ -5,7 +5,7 @@
 #   halcyon-greeter.sh refresh     copy this Halcyon folder's login-screen files over the installed (root-owned) copy: run it after an update
 #   halcyon-greeter.sh sync        copy your colours, wallpaper, picture and the user list for the greeter (no root; a user service does it for you)
 #   halcyon-greeter.sh preview     open the login screen as a window in your running desktop, nothing is logged in (password: preview)
-#                                  (try a layout: HALCYON_GREETER_LAYOUT=hearth|ledger|constellation halcyon-greeter.sh preview; only the preview reads it)
+#                                  (try a layout: HALCYON_GREETER_LAYOUT=hearth|ledger|custom halcyon-greeter.sh preview; only the preview reads it)
 #   halcyon-greeter.sh apply [greeter|lock]   what happens at boot: this login screen, or auto-login + the lock screen
 #   halcyon-greeter.sh lockmode login|lock    what the lock screen is after sleep: login-screen look (no widgets) or the lock screen with widgets
 #   halcyon-greeter.sh fingerprint on|off|status   let the login screen use the fingerprint reader (fprintd; asks for sudo)
@@ -35,7 +35,7 @@ die() { say "halcyon-greeter: $*" >&2; exit 1; }
 
 OWN="shell.qml users.sh sessions.sh features.sh halcyon-session"   # the greeter's own files (halcyon-session is the executable wrapper greetd runs)
 ART="Backdrop.qml ModeArt.qml BarStars.qml StarData.js LiveSky.qml"       # the lock screen's own art (constellation, sky): one source of truth, copied from the island
-LAYOUTS="LoginState.qml LoginLayer.qml LoginField.qml LoginAvatar.qml LoginMenu.qml LoginWords.qml LoginInfo.qml LoginHearth.qml LoginLedger.qml LoginConstellation.qml LoginCustom.qml LoginLayouts.js"   # the login layouts: ONE copy of each, in the island, used by the lock screen and (copied here) by the login screen
+LAYOUTS="LoginState.qml LoginLayer.qml LoginField.qml LoginAvatar.qml LoginMenu.qml LoginWords.qml LoginInfo.qml LoginHearth.qml LoginLedger.qml LoginCustom.qml LoginLayouts.js"   # the login layouts: ONE copy of each, in the island, used by the lock screen and (copied here) by the login screen
 ART="$ART $LAYOUTS"
 stage() {           # stage DIR: the greeter's files plus the shared art, as plain copies
   local d="$1" f
@@ -176,7 +176,7 @@ out["battery"] = opt.get("greeterBattery", False) is True
 out["wifi"] = opt.get("greeterWifi", False) is True
 # the login layout (Settings > Login screen / the Login builder). Only DECORATION is written: a layout name from a fixed list, nine on / off
 # switches and two clamped numbers. Never a user, a session, a command or a path; the greeter checks all of it again before it uses it.
-LAYOUTS = ("classic", "hearth", "ledger", "constellation", "custom")
+LAYOUTS = ("classic", "hearth", "ledger", "custom")
 PARTS = ("clock", "date", "avatar", "session", "power", "wifi", "battery", "keyboard", "fingerprint")
 LEGACY = {"clock": "greeterClock", "avatar": "greeterAvatar", "session": "greeterSession", "power": "greeterPower", "wifi": "greeterWifi", "battery": "greeterBattery"}
 PDEF = {"clock": True, "date": True, "avatar": True, "session": True, "power": True, "wifi": False, "battery": False, "keyboard": True, "fingerprint": True}

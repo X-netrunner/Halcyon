@@ -365,7 +365,7 @@ Scope {
                 parts: root.partsEff
                 items: root.loginItems
                 clockScale: root.clockScale
-                dim: root.dimLook >= 0 ? root.dimLook : ({ hearth: 0.15, ledger: 0.45, constellation: 0.1, custom: 0.1 })[root.layoutId] || 0
+                dim: root.dimLook >= 0 ? root.dimLook : ({ hearth: 0.15, ledger: 0.45, custom: 0.1 })[root.layoutId] || 0
                 now: clock.date
                 clock24: root.clock24
                 appear: surf.appear; energy: root.energy; kickTick: root.kickTick; shakeTick: root.shakeTick

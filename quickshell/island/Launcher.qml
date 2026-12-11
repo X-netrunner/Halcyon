@@ -380,7 +380,7 @@ Item {
     readonly property var commands: [
         // ---- group rows: a few commands folded into one row. Enter on it opens the bar on that group (">builders ", like ">game ");
         // inside, the group's own commands are listed. The members are not in the short list or in ">." any more, but a word still finds them.
-        { id: "builder", name: "Builders", desc: "Bar, Desktop, Widgets and Notifications: one window with a tab for each", glyph: 0xF0208, kw: "builder builders layout bar widgets desktop notification lock screen", cat: "desktop" },
+        { id: "builder", name: "Builders", desc: "Bar, Desktop, Widgets, Notifications and Lock & login: one window with a tab for each", glyph: 0xF0208, kw: "builder builders layout bar widgets desktop notification lock screen", cat: "desktop" },
         { id: "grp:modes", group: "modes", name: "Power modes", desc: "Gaming, Cool, Caffeine and the Auto / Battery saver / Balanced / Performance profiles", glyph: 0xF0079, kw: "power mode profile gaming cool caffeine battery performance", cat: "power" },
         { id: "wallgallery", name: "Wallpaper gallery", desc: "Interactive 3D carousel & search gallery (Tide style)", glyph: 0xF024B, kw: "wallpapers gallery background images picker choose coverflow", cat: "desktop" },
         { id: "splash", name: "Play the splash", desc: "The login animation: moving stars and the Halcyon sparkle (click or any key skips it)", glyph: 0xF035B, kw: "splash logo intro boot login animation stars sparkle startup screen", cat: "system", hide: true },

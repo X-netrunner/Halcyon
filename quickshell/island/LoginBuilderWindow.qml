@@ -2,8 +2,9 @@ import QtQuick
 import QtQuick.Layouts
 import QtQuick.Effects
 import "LoginLayouts.js" as LL
+import "WidgetData.js" as WD
 
-// The Login screen builder (Desktop builder's header: Desktop | Lock screen | Login screen). The preview on the LEFT is the real layout code
+// The Lock & login builder: ONE window with two tabs, Lock screen | Login screen (the header). The preview is the real layout code
 // (LoginLayer.qml + LoginState.qml, the same files the lock screen and the login manager run) with the people "nex", "sam" and "guest" and your
 // real wallpaper; the sections are a vertical rail on the RIGHT (Layout / Parts / Look) that open a panel beside the window, the window and the
 // panel centred on the screen as one pair. Three equal gaps: edge | preview | menu | edge.
@@ -11,6 +12,9 @@ import "LoginLayouts.js" as LL
 //   resized with its grip, restyled or deleted in the Pieces panel (arrow keys nudge, Delete removes, Ctrl+Z undoes). The password box always stays.
 //   "Same for the lock screen and the login screen" (on by default): one layout + parts + look for both. Off: each has its own (an
 //   "Editing" switch picks which one the window shows).
+// Placing is the same for everything: drag a chip from the tray under the picture onto it (a click adds one in the middle), drag a thing to move it
+// (it snaps; Alt = free), the round grip resizes, the nine-spot grid in the panel jumps it to a place. On the lock screen tab the Widgets section does this
+// for the lock screen's widgets too (LockPreview.qml laid over the picture, right-click for the menu).
 // The lock screen applies at once. The login manager only reads theme.json, so it changes at the next login: "Sync now" runs
 // scripts/halcyon-greeter.sh sync (what the Settings > Login screen choices do too).
 Item {
@@ -23,18 +27,47 @@ Item {
     property bool profileStars: true
     property bool clock24: true
     property string wallpaperPath: ""
+    property var env: null                // the shell: the lock screen's widgets are drawn with its feeds
     signal changed(string key, var value)
     signal closed()
-    signal tabPicked(string k)
-    signal targetPicked(string t)         // desktop | lock: Settings.qml closes this window and opens the Desktop builder on that screen
+    signal tabPicked(string k)            // the builder strip (Bar / Desktop / Widgets / Notifications / Lock & login)
+    signal tabChosen(string t)            // the window's own two tabs changed: lock | login (Settings.qml remembers it)
+    signal openWidget(string uid)         // the Widget builder on one lock screen widget
+    signal openWidgets()                  // the Widget builder on the lock screen's widgets
     signal syncRequested()
-    property string sec: ""
-    property string edit: "login"         // which screen the window shows while "Same" is off: login | lock
+    property string sec: "layout"
+    property string wantTab: "login"      // the tab Settings.qml asks for (lock | login)
+    property string edit: "login"         // the tab being shown: the screen the preview draws
+    function pickTab(t) { if (t !== "lock") t = "login"; edit = t; tabChosen(t) }
+    onWantTabChanged: edit = wantTab === "lock" ? "lock" : "login"
+    onEditChanged: { if (sec === "widgets" && edit !== "lock") sec = isCustom ? "pieces" : "layout"; lockPv.sel = []; lockPv.menuOpen = false }
 
     // ---------------------------------------------------------------- what is being edited
     readonly property bool same: opt.loginSame !== false
-    readonly property string who: same ? "login" : edit
-    readonly property bool lockSide: who === "lock"
+    readonly property string who: same ? "login" : edit          // whose settings are changed (one shared set while "Same" is on)
+    readonly property bool lockSide: edit === "lock"             // the screen the preview shows
+    readonly property bool widgetsMode: lockSide && sec === "widgets"      // the lock screen's widgets are being placed (the layout is only drawn, dimmed)
+    readonly property bool trayOn: widgetsMode || (isCustom && sec === "pieces")
+    function flag(k, d) { return opt && opt[k] !== undefined ? opt[k] === true : d }
+    function num(k, d) { return opt && opt[k] !== undefined ? Number(opt[k]) : d }
+    readonly property bool lockWidgetsOn: WD.isOn(opt, "lock")
+    readonly property bool starsMaster: !opt || opt.stars !== false
+    readonly property bool splashMaster: !opt || opt.splash !== false
+    // Sliders send a value for every pixel of a drag, and every value rewrites the shared options (and re-blurs the real wallpaper):
+    // putLive passes the first at once, then at most one every 70 ms, always ending on the last value.
+    property var pendingLive: ({})
+    function putLive(k, v) {
+        if (liveT.running) { var q = pendingLive; q[k] = v; pendingLive = q; return }
+        put(k, v); liveT.start()
+    }
+    Timer {
+        id: liveT
+        interval: 70
+        onTriggered: { var q = root.pendingLive; root.pendingLive = ({}); var any = false; for (var k in q) { root.put(k, q[k]); any = true } if (any) liveT.start() }
+    }
+    function flushLive() { var q = root.pendingLive; root.pendingLive = ({}); for (var k in q) root.put(k, q[k]) }
+    readonly property var lockResetValues: ({ lockBg: "solid", lockBlur: 40, lockTint: 0.55, lockWidgets: false, lockSwitch: false,
+                                              lockDeskWidgetsOn: true, starsLock: true, splashLock: true, splashUnlock: true })
     readonly property string layoutId: LL.layout(opt, who)
     readonly property var parts: LL.parts(opt, who)
     readonly property var lookv: LL.look(opt, who)
@@ -58,11 +91,19 @@ Item {
     property var undoStack: []
     function pieceOf(id) { for (var i = 0; i < itemsNow.length; i++) if (itemsNow[i].id === id) return itemsNow[i]; return null }
     readonly property var pickItem: pieceOf(pickId)
+    readonly property var shownItems: lockSide ? itemsNow.filter(function (i) { return !LL.loginOnly[i.kind] }) : itemsNow     // the lock screen has no session / keyboard layout
     onItemsNowChanged: { if (pickId !== "" && !pieceOf(pickId)) pickId = "" }
     function itemsPut(list) { var r = LL.setItems(opt, who, list); put(r[0], r[1]) }
     function commit(list) { var u = undoStack.slice(-11); u.push(itemsNow); undoStack = u; itemsPut(list) }
     function undo() { if (undoStack.length === 0) return; var u = undoStack.slice(), l = u.pop(); undoStack = u; itemsPut(l) }
     function addPiece(kind) { var l = LL.addItem(itemsNow, kind); if (l.length === itemsNow.length) return; commit(l); pickId = l[l.length - 1].id }
+    // a piece dropped from the tray lands where it was let go (fx, fy = 0 .. 1 of the screen)
+    function addPieceAt(kind, fx, fy) {
+        var l = LL.addItem(itemsNow, kind); if (l.length === itemsNow.length) return
+        var nid = l[l.length - 1].id
+        if (fx >= 0) l = LL.patchItem(l, nid, { x: Math.max(0.04, Math.min(0.96, fx)), y: Math.max(0.04, Math.min(0.96, fy)) })
+        commit(l); pickId = nid
+    }
     function removePiece(id) { commit(LL.removeItem(itemsNow, id)); if (pickId === id) pickId = "" }
     function patchPiece(id, patch) { commit(LL.patchItem(itemsNow, id, patch)) }
     function startFrom(id) { commit(LL.starter(id)); pickId = "" }
@@ -78,12 +119,13 @@ Item {
             put("lockItems", Array.isArray(opt.loginItems) ? opt.loginItems : null)
         }
         put("loginSame", on)
-        root.edit = "login"
     }
     function resetAll() {
         put("loginLayout", "classic"); put("loginParts", ({})); put("loginLook", ({})); put("loginItems", null)
         put("lockLayout", "classic"); put("lockParts", ({})); put("lockLook", ({})); put("lockItems", null)
         put("loginSame", true)
+        liveT.stop(); pendingLive = ({})
+        for (var k in lockResetValues) put(k, lockResetValues[k])
     }
     // the background the screen being edited has (the login manager copies the lock screen unless greeterBg says otherwise)
     readonly property string lockBgV: opt.lockBg === "wallpaper" || opt.lockBg === "sky" ? opt.lockBg : "solid"
@@ -112,8 +154,8 @@ Item {
         pal: root.pal
         layout: root.layoutId
         parts: root.parts
-        items: root.isCustom ? root.itemsNow : []
-        editing: root.isCustom
+        items: root.isCustom ? root.shownItems : []
+        editing: root.isCustom && !root.widgetsMode
         pick: root.pickId
         viewScale: scr.sc
         clockScale: root.lookv.clockScale
@@ -151,11 +193,12 @@ Item {
     visible: opacity > 0.01
     focus: open
     Behavior on opacity { NumberAnimation { duration: root.pal.dMed; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
-    onOpenChanged: { if (open) { sec = ""; now = new Date(); pIdx = 0; ls.menu = ""; Qt.callLater(function () { root.forceActiveFocus() }) } }
-    Component.onCompleted: if (open) Qt.callLater(function () { root.forceActiveFocus() })
+    onOpenChanged: { if (open) { edit = wantTab === "lock" ? "lock" : "login"; sec = isCustom ? "pieces" : "layout"; now = new Date(); pIdx = 0; ls.menu = ""; Qt.callLater(function () { root.forceActiveFocus() }) } else flushLive() }
+    Component.onCompleted: { edit = wantTab === "lock" ? "lock" : "login"; if (open) Qt.callLater(function () { root.forceActiveFocus() }) }
     Keys.onPressed: function (e) {
         if (root.typing) return
-        if (e.key === Qt.Key_Escape) { if (root.pickId !== "") root.pickId = ""; else if (root.sec !== "") root.sec = ""; else root.closed(); e.accepted = true }
+        if (root.widgetsMode && lockPv.key(e)) { e.accepted = true; return }
+        if (e.key === Qt.Key_Escape) { if (root.pickId !== "") root.pickId = ""; else root.closed(); e.accepted = true }
         else if (root.isCustom && (e.modifiers & Qt.ControlModifier) && e.key === Qt.Key_Z) { root.undo(); e.accepted = true }
         else if (root.isCustom && root.pickId !== "") {
             var st = (e.modifiers & Qt.ShiftModifier) ? 0.01 : 0.002
@@ -185,8 +228,8 @@ Item {
         pal: root.pal
         x: Math.round(root.cardX0 - root.cardShift * panel.prog)
         y: Math.round((parent.height - height) / 2)
-        width: Math.min(parent.width - root.pal.bwSideGap * 2, root.pal.bwMaxW)
-        height: Math.min(parent.height - root.pal.bwVertGap, root.pal.bwMaxH)
+        width: Math.min(parent.width - root.pal.bwSideGap * 2 - panel.panelW - root.sideGap, Math.max(root.pal.bwMaxW, 1500))      // the preview gets all the room the panel leaves
+        height: Math.min(parent.height - root.pal.bwVertGap, Math.max(root.pal.bwMaxH, 980))
         radius: root.pal.rXl
         opacityBody: root.pal.solid ? 1 : root.pal.bwBody
         border.color: root.pal.calm ? root.pal.line : Qt.alpha(root.pal.accent, 0.35)
@@ -202,14 +245,14 @@ Item {
             WinHeader {
                 pal: root.pal
                 glyph: 0xF033E
-                title: "Login screen builder"
-                sub: LL.names[root.layoutId] + "  ·  " + (root.same ? "login + lock screen" : (root.lockSide ? "lock screen" : "login screen"))
+                title: "Lock & login builder"
+                sub: LL.names[root.layoutId] + "  ·  " + (root.same ? "lock screen + login screen" : (root.lockSide ? "lock screen" : "login screen"))
                 leading: [
                     SegSwitch {
                         pal: root.pal
-                        options: [{ k: "desktop", t: "Desktop" }, { k: "lock", t: "Lock screen" }, { k: "login", t: "Login screen" }]
-                        current: "login"
-                        onPicked: k => { if (k !== "login") root.targetPicked(k) }
+                        options: [{ k: "lock", t: "Lock screen" }, { k: "login", t: "Login screen" }]
+                        current: root.edit
+                        onPicked: k => root.pickTab(k)
                     },
                     CalmIconBtn { pal: root.pal; glyph: 0xF0450; tip: "Reset both screens to the classic look"; onClicked: root.resetAll() }
                 ]
@@ -224,9 +267,11 @@ Item {
                 Layout.fillHeight: true
                 clip: true
                 // three equal gaps: stage edge | preview | menu | stage edge
-                readonly property real railW: 184
-                readonly property real availW: width - 3 * 28 - railW
-                readonly property real availH: height - 56 - 26 - 34
+                readonly property real railW: 0
+                readonly property real availW: width - 2 * 24
+                readonly property real topRoom: 60                 // the section rail
+                readonly property real botRoom: 84                 // the tray (30) and the line under it (28)
+                readonly property real availH: height - topRoom - botRoom
 
                 Rectangle {
                     anchors.fill: parent
@@ -235,16 +280,16 @@ Item {
                     border.width: root.pal.calm ? 0 : 1
                     border.color: root.pal.lineTint
                 }
-                NbCap { pal: root.pal; anchors.left: parent.left; anchors.bottom: parent.bottom; anchors.margins: 16; text: root.pal.cap("PREVIEW") }
 
                 // the screen at its real shape; the real layout runs at the real size inside and is scaled down
                 Item {
                     id: scr
+                    objectName: "scr"
                     readonly property real ratio: Math.max(0.5, root.width) / Math.max(0.5, root.height)
                     width: Math.max(60, Math.min(stage.availW, stage.availH * ratio))
                     height: width / ratio
-                    x: Math.round((stage.width - width - stage.railW) / 3)
-                    y: Math.round((stage.height - height - 34) / 2)
+                    x: Math.round((stage.width - width) / 2)
+                    y: Math.round(stage.topRoom + (stage.height - stage.topRoom - stage.botRoom - height) / 2)
                     readonly property real sc: width / Math.max(1, root.width)
                     clip: true
 
@@ -284,15 +329,63 @@ Item {
                             artFit: 0.78
                             opacity: 0.8
                         }
-                        LoginLayer { anchors.fill: parent; host: ls }
-                        LoginClassicMock { anchors.fill: parent; visible: !root.newLayout; host: ls }
+                        // the lock screen's widgets sit under the layout, as on the real lock screen (Lock.qml)
+                        DeskWidgets {
+                            anchors.fill: parent
+                            visible: root.lockSide && root.lockWidgetsOn && !root.widgetsMode
+                            pal: root.pal
+                            env: root.env
+                            opt: root.opt
+                            target: "lock"
+                            inert: true
+                            editing: false
+                            viewScale: scr.sc
+                            lockLum: root.env && root.env.lockBackLum !== undefined ? root.env.lockBackLum : -1
+                        }
+                        LoginLayer { anchors.fill: parent; host: ls; opacity: root.widgetsMode ? 0.4 : 1; Behavior on opacity { NumberAnimation { duration: 160 } } }
+                        LoginClassicMock { anchors.fill: parent; visible: !root.newLayout; opacity: root.widgetsMode ? 0.4 : 1; host: ls }
+                    }
+                    // placing the lock screen's widgets: the same editor the lock screen builder had, laid over the picture
+                    LockPreview {
+                        id: lockPv
+                        anchors.fill: parent
+                        visible: root.widgetsMode
+                        bare: true
+                        active: root.widgetsMode
+                        pal: root.pal
+                        env: root.env
+                        opt: root.opt
+                        screenW: root.width
+                        screenH: root.height
+                        onChanged: (k, v) => root.put(k, v)
+                        onOpenWidget: uid => root.openWidget(uid)
+                        onFocusWanted: root.forceActiveFocus()
                     }
                     Rectangle { anchors.fill: parent; color: "transparent"; border.width: 1; border.color: root.pal.lineTint }
                 }
 
+                // the things to drag onto the picture (a click adds one in the middle)
+                BuilderTray {
+                    id: tray
+                    objectName: "tray"
+                    visible: root.trayOn
+                    pal: root.pal
+                    target: scr
+                    overlay: root
+                    x: scr.x; width: scr.width
+                    y: scr.y + scr.height + 8
+                    model: root.widgetsMode ? WD.catalog.map(function (c) { return { id: c.id, name: c.name } })
+                         : LL.kinds.filter(function (k) { return LL.canAdd(root.itemsNow, k, root.lockSide) }).map(function (k) { return { id: k, name: LL.kindNames[k] } })
+                    onAddAt: (id, x, y, dropped) => {
+                        if (root.widgetsMode) { if (dropped) lockPv.dropAt(id, x, y); else lockPv.add(id, 0.5, 0.82) }
+                        else if (dropped) root.addPieceAt(id, x / Math.max(1, scr.width), y / Math.max(1, scr.height))
+                        else root.addPiece(id)
+                    }
+                }
+
                 // what happens to a change
                 Row {
-                    x: scr.x; y: scr.y + scr.height + 8
+                    x: scr.x; y: stage.height - height - 6
                     spacing: 12
                     height: 28
                     Text {
@@ -302,21 +395,25 @@ Item {
                     }
                     ActionChip { visible: !root.lockSide; pal: root.pal; implicitHeight: 28; label: "Sync now"; doneLabel: "Synced"; onClicked: root.syncRequested() }
                     Text {
-                        visible: root.isCustom
+                        visible: root.trayOn
                         anchors.verticalCenter: parent.verticalCenter
-                        text: "Drag to move  ·  Del removes"
+                        text: root.widgetsMode ? "Drag from the tray  ·  right-click for more  ·  Del removes" : "Drag from the tray  ·  Del removes"
                         color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: root.pal.tCap + 1
                     }
                 }
 
                 SecRail {
                     pal: root.pal
-                    vertical: true
-                    x: Math.round(scr.x * 2 + scr.width)
-                    y: Math.round(scr.y + (scr.height - height) / 2)
-                    items: [{ k: "layout", t: "Layout", g: 0xF0570 }, root.isCustom ? { k: "pieces", t: "Pieces", g: 0xF0331 } : { k: "parts", t: "Parts", g: 0xF0331 }, { k: "look", t: "Look", g: 0xF06B0 }]
+                    x: Math.round((stage.width - width) / 2)
+                    y: 8
+                    items: {
+                        var r = [{ k: "layout", t: "Layout", g: 0xF0570 }, root.isCustom ? { k: "pieces", t: "Pieces", g: 0xF0331 } : { k: "parts", t: "Parts", g: 0xF0331 }]
+                        if (root.lockSide) r.push({ k: "widgets", t: "Widgets", g: 0xF072C })
+                        r.push({ k: "look", t: "Look", g: 0xF06B0 })
+                        return r
+                    }
                     current: root.sec
-                    onPicked: k => root.sec = (root.sec === k ? "" : k)
+                    onPicked: k => root.sec = k
                 }
             }
         }
@@ -326,10 +423,10 @@ Item {
         id: panel
         pal: root.pal
         x: Math.min(card.x + card.width + root.sideGap, root.width - root.sideEdge - panelW); y: card.y; height: card.height
-        shown: root.sec !== ""
+        shown: root.open
         key: root.sec
-        title: ({ layout: "Layout", parts: "Parts", pieces: "Pieces", look: "Look" })[root.sec] || ""
-        onClosed: root.sec = ""
+        title: ({ layout: "Layout", parts: "Parts", pieces: "Pieces", widgets: "Widgets", look: "Look" })[root.sec] || ""
+        onClosed: root.closed()
 
         // ---- layout
         ColumnLayout {
@@ -368,18 +465,16 @@ Item {
                     }
                 }
             }
+            RowLayout {
+                Layout.fillWidth: true
+                Text { Layout.fillWidth: true; text: "Stars"; color: root.pal.text; font.family: root.pal.uiFont; font.pixelSize: root.pal.tBody; font.weight: Font.Medium }
+                Toggle { pal: root.pal; on: root.starsOn; onToggled: root.put("starsLock", !root.starsOn) }
+            }
             Text {
                 Layout.fillWidth: true
                 text: LL.blurbs[root.layoutId]
                 wrapMode: Text.WordWrap
                 color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: root.pal.tCap + 1
-            }
-            Text {
-                Layout.fillWidth: true
-                visible: root.lockSide || root.same
-                text: "The lock screen has no desktop (session) or keyboard layouts to show, so those parts are only on the login screen."
-                wrapMode: Text.WordWrap
-                color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: root.pal.tCap
             }
         }
 
@@ -467,6 +562,36 @@ Item {
                         Timer { id: lblT; interval: 400; onTriggered: if (root.pickItem && root.pickItem.kind === "label") root.patchPiece(root.pickId, { text: lblIn.text }) }
                     }
                 }
+                // the nine spots as a small screen, like the Widget builder's Place tab: one click puts the piece there
+                Rectangle {
+                    id: spotBox
+                    visible: cur.k !== ""
+                    Layout.alignment: Qt.AlignHCenter
+                    width: 240; height: 150; radius: 14
+                    color: Qt.alpha(root.pal.bg, 0.5)
+                    border.width: root.pal.calm ? 0 : 1; border.color: root.pal.lineSoft
+                    readonly property var xs: [0.12, 0.5, 0.88]
+                    readonly property var ys: [0.1, 0.5, 0.9]
+                    Grid {
+                        anchors.fill: parent; anchors.margins: 10
+                        columns: 3; spacing: 6
+                        Repeater {
+                            model: 9
+                            delegate: Rectangle {
+                                id: sp
+                                required property int index
+                                readonly property real sx: spotBox.xs[index % 3]
+                                readonly property real sy: spotBox.ys[Math.floor(index / 3)]
+                                readonly property bool here: cur.k !== "" && Math.abs(cur.it.x - sx) < 0.07 && Math.abs(cur.it.y - sy) < 0.07
+                                width: (240 - 20 - 12) / 3; height: (150 - 20 - 12) / 3; radius: 9
+                                color: here ? Qt.alpha(root.pal.accent, 0.3) : (spm.containsMouse ? Qt.alpha(root.pal.accent, 0.25) : Qt.alpha(root.pal.surface, 0.55))
+                                border.width: 1; border.color: (here || spm.containsMouse) ? Qt.alpha(root.pal.accent, 0.6) : "transparent"
+                                Rectangle { anchors.centerIn: parent; width: 14; height: 6; radius: 3; color: (sp.here || spm.containsMouse) ? root.pal.accent : Qt.alpha(root.pal.muted, 0.6) }
+                                MouseArea { id: spm; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.patchPiece(root.pickId, { x: sp.sx, y: sp.sy }) }
+                            }
+                        }
+                    }
+                }
                 NbSlider {
                     Layout.fillWidth: true; pal: root.pal; label: cur.k === "line" ? "Thickness" : "Size"; from: 40; to: 300; step: 5; unit: " %"
                     visible: cur.k !== ""
@@ -547,18 +672,9 @@ Item {
                 }
                 Chip { pal: root.pal; implicitHeight: 28; label: "Undo"; visible: root.undoStack.length > 0; onClicked: root.undo() }
             }
-            Text { text: "Add a piece"; color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: root.pal.tCap + 1 }
-            Flow {
-                Layout.fillWidth: true
-                spacing: 8
-                Repeater {
-                    model: LL.kinds.filter(function (k) { return LL.canAdd(root.itemsNow, k, root.lockSide) })
-                    delegate: Chip { required property string modelData; pal: root.pal; implicitHeight: 28; label: "+ " + LL.kindNames[modelData]; onClicked: root.addPiece(modelData) }
-                }
-            }
             Text { text: "On the screen"; color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: root.pal.tCap + 1 }
             Repeater {
-                model: root.itemsNow
+                model: root.shownItems
                 delegate: Rectangle {
                     id: row
                     required property var modelData
@@ -594,6 +710,33 @@ Item {
                 }
             }
 
+        }
+
+        // ---- widgets (lock screen)
+        ColumnLayout {
+            visible: root.sec === "widgets"
+            Layout.fillWidth: true
+            spacing: 12
+            RowLayout {
+                Layout.fillWidth: true
+                spacing: 10
+                Text { Layout.fillWidth: true; text: "Show my widgets"; color: root.pal.text; font.family: root.pal.uiFont; font.pixelSize: root.pal.tBody; font.weight: Font.Medium }
+                Toggle { pal: root.pal; on: root.lockWidgetsOn; onToggled: root.put("lockDeskWidgetsOn", !root.lockWidgetsOn) }
+            }
+            RowLayout {
+                visible: root.layoutId === "classic"
+                Layout.fillWidth: true
+                spacing: 10
+                Text { Layout.fillWidth: true; text: "Built-in row (battery, Wi-Fi, media)"; elide: Text.ElideRight; color: root.pal.text; font.family: root.pal.uiFont; font.pixelSize: root.pal.tBody; font.weight: Font.Medium }
+                Toggle { pal: root.pal; on: root.flag("lockWidgets", false); onToggled: root.put("lockWidgets", !root.flag("lockWidgets", false)) }
+            }
+            Text {
+                Layout.fillWidth: true
+                text: "Drag a widget from the tray under the picture and drop it where you want it. Drag to move, the round dot or the mouse wheel resizes, right-click for its menu."
+                wrapMode: Text.WordWrap
+                color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: root.pal.tCap + 1
+            }
+            ActionChip { Layout.fillWidth: true; pal: root.pal; label: "Widget builder (how each one looks)"; onClicked: root.openWidgets() }
         }
 
         // ---- look
@@ -632,7 +775,42 @@ Item {
                 value: Math.round(root.blurV)
                 onPicked: v => root.setBlur(Math.round(v))
             }
+            NbSlider {
+                Layout.fillWidth: true; pal: root.pal; label: "Tint"; from: 0; to: 95; unit: " %"
+                visible: root.bgV === "wallpaper"
+                value: root.tintV * 100
+                onPicked: v => root.putLive("lockTint", v / 100)
+            }
             Chip { pal: root.pal; implicitHeight: 30; label: "Stars"; on: root.starsOn; onClicked: root.put("starsLock", !root.starsOn) }
+            // the lock screen's own switches (they were the Lock screen builder's Stars and splash / Users sections)
+            RowLayout {
+                visible: root.lockSide
+                Layout.fillWidth: true
+                spacing: 10
+                Text { Layout.fillWidth: true; text: "Splash when it locks"; color: root.pal.text; font.family: root.pal.uiFont; font.pixelSize: root.pal.tBody }
+                Toggle { pal: root.pal; on: root.flag("splashLock", true); onToggled: root.put("splashLock", !root.flag("splashLock", true)) }
+            }
+            RowLayout {
+                visible: root.lockSide
+                Layout.fillWidth: true
+                spacing: 10
+                Text { Layout.fillWidth: true; text: "Splash when you unlock"; color: root.pal.text; font.family: root.pal.uiFont; font.pixelSize: root.pal.tBody }
+                Toggle { pal: root.pal; on: root.flag("splashUnlock", true); onToggled: root.put("splashUnlock", !root.flag("splashUnlock", true)) }
+            }
+            RowLayout {
+                visible: root.lockSide
+                Layout.fillWidth: true
+                spacing: 10
+                Text { Layout.fillWidth: true; text: "Switch user button"; color: root.pal.text; font.family: root.pal.uiFont; font.pixelSize: root.pal.tBody }
+                Toggle { pal: root.pal; on: root.flag("lockSwitch", false); onToggled: root.put("lockSwitch", !root.flag("lockSwitch", false)) }
+            }
+            Text {
+                Layout.fillWidth: true
+                visible: root.lockSide && (!root.starsMaster || !root.splashMaster)
+                text: (!root.starsMaster ? "The constellations need their master switch (Settings > Appearance > Constellations). " : "") + (!root.splashMaster ? "The splash needs the Splash animation switch (Settings > Lock screen)." : "")
+                wrapMode: Text.WordWrap
+                color: root.pal.warn; font.family: root.pal.uiFont; font.pixelSize: root.pal.tCap
+            }
             Text {
                 Layout.fillWidth: true
                 text: root.same ? "The background and the stars are the same on the lock screen and the login screen." : (root.lockSide ? "The lock screen's own background." : "The login screen's own background (the lock screen keeps its own).")

@@ -18,6 +18,8 @@ Item {
     property bool grouped: false             // one of SEVERAL picked widgets (Ctrl / Shift): outlined, dragged together
     property bool inSel: false               // picked at all (alone or in a group)
     property var movers: null                // function() -> the hosts that move together with a drag of this one (DeskWidgets.moversOf)
+    property real viewScale: 1               // how small the whole screen is drawn (the lock screen builder's picture): handles keep their size
+    property bool menus: false               // a right click asks for a menu (menuRequested); no row of buttons beside the picked widget
     property bool preview: false              // the Widget builder's big picture: no placement, sits at 0, 0
     property bool inert: false                // the lock screen: a click shield sits over the body, so nothing in it can be clicked or scrolled (a type in WD.lockButtons keeps its buttons)
     property real lockLum: -1                 // >= 0: this widget is on the lock screen, whose background is this bright (linear 0 .. 1): the blurred wallpaper under its tint sheet, or the plain theme colour
@@ -55,6 +57,7 @@ Item {
     signal toggleOffRequested(string uid)
     signal removeRequested(string uid)
     signal openRequested(string uid)
+    signal menuRequested(string uid, real x, real y)     // x, y in screen coordinates
 
     readonly property string type: item ? item.type : ""
     readonly property string uid: item ? item.uid : ""
@@ -415,7 +418,7 @@ Item {
         anchors.margins: -2
         radius: host.corner + 2
         color: (host.selected || host.grouped) ? Qt.alpha(host.pal.accent, 0.08) : "transparent"
-        border.width: ((host.selected || host.grouped) ? 2 : 1) / Math.max(0.5, host.k)
+        border.width: ((host.selected || host.grouped) ? 2 : 1) / Math.max(0.2, host.k * host.viewScale)
         border.color: (host.selected || host.grouped) ? host.pal.accent : Qt.alpha(host.pal.text, 0.45)
     }
     MouseArea {
@@ -425,7 +428,7 @@ Item {
         visible: host.editing
         enabled: host.editing
         hoverEnabled: true
-        acceptedButtons: Qt.LeftButton
+        acceptedButtons: host.menus ? (Qt.LeftButton | Qt.RightButton) : Qt.LeftButton
         cursorShape: pressed ? Qt.ClosedHandCursor : Qt.OpenHandCursor
         property real pressX: 0                 // (was sx / sy: the `var sx` inside onPositionChanged shadowed them, so the move was NaN and nothing dragged)
         property real pressY: 0
@@ -437,6 +440,12 @@ Item {
         property var mvy: []
         property bool moved: false
         onPressed: m => {
+            if (m.button === Qt.RightButton) {
+                tgt = null; mv = []
+                var q = grab.mapToItem(host.parent, m.x, m.y)
+                host.menuRequested(host.uid, q.x, q.y)
+                return
+            }
             host.picked(host.uid, m.modifiers)         // the selection is updated right away (DesktopEditor)
             if (!host.inSel) { tgt = null; mv = []; return }      // Ctrl-click took it out of the group: nothing to drag
             var t = host.linked ? host.chainRoot : host
@@ -527,7 +536,7 @@ Item {
             for (var i = 0; i < list.length; i++) list[i].dragging = false
             if (t && t.dragging) { t.dragging = false; t.dragMoved(-1, -1) }
         }
-        onDoubleClicked: host.openRequested(host.uid)
+        onDoubleClicked: m => { if (m.button === Qt.LeftButton) host.openRequested(host.uid) }
         onWheel: wh => {
             var s = Math.max(0.5, Math.min(2.5, host.k + (wh.angleDelta.y > 0 ? 0.05 : -0.05)))
             host.rescaled(host.uid, Math.round(s * 100) / 100)
@@ -541,7 +550,7 @@ Item {
         z: 60
         width: 16; height: 16; radius: 8
         x: host.width - 8; y: host.height - 8
-        scale: 1 / Math.max(0.5, host.k)
+        scale: 1 / Math.max(0.2, host.k * host.viewScale)
         color: host.pal.accent
         border.width: 2
         border.color: host.pal.bg
@@ -567,7 +576,7 @@ Item {
     // (past the margin / border) when the widget is near the right edge. topInset / bottomInset already include the border and the bar.
     Row {
         id: chipRow
-        visible: host.editing && host.selected
+        visible: host.editing && host.selected && !host.menus
         z: 60
         spacing: 6
         readonly property real kk: Math.max(0.5, host.k)

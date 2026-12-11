@@ -20,6 +20,8 @@ Item {
     property real topInset: 24
     property real bottomInset: 24
     property real margin: 24
+    property real viewScale: 1              // see WidgetHost.viewScale / menus (LockPreview.qml)
+    property bool menus: false
 
     // the editor's helpers (DesktopEditor.qml sets these; the live desktop never draws them)
     property bool showGrid: false
@@ -33,6 +35,7 @@ Item {
     signal commit(var data)               // the layout changed (moved, resized, removed)
     signal selectedRequested(string uid, int mods)
     signal openRequested(string uid)
+    signal menuRequested(string uid, real x, real y)
 
     // opt is replaced by every setting that changes anywhere; the layout is only rebuilt (and every widget re-bound) when the saved
     // widgets themselves changed
@@ -232,6 +235,9 @@ Item {
             grouped: root.editing && root.selectedUids.length > 1 && root.selectedUids.indexOf(modelData) >= 0
             inSel: root.selectedUids.indexOf(modelData) >= 0
             movers: root.moversOf
+            viewScale: root.viewScale
+            menus: root.menus
+            onMenuRequested: (uid, x, y) => root.menuRequested(uid, x, y)
             shown: root.shown
             inert: root.inert
             lockLum: root.lockLum

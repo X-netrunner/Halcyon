@@ -1,7 +1,7 @@
 .pragma library
 // The login / lock screen layouts: names, which parts each one draws, and how the settings are read.
 // One file for the lock screen (Lock.qml), the login manager (greeter/shell.qml, a copy of this file) and the Login builder.
-//   opt.loginLayout   classic | hearth | ledger | constellation | custom   (classic = the look from before, the default; custom = "Your own":
+//   opt.loginLayout   classic | hearth | ledger | custom   (classic = the look from before, the default; custom = "Your own":
 //                     every piece is an item you place, move, restyle and delete freely, see opt.loginItems)
 //   opt.loginItems    [ { id, kind, x, y, scale, color, font, italic, caps, bold, opacity, variant, w, text, dir } ]  only used by custom (cleaned by items())
 //   opt.loginParts    { clock, date, avatar, session, power, wifi, battery, keyboard, fingerprint }  booleans (only what was touched)
@@ -10,13 +10,12 @@
 //   opt.lockLayout / lockParts / lockLook / lockItems   the lock screen's own, used only while loginSame is false
 // The greeter never trusts this file's data: scripts/halcyon-greeter.sh sync writes the values and shell.qml checks them again.
 
-var ids = ["classic", "hearth", "ledger", "constellation", "custom"]
-var names = { classic: "Classic", hearth: "Hearth", ledger: "Ledger", constellation: "Constellation", custom: "Your own" }
+var ids = ["classic", "hearth", "ledger", "custom"]
+var names = { classic: "Classic", hearth: "Hearth", ledger: "Ledger", custom: "Your own" }
 var blurbs = {
     classic: "The look from before: centred clock, picture, name and a pill.",
     hearth: "No card. A huge clock bottom left, one line to type on bottom right.",
     ledger: "A plain monospace form, key hints and an outlined clock.",
-    constellation: "People are stars; the password box grows under yours.",
     custom: "A blank screen you arrange: drag every piece where you want it, add or delete pieces, change how each one looks."
 }
 var partIds = ["clock", "date", "avatar", "session", "power", "wifi", "battery", "keyboard", "fingerprint"]
@@ -27,14 +26,13 @@ var uses = {
     classic: ["clock", "avatar", "session", "power", "wifi", "battery"],
     hearth: ["clock", "date", "session", "power", "wifi", "battery", "keyboard", "fingerprint"],
     ledger: ["clock", "date", "session", "power", "wifi", "battery", "keyboard", "fingerprint"],
-    constellation: ["clock", "date", "avatar", "session", "power", "wifi", "battery", "keyboard", "fingerprint"],
     custom: []                                  // the pieces of "Your own" are items, not switches
 }
 // the older switches (Settings > Login screen): used for the classic layout, and as the start value of a part nobody touched
 var legacy = { clock: "greeterClock", avatar: "greeterAvatar", session: "greeterSession", power: "greeterPower", wifi: "greeterWifi", battery: "greeterBattery" }
 var defLogin = { clock: true, date: true, avatar: true, session: true, power: true, wifi: false, battery: false, keyboard: true, fingerprint: true }
 var defLock = { clock: true, date: true, avatar: true, session: true, power: true, wifi: true, battery: true, keyboard: true, fingerprint: true }
-var layoutDim = { classic: 0, hearth: 0.15, ledger: 0.45, constellation: 0.1, custom: 0.1 }
+var layoutDim = { classic: 0, hearth: 0.15, ledger: 0.45, custom: 0.1 }
 
 function layoutOf(v) { return ids.indexOf(v) >= 0 ? v : "classic" }
 function clamp(v, a, b, d) { v = Number(v); return isFinite(v) ? Math.max(a, Math.min(b, v)) : d }

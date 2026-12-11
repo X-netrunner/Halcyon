@@ -1,20 +1,20 @@
 import QtQuick
 
-// Puts the picked layout on the screen (hearth / ledger / constellation / custom): the dimming sheet (look.dim) and the layout. "classic" draws nothing here; the host's own classic items stay.
+// Puts the picked layout on the screen (hearth / ledger / custom): the dimming sheet (look.dim) and the layout. "classic" draws nothing here; the host's own classic items stay.
 //   LoginLayer { anchors.fill: parent; host: <a LoginState> }
 // The layout is made with createObject() and `host` as an INITIAL property, so none of its parts ever sees a host that is not there yet.
 Item {
     id: layer
     property var host
     readonly property string kind: host ? host.layout : "classic"
-    readonly property bool active: kind === "hearth" || kind === "ledger" || kind === "constellation" || kind === "custom"
+    readonly property bool active: kind === "hearth" || kind === "ledger" || kind === "custom"
     property var item: null
     function focusInput() { if (item) item.focusInput() }
 
     function build() {
         if (item) { item.destroy(); item = null }
         if (!active || !host) return
-        var c = kind === "hearth" ? cHearth : (kind === "ledger" ? cLedger : (kind === "custom" ? cCustom : cConstellation))
+        var c = kind === "hearth" ? cHearth : (kind === "ledger" ? cLedger : cCustom)
         var o = c.createObject(holder, { host: layer.host })
         if (!o) return
         o.width = Qt.binding(function () { return holder.width })
@@ -38,6 +38,5 @@ Item {
     }
     Component { id: cHearth; LoginHearth {} }
     Component { id: cLedger; LoginLedger {} }
-    Component { id: cConstellation; LoginConstellation {} }
     Component { id: cCustom; LoginCustom {} }
 }

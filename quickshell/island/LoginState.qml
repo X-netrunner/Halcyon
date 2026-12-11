@@ -1,7 +1,7 @@
 import QtQuick
 
 // The ONE interface between a screen that logs someone in (Lock.qml, greeter/shell.qml, the Login builder's preview) and the layouts
-// (LoginHearth / LoginLedger / LoginConstellation). The host fills these properties in and answers the signals; a layout
+// (LoginHearth / LoginLedger / LoginCustom). The host fills these properties in and answers the signals; a layout
 // reads only `host.*` and never knows who it runs in. So the same layout file is the lock screen, the login manager and the preview.
 // Everything here is DATA to show: no user, session or command is ever named by a layout, a host maps the short words below itself.
 QtObject {

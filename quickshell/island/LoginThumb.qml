@@ -52,18 +52,6 @@ Rectangle {
         Rectangle { x: 96; y: 66; width: 50; height: 22; radius: 3; color: "transparent"; border.width: 1; border.color: t.ink }
         Bar { x: 12; y: 90; width: 70; height: 2; color: t.dim }
     }
-    // constellation: stars joined by dots, the box under the picked one
-    Item {
-        anchors.fill: parent; visible: t.kind === "constellation"
-        Bar { x: 10; y: 10; width: 26; height: 6; color: t.ink }
-        Rectangle { x: 38; y: 44; width: 52; height: 1; color: Qt.alpha(t.dim, 0.9) }
-        Rectangle { x: 90; y: 30; width: 1; height: 1; color: "transparent" }
-        Rectangle { x: 28; y: 34; width: 22; height: 22; radius: 11; color: "transparent"; border.width: 1.5; border.color: t.acc }
-        Rectangle { x: 74; y: 28; width: 12; height: 12; radius: 6; color: "transparent"; border.width: 1; border.color: t.dim }
-        Rectangle { x: 112; y: 40; width: 12; height: 12; radius: 6; color: "transparent"; border.width: 1; border.color: t.dim }
-        Rectangle { x: 20; y: 64; width: 38; height: 10; radius: 5; color: "transparent"; border.width: 1; border.color: t.ink }
-        Bar { x: 96; y: 88; width: 50; height: 2; color: t.dim }
-    }
     // custom: loose pieces with a corner grip, as if somebody was moving them
     Item {
         anchors.fill: parent; visible: t.kind === "custom"
