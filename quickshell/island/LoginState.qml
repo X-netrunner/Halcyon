@@ -1,5 +1,4 @@
 import QtQuick
-import "LoginCustom.js" as LC
 
 // The ONE interface between a screen that logs someone in (Lock.qml, greeter/shell.qml, the Login builder's preview) and the layouts
 // (LoginHearth / LoginLedger / LoginConstellation). The host fills these properties in and answers the signals; a layout
@@ -10,12 +9,12 @@ QtObject {
     property var pal
     property string layout: "classic"
     property var parts: ({})                 // { clock, date, avatar, session, power, wifi, battery, keyboard, fingerprint } booleans
+    property var items: []                   // "Your own" layout only: the cleaned list of pieces (LoginLayouts.js cleanItems), each { id, kind, x, y, scale, ... }
+    property bool editing: false             // the builder's preview: the pieces can be picked and dragged (nothing takes the keyboard)
+    property string pick: ""                 // the id of the piece the builder has picked
+    property real viewScale: 1               // editing only: how much the builder shrinks the screen (outlines and grips are drawn bigger by 1 / this, so they stay readable)
     property real clockScale: 1.0            // 0.6 .. 1.5
     property real dim: 0                     // 0 .. 0.9: the theme colour laid over the background under the layout
-    property var custom: ({})                // the Custom layout: { clock: { on, x, y, s, font, col, o, up, it, v }, ... } already checked by LoginCustom.js norm()
-    property bool editing: false             // the builder is placing pieces: they get a frame and can be dragged
-    property string selected: ""
-    property bool canPower: true             // the host allows Sleep / Restart / Shut down at all
     property bool interactive: true          // false in the builder's preview: nothing takes the keyboard
     // time
     property var now: new Date()
@@ -62,8 +61,6 @@ QtObject {
     property var menuItems: []               // [{ label, sub, pic, initial, current, showPic }]
     property string powerAsk: ""             // "Restart" / "Shut down" asked once, waiting for the second click
 
-    signal elementPicked(string id)
-    signal elementMoved(string id, real fx, real fy)
     signal submit()
     signal typed(string text)
     signal keyed(var event)
@@ -74,8 +71,10 @@ QtObject {
     signal menuPick(int i)
     signal revealToggle()
     signal powerPress(string what)           // "Sleep" | "Restart" | "Shut down": the host maps it to its own fixed command
+    signal itemPick(string id)               // editing only: a piece was pressed ("" = the empty screen)
+    signal itemMove(string id, real fx, real fy)   // editing only: a piece was dropped at its centre (fx, fy) as a share of the screen
+    signal itemResize(string id, string prop, real value)   // editing only: a piece was resized ("scale", or "w" for the password box and the line)
 
-    function ce(id) { var c = custom ? custom[id] : null; return c ? c : LC.def(id) }
     function on(k) { return !parts || parts[k] !== false }
     readonly property bool pClock: on("clock")
     readonly property bool pDate: on("date")

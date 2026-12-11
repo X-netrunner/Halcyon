@@ -1,6 +1,6 @@
 import QtQuick
 
-// Puts the picked layout on the screen: the dimming sheet (look.dim) and the layout. "classic" draws nothing here; the host's own classic items stay.
+// Puts the picked layout on the screen (hearth / ledger / constellation / custom): the dimming sheet (look.dim) and the layout. "classic" draws nothing here; the host's own classic items stay.
 //   LoginLayer { anchors.fill: parent; host: <a LoginState> }
 // The layout is made with createObject() and `host` as an INITIAL property, so none of its parts ever sees a host that is not there yet.
 Item {

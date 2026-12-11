@@ -2,14 +2,13 @@ import QtQuick
 import QtQuick.Layouts
 import QtQuick.Effects
 import "LoginLayouts.js" as LL
-import "LoginCustom.js" as LC
 
-// CUSTOM layout: the Elements section lists the eleven pieces (show / hide each), and the picked piece can be restyled (size, font, colour, opacity, capitals,
-// box style) and DRAGGED in the preview, like the lock-screen widgets; it snaps to the centre lines, and to a grid if you turn that on.
 // The Login screen builder (Desktop builder's header: Desktop | Lock screen | Login screen). The preview on the LEFT is the real layout code
 // (LoginLayer.qml + LoginState.qml, the same files the lock screen and the login manager run) with the people "nex", "sam" and "guest" and your
 // real wallpaper; the sections are a vertical rail on the RIGHT (Layout / Parts / Look) that open a panel beside the window, the window and the
 // panel centred on the screen as one pair. Three equal gaps: edge | preview | menu | edge.
+//   The layout "Your own" is a free editor: every piece (clock, picture, password box, power words ...) is placed by dragging it in the preview,
+//   resized with its grip, restyled or deleted in the Pieces panel (arrow keys nudge, Delete removes, Ctrl+Z undoes). The password box always stays.
 //   "Same for the lock screen and the login screen" (on by default): one layout + parts + look for both. Off: each has its own (an
 //   "Editing" switch picks which one the window shows).
 // The lock screen applies at once. The login manager only reads theme.json, so it changes at the next login: "Sync now" runs
@@ -42,32 +41,48 @@ Item {
     readonly property real dimV: LL.dimOf(opt, who)
     readonly property bool newLayout: layoutId !== "classic"
     readonly property bool isCustom: layoutId === "custom"
-    readonly property var cust: LL.custom(opt, who)
-    property string sel: "clock"
-    property bool snap: false
-    function setEl(id, patch) { var r = LL.setElement(opt, who, id, patch); put(r[0], r[1]) }
-    function moveEl(id, fx, fy) {
-        var x = Math.max(0, Math.min(1, fx)), y = Math.max(0, Math.min(1, fy))
-        if (snap) { x = Math.round(x * 40) / 40; y = Math.round(y * 40) / 40 }
-        if (Math.abs(x - 0.5) < 0.012) x = 0.5
-        if (Math.abs(y - 0.5) < 0.012) y = 0.5
-        setEl(id, { x: Math.round(x * 1000) / 1000, y: Math.round(y * 1000) / 1000 })
-    }
-    onIsCustomChanged: if (!isCustom && sec === "elements") sec = ""
     function put(k, v) { root.changed(k, v) }
-    function setLayout(id) { put(LL.srcOf(opt, who) + "Layout", id) }
+    function setLayout(id) {
+        put(LL.srcOf(opt, who) + "Layout", id)
+        // the first time "Your own" is picked it starts as a real list (the centred starter), so every later edit is a change of something you can see
+        if (id === "custom") {
+            if (!Array.isArray(opt[LL.srcOf(opt, who) + "Items"])) itemsPut(LL.starter("centre"))
+            root.sec = "pieces"
+        } else if (root.sec === "pieces") root.sec = "parts"
+    }
+
+    // ---------------------------------------------------------------- "Your own": the pieces
+    readonly property var itemsNow: LL.items(opt, who)                    // always a clean list (the starter before anything was placed)
+    property string pickId: ""
+    property bool typing: false                                           // a text box in the panel has the keyboard: the window's keys stay out of its way
+    property var undoStack: []
+    function pieceOf(id) { for (var i = 0; i < itemsNow.length; i++) if (itemsNow[i].id === id) return itemsNow[i]; return null }
+    readonly property var pickItem: pieceOf(pickId)
+    onItemsNowChanged: { if (pickId !== "" && !pieceOf(pickId)) pickId = "" }
+    function itemsPut(list) { var r = LL.setItems(opt, who, list); put(r[0], r[1]) }
+    function commit(list) { var u = undoStack.slice(-11); u.push(itemsNow); undoStack = u; itemsPut(list) }
+    function undo() { if (undoStack.length === 0) return; var u = undoStack.slice(), l = u.pop(); undoStack = u; itemsPut(l) }
+    function addPiece(kind) { var l = LL.addItem(itemsNow, kind); if (l.length === itemsNow.length) return; commit(l); pickId = l[l.length - 1].id }
+    function removePiece(id) { commit(LL.removeItem(itemsNow, id)); if (pickId === id) pickId = "" }
+    function patchPiece(id, patch) { commit(LL.patchItem(itemsNow, id, patch)) }
+    function startFrom(id) { commit(LL.starter(id)); pickId = "" }
+    function nudge(dx, dy) { var it = pickItem; if (it) patchPiece(it.id, { x: it.x + dx, y: it.y + dy }) }
+    function pieceTitle(it) { return it.kind === "label" ? ("Text: " + (it.text || "(empty)")) : LL.kindNames[it.kind] }
+    onIsCustomChanged: { if (root.sec === "parts" || root.sec === "pieces") root.sec = isCustom ? "pieces" : "parts"; pickId = ""; undoStack = [] }
+
     function togglePart(k) { var r = LL.setPart(opt, who, k, !parts[k]); put(r[0], r[1]) }
     function setLook(k, v) { var r = LL.setLook(opt, who, k, v); put(r[0], r[1]) }
     function setSame(on) {
         if (!on && (opt.lockLayout === undefined || opt.lockLayout === "classic") && opt.lockParts === undefined && opt.lockLook === undefined) {
-            put("lockLayout", LL.layout(opt, "login")); put("lockParts", opt.loginParts || ({})); put("lockLook", opt.loginLook || ({})); put("lockCustom", opt.loginCustom || ({}))
+            put("lockLayout", LL.layout(opt, "login")); put("lockParts", opt.loginParts || ({})); put("lockLook", opt.loginLook || ({}))
+            put("lockItems", Array.isArray(opt.loginItems) ? opt.loginItems : null)
         }
         put("loginSame", on)
         root.edit = "login"
     }
     function resetAll() {
-        put("loginLayout", "classic"); put("loginParts", ({})); put("loginLook", ({}))
-        put("lockLayout", "classic"); put("lockParts", ({})); put("lockLook", ({})); put("loginCustom", ({})); put("lockCustom", ({}))
+        put("loginLayout", "classic"); put("loginParts", ({})); put("loginLook", ({})); put("loginItems", null)
+        put("lockLayout", "classic"); put("lockParts", ({})); put("lockLook", ({})); put("lockItems", null)
         put("loginSame", true)
     }
     // the background the screen being edited has (the login manager copies the lock screen unless greeterBg says otherwise)
@@ -91,15 +106,16 @@ Item {
                                            : [{ name: "nex", label: "nex", sub: "", avatar: "" }, { name: "sam", label: "sam", sub: "", avatar: "" }, { name: "guest", label: "guest", sub: "", avatar: "" }]
     readonly property var sessionsDemo: ["Hyprland", "Halcyon", "Plasma"]
     property int sIdx: 0
-    onLockSideChanged: { pIdx = 0; ls.menu = "" }
+    onLockSideChanged: { pIdx = 0; ls.menu = ""; pickId = "" }
     LoginState {
         id: ls
         pal: root.pal
         layout: root.layoutId
         parts: root.parts
-        custom: root.cust
-        editing: root.isCustom && root.sec === "elements"
-        selected: root.sel
+        items: root.isCustom ? root.itemsNow : []
+        editing: root.isCustom
+        pick: root.pickId
+        viewScale: scr.sc
         clockScale: root.lookv.clockScale
         dim: root.dimV
         interactive: false
@@ -111,7 +127,7 @@ Item {
         sessionName: root.lockSide ? "" : root.sessionsDemo[root.sIdx]
         sessionCount: root.lockSide ? 0 : 3
         canSwitchMenu: root.people.length > 1
-        hint: root.lockSide ? "" : "Good evening"
+        hint: root.isCustom ? "Type your password" : (root.lockSide ? "" : "Good evening")
         wifiName: "Home-5G"; batText: "87%"
         kbText: root.lockSide ? "" : "us · de"
         menuTitle: menu === "user" ? "Log in as" : "Desktop"
@@ -121,8 +137,9 @@ Item {
             else if (menu === "session") for (var k = 0; k < root.sessionsDemo.length; k++) o.push({ label: root.sessionsDemo[k], sub: "", showPic: false, current: k === root.sIdx })
             return o
         }
-        onElementPicked: id => root.sel = id
-        onElementMoved: (id, fx, fy) => root.moveEl(id, fx, fy)
+        onItemPick: id => root.pickId = id
+        onItemMove: (id, fx, fy) => root.patchPiece(id, { x: fx, y: fy })
+        onItemResize: (id, prop, v) => { var o = {}; o[prop] = v; root.patchPiece(id, o) }
         onUserPick: i => { root.pIdx = i; menu = "" }
         onSessionStep: d => root.sIdx = (root.sIdx + d + 3) % 3
         onMenuToggle: k => menu = (menu === k ? "" : k)
@@ -136,7 +153,19 @@ Item {
     Behavior on opacity { NumberAnimation { duration: root.pal.dMed; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
     onOpenChanged: { if (open) { sec = ""; now = new Date(); pIdx = 0; ls.menu = ""; Qt.callLater(function () { root.forceActiveFocus() }) } }
     Component.onCompleted: if (open) Qt.callLater(function () { root.forceActiveFocus() })
-    Keys.onPressed: function (e) { if (e.key === Qt.Key_Escape) { if (root.sec !== "") root.sec = ""; else root.closed(); e.accepted = true } }
+    Keys.onPressed: function (e) {
+        if (root.typing) return
+        if (e.key === Qt.Key_Escape) { if (root.pickId !== "") root.pickId = ""; else if (root.sec !== "") root.sec = ""; else root.closed(); e.accepted = true }
+        else if (root.isCustom && (e.modifiers & Qt.ControlModifier) && e.key === Qt.Key_Z) { root.undo(); e.accepted = true }
+        else if (root.isCustom && root.pickId !== "") {
+            var st = (e.modifiers & Qt.ShiftModifier) ? 0.01 : 0.002
+            if (e.key === Qt.Key_Delete || e.key === Qt.Key_Backspace) { root.removePiece(root.pickId); e.accepted = true }
+            else if (e.key === Qt.Key_Left) { root.nudge(-st, 0); e.accepted = true }
+            else if (e.key === Qt.Key_Right) { root.nudge(st, 0); e.accepted = true }
+            else if (e.key === Qt.Key_Up) { root.nudge(0, -st); e.accepted = true }
+            else if (e.key === Qt.Key_Down) { root.nudge(0, st); e.accepted = true }
+        }
+    }
 
     Rectangle {
         anchors.fill: parent
@@ -187,7 +216,7 @@ Item {
                 onClosed: root.closed()
             }
 
-            BuilderTabs { pal: root.pal; current: "desktop"; onPicked: k => root.tabPicked(k) }
+            BuilderTabs { pal: root.pal; current: "login"; onPicked: k => root.tabPicked(k) }
 
             Item {
                 id: stage
@@ -272,6 +301,12 @@ Item {
                         color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: root.pal.tCap + 1
                     }
                     ActionChip { visible: !root.lockSide; pal: root.pal; implicitHeight: 28; label: "Sync now"; doneLabel: "Synced"; onClicked: root.syncRequested() }
+                    Text {
+                        visible: root.isCustom
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: "Drag to move  ·  Del removes"
+                        color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: root.pal.tCap + 1
+                    }
                 }
 
                 SecRail {
@@ -279,7 +314,7 @@ Item {
                     vertical: true
                     x: Math.round(scr.x * 2 + scr.width)
                     y: Math.round(scr.y + (scr.height - height) / 2)
-                    items: [{ k: "layout", t: "Layout", g: 0xF0570 }, root.isCustom ? { k: "elements", t: "Elements", g: 0xF0331 } : { k: "parts", t: "Parts", g: 0xF0331 }, { k: "look", t: "Look", g: 0xF06B0 }]
+                    items: [{ k: "layout", t: "Layout", g: 0xF0570 }, root.isCustom ? { k: "pieces", t: "Pieces", g: 0xF0331 } : { k: "parts", t: "Parts", g: 0xF0331 }, { k: "look", t: "Look", g: 0xF06B0 }]
                     current: root.sec
                     onPicked: k => root.sec = (root.sec === k ? "" : k)
                 }
@@ -293,7 +328,7 @@ Item {
         x: Math.min(card.x + card.width + root.sideGap, root.width - root.sideEdge - panelW); y: card.y; height: card.height
         shown: root.sec !== ""
         key: root.sec
-        title: ({ layout: "Layout", parts: "Parts", elements: "Elements", look: "Look" })[root.sec] || ""
+        title: ({ layout: "Layout", parts: "Parts", pieces: "Pieces", look: "Look" })[root.sec] || ""
         onClosed: root.sec = ""
 
         // ---- layout
@@ -388,84 +423,177 @@ Item {
             }
         }
 
-        // ---- elements (the Custom layout)
+
+        // ---- pieces ("Your own")
         ColumnLayout {
-            visible: root.sec === "elements"
+            visible: root.sec === "pieces"
             Layout.fillWidth: true
-            spacing: 8
-            Text {
+            spacing: 12
+            // the picked piece
+            ColumnLayout {
+                id: cur
+                visible: root.pickItem !== null
                 Layout.fillWidth: true
-                text: "Drag a piece in the preview to move it, or pick it here to restyle it. Show or hide each piece with its switch."
-                wrapMode: Text.WordWrap
-                color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: root.pal.tCap + 1
-            }
-            Repeater {
-                model: LC.ids.filter(function (k) { return !(root.lockSide && LC.loginOnly.indexOf(k) >= 0) })
-                delegate: RowLayout {
-                    id: er
-                    required property string modelData
+                spacing: 10
+                readonly property var it: root.pickItem ? root.pickItem : ({ kind: "", id: "" })
+                readonly property string k: it.kind
+                readonly property bool isText: ["clock", "date", "greeting", "name", "status", "session", "keyboard", "wifi", "battery", "label"].indexOf(k) >= 0
+                Text {
+                    Layout.fillWidth: true
+                    text: LL.kindNames[cur.k] || ""
+                    color: root.pal.text; font.family: root.pal.uiFont; font.pixelSize: root.pal.tBody + 1; font.weight: Font.Medium
+                }
+                // your own text
+                Rectangle {
+                    visible: cur.k === "label"
+                    Layout.fillWidth: true
+                    implicitHeight: 32
+                    radius: 8
+                    color: root.pal.field
+                    border.width: 1; border.color: lblIn.activeFocus ? root.pal.lineFocus : root.pal.lineSoft
+                    TextInput {
+                        id: lblIn
+                        anchors { left: parent.left; right: parent.right; verticalCenter: parent.verticalCenter; leftMargin: 10; rightMargin: 10 }
+                        color: root.pal.text; selectionColor: Qt.alpha(root.pal.accent, 0.45)
+                        font.family: root.pal.uiFont; font.pixelSize: root.pal.tBody
+                        maximumLength: 60; clip: true; selectByMouse: true
+                        function sync() { if (!activeFocus) text = (root.pickItem && root.pickItem.kind === "label") ? (root.pickItem.text || "") : "" }
+                        Component.onCompleted: sync()
+                        Connections { target: root; function onPickIdChanged() { lblIn.sync() } function onItemsNowChanged() { lblIn.sync() } }
+                        onActiveFocusChanged: root.typing = activeFocus
+                        onTextEdited: lblT.restart()
+                        Keys.onEscapePressed: root.forceActiveFocus()
+                        Keys.onReturnPressed: root.forceActiveFocus()
+                        Timer { id: lblT; interval: 400; onTriggered: if (root.pickItem && root.pickItem.kind === "label") root.patchPiece(root.pickId, { text: lblIn.text }) }
+                    }
+                }
+                NbSlider {
+                    Layout.fillWidth: true; pal: root.pal; label: cur.k === "line" ? "Thickness" : "Size"; from: 40; to: 300; step: 5; unit: " %"
+                    visible: cur.k !== ""
+                    value: Math.round((cur.it.scale || 1) * 100)
+                    onPicked: v => root.patchPiece(root.pickId, { scale: Math.round(v) / 100 })
+                }
+                NbSlider {
+                    Layout.fillWidth: true; pal: root.pal; label: "Width"; from: cur.k === "line" ? 2 : 10; to: 70; step: 2; unit: " %"
+                    visible: cur.k === "password" || cur.k === "line"
+                    value: Math.round((cur.it.w || 0.2) * 100)
+                    onPicked: v => root.patchPiece(root.pickId, { w: Math.round(v) / 100 })
+                }
+                NbSlider {
+                    Layout.fillWidth: true; pal: root.pal; label: "Opacity"; from: 20; to: 100; step: 5; unit: " %"
+                    visible: cur.k !== ""
+                    value: Math.round((cur.it.opacity || 1) * 100)
+                    onPicked: v => root.patchPiece(root.pickId, { opacity: Math.round(v) / 100 })
+                }
+                Flow {
+                    visible: cur.k === "password"
                     Layout.fillWidth: true
                     spacing: 8
-                    Rectangle {
-                        Layout.fillWidth: true; implicitHeight: 30; radius: 8
-                        color: root.sel === er.modelData ? Qt.alpha(root.pal.accent, 0.18) : (ema.containsMouse ? Qt.alpha(root.pal.text, 0.06) : "transparent")
-                        border.width: root.sel === er.modelData ? 1 : 0; border.color: root.pal.accent
-                        Text {
-                            anchors.left: parent.left; anchors.leftMargin: 10; anchors.right: parent.right; anchors.rightMargin: 6; anchors.verticalCenter: parent.verticalCenter
-                            elide: Text.ElideRight; text: LC.labels[er.modelData]
-                            color: root.cust[er.modelData].on ? root.pal.text : root.pal.muted
-                            font.family: root.pal.uiFont; font.pixelSize: root.pal.tBody; font.weight: Font.Medium
-                        }
-                        MouseArea { id: ema; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.sel = er.modelData }
+                    Chip { pal: root.pal; implicitHeight: 28; label: "Pill"; on: cur.it.variant !== "line"; onClicked: root.patchPiece(root.pickId, { variant: "pill" }) }
+                    Chip { pal: root.pal; implicitHeight: 28; label: "Underline"; on: cur.it.variant === "line"; onClicked: root.patchPiece(root.pickId, { variant: "line" }) }
+                }
+                Flow {
+                    visible: cur.k === "power"
+                    Layout.fillWidth: true
+                    spacing: 8
+                    Chip { pal: root.pal; implicitHeight: 28; label: "In a row"; on: cur.it.dir !== "column"; onClicked: root.patchPiece(root.pickId, { dir: "row" }) }
+                    Chip { pal: root.pal; implicitHeight: 28; label: "In a column"; on: cur.it.dir === "column"; onClicked: root.patchPiece(root.pickId, { dir: "column" }) }
+                }
+                Text { visible: cur.isText || cur.k === "power" || cur.k === "line"; text: "Colour"; color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: root.pal.tCap + 1 }
+                Flow {
+                    visible: cur.isText || cur.k === "power" || cur.k === "line"
+                    Layout.fillWidth: true
+                    spacing: 8
+                    Repeater {
+                        model: [{ k: "text", t: "Text" }, { k: "accent", t: "Accent" }, { k: "accent2", t: "Accent 2" }, { k: "muted", t: "Quiet" }]
+                        delegate: Chip { required property var modelData; pal: root.pal; implicitHeight: 28; label: modelData.t; on: cur.it.color === modelData.k; onClicked: root.patchPiece(root.pickId, { color: modelData.k }) }
                     }
-                    Chip { pal: root.pal; implicitHeight: 28; label: root.cust[er.modelData].on ? "Shown" : "Hidden"; on: root.cust[er.modelData].on; onClicked: { root.sel = er.modelData; root.setEl(er.modelData, { on: !root.cust[er.modelData].on }) } }
+                }
+                Text { visible: cur.isText || cur.k === "power" || cur.k === "password"; text: "Font"; color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: root.pal.tCap + 1 }
+                Flow {
+                    visible: cur.isText || cur.k === "power" || cur.k === "password"
+                    Layout.fillWidth: true
+                    spacing: 8
+                    Repeater {
+                        model: [{ k: "sans", t: "Sans" }, { k: "serif", t: "Serif" }, { k: "mono", t: "Mono" }]
+                        delegate: Chip { required property var modelData; pal: root.pal; implicitHeight: 28; label: modelData.t; on: cur.it.font === modelData.k; onClicked: root.patchPiece(root.pickId, { font: modelData.k }) }
+                    }
+                }
+                Flow {
+                    visible: cur.isText || cur.k === "power"
+                    Layout.fillWidth: true
+                    spacing: 8
+                    Chip { visible: cur.isText; pal: root.pal; implicitHeight: 28; label: "Italic"; on: cur.it.italic === true; onClicked: root.patchPiece(root.pickId, { italic: !(cur.it.italic === true) }) }
+                    Chip { visible: cur.isText; pal: root.pal; implicitHeight: 28; label: "Bold"; on: cur.it.bold === true; onClicked: root.patchPiece(root.pickId, { bold: !(cur.it.bold === true) }) }
+                    Chip { pal: root.pal; implicitHeight: 28; label: "CAPITALS"; on: cur.it.caps === true; onClicked: root.patchPiece(root.pickId, { caps: !(cur.it.caps === true) }) }
+                }
+                Flow {
+                    visible: cur.k !== ""
+                    Layout.fillWidth: true
+                    spacing: 8
+                    Chip { pal: root.pal; implicitHeight: 28; label: "Centre left-right"; onClicked: root.patchPiece(root.pickId, { x: 0.5 }) }
+                    Chip { pal: root.pal; implicitHeight: 28; label: "Centre up-down"; onClicked: root.patchPiece(root.pickId, { y: 0.5 }) }
+                    Chip { visible: cur.k !== "password"; pal: root.pal; implicitHeight: 28; danger: true; label: "Delete"; onClicked: root.removePiece(root.pickId) }
                 }
             }
-            Rectangle { Layout.fillWidth: true; implicitHeight: 1; color: root.pal.line }
-            Text {
-                text: "Editing: " + LC.labels[root.sel]
-                color: root.pal.accent; font.family: root.pal.uiFont; font.pixelSize: root.pal.tBody; font.weight: Font.Medium
-            }
-            NbSlider {
-                Layout.fillWidth: true; pal: root.pal; label: "Size"; unit: " %"; step: 5
-                visible: LC.props[root.sel].indexOf("s") >= 0
-                from: root.sel === "field" ? 60 : 40; to: root.sel === "field" ? 250 : 400
-                value: Math.round(root.cust[root.sel].s * 100)
-                onPicked: v => root.setEl(root.sel, { s: Math.round(v) / 100 })
-            }
-            NbSlider {
-                Layout.fillWidth: true; pal: root.pal; label: "Opacity"; unit: " %"; from: 20; to: 100; step: 5
-                visible: LC.props[root.sel].indexOf("o") >= 0
-                value: Math.round(root.cust[root.sel].o * 100)
-                onPicked: v => root.setEl(root.sel, { o: Math.round(v) / 100 })
-            }
+            Rectangle { Layout.fillWidth: true; implicitHeight: 1; color: root.pal.lineSoft; visible: root.pickItem !== null }
+            Text { text: "Start from"; color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: root.pal.tCap + 1 }
             Flow {
-                visible: LC.props[root.sel].indexOf("font") >= 0
-                Layout.fillWidth: true; spacing: 8
-                Chip { pal: root.pal; implicitHeight: 28; label: "Sans"; on: root.cust[root.sel].font === "ui"; onClicked: root.setEl(root.sel, { font: "ui" }) }
-                Chip { pal: root.pal; implicitHeight: 28; label: "Serif"; on: root.cust[root.sel].font === "serif"; onClicked: root.setEl(root.sel, { font: "serif" }) }
-                Chip { pal: root.pal; implicitHeight: 28; label: "Mono"; on: root.cust[root.sel].font === "mono"; onClicked: root.setEl(root.sel, { font: "mono" }) }
+                Layout.fillWidth: true
+                spacing: 8
+                Repeater {
+                    model: LL.starterIds
+                    delegate: Chip { required property string modelData; pal: root.pal; implicitHeight: 28; label: LL.starterNames[modelData]; onClicked: root.startFrom(modelData) }
+                }
+                Chip { pal: root.pal; implicitHeight: 28; label: "Undo"; visible: root.undoStack.length > 0; onClicked: root.undo() }
             }
+            Text { text: "Add a piece"; color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: root.pal.tCap + 1 }
             Flow {
-                visible: LC.props[root.sel].indexOf("col") >= 0
-                Layout.fillWidth: true; spacing: 8
-                Chip { pal: root.pal; implicitHeight: 28; label: "Text colour"; on: root.cust[root.sel].col === "text"; onClicked: root.setEl(root.sel, { col: "text" }) }
-                Chip { pal: root.pal; implicitHeight: 28; label: "Accent"; on: root.cust[root.sel].col === "accent"; onClicked: root.setEl(root.sel, { col: "accent" }) }
-                Chip { pal: root.pal; implicitHeight: 28; label: "Quiet"; on: root.cust[root.sel].col === "muted"; onClicked: root.setEl(root.sel, { col: "muted" }) }
+                Layout.fillWidth: true
+                spacing: 8
+                Repeater {
+                    model: LL.kinds.filter(function (k) { return LL.canAdd(root.itemsNow, k, root.lockSide) })
+                    delegate: Chip { required property string modelData; pal: root.pal; implicitHeight: 28; label: "+ " + LL.kindNames[modelData]; onClicked: root.addPiece(modelData) }
+                }
             }
-            Flow {
-                Layout.fillWidth: true; spacing: 8
-                Chip { visible: LC.props[root.sel].indexOf("up") >= 0; pal: root.pal; implicitHeight: 28; label: "CAPITALS"; on: root.cust[root.sel].up; onClicked: root.setEl(root.sel, { up: !root.cust[root.sel].up }) }
-                Chip { visible: LC.props[root.sel].indexOf("it") >= 0; pal: root.pal; implicitHeight: 28; label: "Italic"; on: root.cust[root.sel].it; onClicked: root.setEl(root.sel, { it: !root.cust[root.sel].it }) }
-                Chip { visible: LC.props[root.sel].indexOf("v") >= 0; pal: root.pal; implicitHeight: 28; label: "Round box"; on: root.cust[root.sel].v === "pill"; onClicked: root.setEl(root.sel, { v: "pill" }) }
-                Chip { visible: LC.props[root.sel].indexOf("v") >= 0; pal: root.pal; implicitHeight: 28; label: "Underline"; on: root.cust[root.sel].v === "line"; onClicked: root.setEl(root.sel, { v: "line" }) }
+            Text { text: "On the screen"; color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: root.pal.tCap + 1 }
+            Repeater {
+                model: root.itemsNow
+                delegate: Rectangle {
+                    id: row
+                    required property var modelData
+                    readonly property bool sel: root.pickId === modelData.id
+                    Layout.fillWidth: true
+                    implicitHeight: 32
+                    radius: 8
+                    color: sel ? Qt.alpha(root.pal.accent, 0.16) : (rma.containsMouse ? root.pal.fillHover : "transparent")
+                    border.width: sel ? 1 : 0; border.color: Qt.alpha(root.pal.accent, 0.4)
+                    Text {
+                        anchors { left: parent.left; leftMargin: 10; right: delBtn.left; rightMargin: 6; verticalCenter: parent.verticalCenter }
+                        elide: Text.ElideRight
+                        text: root.pieceTitle(row.modelData)
+                        color: row.sel ? root.pal.text : root.pal.muted
+                        font.family: root.pal.uiFont; font.pixelSize: root.pal.tBody; font.weight: row.sel ? Font.Medium : Font.Normal
+                    }
+                    MouseArea { id: rma; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.pickId = (row.sel ? "" : row.modelData.id) }
+                    Rectangle {
+                        id: delBtn
+                        width: 26; height: 26; radius: 13
+                        anchors { right: parent.right; rightMargin: 4; verticalCenter: parent.verticalCenter }
+                        visible: row.modelData.kind !== "password"
+                        color: dma.containsMouse ? Qt.alpha(root.pal.bad, 0.18) : "transparent"
+                        Text { anchors.centerIn: parent; text: "\u2715"; color: dma.containsMouse ? root.pal.bad : root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: 12 }
+                        MouseArea { id: dma; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.removePiece(row.modelData.id) }
+                    }
+                    Text {
+                        anchors { right: parent.right; rightMargin: 10; verticalCenter: parent.verticalCenter }
+                        visible: row.modelData.kind === "password"
+                        text: "always there"
+                        color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: root.pal.tCap
+                    }
+                }
             }
-            Flow {
-                Layout.fillWidth: true; spacing: 8
-                Chip { pal: root.pal; implicitHeight: 28; label: "Snap to a grid"; on: root.snap; onClicked: root.snap = !root.snap }
-                Chip { pal: root.pal; implicitHeight: 28; label: "Put this piece back"; onClicked: root.setEl(root.sel, LC.def(root.sel)) }
-                Chip { pal: root.pal; implicitHeight: 28; label: "Reset all pieces"; onClicked: root.put(LL.srcOf(root.opt, root.who) + "Custom", ({})) }
-            }
+
         }
 
         // ---- look

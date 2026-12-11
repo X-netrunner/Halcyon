@@ -5,7 +5,7 @@
 #   halcyon-greeter.sh refresh     copy this Halcyon folder's login-screen files over the installed (root-owned) copy: run it after an update
 #   halcyon-greeter.sh sync        copy your colours, wallpaper, picture and the user list for the greeter (no root; a user service does it for you)
 #   halcyon-greeter.sh preview     open the login screen as a window in your running desktop, nothing is logged in (password: preview)
-#                                  (try a layout: HALCYON_GREETER_LAYOUT=hearth|ledger|constellation|custom halcyon-greeter.sh preview; only the preview reads it)
+#                                  (try a layout: HALCYON_GREETER_LAYOUT=hearth|ledger|constellation halcyon-greeter.sh preview; only the preview reads it)
 #   halcyon-greeter.sh apply [greeter|lock]   what happens at boot: this login screen, or auto-login + the lock screen
 #   halcyon-greeter.sh lockmode login|lock    what the lock screen is after sleep: login-screen look (no widgets) or the lock screen with widgets
 #   halcyon-greeter.sh fingerprint on|off|status   let the login screen use the fingerprint reader (fprintd; asks for sudo)
@@ -35,7 +35,7 @@ die() { say "halcyon-greeter: $*" >&2; exit 1; }
 
 OWN="shell.qml users.sh sessions.sh features.sh halcyon-session"   # the greeter's own files (halcyon-session is the executable wrapper greetd runs)
 ART="Backdrop.qml ModeArt.qml BarStars.qml StarData.js LiveSky.qml"       # the lock screen's own art (constellation, sky): one source of truth, copied from the island
-LAYOUTS="LoginState.qml LoginLayer.qml LoginField.qml LoginAvatar.qml LoginMenu.qml LoginWords.qml LoginInfo.qml LoginHearth.qml LoginLedger.qml LoginConstellation.qml LoginCustom.qml LoginElement.qml LoginCustom.js"   # the login layouts: ONE copy of each, in the island, used by the lock screen and (copied here) by the login screen
+LAYOUTS="LoginState.qml LoginLayer.qml LoginField.qml LoginAvatar.qml LoginMenu.qml LoginWords.qml LoginInfo.qml LoginHearth.qml LoginLedger.qml LoginConstellation.qml LoginCustom.qml LoginLayouts.js"   # the login layouts: ONE copy of each, in the island, used by the lock screen and (copied here) by the login screen
 ART="$ART $LAYOUTS"
 stage() {           # stage DIR: the greeter's files plus the shared art, as plain copies
   local d="$1" f
@@ -195,37 +195,67 @@ for k in PARTS:
     elif k in LEGACY and isinstance(opt.get(LEGACY[k]), bool): parts[k] = opt[LEGACY[k]]
     else: parts[k] = PDEF[k]
 out["loginParts"] = parts
-# the Custom layout: eleven pieces from a FIXED list, each with a few switches / numbers / one of three words. The same rules as quickshell/island/LoginCustom.js
-# (tests/greeter-sync.test.sh checks the two agree); a piece that is not in the list is dropped.
-CIDS = ("clock", "date", "avatar", "name", "field", "status", "session", "power", "wifi", "battery", "keyboard")
-CDEF = {
-    "clock": (True, 0.5, 0.2, "serif", "text", False), "date": (True, 0.5, 0.31, "ui", "muted", False), "avatar": (True, 0.5, 0.46, "ui", "text", False),
-    "name": (True, 0.5, 0.58, "ui", "text", False), "field": (True, 0.5, 0.66, "ui", "text", False), "status": (True, 0.5, 0.73, "ui", "muted", False),
-    "session": (True, 0.12, 0.93, "mono", "accent", True), "power": (True, 0.88, 0.93, "ui", "muted", False), "wifi": (False, 0.84, 0.06, "mono", "muted", False),
-    "battery": (False, 0.94, 0.06, "mono", "muted", False), "keyboard": (False, 0.12, 0.06, "mono", "muted", False)}
-def cnum(v, lo, hi, d):
-    if isinstance(v, bool) or not isinstance(v, (int, float)) or v != v or v in (float("inf"), float("-inf")): return d
-    return max(lo, min(hi, v))
-cust = opt.get("loginCustom") if isinstance(opt.get("loginCustom"), dict) else {}
-cout = {}
-for cid in CIDS:
-    r = cust.get(cid) if isinstance(cust.get(cid), dict) else {}
-    on, dx, dy, df, dc, du = CDEF[cid]
-    cout[cid] = {"on": r["on"] if isinstance(r.get("on"), bool) else on,
-                 "x": cnum(r.get("x"), 0, 1, dx), "y": cnum(r.get("y"), 0, 1, dy),
-                 "s": cnum(r.get("s"), 0.6 if cid == "field" else 0.4, 2.5 if cid == "field" else 4, 1),
-                 "font": r.get("font") if r.get("font") in ("ui", "serif", "mono") else df,
-                 "col": r.get("col") if r.get("col") in ("text", "accent", "muted") else dc,
-                 "o": cnum(r.get("o"), 0.2, 1, 1),
-                 "up": r["up"] if isinstance(r.get("up"), bool) else du,
-                 "it": r["it"] if isinstance(r.get("it"), bool) else False,
-                 "v": r.get("v") if r.get("v") in ("pill", "line") else "pill"}
-out["loginCustom"] = cout
 ll = opt.get("loginLook") if isinstance(opt.get("loginLook"), dict) else {}
 dim = ll.get("dim", -1)
 out["loginLook"] = {"clockScale": num(ll.get("clockScale", 1), 0.6, 1.5, 1.0),
                     "dim": -1 if (not isinstance(dim, (int, float)) or isinstance(dim, bool) or dim < 0) else num(dim, 0, 0.9, -1),
                     "clock24": look.get("clock24") is True}
+# "Your own" (the free layout): the list of pieces. Each piece is a kind from the fixed list at a place with a look; only those keys, only those
+# values, never a user, a session, a command or a path. One of each kind (except text and line), at most 24, and ALWAYS one password box.
+# (the island and the greeter clean the same list again with LoginLayouts.js: three checks, none trusts the one before)
+KINDS = ("clock", "date", "greeting", "name", "avatar", "password", "status", "session", "keyboard", "wifi", "battery", "power", "label", "line")
+MULTI = ("label", "line")
+FONTS = ("sans", "serif", "mono")
+COLORS = ("text", "accent", "accent2", "muted")
+KDEF = {"clock": (0.5, 0.30, "sans", "text"), "date": (0.5, 0.40, "mono", "muted"), "greeting": (0.5, 0.20, "serif", "text"),
+        "name": (0.5, 0.56, "sans", "accent"), "avatar": (0.5, 0.46, "sans", "accent"), "password": (0.5, 0.64, "mono", "text"),
+        "status": (0.5, 0.70, "sans", "muted"), "session": (0.92, 0.06, "mono", "accent"), "keyboard": (0.80, 0.06, "mono", "muted"),
+        "wifi": (0.70, 0.06, "mono", "muted"), "battery": (0.60, 0.06, "mono", "muted"), "power": (0.5, 0.93, "sans", "muted"),
+        "label": (0.5, 0.12, "serif", "text"), "line": (0.5, 0.75, "sans", "muted")}
+def isnum(v): return isinstance(v, (int, float)) and not isinstance(v, bool)
+def fnum(v, lo, hi, d): return num(v, lo, hi, d) if isnum(v) else d
+def clean_text(t):
+    if not isinstance(t, str): return ""
+    return re.sub(r"[\x00-\x1f\x7f<>\\]", "", t)[:60]
+def clean_item(r):
+    if not isinstance(r, dict) or r.get("kind") not in KINDS: return None
+    k = r["kind"]; dx, dy, df, dc = KDEF[k]
+    o = {"id": r["id"] if isinstance(r.get("id"), str) and re.fullmatch(r"[a-z0-9]{1,12}", r["id"]) else "", "kind": k,
+         "x": fnum(r.get("x"), 0.02, 0.98, dx), "y": fnum(r.get("y"), 0.02, 0.98, dy), "scale": fnum(r.get("scale"), 0.4, 3, 1.0),
+         "color": r["color"] if r.get("color") in COLORS else dc, "font": r["font"] if r.get("font") in FONTS else df,
+         "italic": r["italic"] if isinstance(r.get("italic"), bool) else (k == "greeting"),
+         "caps": r["caps"] if isinstance(r.get("caps"), bool) else (k in ("date", "session")),
+         "bold": r["bold"] if isinstance(r.get("bold"), bool) else False, "opacity": fnum(r.get("opacity"), 0.2, 1, 1.0)}
+    if k == "password":
+        o["variant"] = r["variant"] if r.get("variant") in ("pill", "line") else "pill"; o["w"] = fnum(r.get("w"), 0.1, 0.7, 0.26)
+    if k == "line": o["w"] = fnum(r.get("w"), 0.02, 0.7, 0.2)
+    if k == "label": o["text"] = clean_text(r["text"]) if isinstance(r.get("text"), str) else "Welcome back"
+    if k == "power": o["dir"] = r["dir"] if r.get("dir") in ("row", "column") else "row"
+    return o
+STARTER = [{"kind": "clock", "x": 0.5, "y": 0.24}, {"kind": "date", "x": 0.5, "y": 0.34}, {"kind": "avatar", "x": 0.5, "y": 0.48},
+           {"kind": "name", "x": 0.5, "y": 0.58}, {"kind": "password", "x": 0.5, "y": 0.66, "w": 0.24}, {"kind": "status", "x": 0.5, "y": 0.72},
+           {"kind": "power", "x": 0.5, "y": 0.93}, {"kind": "session", "x": 0.92, "y": 0.06}]     # what the island shows before anything was placed
+def clean_items(raw):
+    out, seen, used = [], set(), set()
+    if not isinstance(raw, list): raw = STARTER
+    if isinstance(raw, list):
+        for r in raw:
+            if len(out) >= 24: break
+            o = clean_item(r)
+            if o is None or (o["kind"] not in MULTI and o["kind"] in seen): continue
+            seen.add(o["kind"])
+            if o["id"] == "" or o["id"] in used:
+                n = 1
+                while "i%d" % n in used: n += 1
+                o["id"] = "i%d" % n
+            used.add(o["id"]); out.append(o)
+    if "password" not in seen:
+        n = 1
+        while "i%d" % n in used: n += 1
+        o = clean_item({"kind": "password", "id": "i%d" % n}); out.append(o)
+    return out
+if out["loginLayout"] == "custom":
+    out["loginItems"] = clean_items(opt.get("loginItems"))
 tmp = os.path.join(var, "theme.json.tmp")
 with open(tmp, "w") as f: json.dump(out, f)
 os.chmod(tmp, 0o644); os.replace(tmp, os.path.join(var, "theme.json"))

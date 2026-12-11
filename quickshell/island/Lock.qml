@@ -49,10 +49,10 @@ Scope {
     // from LoginHearth.qml ... (the same files the login screen uses). shell.qml resolves them with LoginLayouts.js.
     property string layoutId: "classic"
     property var loginParts: ({})         // { clock, date, avatar, session, power, wifi, battery, keyboard, fingerprint }
+    property var loginItems: []           // the layout "custom" (Your own): the pieces, already cleaned by LoginLayouts.js items()
     readonly property var partsEff: { var o = {}; for (var k in loginParts) o[k] = loginParts[k]; o.power = loginParts.power !== false && allowPower; return o }   // the lock screen's own power switch also counts
     property real clockScale: 1.0
     property real dimLook: -1             // -1: the layout's own dimming
-    property var loginCustom: ({})        // the Custom layout's pieces (shell.qml: LL.custom, already checked)
     // Caps Lock: asked from Hyprland (hyprctl devices) a moment after each key and when the screen locks; shown under the password
     property bool capsOn: false
     Process {
@@ -363,8 +363,7 @@ Scope {
                 pal: root.pal
                 layout: root.layoutId
                 parts: root.partsEff
-                custom: root.loginCustom
-                canPower: root.allowPower
+                items: root.loginItems
                 clockScale: root.clockScale
                 dim: root.dimLook >= 0 ? root.dimLook : ({ hearth: 0.15, ledger: 0.45, constellation: 0.1, custom: 0.1 })[root.layoutId] || 0
                 now: clock.date
