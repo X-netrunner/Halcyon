@@ -129,10 +129,10 @@ ShellRoot {
         loginSame: true,           // true: the lock screen uses the login screen's layout / parts / look; false: it has its own (lockLayout, lockParts, lockLook)
         loginParts: ({}),          // { clock, date, avatar, session, power, wifi, battery, keyboard, fingerprint } : only the ones you touched (LoginLayouts.js has the rest)
         loginLook: ({}),           // { clockScale 0.6 .. 1.5, dim 0 .. 0.9 (-1 = the layout's own) }
+        loginItems: null,          // the layout "custom" (Your own): the pieces you placed (LoginLayouts.js items(); null = the first starter)
+        lockItems: null,           // the lock screen's own pieces (only while loginSame is false)
         lockLayout: "classic",     // the lock screen's own layout (only while loginSame is false)
         lockParts: ({}),
-        loginCustom: ({}),         // the Custom layout: where each piece sits and how it looks (LoginCustom.js); lockCustom is the lock screen's own
-        lockCustom: ({}),
         lockLook: ({}),
         utilStyle: "tiles",        // tiles | split | classic : the utilities box (bottom-right corner): icon tiles with stars, two tall sliders + round buttons, or the old text pills (Panel.qml)
         utilBtShow: "stars",       // stars | percent : what the Bluetooth tile shows for the connected device
@@ -1004,9 +1004,9 @@ ShellRoot {
         allowPower: root.opt.lockPower !== false
         layoutId: LL.layout(root.opt, "lock")
         loginParts: LL.parts(root.opt, "lock")
+        loginItems: LL.items(root.opt, "lock")
         clockScale: LL.look(root.opt, "lock").clockScale
         dimLook: LL.look(root.opt, "lock").dim
-        loginCustom: LL.custom(root.opt, "lock")
         splash: root.opt.splash !== false && root.opt.splashLock !== false
         splashSound: root.opt.splashSound === true
         splashDim: root.opt.splashDim !== undefined ? root.opt.splashDim : 0.75

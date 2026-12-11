@@ -64,15 +64,17 @@ Rectangle {
         Rectangle { x: 20; y: 64; width: 38; height: 10; radius: 5; color: "transparent"; border.width: 1; border.color: t.ink }
         Bar { x: 96; y: 88; width: 50; height: 2; color: t.dim }
     }
-    // custom: loose pieces, each with its frame
+    // custom: loose pieces with a corner grip, as if somebody was moving them
     Item {
         anchors.fill: parent; visible: t.kind === "custom"
-        Rectangle { x: 10; y: 12; width: 44; height: 20; radius: 3; color: "transparent"; border.width: 1; border.color: t.dim }
-        Bar { x: 16; y: 18; width: 32; height: 8; color: t.ink }
-        Rectangle { x: 96; y: 10; width: 48; height: 12; radius: 3; color: "transparent"; border.width: 1; border.color: t.dim }
-        Rectangle { x: 62; y: 38; width: 22; height: 22; radius: 11; color: "transparent"; border.width: 1.5; border.color: t.acc }
-        Rectangle { x: 42; y: 66; width: 72; height: 14; radius: 7; color: "transparent"; border.width: 1; border.color: t.ink }
-        Rectangle { x: 100; y: 80; width: 46; height: 12; radius: 3; color: "transparent"; border.width: 1; border.color: t.dim }
+        Rectangle { x: 14; y: 12; width: 44; height: 16; radius: 3; color: "transparent"; border.width: 1; border.color: t.acc }
+        Bar { x: 20; y: 17; width: 30; height: 6; color: t.ink }
+        Rectangle { x: 55; y: 25; width: 6; height: 6; radius: 3; color: t.acc }
+        Rectangle { x: 96; y: 30; width: 20; height: 20; radius: 10; color: "transparent"; border.width: 1.5; border.color: t.dim }
+        Rectangle { x: 60; y: 62; width: 62; height: 12; radius: 6; color: "transparent"; border.width: 1; border.color: t.ink }
+        Bar { x: 18; y: 74; width: 24; height: 3; color: t.dim }
+        Bar { x: 100; y: 86; width: 40; height: 3; color: t.dim }
+        Text { x: 128; y: 6; text: "+"; color: t.acc; font.pixelSize: 16 }
     }
     MouseArea { id: ma; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: t.clicked() }
 }

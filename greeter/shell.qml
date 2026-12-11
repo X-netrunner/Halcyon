@@ -1,9 +1,9 @@
 import QtQuick
-import "LoginCustom.js" as LC
 import QtQuick.Effects
 import Quickshell
 import Quickshell.Io
 import Quickshell.Services.Greetd
+import "LoginLayouts.js" as LL
 
 // Halcyon's login screen (a greetd greeter). Installed by scripts/halcyon-greeter.sh, started by greetd as
 //     cage -s -d -- quickshell -p /usr/local/share/halcyon-greeter
@@ -82,10 +82,11 @@ FloatingWindow {
     property string layoutId: "classic"
     readonly property bool classic: layoutId === "classic"
     property var loginParts: ({})         // { clock, date, avatar, session, power, wifi, battery, keyboard, fingerprint }: booleans, nothing else
+    property var loginItems: []           // the layout "custom" (Your own): the pieces, cleaned again by LoginLayouts.js cleanItems() (real kinds, clamped numbers, one password box)
+    function customHas(kind) { return layoutId === "custom" && LL.hasKind(loginItems, kind) }
     property real clockScale: 1.0         // 0.6 .. 1.5
     property real dimLook: -1             // -1: the layout's own dimming
     property bool clock24: true
-    property var loginCustom: LC.norm(null)   // the Custom layout's pieces, checked by LoginCustom.js norm() (a piece not in its list is dropped, numbers clamped, fonts / colours one of three words)
     property int flyCount: 0
     property int flyLoop: 150000
     property string sysmode: ""
@@ -190,8 +191,9 @@ FloatingWindow {
         var p = { clock: optClock, date: true, avatar: optAvatar, session: optSession, power: optPower, wifi: optWifi, battery: optBattery, keyboard: true, fingerprint: true }
         var jp = (j.loginParts && typeof j.loginParts === "object") ? j.loginParts : {}
         for (var i = 0; i < partNames.length; i++) if (typeof jp[partNames[i]] === "boolean") p[partNames[i]] = jp[partNames[i]]
+        if (layoutId === "custom") for (var q = 0; q < partNames.length; q++) p[partNames[q]] = true     // in "Your own" a piece is there when its item is
         loginParts = p
-        loginCustom = LC.norm(j.loginCustom)
+        loginItems = layoutId === "custom" ? LL.cleanItems(j.loginItems, false) : []
         var lk = (j.loginLook && typeof j.loginLook === "object") ? j.loginLook : {}
         if (typeof lk.clockScale === "number" && isFinite(lk.clockScale)) clockScale = Math.max(0.6, Math.min(1.5, lk.clockScale))
         if (typeof lk.dim === "number" && isFinite(lk.dim)) dimLook = lk.dim < 0 ? -1 : Math.min(0.9, lk.dim)
@@ -519,7 +521,7 @@ FloatingWindow {
         pal: pal
         layout: win.layoutId
         parts: win.loginParts
-        custom: win.loginCustom
+        items: win.loginItems
         clockScale: win.clockScale
         dim: win.dimLook >= 0 ? win.dimLook : ({ hearth: 0.15, ledger: 0.45, constellation: 0.1, custom: 0.1 })[win.layoutId] || 0
         now: clock.date
@@ -858,7 +860,7 @@ FloatingWindow {
     // ---------------------------------------------------------------- Wi-Fi name / battery, top right (switches in Settings; system data only)
     property string wifiName: ""
     property string batText: ""
-    readonly property bool wantSys: classic ? (optWifi || optBattery) : (layoutId === "custom" ? (loginCustom.wifi.on || loginCustom.battery.on) : (loginParts.wifi === true || loginParts.battery === true))
+    readonly property bool wantSys: classic ? (optWifi || optBattery) : (layoutId === "custom" ? (customHas("wifi") || customHas("battery")) : (loginParts.wifi === true || loginParts.battery === true))
     Process {
         id: sysPoll
         command: ["sh", "-c", "w=$(nmcli -t -f ACTIVE,SSID dev wifi 2>/dev/null | sed -n 's/^yes://p' | head -n1); [ -n \"$w\" ] || w=$(iwgetid -r 2>/dev/null); "

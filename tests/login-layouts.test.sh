@@ -11,7 +11,7 @@ for f in quickshell/island/Login*.qml; do
   case " $want " in *" $b "*) ;; *) echo "login-layouts: $b is not in LAYOUTS (the login screen would not get it)"; exit 1 ;; esac
 done
 # a layout file may use only what the greeter has: no Pal methods, no Settings, no Quickshell
-if grep -nE 'import Quickshell|pal\.(box|cap)\(|Settings\.' quickshell/island/LoginState.qml quickshell/island/LoginLayer.qml quickshell/island/LoginField.qml quickshell/island/LoginAvatar.qml quickshell/island/LoginMenu.qml quickshell/island/LoginWords.qml quickshell/island/LoginInfo.qml quickshell/island/LoginHearth.qml quickshell/island/LoginLedger.qml quickshell/island/LoginConstellation.qml quickshell/island/LoginCustom.qml quickshell/island/LoginElement.qml quickshell/island/LoginCustom.js; then echo "login-layouts: a layout reaches for something the greeter does not have"; exit 1; fi
+if grep -nE 'import Quickshell|pal\.(box|cap)\(|Settings\.' quickshell/island/LoginState.qml quickshell/island/LoginLayer.qml quickshell/island/LoginField.qml quickshell/island/LoginAvatar.qml quickshell/island/LoginMenu.qml quickshell/island/LoginWords.qml quickshell/island/LoginInfo.qml quickshell/island/LoginHearth.qml quickshell/island/LoginLedger.qml quickshell/island/LoginConstellation.qml quickshell/island/LoginCustom.qml; then echo "login-layouts: a layout reaches for something the greeter does not have"; exit 1; fi
 # the login screen runs commands in exactly two places (the remembered user / session, and the fixed power table); the layouts must add none
 n=$(grep -c 'execDetached' greeter/shell.qml)
 [ "$n" = 2 ] || { echo "login-layouts: greeter/shell.qml has $n execDetached calls, expected 2 (last.json and the fixed power table)"; exit 1; }

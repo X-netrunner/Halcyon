@@ -46,22 +46,4 @@ for k in users sessions command exec cmd; do
   [ "$(get "'$k' in d")" = "false" ] || fail "theme.json got a '$k' key"
 done
 grep -q "evil\|rm -rf\|root" "$tmp/var/theme.json" && fail "something from the hostile settings reached theme.json"
-# the Custom layout: defaults identical to LoginCustom.js, hostile values cleaned, unknown pieces dropped
-if command -v node >/dev/null 2>&1; then
-  run '{}'
-  node -e 'var s=require("fs").readFileSync("quickshell/island/LoginCustom.js","utf8").replace(/^\.pragma.*$/m,""); var LC=new Function(s+";return {norm:norm};")(); console.log(JSON.stringify(LC.norm(null)))' > "$tmp/js.json"
-  python3 -c "import json,sys; a=json.load(open('$tmp/js.json')); b=json.load(open('$tmp/var/theme.json'))['loginCustom']; sys.exit(0 if a==b else 1)" || fail "LoginCustom.js and sync disagree on the Custom defaults"
-fi
-run '{"loginCustom":{"clock":{"x":9,"y":-3,"s":99,"font":"comic","col":"red","o":0,"up":"yes","on":false},"field":{"s":0.1,"v":"x"},"evil":{"on":true,"cmd":"rm"},"name":"x"}}'
-[ "$(get 'd["loginCustom"]["clock"]["x"]')" = "1" ] || fail "custom x not clamped"
-[ "$(get 'd["loginCustom"]["clock"]["y"]')" = "0" ] || fail "custom y not clamped"
-[ "$(get 'd["loginCustom"]["clock"]["s"]')" = "4" ] || fail "custom size not clamped"
-[ "$(get 'd["loginCustom"]["clock"]["font"]')" = '"serif"' ] || fail "a font that is not one of the three words was kept"
-[ "$(get 'd["loginCustom"]["clock"]["col"]')" = '"text"' ] || fail "a colour that is not one of the three words was kept"
-[ "$(get 'd["loginCustom"]["clock"]["o"]')" = "0.2" ] || fail "custom opacity not clamped"
-[ "$(get 'd["loginCustom"]["clock"]["on"]')" = "false" ] || fail "a boolean piece switch was not kept"
-[ "$(get 'd["loginCustom"]["field"]["s"]')" = "0.6" ] || fail "the box size is not clamped to 0.6"
-[ "$(get 'd["loginCustom"]["field"]["v"]')" = '"pill"' ] || fail "a box style that is not pill / line was kept"
-[ "$(get '"evil" in d["loginCustom"]')" = "false" ] || fail "an unknown custom piece was written"
-grep -q "rm" "$tmp/var/theme.json" && grep -q '"cmd"' "$tmp/var/theme.json" && fail "a command-looking key reached theme.json"
 echo "greeter-sync: ok"
