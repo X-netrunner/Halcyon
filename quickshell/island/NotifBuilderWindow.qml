@@ -14,7 +14,7 @@ Item {
     property var pal
     property bool open: false
     property var layout: null                  // opt.notifLayout (anything: it is cleaned up here)
-    property string look: "stack"              // opt.notifStyle
+    property string look: "grouped"              // opt.notifStyle
     property string sysmode: ""
     property var starData: null
     property bool profileStars: true
@@ -262,10 +262,10 @@ Item {
             Flow {
                 Layout.fillWidth: true
                 spacing: 8
-                Chip { pal: root.pal; implicitHeight: 30; glyph: String.fromCodePoint(0xF0570); label: "Stack"; on: root.look === "stack"; onClicked: root.lookChosen("stack") }
-                Chip { pal: root.pal; implicitHeight: 30; glyph: String.fromCodePoint(0xF0BD1); label: "Timeline"; on: root.look === "timeline"; onClicked: root.lookChosen("timeline") }
                 Chip { pal: root.pal; implicitHeight: 30; glyph: String.fromCodePoint(0xF0331); label: "Grouped"; on: root.look === "grouped"; onClicked: root.lookChosen("grouped") }
-                Chip { pal: root.pal; implicitHeight: 30; glyph: String.fromCodePoint(0xF06B0); label: "Constellation"; on: root.look === "constellation"; onClicked: root.lookChosen("constellation") }
+                Chip { pal: root.pal; implicitHeight: 30; glyph: String.fromCodePoint(0xF0570); label: "Stack (obsolete)"; on: root.look === "stack"; onClicked: root.lookChosen("stack") }
+                Chip { pal: root.pal; implicitHeight: 30; glyph: String.fromCodePoint(0xF0BD1); label: "Timeline (obsolete)"; on: root.look === "timeline"; onClicked: root.lookChosen("timeline") }
+                Chip { pal: root.pal; implicitHeight: 30; glyph: String.fromCodePoint(0xF06B0); label: "Constellation (obsolete)"; on: root.look === "constellation"; onClicked: root.lookChosen("constellation") }
             }
         }
 

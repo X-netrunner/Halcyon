@@ -260,18 +260,29 @@ def to_clipboard(data):
     return p.wait(timeout=10) == 0
 
 
+def ocr_langs(exe="tesseract"):
+    """Every installed tesseract language, English first ("eng+hin+kan"). HALCYON_OCR_LANG overrides."""
+    try:
+        o = subprocess.run([exe, "--list-langs"], capture_output=True, timeout=10).stdout.decode("utf-8", "replace")
+    except (OSError, subprocess.SubprocessError):
+        return "eng"
+    found = [l.strip() for l in o.splitlines()[1:] if l.strip() and l.strip() not in ("osd", "equ")]
+    found.sort(key=lambda l: l != "eng")
+    return "+".join(found) or "eng"
+
+
 def ocr_to_clipboard(png):
     """Action "text": the words in the picture go on the clipboard (tesseract, offline; it copies what is there, nothing is invented)."""
-    lang = os.environ.get("HALCYON_OCR_LANG") or "eng"
+    lang = os.environ.get("HALCYON_OCR_LANG") or ocr_langs()
     try:
-        t = subprocess.run(["tesseract", "stdin", "stdout", "-l", lang], input=png, capture_output=True, timeout=60)
+        t = subprocess.run(["tesseract", "stdin", "stdout", "-l", lang], input=png, capture_output=True, timeout=90)
     except (OSError, subprocess.SubprocessError):
         notify("Reading the text failed")
         return 1
     text = t.stdout.decode("utf-8", "replace").strip()
     if not text:
         if t.returncode != 0:
-            notify("Reading the text failed (is the language data installed? tesseract-data-" + lang + ")")
+            notify("Reading the text failed (is the language data installed? tesseract-data-<language>)")
             return 1
         notify("No text found in the picture")
         return 0

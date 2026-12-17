@@ -76,7 +76,8 @@ Item {
             opacity: d.opacity
             width: ld.item ? ld.item.width : 0
             height: ld.item ? ld.item.height : 0
-            x: Math.round(Math.max(4, Math.min(lay.width - width - 4, fx * lay.width - width / 2)))
+            readonly property string al: d.align === "l" || d.align === "r" ? d.align : "c"       // what x means: the piece's left edge, right edge or middle
+            x: Math.round(Math.max(4, Math.min(lay.width - width - 4, fx * lay.width - (al === "l" ? 0 : (al === "r" ? width : width / 2)))))
             y: Math.round(Math.max(4, Math.min(lay.height - height - 4, fy * lay.height - height / 2)))
             z: ((hostsUser && lay.host.menu === "user") || (hostsSession && lay.host.menu === "session")) ? 50 : (picked ? 5 : 0)
 
@@ -141,7 +142,8 @@ Item {
                     var p = em.mapToItem(lay, m.x, m.y)
                     var r = lay.snapTo(it.d.id, (p.x - gx) / lay.width, (p.y - gy) / lay.height, it.width / lay.width, it.height / lay.height, (m.modifiers & Qt.AltModifier) === 0)
                     moved = true
-                    it.fx = r.x; it.fy = r.y
+                    it.fx = it.al === "l" ? r.x - it.width / lay.width / 2 : (it.al === "r" ? r.x + it.width / lay.width / 2 : r.x)      // stored as the left / right edge for an aligned piece
+                    it.fy = r.y
                 }
                 onReleased: drop()
                 onCanceled: drop()
@@ -193,7 +195,7 @@ Item {
             readonly property bool clickable: lay.host.interactive && ((k === "name" && lay.host.canSwitchMenu) || (k === "session" && lay.host.sessionCount > 1))
             width: main.width + (apm.visible ? apm.width + Math.round(8 * lay.u) : 0)
             height: main.height
-            Text {
+            Text { renderType: Text.QtRendering; font.hintingPreference: Font.PreferNoHinting; 
                 id: main
                 textFormat: Text.PlainText
                 text: tc.k === "clock" ? lay.host.timeText
@@ -221,7 +223,7 @@ Item {
                 opacity: tc.k === "name" ? 1 - 0.8 * lay.host.spin : 1
                 transform: Translate { x: tc.k === "name" ? lay.host.spinDir * 30 * lay.host.spin : 0 }
             }
-            Text {
+            Text { renderType: Text.QtRendering; font.hintingPreference: Font.PreferNoHinting; 
                 id: apm
                 visible: tc.k === "clock" && lay.host.ampm !== ""
                 x: main.width + Math.round(8 * lay.u); y: main.baselineOffset - baselineOffset

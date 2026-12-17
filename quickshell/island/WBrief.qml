@@ -57,32 +57,32 @@ WBase {
         spacing: root.sz(8)
         Row {
             spacing: root.sz(8)
-            WIco { b: root; text: root.glyph(0xF0674); color: root.accent; font.pixelSize: root.sz(14); anchors.verticalCenter: parent.verticalCenter }
-            WLbl { b: root; text: root.d.greeting || "Your day"; font.pixelSize: root.sz(13); font.weight: Font.Medium; anchors.verticalCenter: parent.verticalCenter }
-            WLbl { b: root; visible: briefProc.running; text: "…"; color: root.dim; font.pixelSize: root.sz(12); anchors.verticalCenter: parent.verticalCenter }
+            WIco { b: root; text: root.glyph(0xF0674); color: root.accent; font.pixelSize: root.fz(14); anchors.verticalCenter: parent.verticalCenter }
+            WLbl { b: root; text: root.d.greeting || "Your day"; font.pixelSize: root.fz(13); font.weight: Font.Medium; anchors.verticalCenter: parent.verticalCenter }
+            WLbl { b: root; visible: briefProc.running; text: "…"; color: root.dim; font.pixelSize: root.fz(12); anchors.verticalCenter: parent.verticalCenter }
         }
         WLbl {
             b: root
             width: col.width
             text: root.d.text || (briefProc.running ? "Putting your day together…" : "Nothing to show yet.")
             wrapMode: Text.Wrap
-            font.pixelSize: root.sz(13)
+            font.pixelSize: root.fz(13)
             lineHeight: 1.25
         }
-        WLbl { b: root; visible: root.showFacts && root.facts !== ""; width: col.width; text: root.facts; color: root.dim; font.pixelSize: root.sz(11); elide: Text.ElideRight }
+        WLbl { b: root; visible: root.showFacts && root.facts !== ""; width: col.width; text: root.facts; color: root.dim; font.pixelSize: root.fz(11); elide: Text.ElideRight }
     }
     // one line: the brief only
     Row {
         id: lineRow
         visible: root.style === "line"
         spacing: root.sz(8)
-        WIco { b: root; text: root.glyph(0xF0674); color: root.accent; font.pixelSize: root.sz(15); anchors.verticalCenter: parent.verticalCenter }
+        WIco { b: root; text: root.glyph(0xF0674); color: root.accent; font.pixelSize: root.fz(15); anchors.verticalCenter: parent.verticalCenter }
         WLbl {
             b: root
             width: Math.min(implicitWidth, root.wide)
             text: root.d.text || "…"
             elide: Text.ElideRight
-            font.pixelSize: root.sz(13)
+            font.pixelSize: root.fz(13)
             anchors.verticalCenter: parent.verticalCenter
         }
     }

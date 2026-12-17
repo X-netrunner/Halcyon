@@ -13,6 +13,8 @@ Rectangle {
     implicitHeight: hgt
     radius: Math.min(hgt / 2, 8)
     color: Qt.alpha(tone, 0.16)
+    Behavior on color { ColorAnimation { duration: pal.dMed } }
+    Behavior on implicitWidth { NumberAnimation { duration: pal.dMed; easing.type: Easing.BezierSpline; easing.bezierCurve: pal.curveFx } }
     Row {
         id: tagRow
         anchors.centerIn: parent

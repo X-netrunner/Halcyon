@@ -301,6 +301,7 @@ var presets = [
     { name: "Glass", look: { surface: "glass", op: 0.65, radius: -1, pad: -1, tone: "theme", font: "ui", fs: 1, border: true, shadow: true } },
     { name: "Clear", look: { surface: "clear", op: 0.0, radius: -1, pad: 4, tone: "theme", font: "ui", fs: 1, border: false, shadow: false } },
     { name: "Solid card", look: { surface: "solid", op: 0.94, radius: 16, pad: -1, tone: "theme", font: "ui", fs: 1, border: true, shadow: true } },
+    { name: "Tonal card", look: { surface: "solid", op: 0.96, radius: 24, pad: 18, tone: "theme", font: "ui", fs: 1.08, border: true, shadow: false, edge: "soft", fill: "theme", shine: false } },
     { name: "Outline", look: { surface: "outline", op: 0.0, radius: 14, pad: -1, tone: "theme", font: "ui", fs: 1, border: true, shadow: false } },
     { name: "Terminal", look: { surface: "solid", op: 0.88, radius: 6, pad: 12, tone: "second", font: "mono", fs: 0.92, border: true, shadow: false } },
     { name: "Pill", look: { surface: "pill", op: 0.7, radius: 999, pad: 10, tone: "theme", font: "ui", fs: 0.95, border: true, shadow: true } },

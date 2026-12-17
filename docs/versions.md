@@ -99,3 +99,7 @@ The last lines of the build are shown in the card; the full log is `~/.local/sta
 ## Tests
 - `python3 tests/test_halcyon_versions.py` runs the helper, and through it the real `update.sh` and `update-extras.sh`, against local throw-away git repos with fake `cargo`, `makepkg`, `pacman`, `sudo` and `systemctl`. No network, nothing outside a temp HOME. It must run as a normal user (the scripts refuse root).
 - `node tests/versions.test.js`: the QML is registered everywhere, the brief's rules hold (no polling, password via stdin, dialog first), and the helper answers with JSON.
+
+## The window
+
+One card sits in the middle, with the previous and next ones smaller beside it. Move with the arrows, the arrow keys, a sideways scroll or a click on a side card. Click the middle card (or press Enter) for its options, which open beside the window; Esc closes them.

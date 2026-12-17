@@ -20,7 +20,7 @@ Item {
         anchors.left: parent.left; anchors.leftMargin: lay.m
         anchors.bottom: parent.bottom; anchors.bottomMargin: lay.m * 0.7
         spacing: 2
-        Text {
+        Text { renderType: Text.QtRendering; font.hintingPreference: Font.PreferNoHinting; 
             visible: host.pDate
             text: host.dateText
             color: lay.pal.muted
@@ -31,14 +31,14 @@ Item {
         Item {
             visible: host.pClock
             width: clk.width + (ap.visible ? ap.width + 10 : 0); height: clk.height
-            Text {
+            Text { renderType: Text.QtRendering; font.hintingPreference: Font.PreferNoHinting; 
                 id: clk
                 text: host.timeText
                 color: lay.pal.text
                 font.family: lay.pal.serifFont; font.italic: true; font.pixelSize: lay.clockPx
                 lineHeight: 0.86
             }
-            Text {
+            Text { renderType: Text.QtRendering; font.hintingPreference: Font.PreferNoHinting; 
                 id: ap
                 visible: host.ampm !== ""
                 x: clk.width + 10; y: clk.baselineOffset - baselineOffset
@@ -59,7 +59,7 @@ Item {
         Item {
             id: who
             width: parent.width; height: nameTxt.height + 4
-            Text {
+            Text { renderType: Text.QtRendering; font.hintingPreference: Font.PreferNoHinting; 
                 id: nameTxt
                 anchors.right: parent.right
                 text: host.userLabel + (host.canSwitchMenu ? "  ▾" : "")
@@ -74,7 +74,7 @@ Item {
         LoginField { id: field; host: lay.host; variant: "line"; width: parent.width; height: 44; family: lay.pal.mono; fontSize: lay.pal.tBody }
         Item {
             width: parent.width; height: 18
-            Text {
+            Text { renderType: Text.QtRendering; font.hintingPreference: Font.PreferNoHinting; 
                 anchors.right: parent.right
                 width: parent.width; horizontalAlignment: Text.AlignRight; elide: Text.ElideRight
                 text: host.line

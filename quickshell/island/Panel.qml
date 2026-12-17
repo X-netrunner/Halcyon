@@ -53,9 +53,11 @@ Glass {
     property var audio: ({ sinks: [], sources: [] })
     property int btBattery: -1              // battery % of the connected Bluetooth device, -1 = unknown
     property bool hotspotOn: false
+    property bool hotBusy: false            // nmcli is still switching it
+    property int hotTries: 0
     property int hotClients: 0              // devices connected to the hotspot (the Tiles style shows them as stars)
     // Settings > Behaviour > Utilities box > Layout: tiles (icon tiles with stars) | split (two tall sliders + round buttons) | classic (the old pills)
-    readonly property string uStyle: cfg && (cfg.utilStyle === "split" || cfg.utilStyle === "classic") ? cfg.utilStyle : "tiles"
+    readonly property string uStyle: "tiles"      // the only layout offered
     readonly property bool classic: uStyle === "classic"
     readonly property bool tiles: uStyle === "tiles"
     readonly property bool split: uStyle === "split"
@@ -110,9 +112,18 @@ Glass {
     Process {
         id: hotProc
         command: ["bash", "-c", "nmcli -t -f NAME connection show --active 2>/dev/null | grep -qxF Halcyon-Hotspot && echo 1 || echo 0"]
-        stdout: StdioCollector { onStreamFinished: root.hotspotOn = text.trim() === "1" }
+        stdout: StdioCollector {
+            onStreamFinished: {
+                var on = text.trim() === "1"
+                if (on !== root.hotspotOn) { root.hotspotOn = on; root.hotBusy = false; hotAgain.stop() }
+            }
+        }
     }
-    Timer { id: hotAgain; interval: 4000; onTriggered: hotProc.running = true }
+    // nmcli can take well over ten seconds: look every 2 s until the state flips, give up after 30 s
+    Timer {
+        id: hotAgain; interval: 2000; repeat: true
+        onTriggered: { hotProc.running = true; if (++root.hotTries >= 15) { stop(); root.hotBusy = false } }
+    }
     // how many devices are on the hotspot: iw's station list, or the neighbour table when iw is not installed
     Process {
         id: clientProc
@@ -131,10 +142,12 @@ Glass {
     Timer { id: chargeAgain; interval: 900; onTriggered: chargeProc.running = true }
 
     function toggleHotspot() {
+        if (hotBusy) return
+        hotBusy = true
+        hotTries = 0
         // a failure (no adapter, Wi-Fi switched off ...) is told in a notification; the chip only lights up when it really is on
         Quickshell.execDetached(["bash", "-c", 'out=$(bash "$1" "$2" 2>&1) || notify-send -a Halcyon -i network-wireless "Hotspot" "$out"',
                                  "sh", Quickshell.env("HOME") + "/.config/Halcyon/scripts/hotspot.sh", hotspotOn ? "off" : "on"])
-        hotAgain.interval = hotspotOn ? 4000 : 6000
         hotAgain.restart()
     }
     // Airplane: everything off, or (when both are already off) both back on
@@ -549,7 +562,7 @@ Glass {
                 pal: root.pal
                 glyph: String.fromCodePoint(0xF0003)
                 stars: root.hotspotOn ? Math.min(5, root.hotClients) : -1
-                caption: "Off"
+                caption: root.hotBusy ? "Wait…" : (root.hotspotOn ? "On" : "Off")
                 tipAlign: "left"
                 on: root.hotspotOn
                 onClicked: root.toggleHotspot()

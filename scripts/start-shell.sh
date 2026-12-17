@@ -141,16 +141,46 @@ fails=0
 sf="$HOME/.local/state/island/settings.json"
 restored=0
 snap_pid=""
+# Last-known-good QML (island only, see scripts/island-guard.sh): a typo in one .qml leaves the island running with windows missing and
+# never crashes it. 15 s after a start the log is read; a load error puts the last QML that loaded cleanly back and restarts once.
+# A start that is still clean 60 s in becomes the new good copy.
+guard="$RICE/scripts/island-guard.sh"
+good_dir="$state/island.good"; broken_dir="$state/island.broken"; flag="$state/island-guard.restart"
+rolled=0
+guard_pid=""
 while :; do
   t0=$(date +%s)
   say "starting: $qs -p $dir"
   [ -n "$snap_pid" ] && kill "$snap_pid" 2>/dev/null
   ( sleep 60; pgrep -f -- "$qs -p $dir" >/dev/null 2>&1 && [ -s "$sf" ] && cp -f "$sf" "$sf.good" ) 9>&- >/dev/null 2>&1 &
   snap_pid=$!
+  [ -n "$guard_pid" ] && kill "$guard_pid" 2>/dev/null
+  guard_pid=""
+  if [ "$name" = island ] && [ -f "$guard" ]; then
+    guard_off=$(stat -c %s "$log" 2>/dev/null || echo 0)
+    ( sleep 15
+      if hits=$(bash "$guard" bad "$log" "$guard_off"); then
+        if [ "$rolled" = 0 ] && bash "$guard" rollback "$dir" "$good_dir" "$broken_dir"; then
+          say "load error, the last QML that loaded cleanly was put back (the broken copy is $broken_dir): $(printf '%s' "$hits" | head -n 1 | cut -c1-200)"
+          : > "$flag"; pkill -f -- "$qs -p $dir"
+        else
+          say "load error and no earlier good copy to go back to: $(printf '%s' "$hits" | head -n 1 | cut -c1-200)"
+        fi
+      else
+        sleep 45
+        pgrep -f -- "$qs -p $dir" >/dev/null 2>&1 && ! bash "$guard" bad "$log" "$guard_off" >/dev/null && bash "$guard" snapshot "$dir" "$good_dir"
+      fi ) 9>&- >/dev/null 2>&1 &
+    guard_pid=$!
+  fi
   "$qs" -p "$dir" >> "$log" 2>&1 9>&-
   rc=$?
   up=$(( $(date +%s) - t0 ))
   say "exited with code $rc after ${up}s"
+  if [ -f "$flag" ]; then          # the guard stopped it on purpose to start the good copy
+    rm -f "$flag"; rolled=1; fails=0
+    alert "a QML error stopped the new version from loading, so the last working one was put back (the broken files are in $broken_dir)."
+    continue
+  fi
   case "$rc" in 0|130|143) break ;; esac            # closed on purpose (quickshell kill, Ctrl+C, log out)
   if [ "$up" -lt 10 ]; then fails=$((fails + 1)); else fails=0; fi
   if [ "$fails" -ge 2 ] && [ "$restored" = 0 ] && [ -s "$sf.good" ] && ! cmp -s "$sf" "$sf.good"; then

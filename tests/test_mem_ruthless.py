@@ -65,11 +65,6 @@ ok("notes: 10 s normally", notes.keep_alive() == "10s")
 settings({"lazyLoad": False})
 ok("notes: 2 minutes with the old switch off", notes.keep_alive() == "2m")
 
-study = load("study_a", "halcyon-study")
-for opt, want in (({"memRuthless": True}, "10s"), ({}, "3m"), ({"lazyLoad": False}, "30m")):
-    settings(opt)
-    ok("study keeps the model %s with %s" % (want, opt), study.keep_alive() == want)
-
 # ---- the shell and Settings know the option
 shell = open(os.path.join(Q, "shell.qml"), encoding="utf-8").read()
 sett = open(os.path.join(Q, "Settings.qml"), encoding="utf-8").read()

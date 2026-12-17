@@ -1,7 +1,7 @@
 // Settings.qml: every group is in exactly one page of the Pages layout, every group has a known section, and every section tab has groups.
 // Reads the QML as text (no Qt needed): node tests/settings-groups.test.js
 const fs = require("fs"), path = require("path"), assert = require("assert")
-const src = fs.readFileSync(path.join(__dirname, "../quickshell/island/Settings.qml"), "utf8")
+const src = ["Settings.qml", "SettingsRows.js"].map(f => fs.readFileSync(path.join(__dirname, "../quickshell/island/" + f), "utf8")).join("\n")   // the rows live in SettingsRows.js
 
 const sections = JSON.parse(src.match(/readonly property var sections: (\[.*?\])/)[1])
 const groups = [...src.matchAll(/^ {8}\{ id: "(\w+)", title: "([^"]+)", section: "([^"]+)", items: \[/gm)].map(m => ({ id: m[1], title: m[2], section: m[3] }))

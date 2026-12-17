@@ -205,7 +205,7 @@ Item {
                                  : ((textToneEff === "custom" || textToneEff === "light" || textToneEff === "dark" || textToneEff === "accent" || textToneEff === "second")
                                  ? Qt.alpha(fg, 0.62 + 0.26 * boost)
                                  : (onBright ? Qt.alpha(accentInk, 0.82 + 0.16 * boost)
-                                    : ((onMixed || autoTone) ? Qt.alpha(autoPair[1], 0.92)
+                                    : ((onMixed || autoTone) ? Qt.alpha(autoPair[0], 0.8)
                                                : Qt.tint(Qt.tint(pal.muted, Qt.alpha(accentRaw, 0.5 * depth)), Qt.rgba(1, 1, 1, 0.3 * boost)))))
     readonly property color outlineColor: (onMixed || (autoTone && !onBright)) ? Qt.rgba(0, 0, 0, 0.9)
                                           : ((textToneEff === "dark" || onBright) ? Qt.rgba(1, 1, 1, 0.45 * Math.max(boost, onBright ? 0.7 : 0)) : Qt.rgba(0, 0, 0, 0.55 * boost))
@@ -368,7 +368,9 @@ Item {
     Item {
         id: halo
         readonly property real busy: Math.max(0, Math.min(1, (host.backSpread - 0.22) / 0.3))     // 0 = even patch, 1 = very busy
-        readonly property real strength: busy * (0.45 + 0.55 * host.boost)
+        // also where the patch is BRIGHT for pale text (a smooth pink sky has no spread, so "busy" never fired there and the words sat on it bare)
+        readonly property real bright: host.onBright ? 0 : Math.max(0, Math.min(1, (host.backMax - 0.12) / 0.3))
+        readonly property real strength: Math.max(busy, bright * 0.85) * (0.45 + 0.55 * host.boost)
         visible: host.look.halo !== false && host.gOpt.widgetHalo !== false && host.bodyOp < 0.5 && !host.preview && strength > 0.02
         anchors.fill: parent
         Repeater {
@@ -378,7 +380,7 @@ Item {
                 anchors.fill: parent
                 anchors.margins: -(index * 3 - 2)
                 radius: Math.max(host.corner, 8) + index * 3
-                color: Qt.rgba(0, 0, 0, 0.016 * halo.strength)
+                color: Qt.rgba(host.onBright ? 1 : 0, host.onBright ? 1 : 0, host.onBright ? 1 : 0, 0.026 * halo.strength)
             }
         }
     }

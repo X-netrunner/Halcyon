@@ -94,7 +94,7 @@ WBase {
         y: stage.y + stage.height + root.sz(6)
         text: root.inhaling ? "Breathe in" : "Breathe out"
         color: root.dim
-        font.pixelSize: root.sz(10)
+        font.pixelSize: root.fz(10)
         font.letterSpacing: 0
     }
 }

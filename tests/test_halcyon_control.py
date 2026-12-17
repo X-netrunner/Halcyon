@@ -59,8 +59,8 @@ check("an unknown action is a failure with the list", (code, "overview" in out),
 
 code, out = go("do", "open", "../../etc")
 check("open: only known command ids", code, 1)
-code, out = go("do", "open", "study")
-check("open: a known id goes to the island", (code, calls), (0, [("island", ["command", "study"], False)]))
+code, out = go("do", "open", "luna")
+check("open: a known id goes to the island", (code, calls), (0, [("island", ["command", "luna"], False)]))
 code, out = go("do", "set", "opt:uiStyle", "legacy")
 check("set opt: goes to setopt as JSON", calls, [("island", ["setopt", "uiStyle", '"legacy"'], False)])
 code, out = go("do", "set", "opt:hideHints", "true")

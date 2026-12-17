@@ -67,8 +67,8 @@ WBase {
         spacing: root.sz(root.style === "cards" ? 8 : 10)
         Row {
             width: parent.width
-            WLbl { b: root; width: parent.width - cnt.implicitWidth; text: root.heading.toUpperCase(); color: root.dim; font.pixelSize: root.sz(10); font.letterSpacing: 1.6; elide: Text.ElideRight }
-            WLbl { id: cnt; b: root; text: root.openCount > 0 ? String(root.openCount) : ""; color: root.accent; font.pixelSize: root.sz(10) }
+            WLbl { b: root; width: parent.width - cnt.implicitWidth; text: root.heading.toUpperCase(); color: root.dim; font.pixelSize: root.fz(10); font.letterSpacing: 1.6; elide: Text.ElideRight }
+            WLbl { id: cnt; b: root; text: root.openCount > 0 ? String(root.openCount) : ""; color: root.accent; font.pixelSize: root.fz(10) }
         }
         Rectangle { width: parent.width; height: 1; color: root.track }
         Repeater {
@@ -106,7 +106,7 @@ WBase {
                     width: parent.width - x - (root.style === "cards" ? root.sz(10) : 0)
                     text: modelData.t
                     color: modelData.done ? root.dim : (modelData.overdue ? Qt.tint(root.fg, Qt.alpha("#ff6b6b", 0.35)) : root.fg)
-                    font.pixelSize: root.sz(13); font.strikeout: modelData.done
+                    font.pixelSize: root.fz(13); font.strikeout: modelData.done
                     elide: Text.ElideRight
                 }
             }
@@ -114,7 +114,7 @@ WBase {
         WLbl {
             b: root; visible: root.lines.length === 0; width: parent.width; wrapMode: Text.WordWrap
             text: (pal && pal.hideHints) ? "All done" : "All done. Super + N adds a task."
-            color: root.dim; font.pixelSize: root.sz(11)
+            color: root.dim; font.pixelSize: root.fz(11)
         }
     }
     Timer { id: doneT; interval: 350; onTriggered: root.refresh() }       // the script needs a moment to save

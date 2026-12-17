@@ -383,6 +383,52 @@ def local_edits(sha):
     return sum(1 for (_, h), g in zip(want, got) if h != g)
 
 
+def matching_commit(limit=30):
+    """The newest cached commit whose files are exactly the installed ones ('' = none). For a copy updated by hand."""
+    if not have_cache("halcyon"):
+        return ""
+    rc, o = git(cache_repo("halcyon"), "rev-list", "--max-count=%d" % limit, "HEAD", timeout=15)
+    if rc != 0:
+        return ""
+    for sha in o.split():
+        # local_edits() is 0 also when it cannot tell, so ask for at least one known file first
+        if local_edits(sha) == 0 and git(cache_repo("halcyon"), "cat-file", "-e", sha + ":scripts/halcyon-versions.py")[0] == 0:
+            return sha
+    return ""
+
+
+def repo_facts(c):
+    """What is useful to know about the repository itself (read from the bare clone, no network): where it lives, how big its history is."""
+    url = repo_url(c)
+    web = re.sub(r"\.git$", "", url)
+    slug = re.sub(r"^.*github\.com[:/]", "", web)
+    out = dict(url=web, slug=slug)
+    if not have_cache(c):
+        return out
+    r = cache_repo(c)
+    try:
+        rc, o = git(r, "rev-list", "--count", "HEAD")
+        if rc == 0 and o.strip().isdigit():
+            out["commits"] = int(o.strip())
+        rc, o = git(r, "shortlog", "-sn", "HEAD")
+        if rc == 0:
+            out["contributors"] = len([l for l in o.splitlines() if l.strip()])
+        rc, o = git(r, "for-each-ref", "--sort=-creatordate", "refs/tags", "--format=%(refname:short)")
+        if rc == 0:
+            names = [l for l in o.splitlines() if l.strip()]
+            out["tags"] = len(names)
+            out["latest_tag"] = names[0] if names else ""
+        rc, o = git(r, "symbolic-ref", "--short", "HEAD")
+        if rc == 0:
+            out["branch"] = o.strip()
+        rc, o = git(r, "log", "--max-parents=0", "--format=%cI", "HEAD")
+        if rc == 0 and o.strip():
+            out["first"] = o.strip().splitlines()[-1]
+    except Exception:
+        pass
+    return out
+
+
 def component_status(c, tmap=None):
     d = COMPONENTS[c]
     inst = installed(c)
@@ -396,6 +442,17 @@ def component_status(c, tmap=None):
         tmap = tmap if tmap is not None else tag_map(c)
         rc, o = git(cache_repo(c), "rev-parse", "HEAD")
         st["latest"] = commit_info(c, o.strip(), tmap) if rc == 0 else None
+        # a copy updated without update.sh or the Version Center still carries the old record: find the version the files are
+        if c == "halcyon" and inst["present"] and inst["source"] == "copy" and (not inst["sha"] or local_edits(inst["sha"])):
+            found = matching_commit()
+            if found and found != inst["sha"]:
+                inst["sha"] = inst["stamp"] = found
+                try:
+                    os.makedirs(HSTATE, exist_ok=True)
+                    with open(os.path.join(HSTATE, "installed-commit"), "w") as f:
+                        f.write(found + "\n")
+                except OSError:
+                    pass
         if inst["sha"]:
             ci = commit_info(c, inst["sha"], tmap)
             if ci:
@@ -427,6 +484,7 @@ def component_status(c, tmap=None):
                     st.pop("edited_files", None)
                     inst["sha"] = lat
     st["dev"] = os.path.exists(os.path.join(HSTATE, "dev-mode"))
+    st["repo"] = repo_facts(c)
     prev = previous_version(c)
     st["previous"] = dict(sha=prev, short=short(prev)) if prev and prev != inst["sha"] else None
     if inst["sha"] and not st["installed"]:
@@ -933,8 +991,20 @@ def restore_trees(folder):
     return n
 
 
-def make_backup(c):
-    """Copies what an older version might not read. Returns the folder (or None for Halcyon: install.sh makes its own backup)."""
+def make_backup(c, force=False):
+    """Copies what an older version might not read. Returns the folder (or None for Halcyon: install.sh makes its own backup).
+    force=True (the Version Center's "Save restore copy") also copies Halcyon's own folder."""
+    if c == "halcyon" and force:
+        dest = os.path.join(backup_dir(c), time.strftime("%Y%m%d-%H%M%S"))
+        os.makedirs(dest, mode=0o700, exist_ok=True)
+        os.chmod(dest, 0o700)
+        n = 1 if backup_tree(dest, RICE, 0) else 0
+        sha = installed(c)["sha"]
+        if sha:
+            write(os.path.join(dest, "commit"), sha + "\n")
+        say("Halcyon: %d folder(s) copied to %s" % (n, dest))
+        prune_backups(c)
+        return dest
     if c == "halcyon":
         return None
     dest = os.path.join(backup_dir(c), time.strftime("%Y%m%d-%H%M%S"))
@@ -1045,8 +1115,13 @@ def restore_backup(c, folder=None):
             if p.returncode != 0:
                 raise Fail("The config could not be put back.")
             say("ai-firewall: /etc/ai-firewall put back")
+    elif c == "halcyon":
+        if not os.path.isfile(os.path.join(folder, "tree-0.path")):
+            raise Fail("Halcyon's own backup is in ~/.config/Halcyon-backups (install.sh made it).")
+        n = restore_trees(folder)
+        say("Halcyon: %d folder(s) put back" % n)
     else:
-        raise Fail("Halcyon's own backup is in ~/.config/Halcyon-backups (install.sh made it).")
+        raise Fail("There is nothing to put back for this one.")
 
 
 def locked(fn):
@@ -1102,9 +1177,21 @@ def cmd_backups(a):
 
 
 @locked
+def cmd_snapshot(a):
+    c = need_comp(a.component)
+    if c in ("ai-antivirus", "ai-firewall"):
+        prepare_root(c, a)
+    step("Saving a restore copy of %s" % COMPONENTS[c]["name"])
+    dest = make_backup(c, force=True)
+    emit_result(dict(ok=True, component=c, op="snapshot", changed=False, folder=dest))
+    return 0
+
+
+@locked
 def cmd_restore_backup(a):
     c = need_comp(a.component)
-    prepare_root(c, a)
+    if c in ("ai-antivirus", "ai-firewall"):
+        prepare_root(c, a)
     step("Putting the copy of %s back" % COMPONENTS[c]["name"])
     restore_backup(c, a.folder)
     emit_result(dict(ok=True, component=c, op="restore-backup", changed=False))
@@ -1446,6 +1533,7 @@ def main(argv=None):
     p.add_argument("--no-update", action="store_true")
     add("health", cmd_health, "component", pw=True)
     add("backups", cmd_backups, "component")
+    add("snapshot", cmd_snapshot, "component", pw=True)
     p = add("restore-backup", cmd_restore_backup, "component", pw=True)
     p.add_argument("folder", nargs="?")
     p = add("autocheck", cmd_autocheck)

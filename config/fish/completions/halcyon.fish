@@ -8,7 +8,6 @@ set -l __halcyon_cmds \
     "lock:lock the screen" "theme:light / dark theme (toggle)" "reload:reload the island and Hyprland" \
     "notes:new-note panel on the side (type, Enter saves)" "notes-all:all notes: search, pin, tick off" \
     "clipboard:clipboard history panel" "screenshot:screenshot panel" "games:game center (library, Proton versions, doctor)" \
-    "study:study center: ask your PDFs and notes, summaries, quizzes, flashcards"
 for __e in $__halcyon_cmds
     set -l __p (string split -m1 : $__e)
     complete -c halcyon -n __fish_use_subcommand -a $__p[1] -d $__p[2]
@@ -54,6 +53,3 @@ complete -c halcyon -n __fish_use_subcommand -a zoom -d "magnify the whole scree
 complete -c halcyon -n "__fish_seen_subcommand_from zoom" -a "in out reset toggle" -d "zoom"
 complete -c halcyon -n __fish_use_subcommand -a vpn -d "VPN on / off"
 complete -c halcyon -n "__fish_seen_subcommand_from vpn" -a "status list up down toggle" -d "VPN"
-complete -c halcyon -n "__fish_seen_subcommand_from study; and not __fish_seen_subcommand_from add ask list remove make saved open" -a "add ask list remove make open" -d "study library"
-complete -c halcyon -n "__fish_seen_subcommand_from study; and __fish_seen_subcommand_from add" -F -d "file to study"
-complete -c halcyon -n "__fish_seen_subcommand_from study; and __fish_seen_subcommand_from make" -a "summary quiz cards --pages --n --fresh" -d "study material"

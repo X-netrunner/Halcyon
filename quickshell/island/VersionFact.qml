@@ -1,0 +1,36 @@
+import QtQuick
+import QtQuick.Layouts
+
+// One fact on a Version Center card: a quiet label on the left, the value on the right. Hidden when there is no value.
+RowLayout {
+    id: f
+    property var pal
+    property string label: ""
+    property string value: ""
+    property bool mono: false
+    property color tone: f.pal.text
+    visible: value !== ""
+    Layout.fillWidth: true
+    spacing: 12
+    Text {
+        Layout.preferredWidth: 100
+        Layout.alignment: Qt.AlignTop
+        text: f.label
+        color: f.pal.muted
+        elide: Text.ElideRight
+        font.family: f.pal.uiFont
+        font.pixelSize: f.pal.tCap + 1
+        renderType: Text.QtRendering
+    }
+    Text {
+        Layout.fillWidth: true
+        text: f.value
+        color: f.tone
+        wrapMode: Text.WrapAnywhere
+        maximumLineCount: 2
+        elide: Text.ElideRight
+        font.family: f.mono ? f.pal.mono : f.pal.uiFont
+        font.pixelSize: f.pal.tCap + 1
+        renderType: Text.QtRendering
+    }
+}

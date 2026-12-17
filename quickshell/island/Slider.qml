@@ -32,7 +32,7 @@ Item {
         id: pct
         anchors.right: parent.right
         anchors.verticalCenter: parent.verticalCenter
-        width: 44
+        width: 56
         horizontalAlignment: Text.AlignRight
         text: root.readout !== "" ? root.readout : Math.round(root.shown * 100) + "%"
         color: root.pal.muted

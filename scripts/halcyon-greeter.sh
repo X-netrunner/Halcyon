@@ -33,9 +33,9 @@ have() { command -v "$1" >/dev/null 2>&1; }
 as_root() { if [ "$(id -u)" -eq 0 ]; then "$@"; else sudo "$@"; fi; }
 die() { say "halcyon-greeter: $*" >&2; exit 1; }
 
-OWN="shell.qml users.sh sessions.sh features.sh halcyon-session"   # the greeter's own files (halcyon-session is the executable wrapper greetd runs)
+OWN="shell.qml users.sh sessions.sh features.sh halcyon-session greeter-compositor greeter-hypr.lua"   # the greeter's own files (halcyon-session is the executable wrapper greetd runs)
 ART="Backdrop.qml ModeArt.qml BarStars.qml StarData.js LiveSky.qml"       # the lock screen's own art (constellation, sky): one source of truth, copied from the island
-LAYOUTS="LoginState.qml LoginLayer.qml LoginField.qml LoginAvatar.qml LoginMenu.qml LoginWords.qml LoginInfo.qml LoginHearth.qml LoginLedger.qml LoginCustom.qml LoginLayouts.js"   # the login layouts: ONE copy of each, in the island, used by the lock screen and (copied here) by the login screen
+LAYOUTS="LoginState.qml LoginLayer.qml LoginField.qml LoginAvatar.qml LoginMenu.qml LoginWords.qml LoginInfo.qml TypePulse.qml LoginHearth.qml LoginLedger.qml LoginGlance.qml LoginChip.qml LoginCustom.qml LoginLayouts.js"   # the login layouts: ONE copy of each, in the island, used by the lock screen and (copied here) by the login screen
 ART="$ART $LAYOUTS"
 stage() {           # stage DIR: the greeter's files plus the shared art, as plain copies
   local d="$1" f
@@ -43,7 +43,7 @@ stage() {           # stage DIR: the greeter's files plus the shared art, as pla
   for f in $ART; do cp -f "$RICE/quickshell/island/$f" "$d/$f" || { say "missing $RICE/quickshell/island/$f"; return 1; }; done
 }
 
-mode_of() { case "$1" in halcyon-session) echo 755 ;; *) echo 644 ;; esac; }
+mode_of() { case "$1" in halcyon-session|greeter-compositor) echo 755 ;; *) echo 644 ;; esac; }
 share_stale() {     # 0 = the installed copy differs from this folder's files (or has a leftover); 1 = current, or not installed
   local d f stale=1
   [ -f "$SHARE/shell.qml" ] || return 1
@@ -176,7 +176,7 @@ out["battery"] = opt.get("greeterBattery", False) is True
 out["wifi"] = opt.get("greeterWifi", False) is True
 # the login layout (Settings > Login screen / the Login builder). Only DECORATION is written: a layout name from a fixed list, nine on / off
 # switches and two clamped numbers. Never a user, a session, a command or a path; the greeter checks all of it again before it uses it.
-LAYOUTS = ("classic", "hearth", "ledger", "custom")
+LAYOUTS = ("classic", "hearth", "ledger", "glance", "custom")
 PARTS = ("clock", "date", "avatar", "session", "power", "wifi", "battery", "keyboard", "fingerprint")
 LEGACY = {"clock": "greeterClock", "avatar": "greeterAvatar", "session": "greeterSession", "power": "greeterPower", "wifi": "greeterWifi", "battery": "greeterBattery"}
 PDEF = {"clock": True, "date": True, "avatar": True, "session": True, "power": True, "wifi": False, "battery": False, "keyboard": True, "fingerprint": True}
@@ -197,9 +197,23 @@ for k in PARTS:
 out["loginParts"] = parts
 ll = opt.get("loginLook") if isinstance(opt.get("loginLook"), dict) else {}
 dim = ll.get("dim", -1)
-out["loginLook"] = {"clockScale": num(ll.get("clockScale", 1), 0.6, 1.5, 1.0),
+SYSPOS = ["auto", "bottom", "top", "top-left", "top-right", "bottom-left", "bottom-right", "off"]
+out["loginLook"] = {"sysPos": ll.get("sysPos") if ll.get("sysPos") in SYSPOS else "auto",
+                    "clockScale": num(ll.get("clockScale", 1), 0.6, 1.5, 1.0),
                     "dim": -1 if (not isinstance(dim, (int, float)) or isinstance(dim, bool) or dim < 0) else num(dim, 0, 0.9, -1),
                     "clock24": look.get("clock24") is True}
+# the Glance layout's options: names from fixed lists, two switches, one clamped number and one short plain text. Nothing else.
+gl = opt.get("loginGlance") if isinstance(opt.get("loginGlance"), dict) else {}
+def pick(v, allowed, d): return v if isinstance(v, str) and v in allowed else d
+import re as _re
+msg = gl.get("message") if isinstance(gl.get("message"), str) else ""
+out["loginGlance"] = {"style": pick(gl.get("style"), ("centre", "split", "minimal"), "centre"),
+                      "chips": pick(gl.get("chips"), ("chips", "icons"), "chips"),
+                      "power": pick(gl.get("power"), ("bar", "round", "off"), "bar"),
+                      "clock": pick(gl.get("clock"), ("stacked", "inline"), "stacked"),
+                      "media": gl.get("media") is not False, "notes": gl.get("notes") is not False,
+                      "rest": int(round(num(gl.get("rest", 25), 5, 120, 25))),
+                      "message": _re.sub(r"[\x00-\x1f\x7f<>\\]", "", msg)[:60]}
 # "Your own" (the free layout): the list of pieces. Each piece is a kind from the fixed list at a place with a look; only those keys, only those
 # values, never a user, a session, a command or a path. One of each kind (except text and line), at most 24, and ALWAYS one password box.
 # (the island and the greeter clean the same list again with LoginLayouts.js: three checks, none trusts the one before)
@@ -334,10 +348,10 @@ $MARK (written by Halcyon's scripts/halcyon-greeter.sh; halcyon-greeter.sh remov
 vt = 1
 
 [default_session]
-# cage is a tiny single-window compositor; the greeter is a Quickshell window inside it. Ctrl+Alt+F2 stays a text login.
+# greeter-compositor runs the greeter in a tiny Hyprland (tap-to-click), or in cage if that fails. Ctrl+Alt+F2 stays a text login.
 # the greeter user often has no home folder: Quickshell's cache / state go to the greeter's own folder instead
 # XKB_DEFAULT_*: the keyboard the password is typed on (halcyon-greeter.sh keyboard changes it)
-command = "env XDG_CACHE_HOME=$VAR/state/cache XDG_STATE_HOME=$VAR/state/qs XDG_DATA_HOME=$VAR/state/data$kb cage -s -d -m last -- quickshell -p $SHARE"
+command = "env XDG_CACHE_HOME=$VAR/state/cache XDG_STATE_HOME=$VAR/state/qs XDG_DATA_HOME=$VAR/state/data$kb $SHARE/greeter-compositor"
 user = "greeter"
 CFG
 }
@@ -427,6 +441,10 @@ case "${1:-}" in
       share_refresh || die "the login screen files were not updated."
       say "Login screen files updated in $SHARE (they are used at the next boot or login-screen start)."
     else say "The installed login screen already matches this folder."; fi
+    # an older install started cage directly (no tap-to-click on the touchpad): switch to greeter-compositor
+    if grep -q "$MARK" "$CONF" 2>/dev/null && ! grep -q 'greeter-compositor' "$CONF"; then
+      write_conf && say "Login screen now starts through greeter-compositor (tap-to-click), from the next login screen start."
+    fi
     # an older install started cage without the machine's keyboard (it then types a US layout): add it
     if grep -q "$MARK" "$CONF" 2>/dev/null && ! grep -q 'XKB_DEFAULT_LAYOUT=' "$CONF" && [ -n "$(kb_env)" ]; then
       write_conf && say "Login screen keyboard added to $CONF ($(kb_env | sed 's/^ *//')): the password is typed on your layout from the next login screen start."

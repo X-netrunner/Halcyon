@@ -1,7 +1,7 @@
-# UI / UX rework
+# What is open
 
-The running list of the Halcyon UI / UX rework: what was decided, what is done, what is still open.
-Update it in every round (newest entry on top of the log, one line per change, name the files).
+The one place for UI / UX decisions and what is still open or untested on screen. Past changes are NOT logged here: they go in
+[changelog.md](changelog.md) (older ones in [docs/changelog-archive.md](docs/changelog-archive.md)). Update the status below in every round.
 
 Legend: **done** = written and checked here, **untested** = no Quickshell here, please look at it on screen, **open** = not started.
 
@@ -109,27 +109,3 @@ The screenshot's "database schema version 4 is newer than the supported version 
 - On screen: **done** in the live session through a second, throw-away island instance on a private runtime dir (the installed config was not touched): the utilities box empty and open, the Spotlight launcher with no query and with `ste` typed, and Settings > Discover.
 - Round 9 on screen (same throw-away instance): Security overview, Antivirus (locked banner) and Firewall, Study, Version Center (header / empty state), the Super + S menu, and the recording line forced on. Game and Luna passed `qmllint` and were checked in previews after the last edit.
 - The earlier rounds' styles (Bento / Command / Spotlight, the builders) still need a look on a real monitor with real windows.
-
-## Log
-
-- 2026-12-08: Builders trimmed to little text (**untested** on screen). Every hint line in the Desktop, Widget and Notification builder windows cut to a few words, and the intro lines of the four Settings builder pages shortened. Files: `DesktopBuilderWindow.qml`, `WidgetBuilderWindow.qml`, `NotifBuilderWindow.qml`, `WidgetBuilder.qml`, `DesktopBuilder.qml`, `NotifBuilder.qml`, `BarBuilder.qml`. The Bar builder window had no explanatory text already.
-
-- 2026-11-12: Motion back to the calmer h5 timing (**untested** on screen): tokens 200 / 400 / 600 ms (close 420), the per-element durations of commit `7e3bd42` undone, music app on its own 120 / 220 / 420 ms scale. Files: `design/tokens.toml`, `scripts/gen-tokens.py`, `Tokens.js`, `tokens.rs`, `Pal.qml`, 25 island files, music `animation.rs` / `art.rs` / `theme.rs` / `main.rs`. See `changelog.md`.
-
-- 2026-11-11 (later): Notes all-notes window and quick panel on the calm grammar (**untested** on screen). All notes: `CalmHeader` (glyph, "Notes", counts) with Organise / Clear completed / New note / Close as icon buttons; search is a pill; the footer chip row is gone (one quiet hint line). Quick panel (Super + N): `CalmHeader` ("Saved" / errors in its line), taller soft text box with Voice and Save as icons inside it, "All notes" as a small link on the Latest row, one short hint line. File: `NotesMenu.qml`.
-- 2026-11-11: Notes list rework (**untested**): stable id model so a tick no longer scrolls to the top or closes open rows, instant tick, floating hover action bar, AI row only when open, lighter filter chips, section hairlines, round checkbox, empty state, "New note" button (`NotesMenu.qml`). Moving stars rewritten with depth, halo, glint, shooting star (`BarStars.qml`). Screenshot / recording menus open at the pointer (`CursorSpot.qml`, `ShotMenu.qml`, `CaptureMenu.qml`, `shell.qml`, `Settings.qml`). Widgets can no longer stay stuck as "covered" (`shell.qml`). Parallel builds (`install.sh`).
-
-- 2026-11-04: Round 10: Game Center search in the head; Halcyon card star above the Flickable and a pop for its actions; Super + Shift + S opens the capture menu; utilities words switch (Settings + Aa); builders' headers and icon actions. Files: `GameCenter.qml`, `VersionHero.qml`, `VersionActions.qml`, `hyprland/keybinds.lua`, `Binds.js`, `Launcher.qml`, `shell.qml`, `Panel.qml`, `UTile.qml`, `Settings.qml`, `WinHeader.qml`, `BarBuilderWindow.qml`, `DesktopBuilderWindow.qml`, `WidgetBuilderWindow.qml`, `NotifBuilderWindow.qml`, `UIUX-REWORK.md`, `changelog.md`.
-- 2026-11-04: Round 9: CalmHeader / CalmNav / CalmIconBtn and the five centres rebuilt on them; Super + S capture menu with region recording; RecIndicator (red line + REC pill); antivirus schema-4 repair. Files: `CalmHeader.qml`, `CalmNav.qml`, `CalmIconBtn.qml`, `CaptureMenu.qml`, `RecIndicator.qml`, `SecurityCenter.qml`, `VersionCenter.qml`, `VersionHero.qml`, `StudyCenter.qml`, `CenterShell.qml`, `GameCenter.qml`, `LunaCenter.qml`, `shell.qml`, `Launcher.qml`, `Binds.js`, `hyprland/keybinds.lua`, `scripts/screen-record.sh`, `scripts/antivirus-db-repair.sh`, `UIUX-REWORK.md`, `changelog.md`.
-- 2026-11-04: Round 8 readability pass: named power-mode / quick-action tiles and their captions in the utilities box, "Limit 80%" on the charge tile, a quiet Power chip with a red hover; Spotlight launcher selection rail and result context lines; "Bar style" / "Notification style" labels. Checked on screen through a second throw-away island instance. Files: `Panel.qml`, `Chip.qml`, `Launcher.qml`, `Settings.qml`, `tests/notif-settings.test.js`, `UIUX-REWORK.md`, `changelog.md`.
-- 2026-11-03: Unslop pass over every surface (type weights, sentence case, no overshoot, 10 px controls, copy, 4 px spacing) plus the Antigravity review fixes (drop-down stays open, Study tab hint, cheat sheet width, calendar header, Version Center buttons). Checked in a sandboxed nested Hyprland with screenshots. Files: see `changelog.md`.
-- 2026-11-03: Settings left menu: dim headings and pages, the open page and its heading a step brighter, a soft accent pill under the open page. Files: `Settings.qml`, `UIUX-REWORK.md`, `changelog.md`.
-- 2026-11-03: Settings 16 pages to 10, 177 rows to 125 (round 7). Files: `Settings.qml`, `shell.qml`, `tests/notif-settings.test.js`, `tests/test_ai_master.py`, `UIUX-REWORK.md`, `changelog.md`.
-- 2026-11-02: Command dashboard: Airplane, Mute, Gaming and Extra dim switches added. Files: `DashCommand.qml`, `Dashboard.qml`, `RailPages.qml`, `shell.qml`, `UIUX-REWORK.md`, `changelog.md`.
-- 2026-11-02: Command dashboard keyboard (Up / Down / Enter) and size glide on style switch. Files: `DashCommand.qml`, `Dashboard.qml`, `RailPages.qml`, `UIUX-REWORK.md`, `changelog.md`.
-- 2026-10-31: Builders page, duplicate rows to Debug / Advanced (round 6). Files: `Settings.qml`, `UIUX-REWORK.md`, `changelog.md`.
-- 2026-10-31: Drop-downs for long button rows, app pickers as drop-downs, previews and sounds to Debug / Advanced (round 5). Files: `Settings.qml`, `SetApps.qml`, `UIUX-REWORK.md`, `changelog.md`.
-- 2026-10-31: Debug / Advanced page collects all advanced rows (round 4). Files: `Settings.qml`, `UIUX-REWORK.md`, `changelog.md`.
-- 2026-10-31: Settings slimmed: Tree layout and Interface Legacy / Classic removed, Disabled box for bar-only rows, Debug page (round 3). Files: `Settings.qml`, `shell.qml`, `UIUX-REWORK.md`, `changelog.md`.
-- 2026-10-31: Launcher style Classic / Spotlight and the Settings left menu under headings (round 2). Files: `Launcher.qml`, `shell.qml`, `Settings.qml`, `UIUX-REWORK.md`, `changelog.md`.
-- 2026-10-31: Dashboard styles Tabs / Bento / Command added with a Settings picker and the stat-strip switch (round 1). Files: `Dashboard.qml`, `DashStrip.qml`, `DashBento.qml`, `DashCommand.qml`, `DashBtn.qml`, `RailPages.qml`, `shell.qml`, `Settings.qml`, `UIUX-REWORK.md`, `changelog.md`.

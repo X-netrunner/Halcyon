@@ -3,7 +3,7 @@
 // Reads the QML as text (no Qt needed): node tests/settings-drop.test.js
 const fs = require("fs"), path = require("path"), assert = require("assert")
 const dir = path.join(__dirname, "../quickshell/island/")
-const src = fs.readFileSync(dir + "Settings.qml", "utf8")
+const src = ["Settings.qml", "SettingsRows.js"].map(f => fs.readFileSync(dir + f, "utf8")).join("\n")   // the rows live in SettingsRows.js
 const shell = fs.readFileSync(dir + "shell.qml", "utf8")
 let n = 0
 const ok = (name, fn) => { fn(); n++; console.log("ok  ", name) }
@@ -16,9 +16,11 @@ ok("a drop-down row is a seg or chips row with choices", () => drops.forEach(d =
   assert(d.type === "seg" || d.type === "chips", d.rest.slice(0, 60))
   assert(/opts: \[/.test(d.rest), d.rest.slice(0, 60))
 }))
-ok("SDrop.qml exists and both Settings layouts use it", () => {
+ok("SDrop.qml exists, SettingRow draws it once, and both Settings layouts use SettingRow", () => {
   assert(fs.existsSync(dir + "SDrop.qml"))
-  assert.strictEqual((src.match(/^\s+SDrop \{/gm) || []).length, 2)
+  const row = fs.readFileSync(dir + "SettingRow.qml", "utf8")
+  assert.strictEqual((row.match(/^\s+SDrop \{/gm) || []).length, 1)
+  assert.strictEqual((src.match(/^\s+SettingRow \{/gm) || []).length, 2)
 })
 ok("every bl: key used by a row is written by change() and read by get()", () => {
   const keys = new Set([...src.matchAll(/key: "bl:(\w+)"/g)].map(m => m[1]))

@@ -53,6 +53,7 @@ import shutil
 import signal
 import subprocess
 import sys
+import unicodedata
 import tempfile
 import time
 import importlib.util
@@ -496,12 +497,23 @@ def rec_toggle():
 # ---- the text in a picture: tesseract (offline, copies what is there, cannot invent anything)
 OCR_MISSING = "Reading the text in pictures needs tesseract: sudo pacman -S tesseract tesseract-data-eng"
 
+def ocr_langs(exe="tesseract"):
+    """Every installed tesseract language, English first ("eng+hin+kan"). HALCYON_OCR_LANG overrides."""
+    try:
+        o = subprocess.run([exe, "--list-langs"], capture_output=True, timeout=10).stdout.decode("utf-8", "replace")
+    except (OSError, subprocess.SubprocessError):
+        return "eng"
+    found = [l.strip() for l in o.splitlines()[1:] if l.strip() and l.strip() not in ("osd", "equ")]
+    found.sort(key=lambda l: l != "eng")
+    return "+".join(found) or "eng"
+
+
 def _clean_ocr(raw):
     """Lines that look like words stay; specks, borders and icons that tesseract turned into symbols go."""
     keep = []
     for line in raw.splitlines():
         line = re.sub(r"\s+", " ", line).strip()
-        alnum = sum(ch.isalnum() for ch in line)
+        alnum = sum(unicodedata.category(ch)[0] in "LNM" for ch in line)
         if alnum >= 3 and alnum / len(line) >= 0.4:
             keep.append(line)
     text = "\n".join(keep).strip()
@@ -515,7 +527,7 @@ def run_ocr(path):
     if not exe:
         return None, OCR_MISSING
     try:
-        r = subprocess.run([exe, path, "stdout", "-l", "eng", "--psm", "3"], capture_output=True, timeout=90)
+        r = subprocess.run([exe, path, "stdout", "-l", os.environ.get("HALCYON_OCR_LANG") or ocr_langs(exe), "--psm", "3"], capture_output=True, timeout=90)
     except subprocess.TimeoutExpired:
         return None, "Reading the picture took too long."
     except OSError as e:

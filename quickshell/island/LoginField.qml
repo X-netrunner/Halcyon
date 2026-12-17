@@ -21,7 +21,7 @@ Item {
         visible: f.variant === "pill"
         anchors.fill: parent
         radius: height / 2
-        color: f.pal.boxFill
+        color: host.boxFill
         border.width: 1
         border.color: host.statusKind === "bad" ? f.pal.bad : (f.focused ? f.pal.lineFocus : f.pal.line)
         Behavior on border.color { ColorAnimation { duration: f.pal.dFast } }
@@ -48,20 +48,19 @@ Item {
             NumberAnimation { to: 0.2; duration: 1000; easing.type: Easing.InOutSine }
         }
     }
-    // a ring leaves the box on every key press
-    Rectangle {
-        id: ring
-        anchors.fill: parent; radius: f.variant === "pill" ? height / 2 : 0
-        color: "transparent"
-        border.width: 2; border.color: host.statusKind === "bad" ? f.pal.bad : f.pal.accent
-        opacity: 0
-        ParallelAnimation {
-            id: ringAnim
-            NumberAnimation { target: ring; property: "scale"; from: 1.0; to: f.variant === "pill" ? 1.14 : 1.04; duration: 440; easing.type: Easing.OutCubic }
-            NumberAnimation { target: ring; property: "opacity"; from: f.variant === "pill" ? 0.55 : 0.35; to: 0; duration: 440; easing.type: Easing.OutQuad }
-        }
+    // a soft pulse leaves the box on every key press (TypePulse.qml: the same number of pixels on every side, so it keeps the box's own round shape)
+    TypePulse {
+        id: pulse
+        anchors.fill: parent
+        tone: host.statusKind === "bad" ? f.pal.bad : (host.pulseColor === "text" ? f.pal.text : f.pal.accent)
+        style: host.pulseStyle !== undefined ? host.pulseStyle : "soft"
+        strength: host.pulseStrength !== undefined ? host.pulseStrength : 1
+        reach: host.pulseReach !== undefined ? host.pulseReach : 1
+        speed: host.pulseSpeed !== undefined ? host.pulseSpeed : 1
+        underline: f.variant === "line"
+        corner: -1
     }
-    Connections { target: host; function onKickTickChanged() { if (host.interactive) ringAnim.restart() } }
+    Connections { target: host; function onKickTickChanged() { if (host.interactive || host.pulseDemo === true) pulse.fire() } }
 
     // wrong password: the whole box shakes
     transform: Translate { id: shk; x: 0 }
@@ -87,6 +86,7 @@ Item {
                 required property int index
                 width: 9; height: 9; radius: 4.5
                 color: host.statusKind === "bad" ? f.pal.bad : f.pal.text
+                border.width: 1; border.color: Qt.alpha(f.pal.bg, 0.55)          // a thin edge, so a dot stays visible on a wallpaper of its own colour
                 NumberAnimation on scale { from: 0.2; to: 1; duration: 240; easing.type: Easing.OutBack; easing.overshoot: 2.4 }
                 NumberAnimation on opacity { from: 0; to: 1; duration: 150 }
                 transform: Translate { y: host.busy ? -4 * Math.sin(f.wave - index * 0.7) : 0 }
@@ -121,7 +121,7 @@ Item {
         Timer { interval: 80; repeat: true; running: host.interactive && !input.activeFocus && !host.leaving; onTriggered: input.forceActiveFocus() }
         Component.onCompleted: if (host.interactive) forceActiveFocus()
     }
-    Text {
+    Text { renderType: Text.QtRendering; font.hintingPreference: Font.PreferNoHinting; 
         anchors.centerIn: parent
         width: parent.width - 110
         horizontalAlignment: Text.AlignHCenter
@@ -132,7 +132,7 @@ Item {
         font.family: f.family !== "" ? f.family : f.pal.uiFont
         font.pixelSize: f.pal.tTitle
     }
-    Text {
+    Text { renderType: Text.QtRendering; font.hintingPreference: Font.PreferNoHinting; 
         visible: host.canReveal && host.buffer.length > 0 && !host.busy
         anchors.right: parent.right; anchors.rightMargin: f.variant === "pill" ? 20 : 2; anchors.verticalCenter: parent.verticalCenter
         text: host.reveal ? "hide" : "show"
@@ -140,7 +140,7 @@ Item {
         font.family: f.pal.uiFont; font.pixelSize: f.pal.tCap
         MouseArea { id: eyeMa; anchors.fill: parent; anchors.margins: -8; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: host.revealToggle() }
     }
-    Text {
+    Text { renderType: Text.QtRendering; font.hintingPreference: Font.PreferNoHinting; 
         anchors.centerIn: parent
         visible: host.buffer === "" && !host.busy
         text: f.placeholder

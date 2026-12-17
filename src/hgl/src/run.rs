@@ -770,18 +770,18 @@ pub fn run(id: &str, o: &RunOpts) -> Result<i32, String> {
         if !have("steam") {
             return Err("steam is not installed".into());
         }
-        // the Proton chosen for this game in the Game Center: Steam has to know it before it starts the game
-        if !g.proton.is_empty() && !o.dry {
+        // The Proton and LaunchOptions chosen for this game in hgl override Steam's own settings
+        if (!g.proton.is_empty() || steam::has_launch_overrides(&g)) && !o.dry {
             match proton::apply_steam_game(&g, &cfg) {
                 Ok(proton::SteamApply::Applied) => {
-                    eprintln!("note: Steam will run {} with {}", g.name, g.proton)
+                    eprintln!("note: Steam settings updated from hgl for {}", g.name)
                 }
                 Ok(proton::SteamApply::AlreadySet) => {}
                 Ok(proton::SteamApply::SteamRunning) => eprintln!(
-                    "note: Steam is already open with another Proton for {}; close Steam and play again to use {}",
-                    g.name, g.proton
+                    "note: Steam is already open; close Steam and play again (or run `hgl steam apply --close`) for {} to use hgl's overrides",
+                    g.name
                 ),
-                Err(e) => eprintln!("note: could not set Steam's Proton for {}: {e}", g.name),
+                Err(e) => eprintln!("note: could not apply hgl settings to Steam for {}: {e}", g.name),
             }
         }
         None
@@ -1104,6 +1104,12 @@ fn supervise_steam(g: &Game, sampler: &mut Sampler) -> Option<i32> {
         "__EGL_VENDOR_LIBRARY_FILENAMES",
     ] {
         cmd.env_remove(var);
+    }
+    if g.wayland {
+        cmd.env("PROTON_ENABLE_WAYLAND", "1");
+    }
+    for (k, v) in &g.env {
+        cmd.env(k, v);
     }
     let spawned = cmd.spawn();
     if let Err(e) = spawned {

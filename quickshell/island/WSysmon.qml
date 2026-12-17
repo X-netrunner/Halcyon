@@ -60,7 +60,7 @@ WBase {
                     required property string modelData
                     readonly property var r: root.row(modelData)
                     spacing: root.sz(10)
-                    WLbl { b: root; width: root.sz(40); text: r.n; color: root.dim; font.pixelSize: root.sz(11); font.letterSpacing: 0; anchors.verticalCenter: parent.verticalCenter }
+                    WLbl { b: root; width: root.sz(40); text: r.n; color: root.dim; font.pixelSize: root.fz(11); font.letterSpacing: 0; anchors.verticalCenter: parent.verticalCenter }
                     Rectangle {
                         visible: r.v >= 0
                         // (a very large text size used to leave this with a negative width)
@@ -70,7 +70,7 @@ WBase {
                             Behavior on width { NumberAnimation { duration: 500; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.88, 0.34, 1, 1, 1] } } }
                     }
                     WLbl { b: root; width: r.v >= 0 ? root.sz(56) : root.wide - root.sz(50); horizontalAlignment: r.v >= 0 ? Text.AlignRight : Text.AlignLeft
-                           text: r.t; font.pixelSize: root.sz(13); font.weight: Font.Medium; anchors.verticalCenter: parent.verticalCenter }
+                           text: r.t; font.pixelSize: root.fz(13); font.weight: Font.Medium; anchors.verticalCenter: parent.verticalCenter }
                 }
             }
         }
@@ -100,15 +100,15 @@ WBase {
                                 ShapePath { strokeColor: root.lit(r); strokeWidth: root.sz(5); fillColor: "transparent"; capStyle: ShapePath.RoundCap
                                     PathAngleArc { centerX: rr.width / 2; centerY: rr.height / 2; radiusX: rr.width / 2 - root.sz(4); radiusY: rr.height / 2 - root.sz(4); startAngle: -90; sweepAngle: 359.9 * Math.max(0.01, r.v) } }
                             }
-                            WLbl { b: root; anchors.centerIn: parent; text: r.t; font.pixelSize: root.sz(13); font.weight: Font.Medium }
+                            WLbl { b: root; anchors.centerIn: parent; text: r.t; font.pixelSize: root.fz(13); font.weight: Font.Medium }
                         }
-                        WLbl { b: root; anchors.horizontalCenter: parent.horizontalCenter; y: rr.height + root.sz(3); text: r.n; color: root.dim; font.pixelSize: root.sz(10); font.letterSpacing: 0 }
+                        WLbl { b: root; anchors.horizontalCenter: parent.horizontalCenter; y: rr.height + root.sz(3); text: r.n; color: root.dim; font.pixelSize: root.fz(10); font.letterSpacing: 0 }
                     }
                 }
             }
             Repeater {
                 model: root.textIds
-                delegate: WLbl { required property string modelData; b: root; text: root.row(modelData).t; color: root.dim; font.pixelSize: root.sz(12) }
+                delegate: WLbl { required property string modelData; b: root; text: root.row(modelData).t; color: root.dim; font.pixelSize: root.fz(12) }
             }
         }
     }
@@ -122,8 +122,8 @@ WBase {
                     required property string modelData
                     readonly property var r: root.row(modelData)
                     spacing: root.sz(12)
-                    WLbl { b: root; width: root.sz(46); text: r.n; color: root.dim; font.pixelSize: root.sz(12); font.letterSpacing: 0 }
-                    WLbl { b: root; text: r.t; color: root.lit(r); font.pixelSize: root.sz(15); font.weight: Font.Medium; font.family: root.pal ? root.pal.mono : "monospace" }
+                    WLbl { b: root; width: root.sz(46); text: r.n; color: root.dim; font.pixelSize: root.fz(12); font.letterSpacing: 0 }
+                    WLbl { b: root; text: r.t; color: root.lit(r); font.pixelSize: root.fz(15); font.weight: Font.Medium; font.family: root.pal ? root.pal.mono : "monospace" }
                 }
             }
         }
@@ -138,8 +138,8 @@ WBase {
                     required property string modelData
                     readonly property var r: root.row(modelData)
                     spacing: root.sz(5)
-                    WLbl { b: root; text: r.n; color: root.dim; font.pixelSize: root.sz(11); font.letterSpacing: 0; anchors.baseline: cv.baseline }
-                    WLbl { id: cv; b: root; text: r.t; color: root.lit(r); font.pixelSize: root.sz(15); font.weight: Font.Medium }
+                    WLbl { b: root; text: r.n; color: root.dim; font.pixelSize: root.fz(11); font.letterSpacing: 0; anchors.baseline: cv.baseline }
+                    WLbl { id: cv; b: root; text: r.t; color: root.lit(r); font.pixelSize: root.fz(15); font.weight: Font.Medium }
                 }
             }
         }

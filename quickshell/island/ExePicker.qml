@@ -24,6 +24,8 @@ Item {
     property string filter: ""
     property int cur: 0
     property var exts: ["exe"]              // the extensions that can be picked (lower case, no dot)
+    property var names: []                  // exact file names that can be picked (lower case): when set, ONLY these are listed (the rice picker: hyprland.conf, hyprland.lua)
+    property bool hidden: false             // show dot-folders (.config, .dotfiles ...) and search inside them (the rice picker); caches and .git stay skipped
     property string noun: ".exe"            // what the texts call them
     property string title: "Choose the game"
     property int fileGlyph: 0xF0297         // the icon of a file row (a gamepad for games)
@@ -56,7 +58,10 @@ Item {
         return p
     }
     function pretty(path) { return path.indexOf(home) === 0 ? "~" + path.substring(home.length) : path }
-    function isExe(name) { var m = /\.([^./]+)$/.exec(String(name)); return !!m && exts.indexOf(m[1].toLowerCase()) >= 0 }
+    function isExe(name) {
+        if (names.length > 0) return names.indexOf(String(name).toLowerCase()) >= 0
+        var m = /\.([^./]+)$/.exec(String(name)); return !!m && exts.indexOf(m[1].toLowerCase()) >= 0
+    }
     // uninstallers, redistributables, crash reporters: still pickable, listed last and dimmed
     function isHelper(name) {
         if (exts.indexOf("exe") < 0) return false
@@ -84,7 +89,9 @@ Item {
     function goUp() { if (folderPath !== "/") go(parentOf(folderPath)) }
     function lookInside() {
         deep = true; cur = 0; found = []
-        deepProc.command = ["sh", "-c", "timeout 10 find \"$1\" -mindepth 1 -maxdepth 6 \\( -name '.*' -o -iname windows -o -iname node_modules \\) -prune -o -type f \\( " + exts.map(function (x) { return "-iname '*." + x + "'" }).join(" -o ") + " \\) -print 2>/dev/null | head -n 400", "sh", folderPath]
+        var prune = hidden ? "-name .git -o -name .cache -o -name .local -o -name .steam -o -name .var -o -name .cargo -o -name .npm -o -name .mozilla -o -iname node_modules" : "-name '.*' -o -iname windows -o -iname node_modules"
+        var match = (names.length > 0 ? names.map(function (x) { return "-iname '" + x + "'" }) : exts.map(function (x) { return "-iname '*." + x + "'" })).join(" -o ")
+        deepProc.command = ["sh", "-c", "timeout 10 find \"$1\" -mindepth 1 -maxdepth 6 \\( " + prune + " \\) -prune -o -type f \\( " + match + " \\) -print 2>/dev/null | head -n 400", "sh", folderPath]
         deepProc.running = true
     }
     function choose(row) {
@@ -109,12 +116,12 @@ Item {
     FolderListModel {
         id: fm
         folder: root.open && !root.deep ? root.urlOf(root.folderPath) : ""
-        nameFilters: root.exts.map(function (x) { return "*." + x })
+        nameFilters: root.names.length > 0 ? root.names : root.exts.map(function (x) { return "*." + x })
         caseSensitive: false
         showDirs: true
         showDirsFirst: true
         showDotAndDotDot: false
-        showHidden: false
+        showHidden: root.hidden
         sortField: FolderListModel.Name
         onStatusChanged: if (status === FolderListModel.Ready) root.readFolder()
         onCountChanged: if (status === FolderListModel.Ready) root.readFolder()

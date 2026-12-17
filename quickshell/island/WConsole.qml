@@ -119,8 +119,8 @@ WBase {
                     border.width: 1; border.color: Qt.alpha("#000000", 0.35)
                 }
             }
-            WIco { b: root; visible: root.style !== "window"; text: root.glyph(0xF018D); color: root.lit; font.pixelSize: root.sz(13); anchors.verticalCenter: parent.verticalCenter }
-            WLbl { b: root; text: root.title; color: root.txtDim; font.pixelSize: root.sz(10); font.letterSpacing: 0; anchors.verticalCenter: parent.verticalCenter }
+            WIco { b: root; visible: root.style !== "window"; text: root.glyph(0xF018D); color: root.lit; font.pixelSize: root.fz(13); anchors.verticalCenter: parent.verticalCenter }
+            WLbl { b: root; text: root.title; color: root.txtDim; font.pixelSize: root.fz(10); font.letterSpacing: 0; anchors.verticalCenter: parent.verticalCenter }
         }
         Rectangle { visible: root.style === "window" || root.style === "glass"; width: parent.width; height: 1; color: Qt.alpha(root.fg, 0.14) }
 

@@ -62,7 +62,7 @@ Rectangle {
         Rectangle { x: 60; y: 62; width: 62; height: 12; radius: 6; color: "transparent"; border.width: 1; border.color: t.ink }
         Bar { x: 18; y: 74; width: 24; height: 3; color: t.dim }
         Bar { x: 100; y: 86; width: 40; height: 3; color: t.dim }
-        Text { x: 128; y: 6; text: "+"; color: t.acc; font.pixelSize: 16 }
+        Text { renderType: Text.QtRendering; font.hintingPreference: Font.PreferNoHinting;  x: 128; y: 6; text: "+"; color: t.acc; font.pixelSize: 16 }
     }
     MouseArea { id: ma; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: t.clicked() }
 }

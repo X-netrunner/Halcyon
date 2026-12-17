@@ -69,7 +69,7 @@ WBase {
         visible: root.items.length === 0
         anchors.centerIn: parent
         text: root.isShort ? "Add buttons in the Widget builder" : "Pick buttons in the Widget builder"
-        color: root.dim; font.family: root.face; font.pixelSize: root.sz(12)
+        color: root.dim; font.family: root.face; font.pixelSize: root.fz(12)
     }
     Grid {
         id: grid
@@ -109,9 +109,9 @@ WBase {
                         spacing: root.style === "grid" ? root.sz(4) : root.sz(8)
                         horizontalItemAlignment: Grid.AlignHCenter
                         verticalItemAlignment: Grid.AlignVCenter
-                        WIco { b: root; text: root.glyph(btn.modelData.i); color: btn.lit ? root.accent : root.fg; font.pixelSize: root.sz(root.style === "grid" ? 20 : 17) }
+                        WIco { b: root; text: root.glyph(btn.modelData.i); color: btn.lit ? root.accent : root.fg; font.pixelSize: root.fz(root.style === "grid" ? 20 : 17) }
                         WLbl { id: lab; b: root; visible: !root.iconsOnly; text: btn.modelData.n; elide: Text.ElideRight; width: Math.min(implicitWidth, root.style === "grid" ? root.sz(84) : root.sz(150))
-                               color: btn.lit ? root.fg : root.dim; font.pixelSize: root.sz(root.style === "grid" ? 11 : 13); font.weight: Font.Medium }
+                               color: btn.lit ? root.fg : root.dim; font.pixelSize: root.fz(root.style === "grid" ? 11 : 13); font.weight: Font.Medium }
                     }
                 }
                 MouseArea {

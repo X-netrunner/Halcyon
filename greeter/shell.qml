@@ -85,11 +85,14 @@ FloatingWindow {
     property var loginItems: []           // the layout "custom" (Your own): the pieces, cleaned again by LoginLayouts.js cleanItems() (real kinds, clamped numbers, one password box)
     function customHas(kind) { return layoutId === "custom" && LL.hasKind(loginItems, kind) }
     property real clockScale: 1.0         // 0.6 .. 1.5
+    property var glanceOpt: ({ style: "centre", chips: "chips", power: "bar", clock: "stacked", media: false, notes: false, rest: 25, message: "" })
     property real dimLook: -1             // -1: the layout's own dimming
     property bool clock24: true
     property int flyCount: 0
     property int flyLoop: 150000
     property string sysmode: ""
+    property string sysPosPref: "auto"    // Login builder > Look > Sysmode tag; "auto" = the spot that is free in this style
+    readonly property string sysPos: sysPosPref !== "auto" ? sysPosPref : ({ classic: "bottom", hearth: "top-left", ledger: "top", glance: "bottom", custom: "bottom" })[layoutId] || "bottom"
     property bool profileStars: true
     property var starData: null
     property string lookName: ""          // the display name of the user who synced (profile name), shown for that user
@@ -181,7 +184,7 @@ FloatingWindow {
     }
     // The login layout: a name from a FIXED list, nine on/off switches and two numbers. Anything else in theme.json is ignored. theme.json can
     // decorate, it can never name a user, a session, a command or a path (those come from users.sh / sessions.sh / the fixed power table).
-    readonly property var layoutNames: ["classic", "hearth", "ledger", "custom"]
+    readonly property var layoutNames: ["classic", "hearth", "ledger", "glance", "custom"]
     readonly property var partNames: ["clock", "date", "avatar", "session", "power", "wifi", "battery", "keyboard", "fingerprint"]
     function loadLogin(j) {
         var lay = typeof j.loginLayout === "string" ? j.loginLayout : "classic"
@@ -195,9 +198,20 @@ FloatingWindow {
         loginParts = p
         loginItems = layoutId === "custom" ? LL.cleanItems(j.loginItems, false) : []
         var lk = (j.loginLook && typeof j.loginLook === "object") ? j.loginLook : {}
+        var gj = (j.loginGlance && typeof j.loginGlance === "object") ? j.loginGlance : {}
+        glanceOpt = {
+            style: ["centre", "split", "minimal"].indexOf(gj.style) >= 0 ? gj.style : "centre",
+            chips: gj.chips === "icons" ? "icons" : "chips",
+            power: ["bar", "round", "off"].indexOf(gj.power) >= 0 ? gj.power : "bar",
+            clock: gj.clock === "inline" ? "inline" : "stacked",
+            media: false, notes: false,
+            rest: (typeof gj.rest === "number" && isFinite(gj.rest)) ? Math.max(5, Math.min(120, Math.round(gj.rest))) : 25,
+            message: typeof gj.message === "string" ? gj.message.replace(/[\u0000-\u001f\u007f<>\\]/g, "").slice(0, 60) : ""
+        }
         if (typeof lk.clockScale === "number" && isFinite(lk.clockScale)) clockScale = Math.max(0.6, Math.min(1.5, lk.clockScale))
         if (typeof lk.dim === "number" && isFinite(lk.dim)) dimLook = lk.dim < 0 ? -1 : Math.min(0.9, lk.dim)
         if (typeof lk.clock24 === "boolean") clock24 = lk.clock24
+        if (typeof lk.sysPos === "string" && ["auto", "bottom", "top", "top-left", "top-right", "bottom-left", "bottom-right", "off"].indexOf(lk.sysPos) >= 0) sysPosPref = lk.sysPos
     }
     function focusInput() { if (classic) input.forceActiveFocus(); else loginLayer.focusInput() }
     function sessMatch(s, key) { return key !== "" && (s.id === key || s.name === key) }   // the state file holds the desktop id; older ones the name
@@ -523,7 +537,8 @@ FloatingWindow {
         parts: win.loginParts
         items: win.loginItems
         clockScale: win.clockScale
-        dim: win.dimLook >= 0 ? win.dimLook : ({ hearth: 0.15, ledger: 0.45, custom: 0.1 })[win.layoutId] || 0
+        glance: win.glanceOpt
+        dim: win.dimLook >= 0 ? win.dimLook : ({ hearth: 0.15, ledger: 0.45, glance: 0.2, custom: 0.1 })[win.layoutId] || 0
         now: clock.date
         seconds: win.optSeconds
         clock24: win.clock24
@@ -844,10 +859,14 @@ FloatingWindow {
 
     // ---------------------------------------------------------------- sysmode tag, bottom centre (as on the lock screen)
     Text {
-        visible: win.classic && win.sysmode !== ""
-        anchors.horizontalCenter: parent.horizontalCenter
-        anchors.bottom: parent.bottom
-        anchors.bottomMargin: 36
+        visible: win.sysmode !== "" && win.sysPos !== "off"
+        anchors.horizontalCenter: (win.sysPos === "bottom" || win.sysPos === "top") ? parent.horizontalCenter : undefined
+        anchors.left: win.sysPos.indexOf("left") >= 0 ? parent.left : undefined
+        anchors.right: win.sysPos.indexOf("right") >= 0 ? parent.right : undefined
+        anchors.leftMargin: 36; anchors.rightMargin: 36
+        anchors.bottom: win.sysPos.indexOf("bottom") === 0 ? parent.bottom : undefined
+        anchors.top: win.sysPos.indexOf("top") === 0 ? parent.top : undefined
+        anchors.bottomMargin: 36; anchors.topMargin: 36
         opacity: win.appear * (1 - win.exitT)
         text: pal.zen ? "Sysmode · " + win.sysmode : "SYSMODE · " + win.sysmode.toUpperCase()
         color: Qt.alpha(pal.accent, 0.7)

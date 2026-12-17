@@ -806,6 +806,7 @@ map_pkg_for_apt() {
         slurp)                  echo "slurp" ;;
         wl-clipboard)           echo "wl-clipboard" ;;
         tesseract)              echo "tesseract-ocr" ;;
+        dnsmasq)                echo "dnsmasq-base" ;;
         tesseract-data-eng)     echo "tesseract-ocr-eng" ;;
         cliphist)               echo "cliphist" ;;
         fuzzel)                 echo "fuzzel" ;;
@@ -2039,7 +2040,7 @@ if [[ "$PACKAGES" == "true" ]]; then
           qt6-base qt6-declarative qt6-svg qt6-shadertools qt6-wayland qt6-5compat qt6-multimedia qt5-wayland qt6ct kvantum kservice
           imagemagick cava btop fish starship poppler fd ripgrep fzf grim slurp wl-clipboard cliphist fuzzel tesseract tesseract-data-eng
           dmidecode util-linux lsof jq zenity gamemode python python-pillow libnotify
-          hyprpicker qrencode pacman-contrib libpulse wtype
+          hyprpicker qrencode pacman-contrib libpulse wtype dnsmasq
           inter-font ttf-jetbrains-mono-nerd noto-fonts noto-fonts-emoji adwaita-icon-theme)
     # (the browser, file manager and editor you chose are installed below)
     install_pkgs "${CORE[@]}"
@@ -2298,6 +2299,11 @@ else
         run_as_user_cmd "Copying Halcyon to $TARGET_RICE" bash -c \
             'mkdir -p "$2" && tar -C "$1" --exclude="./src/*/target" --exclude=./bin --exclude=./.git "${@:3}" -cf - . | tar -C "$2" -xf -' \
             _ "$RICE_SOURCE" "$TARGET_RICE" "${EXCL[@]}" || die "Could not copy Halcyon to $TARGET_RICE"
+        # remember which version this is, so update.sh and the Version Center know it however it was installed.
+        # No git history (a zip download): drop the old record; the Version Center matches the files instead.
+        run_as_user_cmd "Recording the installed version" bash -c \
+            'd="$2/.local/state/halcyon"; mkdir -p "$d"; if [ -d "$1/.git" ] && c=$(git -c safe.directory="$1" -C "$1" rev-parse HEAD 2>/dev/null); then printf "%s\n" "$c" > "$d/installed-commit"; else rm -f "$d/installed-commit"; fi' \
+            _ "$RICE_SOURCE" "$TARGET_HOME" || true
         [[ ${#EXCL[@]} -gt 0 ]] && log_info "Kept your own files: ${KEEP_FILES[*]}"
     fi
 fi

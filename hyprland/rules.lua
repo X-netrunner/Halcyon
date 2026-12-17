@@ -76,7 +76,6 @@ local glass = {
     ["island-games"] = 0.25,
     ["island-security"] = 0.25,
     ["island-luna"] = 0.25,
-    ["island-study"] = 0.25,
     ["island-display"] = 0.25,
     ["island-wifiqr"] = 0.25,
 }

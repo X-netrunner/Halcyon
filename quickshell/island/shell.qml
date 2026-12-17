@@ -12,6 +12,7 @@ import "Tour.js" as TourData
 import "DeskSpots.js" as DS
 import "WidgetData.js" as WD
 import "BarLayout.js" as BL
+import "OptDefaults.js" as OD
 import "LoginLayouts.js" as LL
 
 ShellRoot {
@@ -53,164 +54,7 @@ ShellRoot {
     property bool clock24: false
     // ---- the rest of the Settings tree. Settings.qml reads / writes these by key ("opt:<key>" and "hy:<key>"), they are saved in
     // settings.json (under "opt" / "hy") and applied below (setOpt / applyHypr)
-    property var opt: ({
-        launcherStyle: "glass",   // glass | spotlight : the look of the app menu (glass = only a search pill over a blurred screen, SpotlightHost.qml; the old "classic" grid is gone and is read as glass) (Settings > Keyboard & launcher > Launcher style)
-        launchSpeed: "normal",     // normal | quick | instant : how fast the launcher grows out of the bar (root.launchK)
-        launcherPins: [],         // desktop ids pinned in the launcher, in order (right click > Pin, drag to reorder; Ctrl+1..9 opens the first nine)
-        launcherIcons: "m",        // s | m | l : the launcher's icon size (the gear)
-        launcherRecents: true,    // the Recent row of the launcher's default view (the gear)
-        launcherBrowse: true,     // false: the launcher opens as only a search box, like the old Glass search (the gear: Apps on open)
-        accentMode: "fixed",       // fixed | cycle : the accent is the wallpaper's main colour, or drifts through all of its colours
-        cycleSecs: 30,             // seconds from one wallpaper colour to the next
-        termMode: "spectrum",      // spectrum | accent : terminal colours from every wallpaper colour, or from the one accent
-        termDrift: false,          // open terminals follow the accent cycle
-        wsEnd: "new",              // new | wrap | stay : "next workspace" on the last one (scripts/ws-nav.sh)
-        wsStart: "wrap",           // wrap | stay : "previous workspace" on the first one
-        wsMax: 9,                  // "next workspace" never opens a workspace above this number
-        wpEvery: 0,                // minutes between automatic wallpaper changes (0 = off)
-        wpSource: "local",         // local | online | mixed : where "next wallpaper" takes pictures from (scripts/wallpaper.sh)
-        wpCat: "nature",           // online category: nature movies anime anime-art space city minimal cars random custom
-        wpQuery: "",               // the search word used when wpCat is "custom"
-        wpBootNew: false,          // a new random wallpaper at every boot (scripts/wallpaper.sh); off = the one you chose stays
-        deskLive: "off",           // off | on : live wallpaper instead of the picture (Wallpaper.qml; Super + Alt + W)
-        deskLivePick: "sky",       // which one: "sky" = the Halcyon sky (LiveSky.qml), or a video / GIF path (LiveVideo.qml, scripts/live-wallpapers.sh)
-        gamePillSide: "l",         // l | r : the screen edge the game overlay tab is tucked into (GamePill.qml; its Move button flips it)
-        deskLiveWord: true,        // the word HALCYON under the mark of the live sky
-        widgetHalo: true,          // desktop widgets: the faint dark glow behind the words on a busy wallpaper (WidgetHost.qml)
-        widgetReadability: 0,      // desktop widgets: percent added to every widget's own Readability (-30 .. 40)
-        widgetDim: "wall",         // off | wall | auto | widgets : dim the whole wallpaper (default) or only behind widgets, so they read (WidgetHost.qml, Wallpaper.qml)
-        widgetDimAmt: 0.35,        // how dark (0.1 .. 0.8)
-        clockSeconds: false,       // show seconds in the bar clock
-        clockDate: true,           // show the weekday and date next to the clock
-        calOn: true,               // Calendar master switch (Super + R, >calendar, the clock click, reminders, auto Focus)
-        calClock: true,            // a click on the bar clock drops the calendar out of the bar (instead of the old click action)
-        calNotify: true,           // reminder notifications
-        calFocus: false,           // start a Focus session when a task begins
-        calNag: false,             // keep reminding until a task is marked done
-        calNagEvery: 5,            // minutes between the nags
-        calNagGiveUp: 180,         // stop nagging this many minutes after the task ended
-        calTasks: "marked",        // marked | all : which events count as tasks
-        clockAlign: "colon",       // colon | text : which part of the clock sits on the screen's centre line (Settings > Clock)
-        clockNudge: 0,             // extra px to push the clock right (negative = left), on top of clockAlign
-        accentBorder: true,        // the focused window's border takes the wallpaper accent (off = neutral white hairline)
-        surface: "tint",           // tint | match | matte | black : the box background (Settings > Look > Box background); matte / black are solid and need the dark theme
-        dropDown: "off",           // no longer used: the joined "drag the bar down" island was removed (dropMode in shell.qml is fixed to off)
-        osdHold: 1700,             // ms the volume / brightness bar stays
-        keysStyle: "pages",        // tree | pages : the layout of the Shortcuts cheatsheet (the chip in its header, or Settings > Look > Shortcuts layout)
-        settingsStyle: "pages",    // tree | pages : the layout of the Settings window (both stay; Settings > Look > Settings layout)
-        toastSecs: 0,              // seconds a notification popup stays (0 = what the app asks for)
-        critSecs: 30,              // seconds an urgent popup stays before it hides itself (0 = until clicked); it stays in the centre either way
-        notifSpot: "edge",         // edge | corner : where the notification centre is opened from: a strip on the right edge, or the top-right corner
-        notifQuick: "dnd",         // dnd | airplane : what the round switch in the notification header does (Do not disturb, or Airplane mode: Wi-Fi and Bluetooth off)
-        themeAuto: false,          // true: Settings > Look > Theme = Auto: light or dark follows how bright the wallpaper is (setTheme / applyAutoTheme)
-        notifStyle: "stack",       // stack | timeline | grouped | constellation : the look of the notification centre (Settings > Panels & notifications)
-        notifLayout: null,         // the notification box builder's layout (NotifLayout.js); null = the default box
-        notifIcon: "symbol",       // symbol | app | pfp : a plain symbol in the accent colour (default), the app's own icon, or your profile picture
-        connErrOnly: false,        // Wi-Fi / Bluetooth: false = a notification for every connect / disconnect, true = only when connecting fails (scripts/wifi-connect.sh, bt-set.sh read the flag conn-errors-only)
-        wifiVerbose: true,         // Wi-Fi: show every connection step (finding the network, authenticating, obtaining the IP ...) under the list in the utilities box
-        bgRefresh: "normal",       // normal | relaxed | slow | auto (High / Medium / Low / Adaptive; its own choice, not part of the Resource use presets) : how often the always-on readers (CPU / battery / network state) look again while nothing needs them fresh (see syncRefresh below)
-        viz: "full",               // full | light | off : the music bars in the bar: cava at 30 fps / 15 fps / not started at all
-        wsSwipe4: "left",          // left | right : only the starting point for the 4-finger swipes now (Settings > Touchpad gestures sets them; scripts/input-conf.sh reads it once)
-        wsInvert: false,           // invert the direction of workspace scrolling: bar wheel over the numbers + 3 / 4 finger swipes (scripts/ws-nav.sh)
-        nightTemp: 4000,           // night light colour temperature (K)
-        settingsGlass: 0.72,       // how opaque the Settings window is (lower = more see-through)
-        lockBg: "solid",           // solid | wallpaper | sky : the plain theme colour, the current wallpaper blurred, or the splash's drifting stars (Lock.qml)
-        lockBlur: 40,              // blur radius of that wallpaper (4 .. 64)
-        lockTint: 0.55,            // how opaque the theme-colour sheet over the blurred wallpaper is (0 = wallpaper as it is .. 0.95); yours to set
-        greeterBg: "lock",         // lock | wallpaper | solid : the login screen (greetd greeter, greeter/shell.qml) copies the lock screen's background, or forces the blurred wallpaper / the plain theme colour
-        greeterAvatar: true,       // your picture (ring + ripples) above the name on the login screen
-        greeterClock: true,        // clock and date on the login screen
-        greeterSeconds: false,     // seconds in that clock
-        greeterPower: true,        // Sleep / Restart / Shut down
-        greeterSession: true,      // the session name (Tab changes it)
-        greeterBattery: false,     // battery level (system data only)
-        greeterWifi: false,        // Wi-Fi name (system data only)
-        loginLayout: "classic",    // classic | hearth | ledger | custom : the layout of the login screen (and, with loginSame, of the lock screen). classic = the look from before
-        loginSame: true,           // true: the lock screen uses the login screen's layout / parts / look; false: it has its own (lockLayout, lockParts, lockLook)
-        loginParts: ({}),          // { clock, date, avatar, session, power, wifi, battery, keyboard, fingerprint } : only the ones you touched (LoginLayouts.js has the rest)
-        loginLook: ({}),           // { clockScale 0.6 .. 1.5, dim 0 .. 0.9 (-1 = the layout's own) }
-        loginItems: null,          // the layout "custom" (Your own): the pieces you placed (LoginLayouts.js items(); null = the first starter)
-        lockItems: null,           // the lock screen's own pieces (only while loginSame is false)
-        lockLayout: "classic",     // the lock screen's own layout (only while loginSame is false)
-        lockParts: ({}),
-        lockLook: ({}),
-        utilStyle: "tiles",        // tiles | split | classic : the utilities box (bottom-right corner): icon tiles with stars, two tall sliders + round buttons, or the old text pills (Panel.qml)
-        utilBtShow: "stars",       // stars | percent : what the Bluetooth tile shows for the connected device
-        utilWords: true,           // OFF: the utilities box keeps only the glyphs (the names live in the hover bubbles; Wi-Fi / BT keep their stars)
-        lockEngine: "halcyon",     // halcyon | hyprlock : which screen SUPER+L, the idle lock and the power menu's Lock bring up (scripts/lock.sh reads ~/.cache/island/lock-engine). The login at boot is always the Halcyon login manager.
-        lockMode: "lock",          // lock | login : after sleep / when locked: the lock screen (widgets allowed) or the login-screen look (no widgets at all)
-        loginMode: "keep",         // keep | greeter | lock : what happens at BOOT (Settings > Power & lock > At boot; "Apply" runs scripts/halcyon-greeter.sh apply in a terminal)
-        lockWidgets: false,        // OFF by default: the lock screen is just the clock + password. On = battery, Wi-Fi, a notification COUNT and a media card with play / skip buttons
-        jelly: false,              // (unslop: off by default) squash and stretch on panels that move or resize (Jelly.qml); off in Gaming mode
-        jellyAmt: 1,               // 0.3 .. 2: how much they deform
-        splashLock: true,          // the splash on the lock screen that is also the login screen (Lock.qml); needs the master `splash` switch
-        splashDim: 0.75,           // 0 .. 0.9 : how dark the screen gets while any splash plays (a black veil under the stars; Splash.qml)
-        splashStart: true,         // also play the splash once per login session when the lock screen is NOT the login screen (display-manager users); once per session, never on an island restart
-        splashUnlock: true,        // the stars rush out again for ~2 s right after you unlock the screen (SplashPreview.qml, mode "unlock"); needs the login splash switch on; not in Gaming mode or with motion off
-        splashShutdown: true,      // shut down / restart from the power menu: the stars are drawn back into the centre first (mode "shutdown"), then the machine goes down
-        splashAwayMin: 60,         // minutes: the login and unlock splashes only play after you were away (locked, logged out, off) at least this long; 0 = always
-        splashSound: false,        // a quiet chime with the splash (scripts/splash-sound.sh); off by default
-        todOn: false,              // time-of-day wallpaper: a soft colour grade over the wallpaper that follows the sun (TimeOfDay.js, Wallpaper.qml); Settings > Splash, sky & time of day
-        todStrength: 60,           // 0 .. 100 : how strong that grade is (100 = full dusk orange / deep night blue)
-        splash: true,              // the login splash (Splash.qml: moving stars + the Halcyon sparkle) plays on the lock screen when it is also the login screen; Settings > Power & lock
-        captureAtCursor: true,     // ON by default. Super + Shift + R (the recording menu) opens at the mouse pointer; off = the top. The screenshot menu has its own corner
-        clipAtCursor: true,        // ON by default. Super + V opens the clipboard panel at the mouse pointer (like Windows); off = on the side of the screen
-        lockPower: true,           // ON by default. The lock screen's power button (bottom right): Sleep / Restart / Shut down
-        lockSwitch: false,         // OFF by default. On = the lock screen has a "Switch user" button (other logged-in users, or a login screen for someone else)
-        limMode: "manual",         // manual | auto : Settings > Performance > Limits. auto = the RAM / CPU limits are learned from your own use (startup-view.py adapt-sample, every 5 min)
-        resMode: "high",           // low | medium | high : the preset picked in Settings > Performance > Resource use (applyResMode below)
-        autoLowBat: false,         // true = switch to the Low resource preset when the charger is unplugged, and back when it is plugged in again (batCheck below)
-        preBatMode: "",            // the preset to go back to when the charger returns (set by batCheck; empty = nothing to restore)
-        batStrict: false,          // true = Strict battery mode: on battery Low preset + Battery saver profile + No-mercy memory + slow Update speed + music bars off + video wallpaper paused (batStrictCheck below)
-        batSaved: ({}),            // what Strict battery mode changed and the values to put back (empty = nothing applied)
-        focusQuiet: true,          // true = while a Focus work phase runs, the music bars (cava) stop and a video wallpaper (gslapper) is frozen
-        perf: "high",              // low | medium | high : how much the tree view and constellations animate (and how many stars the picture gets)
-        fps: 0,                    // frame rate of the tree view and constellations: 0 = every frame of the screen, or 60 / 30 / 20 / 15
-        scrollLinger: 3000,        // ms a performance / media page opened by scrolling / swiping the bar stays after the pointer leaves (never shorter than pageClose)
-        pageClose: 600,            // ms the performance / media page waits after the pointer leaves the bar before it folds back (150 / 600 / 4000)
-        cornerTimeout: 6000,       // ms the bottom-right corner pin / quick utilities overlay remains open
-        dndFullscreen: true,       // popups stay quiet while a window is fullscreen (Settings > Notifications); Halcyon's own and urgent ones still show
-        treeConst: "full",         // full | corner | off : the constellation behind the tree view (corner = small, tucked into treeConstCorner)
-        treeConstCorner: "br",     // tl | tr | bl | br
-        treeConstSize: 30,         // % of the tree's width / height the small constellation takes
-        treeDots: "load",          // load | even | off : floating dots gather around the heaviest workspaces / windows, spread evenly, or none
-        lines: "gpu",              // gpu | cpu : who draws the constellation lines and the tree branches (gpu = plain quads + a small shader, no path tessellation)
-        frame: false, frameW: 12, frameR: 22, boxOut: "corner",   // a border around the screen: on/off, thickness (px), inner corner radius (px)
-        dashStrip: false,          // the optional stat strip (CPU, memory, GPU, temperature, what is playing) under the dashboard's Calendar page (RailPages.qml, Dashboard.qml)
-        barStyle: "island",        // island | notch | custom | off : the floating pill, or a bar hanging from the top edge (NotchBar.qml), or no bar (desktop widgets instead)
-        notchTime: true, notchAccent: "theme", notchWs: true, notchWsMin: 5, notchSpecials: true, notchSpecialsSide: "auto", notchViz: true, notchDate: false,   // what the notch shows (Settings > Bar style)
-        netRoute: "off", netRouteWifi: false, netRouteSkip: [], netRouteMptcp: false, notchWifi: true, notchBtMode: "connected", notchWifiStyle: "bars", notchSpacing: "compact",
-        islWs: true, islWsLook: "numbers", islWsMin: 5, islSpecials: true, islViz: true, islTime: true, islWifi: true, islWifiStyle: "symbol", islBtMode: "on", islBat: true, islBatPct: true, islCaffeine: true,   // what the island shows
-        notchBat: true, notchBatPct: false, notchCaffeine: true, notchBg: true,
-        deskWidgets: null,         // the desktop widgets { items: [...] } (WidgetData.js; Widget builder + Desktop builder)
-        deskStyles: [],            // looks you saved in the Widget builder [{ name, look }]
-        deskCoverPause: false,     // true = widgets stop drawing while windows cover the desktop (saves power, but widgets vanish behind transparent windows)
-        deskWidgetsOn: true,       // master switch: false = no desktop widgets are drawn and none of their readers run (each widget also has its own Switch off)
-        lockDeskWidgets: null,     // the widgets on the LOCK screen { items: [...] }, same format as deskWidgets (Widget builder > Lock screen; placed with the desktop editor; Lock.qml draws them)
-        lockDeskWidgetsOn: true,   // false = none of them are drawn on the lock screen
-        aiBriefCard: true,         // the daily brief as a notification, once a day, the first time the desktop is used (scripts/halcyon-ai.py brief)
-        unusedRemind: true,        // once a month: "N things you barely use" (halcyon-ai.py unused --remind; Startup & processes > Unused)
-        aiExplain: true,           // a failed Halcyon service or a new island error gets explained by the local AI (halcyon-ai.py explain ... --if-new)
-        deskGrid: true, deskGridSize: 40, deskGridSnap: false, deskCenter: true, deskThirds: false, deskSafe: true, deskMeasure: true,   // the desktop editor's helpers (grid, centre, thirds, safe area, measuring)
-        barLayout: null,           // the bar builder's layout { left, center, right } (BarLayout.js); null = the default one
-        notchCombo: true, islCombo: true, islSpacing: "compact",   // Wi-Fi + Bluetooth + battery as ONE round icon (StatusRing.qml); off = three separate icons
-        bgWhere: "bar",            // corner | bar : where the number of background apps is shown (the box itself always opens bottom-left)
-        stars: false,              // constellations in the boxes: off (the default; the Overview keeps its own, treeConst) = none anywhere; the ones below switch single boxes
-        starsSettings: true, starsNotifs: true, starsCheatsheet: true, starsCalendar: true, starsPower: true, starsLock: true, starsTerm: true, starsBar: false, barBreathe: true,   // barBreathe = the bar's icons breathe softly while something is going on (Focus running, Caffeine on, charging, background apps, music); starsBar = the moving stars (bar, island, bar builder, wallpaper picker); not tied to `stars`
-        dialogStarStyle: "none",   // moving | constellations | both | none : dialog star style (none by default: quiet, clean boxes)
-        lazyLoad: true,            // unload closed heavy dialog trees when hidden
-        memRuthless: false,        // No-mercy memory freeing: the local model goes 10 s after its last answer, the antivirus analyzer 30 s after its last alert, a closed dialog is freed at once and the idle trim runs every 20 s (Settings > Performance)
-        boxShadow: true,           // the soft shadow around every Glass box (Settings > Look; Glass.qml)
-        consoleMode: "terminal",   // terminal | chat | music | off : what the console corner opens (Desktop builder > Console). Old "luna" / consoleLuna settings count as chat: Luna is a provider in the chatbox now
-        windowMode: "overlay",     // overlay | desktop : centres float above everything, or open as ordinary windows on the workspace (Host.qml)
-        floatAll: false,           // every window floats, no tiling (scripts/floating-mode.sh, hyprland/rules.lua)
-        uiStyle: "new",            // new | legacy | classic : the quiet redesign, the first calm look, the original (Settings > Look > Interface; Pal.zen / Pal.calm)
-        hideHints: true,           // explanations and key hints shrink to a "?" dot that shows them on hover (Settings > Look; Pal.hideHints, Hint.qml)
-        recKind: "screen",         // screen | audio : what the recorder (Super + Alt + R) records: the screen, or sound only (Settings > Screen & audio recording)
-        recAudio: "system",        // none | system | mic | both : the sound that goes with it (system = what you hear, mic = the default microphone)
-        limRam: 600,               // manual RAM limit (MB) for background helper warnings
-        limCpu: 10                 // manual CPU limit (%) for background helper warnings
-    })
+    property var opt: OD.defaults()      // the defaults are in OptDefaults.js
     // Moving stars in the boxes (Settings, cheat sheet, calendar, power menu, console, tree view, lock screen) follow Resource use:
     // Low a few and slow, Medium some, High a little more. Not many on purpose, just enough to feel alive. They are on while
     // "Dialog stars effect" is Moving stars or Both, and they are separate from the constellations (which Low switches off).
@@ -517,7 +361,7 @@ ShellRoot {
     // looking at the notifications here counts as reading them (and the popups get out of the way)
     function markSeen() { if (page === "notif" || (page === "util" && dropSide)) { notifs.unread = 0; notifs.hideToasts() } }
     // Glass search is not a page of the island: whatever asks for the "launcher" page (Super, a gesture, the rail ...) opens its own window instead
-    readonly property bool glassLauncher: opt.launcherStyle !== "spotlight"      // a saved "classic" (removed) counts as glass
+    readonly property bool glassLauncher: true      // Glass search is the only launcher
     onPageChanged: {
         if (page === "launcher" && glassLauncher) { page = "home"; if (!spotHost.open) spotHost.show(""); return }
         markSeen(); if (page === "home") scrollOpened = false
@@ -802,6 +646,19 @@ ShellRoot {
             else if (id === "startup-view") settingsWin.openStartup()
             else if (id === "splash-preview") splashPreview.play()
             else if (id === "login-apply") { var gs = Quickshell.env("HOME") + "/.config/Halcyon/scripts"; Quickshell.execDetached(["bash", gs + "/apps.sh", "term-exec", "bash", "-c", "bash \"$1/halcyon-greeter.sh\" apply; echo; read -n1 -r -p 'Press any key to close '", "x", gs]) }
+            else if (id.indexOf("login-mgr:") === 0) {                   // Settings > Login screen > Installed login managers: sudo in a console
+                var dm = id.substring(10)
+                if (/^[A-Za-z0-9._-]+$/.test(dm)) {
+                    var lgs = Quickshell.env("HOME") + "/.config/Halcyon/scripts"
+                    Quickshell.execDetached(["bash", lgs + "/apps.sh", "term-exec", "bash", "-c", "bash \"$1/login-manager-select.sh\" use \"$2\"; echo; read -n1 -r -p 'Press any key to close '", "x", lgs, dm])
+                }
+            }
+            else if (id === "rice-add") settingsWin.openRice("add", "")                     // Settings > System > Switch rice: windows inside Halcyon (a file chooser or terminal would open under Settings)
+            else if (id === "rice-back") settingsWin.openRice("back", "")
+            else if (id.indexOf("rice-use:") === 0) {
+                var rid = id.substring(9)
+                if (/^[A-Za-z0-9._-]+$/.test(rid)) settingsWin.openRice("use", rid)
+            }
             else if (id === "greeter-preview") Quickshell.execDetached(["bash", Quickshell.env("HOME") + "/.config/Halcyon/scripts/halcyon-greeter.sh", "preview"])
             else if (id === "splash-unlock-preview") splashPreview.playMode("unlock")
             else if (id === "splash-shutdown-preview") splashPreview.playMode("shutdown")
@@ -881,8 +738,6 @@ ShellRoot {
         hasSysmode: cmdTree.available
         keyMap: root.keyMap
         customs: root.customBinds
-        style: root.opt.keysStyle === "pages" ? "pages" : "tree"
-        onStyleChosen: m => root.setOpt("keysStyle", m)
         onRebind: (id, keys) => root.setBind(id, keys)
         onCustomSaved: (i, label, keys, cmd) => root.saveCustomBind(i, label, keys, cmd)
         onCustomRemoved: i => root.removeCustomBind(i)
@@ -893,9 +748,11 @@ ShellRoot {
     // (that also puts the island's own Hyprland tweaks back on top, they are re-applied at island start)
     Process {
         id: fullReloadProc
-        command: ["bash", Quickshell.env("HOME") + "/.config/Halcyon/scripts/reload.sh"]
+        command: ["bash", "-c", "\"$0/load-overlay.sh\" start reload; bash \"$0/reload.sh\"; \"$0/load-overlay.sh\" step 'Loading the island'", Quickshell.env("HOME") + "/.config/Halcyon/scripts"]
         onExited: Quickshell.reload(false)
     }
+    // the loading overlay (scripts/load-overlay.sh) closes once the island is up and has had a moment to draw
+    Timer { id: loadDone; interval: 400; onTriggered: Quickshell.execDetached(["bash", Quickshell.env("HOME") + "/.config/Halcyon/scripts/load-overlay.sh", "done"]) }
     // ---- volume / brightness / keyboard-light bar: slides up from the bottom edge on every change (Osd.qml)
     Osd { id: osd; pal: pal; enabled: root.osdOn; fullscreen: root.fsQuiet; holdMs: root.opt.osdHold }
     // brightness + keyboard light: scripts/osd-watch.sh prints a line when either changes (silent while the idle dim is active)
@@ -936,7 +793,7 @@ ShellRoot {
             }
         }
     }
-    Component.onCompleted: { volRead.running = true; startTapWatch(); fxPause.running = true }     // fxPause: a crash during Focus must not leave the video wallpaper frozen
+    Component.onCompleted: { volRead.running = true; startTapWatch(); fxPause.running = true; loadDone.start() }     // fxPause: a crash during Focus must not leave the video wallpaper frozen
 
     // our own lock screen (replaces hyprlock): SUPER+L, power menu > Lock, `>lock`, scripts/lock.sh
     // ---- the login screen (greetd greeter, greeter/shell.qml) is the lock screen's twin. Everything it needs to look exactly the same
@@ -1003,10 +860,15 @@ ShellRoot {
         clock24: root.clock24
         allowSwitch: root.opt.lockSwitch === true && root.opt.lockMode !== "login"
         allowPower: root.opt.lockPower !== false
+        themeMode: LL.theme(root.opt)
+        pulse: LL.pulse(root.opt)
+        glance: LL.glance(root.opt, "lock")
+        sky: LL.sky(root.opt)
         layoutId: LL.layout(root.opt, "lock")
         loginParts: LL.parts(root.opt, "lock")
         loginItems: LL.items(root.opt, "lock")
         clockScale: LL.look(root.opt, "lock").clockScale
+        sysPos: LL.sysPos(root.opt, "lock")
         dimLook: LL.look(root.opt, "lock").dim
         splash: root.opt.splash !== false && root.opt.splashLock !== false
         splashSound: root.opt.splashSound === true
@@ -1297,7 +1159,7 @@ ShellRoot {
         usePfp: root.opt.notifIcon === "pfp"
         iconMode: root.opt.notifIcon === "app" || root.opt.notifIcon === "pfp" ? root.opt.notifIcon : "symbol"
         layout: root.opt.notifLayout
-        look: root.opt.notifStyle === "timeline" || root.opt.notifStyle === "grouped" || root.opt.notifStyle === "constellation" ? root.opt.notifStyle : "stack"
+        look: root.opt.notifStyle === "stack" || root.opt.notifStyle === "timeline" || root.opt.notifStyle === "constellation" ? root.opt.notifStyle : "grouped"
         spot: root.opt.notifSpot === "corner" ? "corner" : "edge"
         cornerId: (root.boxSpots && root.boxSpots.notif) || "tr"
         origin: DS.originOf(root.opt, "notif", (root.boxSpots && root.boxSpots.notif) || "tr")
@@ -1461,15 +1323,6 @@ ShellRoot {
         onConsoleRequested: cmd => quickTerm.run(cmd)
     }
 
-    // >study: your PDFs, slides and notes, with questions answered from them, summaries, quizzes and flashcards (StudyCenter.qml,
-    // scripts/halcyon-study.py)
-    StudyCenter {
-        id: studyCenter
-        pal: pal
-        consoleOpen: quickTerm.open && (quickTerm.focused || quickTerm.pinned)
-        onConsoleRequested: cmd => quickTerm.run(cmd)
-    }
-
     // >luna: your saved conversations with Luna, the local assistant (LunaCenter.qml, scripts/halcyon-luna.py)
     LunaCenter {
         id: lunaCenter
@@ -1570,7 +1423,7 @@ ShellRoot {
     // notifs.centerOpen is NOT in this list on purpose: the notification window does not need to raise itself above itself, and the
     // raise() un-maps the window for a moment, which made the box think the pointer had left and close about a second after opening.
     readonly property bool anyOverlay: cheat.open || cmdTree.open || overviewOpen || settingsWin.open
-        || calendar.open || notesMenu.open || clipMenu.open || gameCenter.open || studyCenter.open || lunaCenter.open || securityCenter.open || versionCenter.open || shotMenu.open || captureMenu.open || musicMenu.open || powerMenu.open || wardrobeWin.open || tour.open || corner.open || appsWin.open
+        || calendar.open || notesMenu.open || clipMenu.open || gameCenter.open || lunaCenter.open || securityCenter.open || versionCenter.open || shotMenu.open || captureMenu.open || musicMenu.open || powerMenu.open || wardrobeWin.open || tour.open || corner.open || appsWin.open
         || settingsWin.galleryOpen || settingsWin.builderOpen
         || settingsWin.nbOpen || settingsWin.dbOpen || settingsWin.lbOpen || settingsWin.startupOpen
     property int notifSeen: 0
@@ -1838,7 +1691,7 @@ ShellRoot {
         if (notesMenu.open) { notesMenu.close(); return true }
         if (clipMenu.open) { clipMenu.close(); return true }
         if (gameCenter.open && !gameCenter.asWindow) { gameCenter.close(); return true }
-        if (studyCenter.open && !studyCenter.asWindow) { studyCenter.hide(); return true }
+        
         if (lunaCenter.open && !lunaCenter.asWindow) { lunaCenter.hide(); return true }
         if (securityCenter.open && !securityCenter.asWindow) { securityCenter.hide(); return true }
         if (versionCenter.open && !versionCenter.asWindow) { versionCenter.hide(); return true }
@@ -2492,7 +2345,7 @@ ShellRoot {
             return
         }
         switch (id) {
-        case "firewall": if (studyCenter.open && !studyCenter.asWindow) studyCenter.hide(); if (gameCenter.open && !gameCenter.asWindow) gameCenter.hide(); securityCenter.toggleTo("firewall"); break      // the Firewall Center is the Security center's Firewall page now
+        case "firewall": if (gameCenter.open && !gameCenter.asWindow) gameCenter.hide(); securityCenter.toggleTo("firewall"); break      // the Firewall Center is the Security center's Firewall page now
         case "firewall-page": Qt.callLater(() => { root.page = "fw" }); return      // after the launcher's own close (which sets home)
         case "firewall-dashboard": Quickshell.execDetached(["bash", Quickshell.env("HOME") + "/.config/Halcyon/scripts/apps.sh", "term-exec", "bash", "-c", "sudo ai-firewall top"]); break
         case "wallpaper": randomWallpaper(); break
@@ -2527,10 +2380,9 @@ ShellRoot {
         case "games": if (glassLauncher) { overviewOpen = false; spotHost.show(">game ") } else { launcher.openGames(); if (page !== "launcher") { overviewOpen = false; page = "launcher" } } break
         case "versions": clipMenu.hide(); shotMenu.hide(); musicMenu.hide(); versionCenter.toggle(); break
         case "gamecenter": clipMenu.hide(); shotMenu.hide(); musicMenu.hide(); gameCenter.toggle(); break
-        case "study": clipMenu.hide(); shotMenu.hide(); musicMenu.hide(); if (gameCenter.open && !gameCenter.asWindow) gameCenter.hide(); if (lunaCenter.open && !lunaCenter.asWindow) lunaCenter.hide(); studyCenter.toggle(); break
-        case "luna": clipMenu.hide(); shotMenu.hide(); musicMenu.hide(); if (gameCenter.open && !gameCenter.asWindow) gameCenter.hide(); if (studyCenter.open && !studyCenter.asWindow) studyCenter.hide(); lunaCenter.toggle(); break
-        case "security": clipMenu.hide(); shotMenu.hide(); musicMenu.hide(); if (gameCenter.open && !gameCenter.asWindow) gameCenter.hide(); if (studyCenter.open && !studyCenter.asWindow) studyCenter.hide(); securityCenter.toggle(); break
-        case "firewall": case "antivirus": case "exceptions": clipMenu.hide(); shotMenu.hide(); musicMenu.hide(); if (gameCenter.open && !gameCenter.asWindow) gameCenter.hide(); if (studyCenter.open && !studyCenter.asWindow) studyCenter.hide(); securityCenter.toggleTo(id); break
+        case "luna": clipMenu.hide(); shotMenu.hide(); musicMenu.hide(); if (gameCenter.open && !gameCenter.asWindow) gameCenter.hide(); lunaCenter.toggle(); break
+        case "security": clipMenu.hide(); shotMenu.hide(); musicMenu.hide(); if (gameCenter.open && !gameCenter.asWindow) gameCenter.hide(); securityCenter.toggle(); break
+        case "firewall": case "antivirus": case "exceptions": clipMenu.hide(); shotMenu.hide(); musicMenu.hide(); if (gameCenter.open && !gameCenter.asWindow) gameCenter.hide(); securityCenter.toggleTo(id); break
         case "games-add": clipMenu.hide(); shotMenu.hide(); musicMenu.hide(); gameCenter.showAdd(); break
         case "games-import": clipMenu.hide(); shotMenu.hide(); musicMenu.hide(); gameCenter.show("library"); gameCenter.act([root.hgl, "import", "steam"], "Steam library read"); break
         case "games-doctor": clipMenu.hide(); shotMenu.hide(); musicMenu.hide(); gameCenter.toggleTo("doctor"); break
@@ -2604,7 +2456,6 @@ ShellRoot {
                         var oo = {}
                         for (var ox in root.opt) oo[ox] = root.opt[ox]
                         for (var oy in s.opt) if (oy !== "notchCenter") oo[oy] = s.opt[oy]      // notchCenter is gone: the notch clock is always centred
-                        if (oo.launcherStyle !== "spotlight") oo.launcherStyle = "glass"       // the Classic grid is gone: a saved "classic" becomes Glass search
                         if (oo.lockCleanV2 !== true) {   // one-time: the lock screen is clean by default now (battery / Wi-Fi / media / Switch user are opt-in in Settings > Power & lock)
                             oo.lockWidgets = false; oo.lockSwitch = false; oo.lockCleanV2 = true
                         }
@@ -3280,7 +3131,6 @@ ShellRoot {
         function gameend(): void { root.gameEnded() }                                                                                     // hgl run, when the game is over
         function lunasettings(): void { if (!lunaCenter.open) root.runCommand("luna"); lunaCenter.openSettings() }   // the Luna window on its Settings page
         function luna(): void { root.runCommand("luna") }                                                                                  // the Luna window (toggle)
-        function study(): void { root.runCommand("study") }                                                                                // the Study Center window (toggle)
         function security(): void { root.runCommand("security") }                                                                          // the Security center window (toggle)
         function securitypage(page: string): void { securityCenter.toggleTo(page) }                                                           // overview | firewall | antivirus | exceptions | ask
         function versions(): void { root.runCommand("versions") }                                                                          // the Version Center window (toggle)
@@ -3797,7 +3647,7 @@ ShellRoot {
                     focusText: root.focusState.on ? root.focusText : ""
                     focusPaused: root.focusState.on && root.focusState.paused === true
                     showStats: root.hoverAction === "stats" && hov.hovered
-                    bgCount: bgPanel.count
+                    bgCount: appsWin.bgApps.count
                     showBgCount: root.opt.bgWhere !== "corner"
                     onBgClicked: appsWin.togglePin(9000)
                     opacity: root.page === "home" ? 1 : 0
@@ -4193,7 +4043,7 @@ ShellRoot {
             caffeine: root.caffeine
             focusText: root.focusState.on ? root.focusText : ""
             focusPaused: root.focusState.on && root.focusState.paused === true
-            bgCount: bgPanel.count
+            bgCount: appsWin.bgApps.count
             versionsBehind: root.versionsBehind
             onVersionsClicked: versionCenter.show()
             opt: root.opt
@@ -4251,7 +4101,7 @@ ShellRoot {
             numLock: root.numLock
             focusText: root.focusState.on ? root.focusText : ""
             focusPaused: root.focusState.on && root.focusState.paused === true
-            bgCount: bgPanel.count
+            bgCount: appsWin.bgApps.count
             opt: root.opt
             barPadding: root.barPadding
             autoHide: root.autoHide
@@ -4618,167 +4468,5 @@ ShellRoot {
     // =====================================================================
     //  BOTTOM-LEFT: background apps (Spotify, Discord ... that keep running without a window): open / quit them
     // =====================================================================
-    PanelWindow {
-        id: appsWin
-        visible: !root.startHold
-
-        // the corner it opens from (Desktop builder > Where the boxes open): default bottom-left
-        readonly property string spot: root.boxSpots.apps
-        // opens from its tag (any edge, anywhere along it); with no tag, from its corner (see the utilities box)
-        readonly property var org: DS.originOf(root.opt, "apps", spot)
-        readonly property bool atR: org.atR
-        readonly property bool atB: org.atB
-        readonly property bool oSide: org.custom && org.side
-        readonly property bool oVert: org.custom && !org.side
-        readonly property real oMargin: root.frameOn ? root.frameT + 12 : 16
-        readonly property real offY: oSide ? DS.along(org.pos, appsWin.height, bgPanel.height + 30, oMargin) : 0
-        readonly property real offX: oVert ? DS.along(org.pos, appsWin.width, bgPanel.width + 30, oMargin) : 0
-        anchors { top: appsWin.oSide ? true : !appsWin.atB; bottom: appsWin.oSide ? true : appsWin.atB; left: appsWin.oVert ? true : !appsWin.atR; right: appsWin.oVert ? true : appsWin.atR }
-        // fixed size, see the utilities box (a surface that resizes under a parked pointer makes the box flicker)
-        property bool appsLinger: false
-        property bool pinnedOpen: false     // opened by the Apps button / a command (pinFor), not by hovering the corner
-        onOpenChanged: {
-            if (open) { appsLinger = true; appsLingerT.stop() }
-            else { pinnedOpen = false; appsLingerT.restart() }
-        }
-        Timer { id: appsLingerT; interval: 900; onTriggered: { appsWin.appsLinger = false; gc() } }
-        // click-opened / pinned: a click anywhere outside closes it
-        HyprlandFocusGrab {
-            windows: [appsWin]
-            active: appsWin.open && (root.appsClick || appsWin.pinnedOpen)
-            onCleared: { aClose.stop(); appsWin.hovering = false; appsWin.blockUntil = Date.now() + 600 }
-        }
-        // fixed size: a resize re-sends enter / leave and made the box open and close by itself; the mask keeps it click-through
-        implicitWidth: pal.boxW + pal.boxEdge + 30
-        implicitHeight: 700
-        exclusionMode: ExclusionMode.Ignore
-        color: "transparent"
-
-        WlrLayershell.namespace: "island-apps"
-        WlrLayershell.layer: WlrLayer.Overlay      // above everything, the bars too
-        WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
-
-        // same open / close behaviour as the utilities box in the opposite corner (hover or click, see Edge boxes)
-        property bool hovering: false
-        property bool zoneHover: false
-        property bool panelHover: false
-        property bool extHover: false      // the wake spot (ActivationZone) has the pointer
-        function syncHover() { setHover(zoneHover || panelHover || extHover) }
-        readonly property bool open: hovering
-        readonly property real reveal: hovering ? 1 : 0
-        property double blockUntil: 0
-        function setHover(on) {
-            if (on) { aClose.stop(); if (!root.appsClick && !root.fsQuiet && Date.now() >= blockUntil) hovering = true }
-            else if (!root.appsClick || root.autoHide) { aClose.interval = 450; aClose.restart() }
-        }
-        function pinFor(ms) { hovering = true; pinnedOpen = true; aClose.interval = ms; aClose.restart() }
-        // the Apps button again closes it
-        function togglePin(ms) { if (open) { aClose.stop(); hovering = false; blockUntil = Date.now() + 600 } else pinFor(ms) }
-        Timer { id: aClose; interval: 450; onTriggered: { appsWin.hovering = false; appsWin.blockUntil = Date.now() + 600 } }
-
-        mask: Region { item: aZone }
-        Item {
-            id: aZone
-            anchors.right: appsWin.atR ? parent.right : undefined
-            anchors.left: appsWin.atR ? undefined : parent.left
-            anchors.bottom: appsWin.atB ? parent.bottom : undefined
-            anchors.top: appsWin.atB ? undefined : parent.top
-            anchors.topMargin: appsWin.oSide ? appsWin.offY : (appsWin.open ? 0 : root.insT)
-            anchors.leftMargin: appsWin.oVert ? appsWin.offX : (appsWin.open ? 0 : root.insL)
-            anchors.rightMargin: appsWin.open ? 0 : root.insR
-            anchors.bottomMargin: appsWin.open ? 0 : root.insB
-            // a rail has the background-apps icon (BgPop): no corner spot for it
-            width: appsWin.open ? bgPanel.width + pal.boxEdge + 30 : ((root.fsQuiet || root.railOn || root.boxZones.apps) ? 0 : (root.appsClick ? 28 : 12))
-            height: appsWin.open ? bgPanel.height + pal.boxEdge + 30 : ((root.fsQuiet || root.railOn || root.boxZones.apps) ? 0 : (root.appsClick ? 28 : 12))
-            HoverHandler { onHoveredChanged: { appsWin.zoneHover = hovered; appsWin.syncHover() } }
-            Rectangle {
-                visible: root.appsClick && !appsWin.open
-                anchors.right: appsWin.atR ? parent.right : undefined
-                anchors.left: appsWin.atR ? undefined : parent.left
-                anchors.bottom: appsWin.atB ? parent.bottom : undefined
-                anchors.top: appsWin.atB ? undefined : parent.top
-                anchors.rightMargin: 4; anchors.leftMargin: 4; anchors.bottomMargin: 4; anchors.topMargin: 4
-                width: 12; height: 12; radius: 6
-                color: Qt.alpha(pal.accent, 0.35)
-            }
-            Item {
-                anchors.right: appsWin.atR ? parent.right : undefined
-                anchors.left: appsWin.atR ? undefined : parent.left
-                anchors.bottom: appsWin.atB ? parent.bottom : undefined
-                anchors.top: appsWin.atB ? undefined : parent.top
-                width: 20; height: 20
-                TapHandler {
-                    enabled: root.appsClick
-                    gesturePolicy: TapHandler.ReleaseWithinBounds
-                    onTapped: { aClose.stop(); appsWin.hovering = !appsWin.hovering }
-                }
-            }
-        }
-
-        // apps alive in the background: a small dot on the corner while the box is closed (the box itself lists them)
-        Item {
-            visible: bgPanel.count > 0 && !appsWin.open && !root.railOn && root.opt.bgWhere === "corner"
-            anchors.right: appsWin.atR ? parent.right : undefined
-            anchors.left: appsWin.atR ? undefined : parent.left
-            anchors.bottom: appsWin.atB ? parent.bottom : undefined
-            anchors.top: appsWin.atB ? undefined : parent.top
-            anchors.rightMargin: 6 + root.insR; anchors.leftMargin: 6 + (appsWin.oVert ? appsWin.offX : root.insL); anchors.bottomMargin: 6 + root.insB; anchors.topMargin: 6 + (appsWin.oSide ? appsWin.offY : root.insT)
-            width: 11
-            height: 11
-
-            // soft glow ring
-            Rectangle {
-                anchors.fill: parent
-                anchors.margins: -2
-                radius: height / 2
-                color: Qt.alpha(pal.accent, 0.28)
-            }
-
-            Rectangle {
-                anchors.fill: parent
-                radius: height / 2
-                color: Qt.alpha(pal.surface, 0.92)
-                border.width: 1.5
-                border.color: Qt.alpha(pal.accent, 0.75)
-            }
-
-            Rectangle {
-                anchors.centerIn: parent
-                width: 5; height: 5; radius: 2.5
-                color: pal.accent
-            }
-        }
-
-        BgApps {
-            id: bgPanel
-            anchors.right: appsWin.atR ? parent.right : undefined
-            anchors.left: appsWin.atR ? undefined : parent.left
-            anchors.bottom: appsWin.atB ? parent.bottom : undefined
-            anchors.top: appsWin.atB ? undefined : parent.top
-            // border around the screen: flush with it (and flaring into it), emerging from under it
-            anchors.rightMargin: root.frameOn ? root.frameT : pal.boxEdge; anchors.leftMargin: appsWin.oVert ? appsWin.offX : (root.frameOn ? root.frameT : pal.boxEdge)
-            anchors.bottomMargin: root.frameOn ? root.frameT : pal.boxEdge
-            anchors.topMargin: appsWin.oSide ? appsWin.offY : (appsWin.oVert ? (root.frameOn ? root.frameT : pal.boxTop) : (root.cornerOut ? root.frameT : pal.boxTop))
-            joinH: root.frameOn ? (appsWin.oVert ? "" : (appsWin.atR ? "r" : "l")) : ""
-            joinV: root.frameOn ? (appsWin.oSide ? "" : (appsWin.oVert ? (appsWin.atB ? "b" : "t") : (appsWin.atB ? "b" : (root.cornerOut ? "t" : "")))) : ""
-            pal: pal
-            active: appsWin.open
-
-            HoverHandler { onHoveredChanged: { appsWin.panelHover = hovered; appsWin.syncHover() } }
-
-            property real slide: appsWin.reveal
-            Behavior on slide { NumberAnimation { duration: appsWin.open ? pal.dSlow : pal.dClose; easing.type: Easing.BezierSpline; easing.bezierCurve: appsWin.open ? pal.curve : pal.curveClose } }
-            opacity: root.frameOn ? 1 : appsWin.reveal
-            visible: root.frameOn ? slide > 0.002 : opacity > 0.01
-            scale: root.frameOn ? 1 : 0.97 + 0.03 * appsWin.reveal
-            transform: Translate {
-                x: (root.frameOn && !appsWin.oVert) ? (appsWin.atR ? 1 : -1) * (1 - bgPanel.slide) * (bgPanel.width + root.frameT + 30) : 0
-                y: (appsWin.oVert ? root.frameOn : (root.cornerOut && !appsWin.oSide)) ? (appsWin.atB ? 1 : -1) * (1 - bgPanel.slide) * (bgPanel.height + root.frameT + 30) : 0
-            }
-            transformOrigin: appsWin.oSide ? (appsWin.atR ? Item.Right : Item.Left) : appsWin.oVert ? (appsWin.atB ? Item.Bottom : Item.Top)
-                           : (appsWin.atB ? (appsWin.atR ? Item.BottomRight : Item.BottomLeft) : (appsWin.atR ? Item.TopRight : Item.TopLeft))
-            Behavior on opacity { NumberAnimation { duration: pal.dMed; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
-            Behavior on scale { NumberAnimation { duration: pal.dSlow; easing.type: Easing.BezierSpline; easing.bezierCurve: pal.curve } }
-        }
-    }
+    AppsCorner { id: appsWin; root: root; pal: pal }
 }

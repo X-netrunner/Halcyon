@@ -171,7 +171,7 @@ WBase {
         color: root.dim
         opacity: 0.7
         font.family: root.face
-        font.pixelSize: root.sz(14)
+        font.pixelSize: root.fz(14)
         wrapMode: Text.WordWrap
     }
 }

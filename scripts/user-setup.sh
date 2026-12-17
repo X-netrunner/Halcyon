@@ -41,6 +41,15 @@ hypr_entry() {
   local hl="$HOME/.config/hypr/hyprland.lua" f
   local stub='-- Halcyon: loads the whole rice from ~/.config/Halcyon (written by install.sh)
 dofile(os.getenv("HOME") .. "/.config/Halcyon/hyprland.lua")'
+  # another rice was switched to in Settings (scripts/rice-switch.sh): its config lives here now, so the installer / updater leaves it alone
+  local act; act="$(head -n1 "$HOME/.local/state/island/rice-active" 2>/dev/null)"
+  if [ -n "$act" ] && [ "$act" != halcyon ]; then
+    for f in "$hl" "$HOME/.config/hypr/hyprland.conf"; do
+      if [ -f "$f" ] && ! grep -q "Halcyon/hyprland.lua" "$f"; then
+        ok "rice '$act' is active: ~/.config/hypr left as it is (use-halcyon switches back)"; return 0
+      fi
+    done
+  fi
   if [ -f "$hl" ] && grep -q "Halcyon/hyprland.lua" "$hl"; then ok "~/.config/hypr/hyprland.lua already points at Halcyon"; return 0; fi
   if [ -e "$hl" ] || [ -e "$HOME/.config/hypr/hyprland.conf" ]; then
     mkdir -p "$HOME/.config/hypr/backup-$STAMP"

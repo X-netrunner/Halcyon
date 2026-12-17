@@ -105,21 +105,21 @@ WBase {
     Item {
         id: hdr
         width: root.contentW; height: root.hdrH
-        WIco { id: mark; b: root; text: root.glyph(0xF02A4); font.pixelSize: root.sz(15); anchors.verticalCenter: parent.verticalCenter }
+        WIco { id: mark; b: root; text: root.glyph(0xF02A4); font.pixelSize: root.fz(15); anchors.verticalCenter: parent.verticalCenter }
         WLbl {
             b: root
             anchors.left: mark.right; anchors.leftMargin: root.sz(7); anchors.verticalCenter: parent.verticalCenter
             width: Math.max(0, hdr.width - mark.width - root.sz(7) - (stale.visible ? stale.implicitWidth + root.sz(8) : 0))
             elide: Text.ElideRight
             text: root.user !== "" ? "@" + root.user : "GitHub"
-            font.pixelSize: root.sz(12); font.weight: Font.Medium
+            font.pixelSize: root.fz(12); font.weight: Font.Medium
         }
         WLbl {
             id: stale
             b: root
             visible: !!(root.gh && root.gh.stale)
             anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter
-            text: "offline"; color: root.dim; font.pixelSize: root.sz(10); font.italic: true
+            text: "offline"; color: root.dim; font.pixelSize: root.fz(10); font.italic: true
         }
     }
 
@@ -132,7 +132,7 @@ WBase {
         lineHeight: 1.25
         text: root.user === "" ? "Open this widget in the Widget builder and type your GitHub name."
                               : (root.err !== "" ? "Could not reach GitHub: " + root.err : "Loading ...")
-        color: root.dim; font.pixelSize: root.sz(11)
+        color: root.dim; font.pixelSize: root.fz(11)
     }
 
     // ---- the body
@@ -150,14 +150,14 @@ WBase {
             Item {
                 id: hero
                 width: parent.width; height: root.heroH
-                WLbl { id: heroN; b: root; text: root.totalText; font.pixelSize: root.sz(30); font.weight: Font.DemiBold }
+                WLbl { id: heroN; b: root; text: root.totalText; font.pixelSize: root.fz(30); font.weight: Font.DemiBold }
                 WLbl {
                     b: root
                     x: heroN.implicitWidth + root.sz(8)
                     anchors.baseline: heroN.baseline
                     width: Math.max(0, hero.width - x)
                     elide: Text.ElideRight
-                    text: "contributions in the last year"; color: root.dim; font.pixelSize: root.sz(11)
+                    text: "contributions in the last year"; color: root.dim; font.pixelSize: root.fz(11)
                 }
             }
             WGhGraph {
@@ -179,13 +179,13 @@ WBase {
                             width: parent.width - root.sz(4); elide: Text.ElideRight
                             text: modelData.v + (modelData.u ? "d" : "")
                             color: modelData.hot ? root.accent : root.fg
-                            font.pixelSize: root.sz(15); font.weight: Font.DemiBold
+                            font.pixelSize: root.fz(15); font.weight: Font.DemiBold
                         }
                         WLbl {
                             b: root
                             y: tv.implicitHeight + root.sz(1)
                             width: parent.width - root.sz(4); elide: Text.ElideRight
-                            text: modelData.s; color: root.dim; font.pixelSize: root.sz(9); font.letterSpacing: 0.4
+                            text: modelData.s; color: root.dim; font.pixelSize: root.fz(9); font.letterSpacing: 0.4
                         }
                     }
                 }
@@ -204,11 +204,11 @@ WBase {
             Item {
                 x: root.graphW + root.sz(22); width: root.sideW; height: root.sideStatsH
                 y: Math.round((parent.height - height) / 2)
-                WLbl { id: sTotal; b: root; text: root.totalText; font.pixelSize: root.sz(26); font.weight: Font.DemiBold }
+                WLbl { id: sTotal; b: root; text: root.totalText; font.pixelSize: root.fz(26); font.weight: Font.DemiBold }
                 WLbl {
                     b: root
                     y: sTotal.implicitHeight; width: parent.width; elide: Text.ElideRight
-                    text: "contributions in the last year"; color: root.dim; font.pixelSize: root.sz(9)
+                    text: "contributions in the last year"; color: root.dim; font.pixelSize: root.fz(9)
                 }
                 WGhRows {
                     b: root; rows: root.stats.slice(0, 4); rowH: root.rowH
@@ -233,14 +233,14 @@ WBase {
             Item {
                 id: nHero
                 width: parent.width; height: root.heroH
-                WLbl { id: nTotal; b: root; text: root.totalText; font.pixelSize: root.sz(30); font.weight: Font.DemiBold }
+                WLbl { id: nTotal; b: root; text: root.totalText; font.pixelSize: root.fz(30); font.weight: Font.DemiBold }
                 WLbl {
                     b: root
                     x: nTotal.implicitWidth + root.sz(8)
                     anchors.baseline: nTotal.baseline
                     width: Math.max(0, nHero.width - x)
                     elide: Text.ElideRight
-                    text: "contributions in the last year"; color: root.dim; font.pixelSize: root.sz(11)
+                    text: "contributions in the last year"; color: root.dim; font.pixelSize: root.fz(11)
                 }
             }
             WGhRows { b: root; rows: root.stats; rowH: root.rowH; y: root.heroH + root.gapA; width: parent.width }

@@ -107,13 +107,13 @@ WBase {
             spacing: root.sz(6)
             Item {
                 width: root.sz(200); height: root.sz(26)
-                WLbl { b: root; visible: root.showName; text: root.m.n; color: root.dim; font.pixelSize: root.sz(10); font.letterSpacing: 0; anchors.left: parent.left; anchors.baseline: val.baseline }
-                WLbl { id: val; b: root; text: root.m.t; font.pixelSize: root.sz(24); font.weight: Font.ExtraLight; anchors.right: parent.right; anchors.bottom: parent.bottom }
+                WLbl { b: root; visible: root.showName; text: root.m.n; color: root.dim; font.pixelSize: root.fz(10); font.letterSpacing: 0; anchors.left: parent.left; anchors.baseline: val.baseline }
+                WLbl { id: val; b: root; text: root.m.t; font.pixelSize: root.fz(24); font.weight: Font.Light; anchors.right: parent.right; anchors.bottom: parent.bottom }
             }
             Item {
                 width: root.sz(200); height: root.sz(10)
-                Rectangle { y: parent.height / 2; width: parent.width; height: 1; color: root.track }
-                Rectangle { y: parent.height / 2 - 0.25; width: Math.max(1, parent.width * root.shownV); height: 1.5; color: root.lit }
+                Rectangle { y: parent.height / 2 - 1.5; width: parent.width; height: 3; radius: 1.5; color: root.track }
+                Rectangle { y: parent.height / 2 - 1.5; width: Math.max(3, parent.width * root.shownV); height: 3; radius: 1.5; color: root.lit }
                 Rectangle { x: parent.width * root.shownV - width / 2; y: parent.height / 2 - height / 2; width: root.sz(6); height: width; radius: width / 2; color: root.lit }
             }
         }
@@ -129,9 +129,9 @@ WBase {
                 width: root.sz(100); height: width
                 anchors.horizontalCenter: parent.horizontalCenter
                 count: 12; open: 1; lit: root.shownV; color: root.lit
-                WLbl { b: root; anchors.centerIn: parent; text: root.m.t; font.pixelSize: root.sz(17); font.weight: Font.Light }
+                WLbl { b: root; anchors.centerIn: parent; text: root.m.t; font.pixelSize: root.fz(17); font.weight: Font.Light }
             }
-            WLbl { b: root; visible: root.showName; anchors.horizontalCenter: parent.horizontalCenter; y: pf.height + root.sz(4); text: root.m.n; color: root.dim; font.pixelSize: root.sz(10); font.letterSpacing: 0 }
+            WLbl { b: root; visible: root.showName; anchors.horizontalCenter: parent.horizontalCenter; y: pf.height + root.sz(4); text: root.m.n; color: root.dim; font.pixelSize: root.fz(10); font.letterSpacing: 0 }
         }
     }
 
@@ -156,11 +156,11 @@ WBase {
                 Column {
                     anchors.centerIn: parent
                     spacing: 0
-                    WIco { b: root; color: root.lit; anchors.horizontalCenter: parent.horizontalCenter; text: root.glyph(root.m.ic); font.pixelSize: root.sz(15) }
-                    WLbl { b: root; anchors.horizontalCenter: parent.horizontalCenter; text: root.m.t; font.pixelSize: root.sz(20); font.weight: Font.Medium }
+                    WIco { b: root; color: root.lit; anchors.horizontalCenter: parent.horizontalCenter; text: root.glyph(root.m.ic); font.pixelSize: root.fz(15) }
+                    WLbl { b: root; anchors.horizontalCenter: parent.horizontalCenter; text: root.m.t; font.pixelSize: root.fz(20); font.weight: Font.Medium }
                 }
             }
-            WLbl { b: root; visible: root.showName; anchors.horizontalCenter: parent.horizontalCenter; y: rg.height + root.sz(4); text: root.m.n; color: root.dim; font.pixelSize: root.sz(10); font.letterSpacing: 0 }
+            WLbl { b: root; visible: root.showName; anchors.horizontalCenter: parent.horizontalCenter; y: rg.height + root.sz(4); text: root.m.n; color: root.dim; font.pixelSize: root.fz(10); font.letterSpacing: 0 }
         }
     }
     // ---- arc (a 270 degree gauge)
@@ -184,8 +184,8 @@ WBase {
                 Column {
                     anchors.centerIn: parent
                     spacing: 0
-                    WLbl { b: root; anchors.horizontalCenter: parent.horizontalCenter; text: root.m.t; font.pixelSize: root.sz(24); font.weight: Font.Medium }
-                    WLbl { b: root; visible: root.showName; anchors.horizontalCenter: parent.horizontalCenter; text: root.m.n; color: root.dim; font.pixelSize: root.sz(10); font.letterSpacing: 0 }
+                    WLbl { b: root; anchors.horizontalCenter: parent.horizontalCenter; text: root.m.t; font.pixelSize: root.fz(24); font.weight: Font.Medium }
+                    WLbl { b: root; visible: root.showName; anchors.horizontalCenter: parent.horizontalCenter; text: root.m.n; color: root.dim; font.pixelSize: root.fz(10); font.letterSpacing: 0 }
                 }
             }
         }
@@ -198,10 +198,10 @@ WBase {
             Row {
                 width: root.sz(200)
                 spacing: root.sz(8)
-                WIco { b: root; color: root.lit; text: root.glyph(root.m.ic); font.pixelSize: root.sz(16); anchors.verticalCenter: parent.verticalCenter }
-                WLbl { b: root; visible: root.showName; text: root.m.n; color: root.dim; font.pixelSize: root.sz(11); font.letterSpacing: 0; anchors.verticalCenter: parent.verticalCenter }
+                WIco { b: root; color: root.lit; text: root.glyph(root.m.ic); font.pixelSize: root.fz(16); anchors.verticalCenter: parent.verticalCenter }
+                WLbl { b: root; visible: root.showName; text: root.m.n; color: root.dim; font.pixelSize: root.fz(11); font.letterSpacing: 0; anchors.verticalCenter: parent.verticalCenter }
             }
-            WLbl { b: root; text: root.m.t; font.pixelSize: root.sz(30); font.weight: Font.Medium }
+            WLbl { b: root; text: root.m.t; font.pixelSize: root.fz(30); font.weight: Font.Medium }
             Rectangle {
                 width: root.sz(200); height: root.sz(8); radius: height / 2; color: root.track
                 Rectangle { width: Math.max(parent.height, parent.width * root.shownV); height: parent.height; radius: height / 2; color: root.lit }
@@ -213,13 +213,13 @@ WBase {
         id: pillC
         Row {
             spacing: root.sz(10)
-            WIco { b: root; color: root.lit; text: root.glyph(root.m.ic); font.pixelSize: root.sz(18); anchors.verticalCenter: parent.verticalCenter }
-            WLbl { b: root; visible: root.showName; text: root.m.n; color: root.dim; font.pixelSize: root.sz(11); font.letterSpacing: 0; anchors.verticalCenter: parent.verticalCenter }
+            WIco { b: root; color: root.lit; text: root.glyph(root.m.ic); font.pixelSize: root.fz(18); anchors.verticalCenter: parent.verticalCenter }
+            WLbl { b: root; visible: root.showName; text: root.m.n; color: root.dim; font.pixelSize: root.fz(11); font.letterSpacing: 0; anchors.verticalCenter: parent.verticalCenter }
             Rectangle {
                 width: root.sz(70); height: root.sz(5); radius: height / 2; color: root.track; anchors.verticalCenter: parent.verticalCenter
                 Rectangle { width: Math.max(parent.height, parent.width * root.shownV); height: parent.height; radius: height / 2; color: root.lit }
             }
-            WLbl { b: root; text: root.m.t; font.pixelSize: root.sz(15); font.weight: Font.Medium; anchors.verticalCenter: parent.verticalCenter }
+            WLbl { b: root; text: root.m.t; font.pixelSize: root.fz(15); font.weight: Font.Medium; anchors.verticalCenter: parent.verticalCenter }
         }
     }
     // ---- number
@@ -229,10 +229,10 @@ WBase {
             spacing: 0
             Row {
                 spacing: root.sz(8)
-                WIco { b: root; color: root.lit; text: root.glyph(root.m.ic); font.pixelSize: root.sz(18); anchors.verticalCenter: parent.verticalCenter }
-                WLbl { b: root; visible: root.showName; text: root.m.n; color: root.dim; font.pixelSize: root.sz(11); font.letterSpacing: 0; anchors.verticalCenter: parent.verticalCenter }
+                WIco { b: root; color: root.lit; text: root.glyph(root.m.ic); font.pixelSize: root.fz(18); anchors.verticalCenter: parent.verticalCenter }
+                WLbl { b: root; visible: root.showName; text: root.m.n; color: root.dim; font.pixelSize: root.fz(11); font.letterSpacing: 0; anchors.verticalCenter: parent.verticalCenter }
             }
-            WLbl { b: root; text: root.m.t; font.pixelSize: root.sz(54); font.weight: Font.Light; color: root.lit }
+            WLbl { b: root; text: root.m.t; font.pixelSize: root.fz(54); font.weight: Font.Light; color: root.lit }
         }
     }
     // ---- history (the last 30 readings as little bars)
@@ -242,9 +242,9 @@ WBase {
             spacing: root.sz(6)
             Row {
                 spacing: root.sz(8)
-                WIco { b: root; color: root.lit; text: root.glyph(root.m.ic); font.pixelSize: root.sz(16); anchors.verticalCenter: parent.verticalCenter }
-                WLbl { b: root; visible: root.showName; text: root.m.n; color: root.dim; font.pixelSize: root.sz(11); font.letterSpacing: 0; anchors.verticalCenter: parent.verticalCenter }
-                WLbl { b: root; text: root.m.t; font.pixelSize: root.sz(16); font.weight: Font.Medium; anchors.verticalCenter: parent.verticalCenter }
+                WIco { b: root; color: root.lit; text: root.glyph(root.m.ic); font.pixelSize: root.fz(16); anchors.verticalCenter: parent.verticalCenter }
+                WLbl { b: root; visible: root.showName; text: root.m.n; color: root.dim; font.pixelSize: root.fz(11); font.letterSpacing: 0; anchors.verticalCenter: parent.verticalCenter }
+                WLbl { b: root; text: root.m.t; font.pixelSize: root.fz(16); font.weight: Font.Medium; anchors.verticalCenter: parent.verticalCenter }
             }
             Row {
                 id: hrow

@@ -54,13 +54,13 @@ WBase {
         id: cardC
         Column {
             spacing: root.sz(1)
-            WLbl { b: root; text: root.charging ? "Charging" : "Battery"; color: root.lit; font.pixelSize: root.sz(11); font.letterSpacing: 0; font.weight: Font.Medium }
+            WLbl { b: root; text: root.charging ? "Charging" : "Battery"; color: root.lit; font.pixelSize: root.fz(11); font.letterSpacing: 0; font.weight: Font.Medium }
             Row {
                 spacing: root.sz(8)
-                WLbl { b: root; text: root.headline; font.pixelSize: root.sz(34); font.weight: Font.Light }
-                WLbl { b: root; text: root.caption; color: root.dim; font.pixelSize: root.sz(13); anchors.baseline: parent.children[0].baseline }
+                WLbl { b: root; text: root.headline; font.pixelSize: root.fz(34); font.weight: Font.Light }
+                WLbl { b: root; text: root.caption; color: root.dim; font.pixelSize: root.fz(13); anchors.baseline: parent.children[0].baseline }
             }
-            WLbl { b: root; visible: text !== ""; text: root.extra; color: root.dim; font.pixelSize: root.sz(12) }
+            WLbl { b: root; visible: text !== ""; text: root.extra; color: root.dim; font.pixelSize: root.fz(12) }
         }
     }
     // one line: icon, "2h 09m left", the charge and watts
@@ -68,9 +68,9 @@ WBase {
         id: lineC
         Row {
             spacing: root.sz(8)
-            WIco { b: root; text: root.glyph(root.icon); color: root.lit; font.pixelSize: root.sz(18); anchors.verticalCenter: parent.verticalCenter }
-            WLbl { b: root; text: root.headline + (root.caption !== "" ? " " + root.caption : ""); font.pixelSize: root.sz(16); font.weight: Font.Medium; anchors.verticalCenter: parent.verticalCenter }
-            WLbl { b: root; visible: text !== ""; text: root.extra; color: root.dim; font.pixelSize: root.sz(13); anchors.verticalCenter: parent.verticalCenter }
+            WIco { b: root; text: root.glyph(root.icon); color: root.lit; font.pixelSize: root.fz(18); anchors.verticalCenter: parent.verticalCenter }
+            WLbl { b: root; text: root.headline + (root.caption !== "" ? " " + root.caption : ""); font.pixelSize: root.fz(16); font.weight: Font.Medium; anchors.verticalCenter: parent.verticalCenter }
+            WLbl { b: root; visible: text !== ""; text: root.extra; color: root.dim; font.pixelSize: root.fz(13); anchors.verticalCenter: parent.verticalCenter }
         }
     }
     // ring: the charge as a ring, the time beside it
@@ -98,13 +98,13 @@ WBase {
                         if (frac > 0) { ctx.strokeStyle = c1; ctx.beginPath(); ctx.arc(r, r, r - lw, -1.5708, -1.5708 + 6.2832 * frac); ctx.stroke() }
                     }
                 }
-                WLbl { b: root; anchors.centerIn: parent; text: root.hasBat ? root.pct + "%" : "AC"; font.pixelSize: root.sz(14); font.weight: Font.Medium }
+                WLbl { b: root; anchors.centerIn: parent; text: root.hasBat ? root.pct + "%" : "AC"; font.pixelSize: root.fz(14); font.weight: Font.Medium }
             }
             Column {
                 anchors.verticalCenter: parent.verticalCenter
                 spacing: 0
-                WLbl { b: root; text: root.headline; font.pixelSize: root.sz(24); font.weight: Font.Light }
-                WLbl { b: root; text: root.caption + (root.showW ? "  ·  " + root.watts.toFixed(1) + " W" : ""); color: root.dim; font.pixelSize: root.sz(12) }
+                WLbl { b: root; text: root.headline; font.pixelSize: root.fz(24); font.weight: Font.Light }
+                WLbl { b: root; text: root.caption + (root.showW ? "  ·  " + root.watts.toFixed(1) + " W" : ""); color: root.dim; font.pixelSize: root.fz(12) }
             }
         }
     }
@@ -117,19 +117,19 @@ WBase {
             Row {
                 id: top
                 spacing: root.sz(8)
-                WLbl { b: root; text: root.headline; font.pixelSize: root.sz(20); font.weight: Font.Medium }
-                WLbl { b: root; text: root.caption; color: root.dim; font.pixelSize: root.sz(12); anchors.baseline: parent.children[0].baseline }
+                WLbl { b: root; text: root.headline; font.pixelSize: root.fz(20); font.weight: Font.Medium }
+                WLbl { b: root; text: root.caption; color: root.dim; font.pixelSize: root.fz(12); anchors.baseline: parent.children[0].baseline }
             }
             Rectangle {
                 width: parent.width; height: root.sz(6); radius: height / 2; color: root.track
                 Rectangle { width: Math.max(parent.height, parent.width * root.clamp01(root.pct / 100)); height: parent.height; radius: height / 2; color: root.lit }
             }
-            WLbl { b: root; visible: text !== ""; text: root.extra; color: root.dim; font.pixelSize: root.sz(11) }
+            WLbl { b: root; visible: text !== ""; text: root.extra; color: root.dim; font.pixelSize: root.fz(11) }
         }
     }
     // minimal: just the time
     Component {
         id: minC
-        WLbl { b: root; text: root.headline; font.pixelSize: root.sz(22); font.weight: Font.Medium }
+        WLbl { b: root; text: root.headline; font.pixelSize: root.fz(22); font.weight: Font.Medium }
     }
 }

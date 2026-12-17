@@ -11,6 +11,8 @@ hl.on("hyprland.start", function()
     -- launcher need to know which Wayland session this is
     hl.exec_cmd("dbus-update-activation-environment --systemd WAYLAND_DISPLAY XDG_CURRENT_DESKTOP XDG_SESSION_TYPE XDG_SESSION_DESKTOP HYPRLAND_INSTANCE_SIGNATURE QT_QPA_PLATFORMTHEME &")
     hl.exec_cmd("mkdir -p ~/.cache/island ~/.local/state/island")
+    -- progress bar while the island loads (quickshell/splash); the island says when it is done
+    hl.exec_cmd(rice .. "/scripts/load-overlay.sh start login &")
 
     -- notifications: the island is the notification daemon now (quickshell/island/Notifs.qml), so no dunst/mako.
     -- start-shell.sh island frees org.freedesktop.Notifications (scripts/notif-guard.sh) right before the island starts

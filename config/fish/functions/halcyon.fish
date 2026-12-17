@@ -1,9 +1,9 @@
 function halcyon --description 'Open and control the Halcyon desktop from a terminal'
     # halcyon <command>: runs the same thing as the app menu's ">" commands and the keybinds, through the island's IPC.
     # Installed to ~/.config/fish/functions/halcyon.fish by install.sh / update.sh (scripts/user-setup.sh fish-commands).
-    set -l names launcher settings builder desktop-edit lock-desktop-edit bar wallpaper-gallery startup-view splash weekly-sky focus-graph tour calendar notifications clear-notifications dnd cheatsheet power-menu quick-terminal overview gaming-mode caffeine lock theme reload notes notes-all clipboard screenshot screen-record extra-dim games study
-    set -l calls launcher settings builder desktopedit lockdesktopedit bar gallery startup splash weeklysky focusgraph tour calendar notifcenter clearnotifs dnd cheatsheet power quickterm overview gaming caffeine lock theme reload notes notesAll clipboard screenshot record extradim gamecenter study
-    set -l what "app menu and commands" "Settings" "the builders: Bar, Desktop, Widgets (and the lock screen side) and Notifications, one window with a tab for each" "place the widgets right on the desktop" "lock screen: place its widgets right on the screen" "top bar on / off (toggle)" "wallpaper gallery" "startup and processes" "play the login splash (moving stars and the sparkle)" "your week as stars: focus, tasks, events (save it as a picture)" "focus streak: flame, today, 14 days, 12 weeks, milestones, start a session" "guided tour (replay)" "Google Calendar" "notification centre" "remove all notifications" "do not disturb (toggle)" "shortcuts tree" "power menu" "pop-out terminal" "workspace tree" "gaming mode (toggle)" "keep the screen awake (toggle)" "lock the screen" "light / dark theme (toggle)" "reload the island and Hyprland" "new-note panel on the side (type, Enter saves)" "all notes: search, pin, tick off" "clipboard history: search, click to copy it back" "screenshot panel: region, window, full screen" "screen recorder (toggle)" "extra dim screen (toggle)" "game center: your games, Proton versions, system check" "study center: ask your PDFs and notes, summaries, quizzes, flashcards"
+    set -l names launcher settings builder desktop-edit lock-desktop-edit bar wallpaper-gallery startup-view splash weekly-sky focus-graph tour calendar notifications clear-notifications dnd cheatsheet power-menu quick-terminal overview gaming-mode caffeine lock theme reload notes notes-all clipboard screenshot screen-record extra-dim games
+    set -l calls launcher settings builder desktopedit lockdesktopedit bar gallery startup splash weeklysky focusgraph tour calendar notifcenter clearnotifs dnd cheatsheet power quickterm overview gaming caffeine lock theme reload notes notesAll clipboard screenshot record extradim gamecenter
+    set -l what "app menu and commands" "Settings" "the builders: Bar, Desktop, Widgets (and the lock screen side) and Notifications, one window with a tab for each" "place the widgets right on the desktop" "lock screen: place its widgets right on the screen" "top bar on / off (toggle)" "wallpaper gallery" "startup and processes" "play the login splash (moving stars and the sparkle)" "your week as stars: focus, tasks, events (save it as a picture)" "focus streak: flame, today, 14 days, 12 weeks, milestones, start a session" "guided tour (replay)" "Google Calendar" "notification centre" "remove all notifications" "do not disturb (toggle)" "shortcuts tree" "power menu" "pop-out terminal" "workspace tree" "gaming mode (toggle)" "keep the screen awake (toggle)" "lock the screen" "light / dark theme (toggle)" "reload the island and Hyprland" "new-note panel on the side (type, Enter saves)" "all notes: search, pin, tick off" "clipboard history: search, click to copy it back" "screenshot panel: region, window, full screen" "screen recorder (toggle)" "extra dim screen (toggle)" "game center: your games, Proton versions, system check"
 
     if test (count $argv) -eq 0; or contains -- $argv[1] -h --help help
         echo "Usage: halcyon <command>"
@@ -16,7 +16,6 @@ function halcyon --description 'Open and control the Halcyon desktop from a term
         printf "  %-20s %s\n" "shot" "shot region|window|full [copy|save|both]: take it now, no panel (works without the island)"
         printf "  %-20s %s\n" "clip" "clip list|status|clear: the clipboard history from a terminal"
         printf "  %-20s %s\n" "luna" "Luna window; luna list|show|new|chat: your saved chats from a terminal"
-        printf "  %-20s %s\n" "study" "Study Center window; study add|ask|list|remove|make: your files from a terminal"
         printf "  %-20s %s\n" "music" "lyrics and queue panel (music lyrics | music queue to pick the tab)"
         printf "  %-20s %s\n" "lyrics" "print the lyrics of what plays, in the terminal (any source: .lrc file, lrclib.net, lyrics.ovh, spotify_player)"
         printf "  %-20s %s\n" "queue" "print what plays next, in the terminal"
@@ -53,11 +52,6 @@ function halcyon --description 'Open and control the Halcyon desktop from a term
     test (count $argv) -gt 1; and set rest $argv[2..-1]
     if test "$argv[1]" = shot
         python3 $HOME/.config/Halcyon/scripts/halcyon-shot.py $rest
-        return $status
-    end
-    # halcyon study = the window; halcyon study add notes.pdf / ask "..." / list / make cards: the library from a terminal
-    if test "$argv[1]" = study; and test (count $rest) -gt 0
-        python3 $HOME/.config/Halcyon/scripts/halcyon-study.py $rest
         return $status
     end
     # halcyon luna = the window; halcyon luna list / show ID / new / chat ID -- "...": the saved chats from a terminal

@@ -21,8 +21,8 @@ Item {
         return out
     }
 
-    component Sep: Text { width: lay.formW; height: 22; text: lay.dashes; color: Qt.alpha(lay.pal.muted, 0.45); font.family: lay.pal.mono; font.pixelSize: lay.fs; elide: Text.ElideRight; verticalAlignment: Text.AlignVCenter }
-    component Lab: Text { width: lay.labW; color: lay.pal.muted; font.family: lay.pal.mono; font.pixelSize: lay.fs }
+    component Sep: Text { renderType: Text.QtRendering; font.hintingPreference: Font.PreferNoHinting;  width: lay.formW; height: 22; text: lay.dashes; color: Qt.alpha(lay.pal.muted, 0.45); font.family: lay.pal.mono; font.pixelSize: lay.fs; elide: Text.ElideRight; verticalAlignment: Text.AlignVCenter }
+    component Lab: Text { renderType: Text.QtRendering; font.hintingPreference: Font.PreferNoHinting;  width: lay.labW; color: lay.pal.muted; font.family: lay.pal.mono; font.pixelSize: lay.fs }
 
     // the form
     Column {
@@ -36,7 +36,7 @@ Item {
             visible: host.pClock || host.pDate
             height: lay.fs * 1.9
             Lab { text: "time"; anchors.verticalCenter: parent.verticalCenter }
-            Text {
+            Text { renderType: Text.QtRendering; font.hintingPreference: Font.PreferNoHinting; 
                 anchors.verticalCenter: parent.verticalCenter
                 text: (host.pClock ? host.timeText + (host.ampm !== "" ? " " + host.ampm.toLowerCase() : "") : "") + (host.pClock && host.pDate ? "   " : "") + (host.pDate ? host.dateText.toLowerCase() : "")
                 color: lay.pal.text; font.family: lay.pal.mono; font.pixelSize: lay.fs
@@ -58,7 +58,7 @@ Item {
                         readonly property bool sel: modelData.i === host.userIdx
                         width: Math.max(lay.cw * 18, nm.width + lay.cw * 4); height: lay.fs * 1.7
                         color: sel ? Qt.alpha(lay.pal.accent, 0.2) : (uma.containsMouse ? Qt.alpha(lay.pal.text, 0.06) : "transparent")
-                        Text {
+                        Text { renderType: Text.QtRendering; font.hintingPreference: Font.PreferNoHinting; 
                             id: nm
                             x: lay.cw; anchors.verticalCenter: parent.verticalCenter
                             text: (sel ? "> " : "  ") + modelData.label
@@ -69,7 +69,7 @@ Item {
                         MouseArea { id: uma; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; enabled: host.interactive; onClicked: host.userPick(modelData.i) }
                     }
                 }
-                Text {
+                Text { renderType: Text.QtRendering; font.hintingPreference: Font.PreferNoHinting; 
                     visible: (host.users || []).length <= 1 && host.canSwitchMenu
                     text: "  switch user  ▾"; color: swMa.containsMouse ? lay.pal.text : lay.pal.muted
                     font.family: lay.pal.mono; font.pixelSize: lay.fs - 1
@@ -87,11 +87,11 @@ Item {
             Row {
                 anchors.verticalCenter: parent.verticalCenter
                 spacing: 0
-                Text { text: "< "; color: pma.containsMouse ? lay.pal.accent : lay.pal.muted; font.family: lay.pal.mono; font.pixelSize: lay.fs
+                Text { renderType: Text.QtRendering; font.hintingPreference: Font.PreferNoHinting;  text: "< "; color: pma.containsMouse ? lay.pal.accent : lay.pal.muted; font.family: lay.pal.mono; font.pixelSize: lay.fs
                     MouseArea { id: pma; anchors.fill: parent; anchors.margins: -6; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; enabled: host.interactive && host.sessionCount > 1; onClicked: host.sessionStep(-1) } }
-                Text { text: host.sessionName.toLowerCase(); color: lay.pal.text; opacity: 1 - 0.8 * host.sspin; font.family: lay.pal.mono; font.pixelSize: lay.fs
+                Text { renderType: Text.QtRendering; font.hintingPreference: Font.PreferNoHinting;  text: host.sessionName.toLowerCase(); color: lay.pal.text; opacity: 1 - 0.8 * host.sspin; font.family: lay.pal.mono; font.pixelSize: lay.fs
                     MouseArea { anchors.fill: parent; anchors.margins: -4; cursorShape: Qt.PointingHandCursor; enabled: host.interactive && host.sessionCount > 1; onClicked: host.menuToggle("session") } }
-                Text { text: " >"; color: nma.containsMouse ? lay.pal.accent : lay.pal.muted; font.family: lay.pal.mono; font.pixelSize: lay.fs
+                Text { renderType: Text.QtRendering; font.hintingPreference: Font.PreferNoHinting;  text: " >"; color: nma.containsMouse ? lay.pal.accent : lay.pal.muted; font.family: lay.pal.mono; font.pixelSize: lay.fs
                     MouseArea { id: nma; anchors.fill: parent; anchors.margins: -6; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; enabled: host.interactive && host.sessionCount > 1; onClicked: host.sessionStep(1) } }
             }
         }
@@ -105,12 +105,12 @@ Item {
         Row {
             height: lay.fs * 1.7
             Lab { text: "" }
-            Text { width: lay.formW - lay.labW; elide: Text.ElideRight; text: host.line; color: host.lineColor; font.family: lay.pal.mono; font.pixelSize: lay.fs - 1; anchors.verticalCenter: parent.verticalCenter }
+            Text { renderType: Text.QtRendering; font.hintingPreference: Font.PreferNoHinting;  width: lay.formW - lay.labW; elide: Text.ElideRight; text: host.line; color: host.lineColor; font.family: lay.pal.mono; font.pixelSize: lay.fs - 1; anchors.verticalCenter: parent.verticalCenter }
         }
         Sep { visible: host.pKeyboard || host.pWifi || host.pBattery }
-        Row { visible: host.pKeyboard; height: lay.fs * 1.6; Lab { text: "keys" } Text { text: host.kbText; color: lay.pal.muted; font.family: lay.pal.mono; font.pixelSize: lay.fs } }
-        Row { visible: host.pWifi; height: lay.fs * 1.6; Lab { text: "net" } Text { text: host.wifiName; color: lay.pal.muted; font.family: lay.pal.mono; font.pixelSize: lay.fs } }
-        Row { visible: host.pBattery; height: lay.fs * 1.6; Lab { text: "power" } Text { text: host.batText; color: host.batLow ? lay.pal.bad : lay.pal.muted; font.family: lay.pal.mono; font.pixelSize: lay.fs } }
+        Row { visible: host.pKeyboard; height: lay.fs * 1.6; Lab { text: "keys" } Text { renderType: Text.QtRendering; font.hintingPreference: Font.PreferNoHinting;  text: host.kbText; color: lay.pal.muted; font.family: lay.pal.mono; font.pixelSize: lay.fs } }
+        Row { visible: host.pWifi; height: lay.fs * 1.6; Lab { text: "net" } Text { renderType: Text.QtRendering; font.hintingPreference: Font.PreferNoHinting;  text: host.wifiName; color: lay.pal.muted; font.family: lay.pal.mono; font.pixelSize: lay.fs } }
+        Row { visible: host.pBattery; height: lay.fs * 1.6; Lab { text: "power" } Text { renderType: Text.QtRendering; font.hintingPreference: Font.PreferNoHinting;  text: host.batText; color: host.batLow ? lay.pal.bad : lay.pal.muted; font.family: lay.pal.mono; font.pixelSize: lay.fs } }
     }
 
     // the key hints; the words can be clicked too
@@ -119,11 +119,11 @@ Item {
         anchors.left: parent.left; anchors.leftMargin: lay.m * 1.6
         anchors.bottom: parent.bottom; anchors.bottomMargin: lay.m * 0.8
         spacing: lay.cw * 3
-        Text { visible: (host.users || []).length > 1; text: "←/→ user"; color: lay.pal.muted; font.family: lay.pal.mono; font.pixelSize: lay.fs - 2 }
-        Text { visible: host.sessionCount > 1; text: "tab session"; color: lay.pal.muted; font.family: lay.pal.mono; font.pixelSize: lay.fs - 2 }
+        Text { renderType: Text.QtRendering; font.hintingPreference: Font.PreferNoHinting;  visible: (host.users || []).length > 1; text: "←/→ user"; color: lay.pal.muted; font.family: lay.pal.mono; font.pixelSize: lay.fs - 2 }
+        Text { renderType: Text.QtRendering; font.hintingPreference: Font.PreferNoHinting;  visible: host.sessionCount > 1; text: "tab session"; color: lay.pal.muted; font.family: lay.pal.mono; font.pixelSize: lay.fs - 2 }
         Repeater {
             model: host.pPower ? [ { k: "F1", t: "Sleep", w: "sleep" }, { k: "F2", t: "Restart", w: "restart" }, { k: "F3", t: "Shut down", w: "shut down" } ] : []
-            delegate: Text {
+            delegate: Text { renderType: Text.QtRendering; font.hintingPreference: Font.PreferNoHinting; 
                 required property var modelData
                 text: host.powerAsk === modelData.t ? (modelData.k + " " + modelData.w + "? again") : (modelData.k + " " + modelData.w)
                 color: host.powerAsk === modelData.t ? lay.pal.bad : (hma.containsMouse ? lay.pal.text : lay.pal.muted)

@@ -12,9 +12,11 @@ Text { font.hintingPreference: Font.PreferNoHinting;
     color: b ? b.fg : "#dcdde8"
     font.family: b ? b.face : "sans-serif"
     font.kerning: true
+    font.weight: (b && !b.boxed) ? Font.Medium : Font.Normal
     font.preferShaping: true
     renderType: Text.QtRendering
     renderTypeQuality: Text.VeryHighRenderTypeQuality
-    style: (b && !b.boxed && b.outlineColor.a > 0.04) ? Text.Outline : Text.Normal
+    // (was Text.Outline: eight shifted copies that smeared every small letter. A single offset copy keeps the edge crisp and still lifts the text off the wallpaper)
+    style: (b && !b.boxed && b.outlineColor.a > 0.04) ? Text.Raised : Text.Normal
     styleColor: b ? b.outlineColor : "transparent"
 }

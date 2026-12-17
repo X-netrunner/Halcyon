@@ -39,6 +39,13 @@ Scope {
     property string surfaceStyle: "tint"
     onSurfaceStyleChanged: refresh()
     readonly property bool solid: !light && (surfaceStyle === "matte" || surfaceStyle === "black")
+    // what the terminals (and every app themed from ansi.env) should use as their background: scripts/term-colors.sh reads this flag.
+    // Pitch black / Matte black only exist in the dark theme, so the light theme always says "tint".
+    readonly property string termSurface: light ? "tint" : surfaceStyle
+    onTermSurfaceChanged: {
+        Quickshell.execDetached(["sh", "-c", "d=\"$HOME/.local/state/island\"; mkdir -p \"$d\" && printf '%s\\n' \"$1\" > \"$d/term-surface\"", "sh", termSurface])
+        termColors.restart()                            // 400 ms later: the flag file above is written by then
+    }
     Component.onCompleted: refresh()
 
     // what `hx palette` last wrote (dark)

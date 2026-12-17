@@ -16,6 +16,8 @@ Item {
     // secure / relaxed (and any non-flagship mode): the user's profile picture as a constellation (`hx stars`, owned by shell.qml)
     property var avatarStars: null
     property bool profileStars: true
+    property bool art: true            // the constellation (your picture / shield / dragon); off = only the drifting dots
+    property real speed: 1             // how fast the dots drift (1 = as before)
     property bool paused: false        // freeze the animation clocks (e.g. while the page above scrolls); nothing is torn down
     readonly property bool flagship: mode === "lockdown" || mode === "stealth"
     clip: true
@@ -24,9 +26,10 @@ Item {
     // seconds of drifting so far: accumulated per frame and kept while hidden, so the dots carry on from where they were
     // (restarting a NumberAnimation put every dot back at its starting place each time the box opened)
     property real tt: 0
-    FrameAnimation { running: root.live && !root.paused; onTriggered: root.tt += Math.min(frameTime, 0.1) }
+    FrameAnimation { running: root.live && !root.paused; onTriggered: root.tt += Math.min(frameTime, 0.1) * root.speed }
 
     ModeArt {
+        visible: root.art
         anchors.fill: parent
         anchors.leftMargin: root.artShift
         anchors.rightMargin: -root.artShift

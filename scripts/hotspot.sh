@@ -50,6 +50,12 @@ on() {
   [ -n "$dev" ] || { bad "no Wi-Fi adapter found"; exit 1; }
   if [ "${#PASS}" -lt 8 ]; then bad "the hotspot password needs at least 8 characters (HOTSPOT_PASS)"; exit 1; fi
   if is_on; then good "the hotspot is already on: SSID $SSID"; return 0; fi
+  # NetworkManager needs dnsmasq to hand addresses to the devices that join
+  command -v dnsmasq >/dev/null 2>&1 || [ -x /usr/sbin/dnsmasq ] || { bad "dnsmasq is not installed, the hotspot cannot start (sudo pacman -S dnsmasq)"; exit 1; }
+  nmcli radio wifi on >/dev/null 2>&1
+  if systemctl is-active --quiet ufw 2>/dev/null; then
+    warn "ufw is running: if devices join but get no address or internet, allow DHCP, DNS and forwarding on $dev"
+  fi
 
   if [ "$(sysctl -n net.ipv4.ip_forward 2>/dev/null)" = "0" ]; then
     warn "IP forwarding is off (secure / lockdown mode): clients may not get internet through the hotspot."
@@ -60,11 +66,12 @@ on() {
   if nmcli -t -f NAME connection show 2>/dev/null | grep -qxF "$CON"; then nmcli connection delete "$CON" >/dev/null 2>&1; fi
 
   # NetworkManager drops a normal Wi-Fi connection on the same adapter while the hotspot runs
-  if nmcli device wifi hotspot ifname "$dev" con-name "$CON" ssid "$SSID" password "$PASS" >/dev/null 2>&1; then
+  local err
+  if err=$(nmcli device wifi hotspot ifname "$dev" con-name "$CON" ssid "$SSID" password "$PASS" 2>&1); then
     nmcli connection modify "$CON" connection.autoconnect no >/dev/null 2>&1   # never starts by itself at boot
     good "hotspot on ($dev): SSID $SSID, password $PASS"
   else
-    bad "could not start the hotspot on $dev (Wi-Fi switched off? the adapter busy? try: nmcli radio wifi on)"
+    bad "could not start the hotspot on $dev: ${err##*$'\n'}"
     exit 1
   fi
 }

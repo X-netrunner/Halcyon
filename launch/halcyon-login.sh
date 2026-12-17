@@ -18,6 +18,15 @@ if [ "${HALCYON_FROM_GREETER:-}" = 1 ]; then
   rm -f "$state/lock-on-start"
   exec "$(dirname "$(readlink -f "$0")")/halcyon.sh"
 fi
+# Settings > System > Switch rice: another rice is active (scripts/rice-switch.sh made ~/.config/hypr/hyprland.* load it), so a
+# console / auto-login start runs THAT one, not Halcyon, and with no lock screen. `use-halcyon` (or the Halcyon login session) is the way back.
+active_rice="$(head -n1 "$HOME/.local/state/island/rice-active" 2>/dev/null)"
+if [ -n "$active_rice" ] && [ "$active_rice" != halcyon ]; then
+  rm -f "$state/lock-on-start"; unset HYPRLAND_CONFIG HALCYON_LOGIN_LOCK
+  echo "$(date '+%F %T')  halcyon-login.sh: rice '$active_rice' is active, starting Hyprland with ~/.config/hypr" >> "$state/launch.log"
+  if command -v start-hyprland >/dev/null 2>&1; then exec start-hyprland; fi
+  exec Hyprland
+fi
 # The boot splash is still on screen (Plymouth leaves its last frame until Hyprland draws, and the tty1 getty does not reset the
 # console): no cursor, no echo of keys pressed while it loads. text_console brings the text back before anything is printed.
 if [ -t 0 ]; then printf '\033[?25l'; stty -echo 2>/dev/null; fi

@@ -60,7 +60,7 @@ WBase {
     // measured outside the loader so implicitWidth never depends on the loaded item
     Row { id: slim; visible: false; spacing: root.sz(8); Repeater { model: root.toggles; delegate: Item { width: root.sz(40); height: 1 } } Item { visible: root.showVol; width: root.sz(110); height: 1 } Item { visible: root.showBri; width: root.sz(110); height: 1 } }
     Row { id: icons; visible: false; spacing: root.sz(10); Repeater { model: root.apps; delegate: Item { width: root.sz(36); height: 1 } } }
-    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; renderTypeQuality: Text.VeryHighRenderTypeQuality; id: cnt; visible: false; text: root.apps.length + (root.apps.length === 1 ? " app" : " apps") + " in the background"; font.pixelSize: root.sz(14); font.family: root.face }
+    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; renderTypeQuality: Text.VeryHighRenderTypeQuality; id: cnt; visible: false; text: root.apps.length + (root.apps.length === 1 ? " app" : " apps") + " in the background"; font.pixelSize: root.fz(14); font.family: root.face }
 
     function press(id) {
         if (!env) return
@@ -96,8 +96,8 @@ WBase {
                         border.width: 1; border.color: lit ? Qt.alpha(root.accent, 0.8) : Qt.alpha(root.fg, 0.1)
                         Column {
                             anchors.centerIn: parent; spacing: root.sz(4)
-                            WIco { b: root; anchors.horizontalCenter: parent.horizontalCenter; text: root.glyph(tile.modelData.i); color: tile.lit ? root.accent : root.dim; font.pixelSize: root.sz(24) }
-                            WLbl { b: root; anchors.horizontalCenter: parent.horizontalCenter; text: tile.modelData.n; font.pixelSize: root.sz(11.5) }
+                            WIco { b: root; anchors.horizontalCenter: parent.horizontalCenter; text: root.glyph(tile.modelData.i); color: tile.lit ? root.accent : root.dim; font.pixelSize: root.fz(24) }
+                            WLbl { b: root; anchors.horizontalCenter: parent.horizontalCenter; text: tile.modelData.n; font.pixelSize: root.fz(11.5) }
                         }
                         MouseArea { anchors.fill: parent; enabled: !root.editing; cursorShape: Qt.PointingHandCursor; onClicked: root.press(tile.modelData.id) }
                     }
@@ -122,7 +122,7 @@ WBase {
                     anchors.verticalCenter: parent.verticalCenter
                     color: lit ? Qt.alpha(root.accent, 0.26) : Qt.alpha(root.fg, 0.08)
                     border.width: 1; border.color: lit ? Qt.alpha(root.accent, 0.8) : Qt.alpha(root.fg, 0.1)
-                    WIco { b: root; anchors.centerIn: parent; text: root.glyph(sb.modelData.i); color: sb.lit ? root.accent : root.dim; font.pixelSize: root.sz(19) }
+                    WIco { b: root; anchors.centerIn: parent; text: root.glyph(sb.modelData.i); color: sb.lit ? root.accent : root.dim; font.pixelSize: root.fz(19) }
                     MouseArea { anchors.fill: parent; enabled: !root.editing; cursorShape: Qt.PointingHandCursor; onClicked: root.press(sb.modelData.id) }
                 }
             }
@@ -136,8 +136,8 @@ WBase {
         id: appListC
         Column {
             spacing: root.sz(8)
-            WLbl { b: root; width: root.boxW; horizontalAlignment: Text.AlignHCenter; text: "Background apps"; color: root.dim; font.pixelSize: root.sz(10); font.letterSpacing: 0 }
-            WLbl { b: root; width: root.boxW; horizontalAlignment: Text.AlignHCenter; visible: root.apps.length === 0; text: "Nothing is running in the background"; color: root.dim; font.pixelSize: root.sz(12) }
+            WLbl { b: root; width: root.boxW; horizontalAlignment: Text.AlignHCenter; text: "Background apps"; color: root.dim; font.pixelSize: root.fz(10); font.letterSpacing: 0 }
+            WLbl { b: root; width: root.boxW; horizontalAlignment: Text.AlignHCenter; visible: root.apps.length === 0; text: "Nothing is running in the background"; color: root.dim; font.pixelSize: root.fz(12) }
             Repeater {
                 model: root.apps
                 delegate: Rectangle {
@@ -153,7 +153,7 @@ WBase {
                         source: ar.modelData.icon
                         fillMode: Image.PreserveAspectFit; smooth: true
                     }
-                    WLbl { b: root; x: root.sz(44); y: 0; height: parent.height; verticalAlignment: Text.AlignVCenter; width: parent.width - root.sz(56); text: root.appName(ar.modelData); font.pixelSize: root.sz(13); elide: Text.ElideRight }
+                    WLbl { b: root; x: root.sz(44); y: 0; height: parent.height; verticalAlignment: Text.AlignVCenter; width: parent.width - root.sz(56); text: root.appName(ar.modelData); font.pixelSize: root.fz(13); elide: Text.ElideRight }
                     MouseArea { id: am; anchors.fill: parent; hoverEnabled: true; enabled: !root.editing; cursorShape: Qt.PointingHandCursor; onClicked: ar.modelData.activate() }
                 }
             }
@@ -164,7 +164,7 @@ WBase {
         id: iconsC
         Row {
             spacing: root.sz(10)
-            WLbl { b: root; height: root.sz(36); verticalAlignment: Text.AlignVCenter; visible: root.apps.length === 0; text: "No background apps"; color: root.dim; font.pixelSize: root.sz(12) }
+            WLbl { b: root; height: root.sz(36); verticalAlignment: Text.AlignVCenter; visible: root.apps.length === 0; text: "No background apps"; color: root.dim; font.pixelSize: root.fz(12) }
             Repeater {
                 model: root.apps
                 delegate: Rectangle {
@@ -183,8 +183,8 @@ WBase {
         id: countC
         Row {
             spacing: root.sz(8)
-            WIco { b: root; text: root.glyph(0xF0570); font.pixelSize: root.sz(20); anchors.verticalCenter: parent.verticalCenter }
-            WLbl { b: root; text: root.apps.length + (root.apps.length === 1 ? " app" : " apps") + " in the background"; font.pixelSize: root.sz(14); anchors.verticalCenter: parent.verticalCenter }
+            WIco { b: root; text: root.glyph(0xF0570); font.pixelSize: root.fz(20); anchors.verticalCenter: parent.verticalCenter }
+            WLbl { b: root; text: root.apps.length + (root.apps.length === 1 ? " app" : " apps") + " in the background"; font.pixelSize: root.fz(14); anchors.verticalCenter: parent.verticalCenter }
         }
     }
 }

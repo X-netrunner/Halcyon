@@ -121,7 +121,7 @@ WBase {
                         visible: cell.hasIcon
                         anchors.verticalCenter: parent.verticalCenter
                         text: root.glyph(cell.modelData.glyph)
-                        font.family: root.icons; font.pixelSize: root.sz(cell.st === "glow" ? 20 : 16)
+                        font.family: root.icons; font.pixelSize: root.fz(cell.st === "glow" ? 20 : 16)
                         color: cell.ink
                         scale: cell.st === "glow" && cell.cur ? 1.12 : 1
                         Behavior on scale { NumberAnimation { duration: 160; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
@@ -133,7 +133,7 @@ WBase {
                         anchors.verticalCenter: parent.verticalCenter
                         text: cell.modelData.label
                         color: cell.ink
-                        font.pixelSize: root.sz(13)
+                        font.pixelSize: root.fz(13)
                         font.weight: cell.cur ? Font.DemiBold : Font.Medium
                     }
                 }
@@ -144,7 +144,7 @@ WBase {
                     y: cell.st === "stack" ? (parent.height - height) / 2 : -height * 0.25
                     width: Math.max(height, bt.implicitWidth + root.sz(8)); height: root.sz(15); radius: height / 2
                     color: cell.cur && cell.filled ? root.fg : root.accent
-                    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; renderTypeQuality: Text.VeryHighRenderTypeQuality; id: bt; anchors.centerIn: parent; text: cell.n; font.pixelSize: root.sz(10); font.weight: Font.Medium; color: root.pal ? root.pal.bg : "black" }
+                    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; renderTypeQuality: Text.VeryHighRenderTypeQuality; id: bt; anchors.centerIn: parent; text: cell.n; font.pixelSize: root.fz(10); font.weight: Font.Medium; color: root.pal ? root.pal.bg : "black" }
                 }
                 MouseArea {
                     anchors.fill: parent

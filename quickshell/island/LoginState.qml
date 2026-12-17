@@ -7,6 +7,10 @@ import QtQuick
 QtObject {
     id: s
     property var pal
+    // the password box's fill: the host's own (the login manager gives one) or, from the plain desktop palette, its surface colour. Without this the box had NO colour
+    // on the lock screen (the desktop palette has no boxFill) and showed up plain white, with the white dots typed into it invisible.
+    readonly property color boxFill: pal && pal.boxFill !== undefined ? pal.boxFill
+        : (pal && pal.surface !== undefined ? Qt.alpha(pal.surface, 0.85) : "#33000000")
     property string layout: "classic"
     property var parts: ({})                 // { clock, date, avatar, session, power, wifi, battery, keyboard, fingerprint } booleans
     property var items: []                   // "Your own" layout only: the cleaned list of pieces (LoginLayouts.js cleanItems), each { id, kind, x, y, scale, ... }
@@ -15,6 +19,12 @@ QtObject {
     property real viewScale: 1               // editing only: how much the builder shrinks the screen (outlines and grips are drawn bigger by 1 / this, so they stay readable)
     property real clockScale: 1.0            // 0.6 .. 1.5
     property real dim: 0                     // 0 .. 0.9: the theme colour laid over the background under the layout
+    property string pulseStyle: "soft"       // what leaves the password box when you type: soft | beat | glow | ring | off (TypePulse.qml)
+    property real pulseStrength: 1
+    property real pulseReach: 1
+    property real pulseSpeed: 1
+    property string pulseColor: "accent"     // accent | text (the theme's white or black)
+    property bool pulseDemo: false           // the builder's preview: a pulse can be fired by hand
     property bool interactive: true          // false in the builder's preview: nothing takes the keyboard
     // time
     property var now: new Date()
@@ -55,6 +65,18 @@ QtObject {
     property bool batLow: false
     property string kbText: ""
     property string sysmode: ""
+    // the Glance layout (LoginGlance.qml): its options (LoginLayouts.js glance()) and the facts only it draws. All default to "nothing", so a host that never fills them in (the login manager) is unchanged.
+    property var glance: ({ style: "centre", chips: "chips", power: "bar", clock: "stacked", media: true, notes: true, rest: 25, message: "" })
+    property bool batCharging: false
+    property string btText: ""               // "" = unknown / off: no chip
+    property int notifCount: 0               // a COUNT only, never the text of a notification
+    property bool hasMedia: false
+    property string mediaTitle: ""
+    property string mediaArtist: ""
+    property string mediaArt: ""             // a file path or "" (the shell hands over a local file only)
+    property bool mediaPlaying: false
+    property real mediaProgress: 0           // 0 .. 1
+    signal mediaAct(string what)             // "prev" | "toggle" | "next": the host maps it to its own player
     // lists (the host's "Switch user" / desktop lists)
     property string menu: ""                 // "" | user | session
     property string menuTitle: ""

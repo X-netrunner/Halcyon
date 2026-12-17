@@ -56,13 +56,13 @@ WBase {
         Row {
             id: head
             spacing: root.sz(8)
-            WLbl { b: root; text: Qt.formatDate(root.now, "MMMM"); font.pixelSize: root.sz(16); font.weight: Font.Medium }
-            WLbl { b: root; text: Qt.formatDate(root.now, "yyyy"); color: root.dim; font.pixelSize: root.sz(16) }
+            WLbl { b: root; text: Qt.formatDate(root.now, "MMMM"); font.pixelSize: root.fz(16); font.weight: Font.Medium }
+            WLbl { b: root; text: Qt.formatDate(root.now, "yyyy"); color: root.dim; font.pixelSize: root.fz(16) }
         }
         Row {
             visible: root.isGrid
             Item { visible: root.wk; width: root.wk ? root.cw : 0; height: 1 }
-            Repeater { model: root.names; delegate: WLbl { required property string modelData; b: root; width: root.cw; horizontalAlignment: Text.AlignHCenter; text: modelData; color: root.dim; font.pixelSize: root.sz(root.style === "mini" ? 9 : 11); font.weight: Font.Medium } }
+            Repeater { model: root.names; delegate: WLbl { required property string modelData; b: root; width: root.cw; horizontalAlignment: Text.AlignHCenter; text: modelData; color: root.dim; font.pixelSize: root.fz(root.style === "mini" ? 9 : 11); font.weight: Font.Medium } }
         }
         Grid {
             columns: root.wk && root.isGrid ? 8 : 7
@@ -94,7 +94,7 @@ WBase {
                         anchors.centerIn: parent
                         text: parent.isWk ? (parent.rowc ? parent.rowc.wk : "") : (parent.c ? parent.c.d : "")
                         color: parent.isWk ? Qt.alpha(root.dim, 0.7) : ((parent.c && parent.c.today) ? (root.pal ? root.pal.bg : "black") : ((parent.c && parent.c.cur) ? root.fg : Qt.alpha(root.dim, 0.5)))
-                        font.pixelSize: root.sz(parent.isWk ? 10 : (root.style === "mini" ? 10 : 13))
+                        font.pixelSize: root.fz(parent.isWk ? 10 : (root.style === "mini" ? 10 : 13))
                         font.weight: (parent.c && parent.c.today) ? Font.DemiBold : Font.Normal
                     }
                 }

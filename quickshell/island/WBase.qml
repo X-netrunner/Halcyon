@@ -36,7 +36,8 @@ Item {
         var v = (w && w.opts) ? w.opts[k] : undefined
         return v === undefined ? d : v
     }
-    function sz(n) { return Math.round(n * fs) }           // a text size, scaled by the look's text size
+    function sz(n) { return Math.round(n * fs) }           // a size, scaled by the look's text size
+    function fz(n) { return Math.round((n < 13 ? Math.max(n, 12.5) : n) * fs) }     // a FONT size: the same, but nothing is drawn smaller than 12.5 px (labels of 10 and 11 px were unreadable straight on a wallpaper)
     function glyph(cp) { return String.fromCodePoint(cp) }
     function clamp01(v) { return Math.max(0, Math.min(1, v)) }
     // colour of a value that can be too high / too low: the lit colour, turning amber then red

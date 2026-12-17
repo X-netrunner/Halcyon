@@ -15,7 +15,7 @@ ColumnLayout {
         { n: "Notes", d: "overview, task sorting, long-note summaries, picture descriptions" },
         { n: "Chat", d: "the `ai` chat and the AI chatbox with every provider (Luna, Ollama and the hosted ones)" },
         { n: "Launcher", d: ">ask and >do, the clipboard and lyrics helpers" },
-        { n: "Luna and the Study Center", d: "their answers and chats" },
+        { n: "Luna", d: "their answers and chats" },
         { n: "Advisor and error explainer", d: "the AI / LLM advisor and the explanations of failed services" },
         { n: "Antivirus alert review", d: "the analyzer is stopped; the antivirus itself keeps protecting" },
         { n: "Security and Firewall centers", d: "their Ask boxes; the firewall keeps protecting" }

@@ -1,0 +1,14 @@
+#!/bin/sh
+# greeter-compositor: what greetd runs for the login screen. Hyprland (tap-to-click works), and cage if Hyprland cannot be used.
+d=/usr/local/share/halcyon-greeter
+if command -v start-hyprland >/dev/null 2>&1 && Hyprland --verify-config -c "$d/greeter-hypr.lua" >/dev/null 2>&1; then
+  t0=$(date +%s)
+  start-hyprland -- -c "$d/greeter-hypr.lua"
+  rc=$?
+  # a normal login, or a crash after it was up for a while: greetd takes it from here
+  { [ "$rc" = 0 ] || [ $(( $(date +%s) - t0 )) -ge 10 ]; } && exit "$rc"
+  echo "greeter-compositor: Hyprland failed (exit $rc), using cage" >&2
+else
+  echo "greeter-compositor: Hyprland cannot be used here, using cage (no tap-to-click)" >&2
+fi
+exec cage -s -d -m last -- quickshell -p "$d"

@@ -59,9 +59,9 @@ WBase {
         id: whisperC
         Column {
             spacing: root.sz(6)
-            WLbl { b: root; anchors.horizontalCenter: parent.horizontalCenter; text: root.temp; font.pixelSize: root.sz(64); font.weight: Font.ExtraLight }
+            WLbl { b: root; anchors.horizontalCenter: parent.horizontalCenter; text: root.temp; font.pixelSize: root.fz(64); font.weight: Font.Light }
             Rectangle { anchors.horizontalCenter: parent.horizontalCenter; width: root.sz(28); height: 1; color: Qt.alpha(root.accent, 0.75) }
-            WLbl { b: root; anchors.horizontalCenter: parent.horizontalCenter; text: root.desc.toLowerCase(); color: root.dim; font.pixelSize: root.sz(12); font.letterSpacing: 0 }
+            WLbl { b: root; anchors.horizontalCenter: parent.horizontalCenter; text: root.desc.toLowerCase(); color: root.dim; font.pixelSize: root.fz(12); font.letterSpacing: 0 }
         }
     }
 
@@ -69,13 +69,13 @@ WBase {
         id: cardC
         Row {
             spacing: root.sz(14)
-            WIco { b: root; text: root.glyph(root.icon); font.pixelSize: root.sz(46); anchors.verticalCenter: parent.verticalCenter }
+            WIco { b: root; text: root.glyph(root.icon); font.pixelSize: root.fz(46); anchors.verticalCenter: parent.verticalCenter }
             Column {
                 anchors.verticalCenter: parent.verticalCenter
                 spacing: 0
-                WLbl { b: root; text: root.temp; font.pixelSize: root.sz(34); font.weight: Font.Light }
-                WLbl { b: root; text: root.desc; color: root.dim; font.pixelSize: root.sz(13) }
-                WLbl { b: root; visible: root.cur !== null; text: "feels " + root.feels + "  ·  " + (root.cur ? root.cur.humidity : "") + "% humidity"; color: root.dim; font.pixelSize: root.sz(11) }
+                WLbl { b: root; text: root.temp; font.pixelSize: root.fz(34); font.weight: Font.Light }
+                WLbl { b: root; text: root.desc; color: root.dim; font.pixelSize: root.fz(13) }
+                WLbl { b: root; visible: root.cur !== null; text: "feels " + root.feels + "  ·  " + (root.cur ? root.cur.humidity : "") + "% humidity"; color: root.dim; font.pixelSize: root.fz(11) }
             }
         }
     }
@@ -83,9 +83,9 @@ WBase {
         id: compactC
         Row {
             spacing: root.sz(8)
-            WIco { b: root; text: root.glyph(root.icon); font.pixelSize: root.sz(22); anchors.verticalCenter: parent.verticalCenter }
-            WLbl { b: root; text: root.temp; font.pixelSize: root.sz(20); font.weight: Font.Medium; anchors.verticalCenter: parent.verticalCenter }
-            WLbl { b: root; text: root.desc; color: root.dim; font.pixelSize: root.sz(13); anchors.verticalCenter: parent.verticalCenter }
+            WIco { b: root; text: root.glyph(root.icon); font.pixelSize: root.fz(22); anchors.verticalCenter: parent.verticalCenter }
+            WLbl { b: root; text: root.temp; font.pixelSize: root.fz(20); font.weight: Font.Medium; anchors.verticalCenter: parent.verticalCenter }
+            WLbl { b: root; text: root.desc; color: root.dim; font.pixelSize: root.fz(13); anchors.verticalCenter: parent.verticalCenter }
         }
     }
     Component {
@@ -94,10 +94,10 @@ WBase {
             spacing: 0
             Row {
                 spacing: root.sz(10)
-                WIco { b: root; text: root.glyph(root.icon); font.pixelSize: root.sz(60); anchors.verticalCenter: parent.verticalCenter }
-                WLbl { b: root; text: root.temp; font.pixelSize: root.sz(76); font.weight: Font.Light; anchors.verticalCenter: parent.verticalCenter }
+                WIco { b: root; text: root.glyph(root.icon); font.pixelSize: root.fz(60); anchors.verticalCenter: parent.verticalCenter }
+                WLbl { b: root; text: root.temp; font.pixelSize: root.fz(76); font.weight: Font.Light; anchors.verticalCenter: parent.verticalCenter }
             }
-            WLbl { b: root; text: root.desc; color: root.accent; font.pixelSize: root.sz(16); font.weight: Font.Medium }
+            WLbl { b: root; text: root.desc; color: root.accent; font.pixelSize: root.fz(16); font.weight: Font.Medium }
         }
     }
 }

@@ -102,4 +102,4 @@ When you install a tagged release (`git checkout v1.2.3`, or `HALCYON_REF=v1.2.3
 - [How it fits together, and why](architecture.md)
 - [Features and settings](features.md): island, widgets, lock screen, gestures, sysmode, clipboard, constellations
 - [Games: the Game Center and `hgl`](games.md)
-- [Notes from past passes](changes.md) · [Full changelog](../changelog.md)
+- [Older changes and fix reports](changelog-archive.md) · [Full changelog](../changelog.md) · [What is open](../OPEN.md)

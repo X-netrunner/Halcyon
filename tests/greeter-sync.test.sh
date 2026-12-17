@@ -20,6 +20,10 @@ run '{}'
 [ "$(get 'd["loginLook"]["dim"]')" = "-1" ] || fail "default dim"
 [ "$(get 'd["loginParts"]["wifi"]')" = "false" ] || fail "wifi is off by default on the login screen"
 
+run '{"loginLook":{"sysPos":"top-right"}}'
+[ "$(get 'd["loginLook"]["sysPos"]')" = '"top-right"' ] || fail "sysmode tag position not synced"
+run '{"loginLook":{"sysPos":"somewhere; rm -rf"}}'
+[ "$(get 'd["loginLook"]["sysPos"]')" = '"auto"' ] || fail "a bad sysmode tag position must fall back to auto"
 run '{"loginLayout":"hearth","loginParts":{"clock":false,"wifi":true,"date":"yes","bogus":true},"loginLook":{"clockScale":9,"dim":5}}'
 [ "$(get 'd["loginLayout"]')" = '"hearth"' ] || fail "a valid layout was not kept"
 [ "$(get 'd["loginParts"]["clock"]')" = "false" ] || fail "a boolean part was not kept"

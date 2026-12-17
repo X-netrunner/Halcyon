@@ -9,17 +9,44 @@ Rectangle {
     property var lst
     property var res
     property bool mine: false
-    visible: card.mine || card.res !== null
+    readonly property bool want: card.mine || card.res !== null
+    visible: opacity > 0.01
+    opacity: want ? 1 : 0
+    Behavior on opacity { NumberAnimation { duration: vc.pal.dMed; easing.type: Easing.BezierSpline; easing.bezierCurve: vc.pal.curveFx } }
+    transform: Translate { y: (1 - card.opacity) * 8 }
     Layout.fillWidth: true
     implicitHeight: logCol.implicitHeight + 24
     radius: vc.pal.rSm
     color: Qt.alpha(vc.pal.bg, 0.45)
     border.width: 1
-    border.color: vc.pal.lineSoft
+    border.color: card.mine ? Qt.alpha(vc.pal.accent, 0.45) : vc.pal.lineSoft
+    Behavior on border.color { ColorAnimation { duration: vc.pal.dMed } }
     ColumnLayout {
         id: logCol
         anchors { left: parent.left; right: parent.right; top: parent.top; margins: 12 }
         spacing: 8
+        // a running operation: a short bar slides across a thin track, over and over, until it is done
+        Item {
+            id: runBar
+            visible: card.mine
+            Layout.fillWidth: true
+            implicitHeight: 3
+            clip: true
+            Rectangle { anchors.fill: parent; radius: 1.5; color: Qt.alpha(vc.pal.text, 0.08) }
+            Rectangle {
+                id: runKnob
+                width: runBar.width * 0.28
+                height: 3
+                radius: 1.5
+                color: vc.pal.accent
+                x: -width
+                SequentialAnimation on x {
+                    running: runBar.visible && vc.open && vc.pal.motion > 0.05
+                    loops: Animation.Infinite
+                    NumberAnimation { from: -runKnob.width; to: runBar.width; duration: Math.round(1200 * Math.max(0.5, vc.pal.motion)); easing.type: Easing.InOutSine }
+                }
+            }
+        }
         RowLayout {
             visible: card.mine
             Layout.fillWidth: true

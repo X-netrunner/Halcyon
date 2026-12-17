@@ -70,12 +70,12 @@ WBase {
         id: cardC
         Row {
             spacing: root.sz(14)
-            WIco { b: root; text: root.glyph(0xF05A9); color: root.linked ? root.accent : root.dim; font.pixelSize: root.sz(30); anchors.verticalCenter: parent.verticalCenter }
+            WIco { b: root; text: root.glyph(0xF05A9); color: root.linked ? root.accent : root.dim; font.pixelSize: root.fz(30); anchors.verticalCenter: parent.verticalCenter }
             Column {
                 anchors.verticalCenter: parent.verticalCenter
                 spacing: 2
-                WLbl { b: root; text: root.title; font.pixelSize: root.sz(16); font.weight: Font.Medium }
-                WLbl { b: root; text: "↓ " + root.rate(root.st.down || 0) + "    ↑ " + root.rate(root.st.up || 0); color: root.dim; font.pixelSize: root.sz(12) }
+                WLbl { b: root; text: root.title; font.pixelSize: root.fz(16); font.weight: Font.Medium }
+                WLbl { b: root; text: "↓ " + root.rate(root.st.down || 0) + "    ↑ " + root.rate(root.st.up || 0); color: root.dim; font.pixelSize: root.fz(12) }
             }
         }
     }
@@ -84,11 +84,11 @@ WBase {
         Column {
             spacing: root.sz(2)
             Row { spacing: root.sz(8)
-                WLbl { b: root; text: "↓"; color: root.accent; font.pixelSize: root.sz(20); anchors.verticalCenter: parent.verticalCenter }
-                WLbl { b: root; text: root.rate(root.st.down || 0); font.pixelSize: root.sz(24); font.weight: Font.Medium } }
+                WLbl { b: root; text: "↓"; color: root.accent; font.pixelSize: root.fz(20); anchors.verticalCenter: parent.verticalCenter }
+                WLbl { b: root; text: root.rate(root.st.down || 0); font.pixelSize: root.fz(24); font.weight: Font.Medium } }
             Row { spacing: root.sz(8)
-                WLbl { b: root; text: "↑"; color: root.dim; font.pixelSize: root.sz(20); anchors.verticalCenter: parent.verticalCenter }
-                WLbl { b: root; text: root.rate(root.st.up || 0); color: root.dim; font.pixelSize: root.sz(18) } }
+                WLbl { b: root; text: "↑"; color: root.dim; font.pixelSize: root.fz(20); anchors.verticalCenter: parent.verticalCenter }
+                WLbl { b: root; text: root.rate(root.st.up || 0); color: root.dim; font.pixelSize: root.fz(18) } }
         }
     }
     Component {
@@ -108,7 +108,7 @@ WBase {
                     }
                 }
             }
-            WLbl { b: root; text: root.title; font.pixelSize: root.sz(15); font.weight: Font.Medium; anchors.verticalCenter: parent.verticalCenter }
+            WLbl { b: root; text: root.title; font.pixelSize: root.fz(15); font.weight: Font.Medium; anchors.verticalCenter: parent.verticalCenter }
         }
     }
 
@@ -117,16 +117,16 @@ WBase {
         id: upLine
         Row {
             spacing: root.sz(8)
-            WIco { b: root; text: root.glyph(0xF0150); font.pixelSize: root.sz(18); anchors.verticalCenter: parent.verticalCenter }
-            WLbl { b: root; text: "up " + root.upText; font.pixelSize: root.sz(16); font.weight: Font.Medium; anchors.verticalCenter: parent.verticalCenter }
+            WIco { b: root; text: root.glyph(0xF0150); font.pixelSize: root.fz(18); anchors.verticalCenter: parent.verticalCenter }
+            WLbl { b: root; text: "up " + root.upText; font.pixelSize: root.fz(16); font.weight: Font.Medium; anchors.verticalCenter: parent.verticalCenter }
         }
     }
     Component {
         id: upCard
         Column {
             spacing: 0
-            WLbl { b: root; text: "Uptime"; color: root.accent; font.pixelSize: root.sz(11); font.letterSpacing: 0; font.weight: Font.Medium }
-            WLbl { b: root; text: root.upText; font.pixelSize: root.sz(34); font.weight: Font.Light }
+            WLbl { b: root; text: "Uptime"; color: root.accent; font.pixelSize: root.fz(11); font.letterSpacing: 0; font.weight: Font.Medium }
+            WLbl { b: root; text: root.upText; font.pixelSize: root.fz(34); font.weight: Font.Light }
         }
     }
 
@@ -136,8 +136,8 @@ WBase {
         id: upWordsC
         Column {
             spacing: root.sz(1)
-            WLbl { b: root; text: "up for"; color: root.dim; font.pixelSize: root.sz(12); font.letterSpacing: 0 }
-            WLbl { b: root; text: root.upWords; font.pixelSize: root.sz(22); font.weight: Font.Medium }
+            WLbl { b: root; text: "up for"; color: root.dim; font.pixelSize: root.fz(12); font.letterSpacing: 0 }
+            WLbl { b: root; text: root.upWords; font.pixelSize: root.fz(22); font.weight: Font.Medium }
         }
     }
     // digital: separate blocks, days / hours / minutes
@@ -150,8 +150,8 @@ WBase {
                 delegate: Column {
                     required property var modelData
                     spacing: 0
-                    WLbl { b: root; text: root.pad2(parent.modelData[0]); color: root.accent; font.pixelSize: root.sz(34); font.weight: Font.Light; anchors.horizontalCenter: parent.horizontalCenter }
-                    WLbl { b: root; text: parent.modelData[1]; color: root.dim; font.pixelSize: root.sz(10); font.letterSpacing: 0; anchors.horizontalCenter: parent.horizontalCenter }
+                    WLbl { b: root; text: root.pad2(parent.modelData[0]); color: root.accent; font.pixelSize: root.fz(34); font.weight: Font.Light; anchors.horizontalCenter: parent.horizontalCenter }
+                    WLbl { b: root; text: parent.modelData[1]; color: root.dim; font.pixelSize: root.fz(10); font.letterSpacing: 0; anchors.horizontalCenter: parent.horizontalCenter }
                 }
             }
         }
@@ -188,13 +188,13 @@ WBase {
                         ctx.beginPath(); ctx.arc(c, c, r, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.max(0.015, frac)); ctx.stroke()
                     }
                 }
-                WLbl { b: root; text: root.upShort; font.pixelSize: root.sz(17); font.weight: Font.Medium; anchors.centerIn: parent }
+                WLbl { b: root; text: root.upShort; font.pixelSize: root.fz(17); font.weight: Font.Medium; anchors.centerIn: parent }
             }
             Column {
                 anchors.verticalCenter: parent.verticalCenter
                 spacing: 0
-                WLbl { b: root; text: "Uptime"; color: root.accent; font.pixelSize: root.sz(11); font.letterSpacing: 0; font.weight: Font.Medium }
-                WLbl { b: root; text: root.upText; font.pixelSize: root.sz(16); font.weight: Font.Medium }
+                WLbl { b: root; text: "Uptime"; color: root.accent; font.pixelSize: root.fz(11); font.letterSpacing: 0; font.weight: Font.Medium }
+                WLbl { b: root; text: root.upText; font.pixelSize: root.fz(16); font.weight: Font.Medium }
             }
         }
     }
@@ -206,8 +206,8 @@ WBase {
             spacing: root.sz(6)
             Item {
                 width: parent.width; height: tl.implicitHeight
-                WLbl { b: root; id: tl; text: "Uptime"; color: root.accent; font.pixelSize: root.sz(11); font.letterSpacing: 0; font.weight: Font.Medium }
-                WLbl { b: root; text: root.upText; font.pixelSize: root.sz(15); font.weight: Font.Medium; anchors.right: parent.right }
+                WLbl { b: root; id: tl; text: "Uptime"; color: root.accent; font.pixelSize: root.fz(11); font.letterSpacing: 0; font.weight: Font.Medium }
+                WLbl { b: root; text: root.upText; font.pixelSize: root.fz(15); font.weight: Font.Medium; anchors.right: parent.right }
             }
             Rectangle {
                 width: parent.width; height: root.sz(6); radius: height / 2; color: root.track
@@ -220,9 +220,9 @@ WBase {
         id: upBoot
         Column {
             spacing: root.sz(1)
-            WLbl { b: root; text: "Up since"; color: root.accent; font.pixelSize: root.sz(11); font.letterSpacing: 0; font.weight: Font.Medium }
-            WLbl { b: root; text: root.bootText; font.pixelSize: root.sz(18); font.weight: Font.Medium }
-            WLbl { b: root; text: root.upText; color: root.dim; font.pixelSize: root.sz(12) }
+            WLbl { b: root; text: "Up since"; color: root.accent; font.pixelSize: root.fz(11); font.letterSpacing: 0; font.weight: Font.Medium }
+            WLbl { b: root; text: root.bootText; font.pixelSize: root.fz(18); font.weight: Font.Medium }
+            WLbl { b: root; text: root.upText; color: root.dim; font.pixelSize: root.fz(12) }
         }
     }
     // dot: a small pill, a lit dot and the time
@@ -231,7 +231,7 @@ WBase {
         Row {
             spacing: root.sz(8)
             Rectangle { width: root.sz(10); height: width; radius: width / 2; color: root.accent; anchors.verticalCenter: parent.verticalCenter }
-            WLbl { b: root; text: root.upText; font.pixelSize: root.sz(15); font.weight: Font.Medium; anchors.verticalCenter: parent.verticalCenter }
+            WLbl { b: root; text: root.upText; font.pixelSize: root.fz(15); font.weight: Font.Medium; anchors.verticalCenter: parent.verticalCenter }
         }
     }
 }

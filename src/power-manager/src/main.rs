@@ -43,11 +43,18 @@ const CPU_IDLE_PCT: f64 = 25.0;
 const GPU_HEAVY_PCT: f64 = 20.0;
 const GPU_IDLE_PCT: f64 = 5.0;
 
-/// Consecutive quiet polls before dropping to Idle (~45 s).
-const IDLE_POLLS_REQUIRED: u32 = 3;
+/// Consecutive quiet polls before dropping to Idle (~2 min).
+const IDLE_POLLS_REQUIRED: u32 = 8;
+/// Consecutive busy polls on AC before going to performance (~30 s), so one short spike changes nothing.
+const HEAVY_POLLS_REQUIRED: u32 = 2;
 const POLL_MS: i32 = 15_000;
-/// After heavy load ends on AC, stay in performance this many more polls (~30 s) so a short pause between two bursts does not flap the profile.
-const PERF_HOLD_POLLS: u32 = 2;
+/// After heavy load ends on AC, stay in performance this many more polls (~2 min) so a short pause between two bursts does not flap the profile.
+const PERF_HOLD_POLLS: u32 = 8;
+/// A charger reading that differs from the last one is read again after this long before it is believed.
+const AC_CONFIRM: Duration = Duration::from_secs(2);
+/// For this long after plugging / unplugging, a profile changed by something else is the firmware or a system service
+/// reacting to the charger, not you: Auto sets its own again and does not step aside.
+const AC_GRACE: Duration = Duration::from_secs(40);
 /// Re-enumerate input devices every N polls (~5 min) so hot-plugged mice/keyboards are picked up.
 const RESCAN_POLLS: u32 = 20;
 /// Ignore CPU deltas covering fewer than this many jiffies (an early wake-up would give noisy percentages).
@@ -113,7 +120,15 @@ impl PowerMode {
     /// The power-profiles-daemon profile this mode asserts.
     fn profile(self, ac: bool) -> &'static str {
         match self {
-            PowerMode::Battery | PowerMode::Idle => "power-saver",
+            PowerMode::Battery => "power-saver",
+            // on the charger an idle pause stays balanced: saver <-> balanced on every touch of the mouse was the flapping
+            PowerMode::Idle => {
+                if ac {
+                    "balanced"
+                } else {
+                    "power-saver"
+                }
+            }
             PowerMode::ACBalanced | PowerMode::GamingBattery => "balanced",
             PowerMode::ACPerformance | PowerMode::Gaming => "performance",
             PowerMode::Thermal => {
@@ -939,7 +954,9 @@ struct Daemon {
     /// somebody else (you, a terminal, sysmode) changed the profile: Auto steps aside and exits, it never takes it back
     yielded: bool,
     perf_hold: u32,
+    heavy_streak: u32,
     last_ac: Option<bool>,
+    ac_since: Option<Instant>,
     gamemoded_pid: Option<i32>,
     state_path: String,
     state_tmp: String,
@@ -964,7 +981,9 @@ impl Daemon {
             kernel_after_set: None,
             yielded: false,
             perf_hold: 0,
+            heavy_streak: 0,
             last_ac: None,
+            ac_since: None,
             gamemoded_pid: None,
             state_tmp: format!("{state_path}.tmp"),
             state_path,
@@ -1101,7 +1120,16 @@ impl Daemon {
         }
 
         // AC: heavy AI/compile/video work -> performance. (If we get past this, no heavy window exists.)
-        if cpu > CPU_HEAVY_PCT || gpu > GPU_HEAVY_PCT || self.hypr.heavy_window() {
+        let busy = cpu > CPU_HEAVY_PCT || gpu > GPU_HEAVY_PCT;
+        self.heavy_streak = if busy {
+            (self.heavy_streak + 1).min(HEAVY_POLLS_REQUIRED)
+        } else {
+            0
+        };
+        let sustained = busy
+            && (self.heavy_streak >= HEAVY_POLLS_REQUIRED
+                || self.mode == Some(PowerMode::ACPerformance));
+        if sustained || self.hypr.heavy_window() {
             self.idle_streak = 0;
             self.perf_hold = PERF_HOLD_POLLS;
             return PowerMode::ACPerformance;
@@ -1135,6 +1163,13 @@ impl Daemon {
         }
         if let Some(set) = self.last_set {
             if self.externally_changed(set) {
+                if self.ac_since.is_some_and(|t| t.elapsed() < AC_GRACE) {
+                    eprintln!("Profile changed right after the charger did: setting {target} again.");
+                    set_profile(target);
+                    self.last_set = Some(target);
+                    self.kernel_after_set = active_profile();
+                    return;
+                }
                 self.yielded = true;
                 eprintln!("Profile changed from outside (was {set}): Auto steps aside.");
                 notify("Auto stepped aside: the power profile was changed by you, so it stays as you set it. Turn Auto on again to hand control back.");
@@ -1286,7 +1321,18 @@ impl Daemon {
     }
 
     fn tick(&mut self) {
-        let ac = self.ac.online();
+        let mut ac = self.ac.online();
+        if self.last_ac.is_some_and(|was| was != ac) {
+            std::thread::sleep(AC_CONFIRM);
+            ac = self.ac.online();
+        }
+        if self.last_ac.is_some_and(|was| was != ac) {
+            self.ac_since = Some(Instant::now());
+            self.last_set = None; // apply the profile for the new power source, whatever is set now
+            self.idle_streak = 0;
+            self.heavy_streak = 0;
+            self.perf_hold = 0;
+        }
         let mode = self.determine_mode(ac);
         let changed = self.mode != Some(mode);
         let profile = mode.profile(ac);
@@ -1529,6 +1575,13 @@ mod tests {
         assert_eq!(name, "eDP-1");
         assert_eq!(high, "1920x1080@144"); // not 240: that is another resolution
         assert_eq!(low, "1920x1080@60");
+    }
+
+    #[test]
+    fn idle_is_balanced_on_the_charger_and_saver_on_battery() {
+        assert_eq!(PowerMode::Idle.profile(true), "balanced");
+        assert_eq!(PowerMode::Idle.profile(false), "power-saver");
+        assert_eq!(PowerMode::Battery.profile(false), "power-saver");
     }
 
     #[test]

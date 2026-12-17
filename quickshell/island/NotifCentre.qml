@@ -56,7 +56,7 @@ Item {
                     anchors.fill: parent
                     pal: root.pal
                     notifs: root.notifs
-                    look: root.notifs ? root.notifs.look : "stack"
+                    look: root.notifs ? root.notifs.look : "grouped"
                     now: root.now
                     onDismissRequested: n => root.notifs.dismiss(n)
                 }

@@ -58,8 +58,8 @@ WBase {
             Row {
                 visible: root.pct
                 width: root.wide
-                WLbl { b: root; width: parent.width / 2; text: "Today"; color: root.dim; font.pixelSize: root.sz(10); font.letterSpacing: 0 }
-                WLbl { b: root; width: parent.width / 2; horizontalAlignment: Text.AlignRight; text: Math.round(root.dayFrac * 100) + " %"; font.pixelSize: root.sz(14); font.weight: Font.Light }
+                WLbl { b: root; width: parent.width / 2; text: "Today"; color: root.dim; font.pixelSize: root.fz(10); font.letterSpacing: 0 }
+                WLbl { b: root; width: parent.width / 2; horizontalAlignment: Text.AlignRight; text: Math.round(root.dayFrac * 100) + " %"; font.pixelSize: root.fz(14); font.weight: Font.Light }
             }
             HLine { frac: root.shownDay; mirror: root.reflect }
         }
@@ -72,8 +72,8 @@ WBase {
                 spacing: root.sz(4)
                 Row {
                     width: root.wide
-                    WLbl { b: root; width: parent.width / 2; text: "Today"; color: root.dim; font.pixelSize: root.sz(10); font.letterSpacing: 0 }
-                    WLbl { b: root; visible: root.pct; width: parent.width / 2; horizontalAlignment: Text.AlignRight; text: Math.round(root.dayFrac * 100) + " %"; font.pixelSize: root.sz(13); font.weight: Font.Light }
+                    WLbl { b: root; width: parent.width / 2; text: "Today"; color: root.dim; font.pixelSize: root.fz(10); font.letterSpacing: 0 }
+                    WLbl { b: root; visible: root.pct; width: parent.width / 2; horizontalAlignment: Text.AlignRight; text: Math.round(root.dayFrac * 100) + " %"; font.pixelSize: root.fz(13); font.weight: Font.Light }
                 }
                 HLine { frac: root.shownDay; mirror: false }
             }
@@ -81,8 +81,8 @@ WBase {
                 spacing: root.sz(4)
                 Row {
                     width: root.wide
-                    WLbl { b: root; width: parent.width / 2; text: String(root.now.getFullYear()); color: root.dim; font.pixelSize: root.sz(10); font.letterSpacing: 0 }
-                    WLbl { b: root; visible: root.pct; width: parent.width / 2; horizontalAlignment: Text.AlignRight; text: Math.round(root.yearFrac * 100) + " %"; font.pixelSize: root.sz(13); font.weight: Font.Light }
+                    WLbl { b: root; width: parent.width / 2; text: String(root.now.getFullYear()); color: root.dim; font.pixelSize: root.fz(10); font.letterSpacing: 0 }
+                    WLbl { b: root; visible: root.pct; width: parent.width / 2; horizontalAlignment: Text.AlignRight; text: Math.round(root.yearFrac * 100) + " %"; font.pixelSize: root.fz(13); font.weight: Font.Light }
                 }
                 HLine { frac: root.shownYear; mirror: root.reflect }
             }
@@ -132,7 +132,7 @@ WBase {
                 anchors.horizontalCenter: parent.horizontalCenter
                 y: arc.cy + root.sz(10)
                 text: Math.round(root.dayFrac * 100) + " %"
-                font.pixelSize: root.sz(14); font.weight: Font.Light
+                font.pixelSize: root.fz(14); font.weight: Font.Light
             }
         }
     }
@@ -163,8 +163,8 @@ WBase {
             Row {
                 visible: root.pct
                 width: root.wide
-                WLbl { b: root; width: parent.width / 2; text: "Today"; color: root.dim; font.pixelSize: root.sz(10); font.letterSpacing: 0 }
-                WLbl { b: root; width: parent.width / 2; horizontalAlignment: Text.AlignRight; text: Math.round(root.dayFrac * 100) + " %"; font.pixelSize: root.sz(13); font.weight: Font.Light }
+                WLbl { b: root; width: parent.width / 2; text: "Today"; color: root.dim; font.pixelSize: root.fz(10); font.letterSpacing: 0 }
+                WLbl { b: root; width: parent.width / 2; horizontalAlignment: Text.AlignRight; text: Math.round(root.dayFrac * 100) + " %"; font.pixelSize: root.fz(13); font.weight: Font.Light }
             }
         }
     }

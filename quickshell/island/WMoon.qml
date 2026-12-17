@@ -100,8 +100,8 @@ WBase {
                 width: parent.width
                 spacing: root.sz(8)
                 Disc { anchors.horizontalCenter: parent.horizontalCenter; width: root.sz(96); height: width }
-                WLbl { b: root; visible: root.showName; anchors.horizontalCenter: parent.horizontalCenter; text: root.phaseName; color: root.dim; font.pixelSize: root.sz(10); font.letterSpacing: 0 }
-                WLbl { b: root; visible: root.showNext; anchors.horizontalCenter: parent.horizontalCenter; text: Math.round(root.illum * 100) + " %  ·  " + root.fullText; color: root.dim; font.pixelSize: root.sz(11) }
+                WLbl { b: root; visible: root.showName; anchors.horizontalCenter: parent.horizontalCenter; text: root.phaseName; color: root.dim; font.pixelSize: root.fz(10); font.letterSpacing: 0 }
+                WLbl { b: root; visible: root.showNext; anchors.horizontalCenter: parent.horizontalCenter; text: Math.round(root.illum * 100) + " %  ·  " + root.fullText; color: root.dim; font.pixelSize: root.fz(11) }
             }
         }
     }
@@ -116,8 +116,8 @@ WBase {
                 width: parent.width
                 spacing: root.sz(12)
                 Disc { anchors.horizontalCenter: parent.horizontalCenter; width: root.sz(170); height: width }
-                WLbl { b: root; visible: root.showName; anchors.horizontalCenter: parent.horizontalCenter; text: root.phaseName; font.pixelSize: root.sz(20); font.weight: Font.Light; font.letterSpacing: 1.5 }
-                WLbl { b: root; visible: root.showNext; anchors.horizontalCenter: parent.horizontalCenter; text: Math.round(root.illum * 100) + " % lit  ·  " + root.fullText; color: root.dim; font.pixelSize: root.sz(12) }
+                WLbl { b: root; visible: root.showName; anchors.horizontalCenter: parent.horizontalCenter; text: root.phaseName; font.pixelSize: root.fz(20); font.weight: Font.Light; font.letterSpacing: 1.5 }
+                WLbl { b: root; visible: root.showNext; anchors.horizontalCenter: parent.horizontalCenter; text: Math.round(root.illum * 100) + " % lit  ·  " + root.fullText; color: root.dim; font.pixelSize: root.fz(12) }
             }
         }
     }
@@ -126,8 +126,8 @@ WBase {
         Row {
             spacing: root.sz(10)
             Disc { width: root.sz(24); height: width; anchors.verticalCenter: parent.verticalCenter }
-            WLbl { b: root; visible: root.showName; text: root.phaseName; font.pixelSize: root.sz(16); font.weight: Font.Light; anchors.verticalCenter: parent.verticalCenter }
-            WLbl { b: root; visible: root.showNext; text: root.fullText; color: root.dim; font.pixelSize: root.sz(12); anchors.verticalCenter: parent.verticalCenter }
+            WLbl { b: root; visible: root.showName; text: root.phaseName; font.pixelSize: root.fz(16); font.weight: Font.Light; anchors.verticalCenter: parent.verticalCenter }
+            WLbl { b: root; visible: root.showNext; text: root.fullText; color: root.dim; font.pixelSize: root.fz(12); anchors.verticalCenter: parent.verticalCenter }
         }
     }
 }

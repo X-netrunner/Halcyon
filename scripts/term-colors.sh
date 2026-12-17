@@ -43,6 +43,13 @@ mode=$(head -n1 "$state/term-mode" 2>/dev/null); [ "$mode" = accent ] || mode=sp
 get() { sed -n "s/.*\"$1\": *\"\\(#[0-9a-fA-F]\\{6\\}\\)\".*/\\1/p" "$pal" | head -n1; }
 bg=$(get bg); surface=$(get surface); surfaceHi=$(get surfaceHi); accent=$(get accent); accent2=$(get accent2); fg=$(get text); muted=$(get muted)
 [ -n "$bg" ] && [ -n "$fg" ] && [ -n "$accent" ] || exit 0
+# Settings > Look > Box background: Pitch black / Matte black make the island solid black / dark grey, so the terminal follows
+# (same three colours as quickshell/island/Pal.qml refresh()). The island writes ~/.local/state/island/term-surface:
+# black | matte | anything else (= the wallpaper's own colours). It writes "tint" while the light theme is on.
+case "$(head -n1 "$state/term-surface" 2>/dev/null)" in
+  black) bg="#000000"; surface="#0c0c0e"; surfaceHi="#18181b" ;;
+  matte) bg="#0f0f11"; surface="#19191c"; surfaceHi="#232327" ;;
+esac
 if [ "$drift" = 1 ]; then
   case "$d1" in \#??????) accent="$d1" ;; esac
   case "$d2" in \#??????) accent2="$d2" ;; esac

@@ -49,12 +49,29 @@ case "${1:-list}" in
     have ai-antivirus && sy=true
     exists /usr/bin/clamd /usr/sbin/clamd && cl=true
     { [ "$sy" = true ] || [ "$cl" = true ]; } && anyav=true
+    # Settings > Power manager / Login manager list only what is installed on this machine (Halcyon's own Auto power is always there)
+    pm_ppd=false; pm_tlp=false; pm_acf=false; pm_tun=false
+    have powerprofilesctl && pm_ppd=true
+    have tlp && pm_tlp=true
+    have auto-cpufreq && pm_acf=true
+    have tuned-adm && pm_tun=true
+    dm_list=""; dm_now=""
+    for d in sddm gdm gdm3 lightdm greetd ly lxdm cosmic-greeter plasma-login-manager; do
+      for dir in /usr/lib/systemd/system /lib/systemd/system /etc/systemd/system; do
+        [ -e "$dir/$d.service" ] && { dm_list="${dm_list:+$dm_list,}\"$d\""; break; }
+      done
+    done
+    dm_now=$(basename "$(readlink -f /etc/systemd/system/display-manager.service 2>/dev/null)" .service 2>/dev/null)
+    case "$dm_now" in display-manager|"") dm_now="" ;; esac
+    # Settings > System > Switch rice: the other rices on this machine (scripts/rice-switch.sh)
+    rices_json=$(bash "$RICE/scripts/rice-switch.sh" json 2>/dev/null | head -n1); case "$rices_json" in \[*\]) ;; *) rices_json="[]" ;; esac
+    rice_now=$(bash "$RICE/scripts/rice-switch.sh" active 2>/dev/null | head -n1); [ -n "$rice_now" ] || rice_now=halcyon
     av_now=$(bash "$RICE/scripts/antivirus-select.sh" status 2>/dev/null || echo off)
     fw_now=$(bash "$RICE/scripts/firewall-select.sh" status 2>/dev/null || echo off)
     case "$PORTAL" in demand) ;; *) PORTAL=login ;; esac
-    printf '{"NM_APPLET":%s,"BLUEMAN":%s,"POLKIT":"%s","GPU":"%s","FILE_ICONS":"%s","CLIPBOARD":%s,"GESTURES":%s,"AUDIO_FOCUS":%s,"AUDIO_RESUME":%s,"AUDIO_DELAY":"%s","PORTAL":"%s","ANTIVIRUS":"%s","FIREWALL":"%s","has":{"nm":%s,"blueman":%s,"hyprpolkit":%s,"gnome":%s,"kde":%s,"nvidia":%s,"safety":%s,"firewall":%s,"antivirus":%s,"clamav":%s,"anyav":%s}}\n' \
+    printf '{"NM_APPLET":%s,"BLUEMAN":%s,"POLKIT":"%s","GPU":"%s","FILE_ICONS":"%s","CLIPBOARD":%s,"GESTURES":%s,"AUDIO_FOCUS":%s,"AUDIO_RESUME":%s,"AUDIO_DELAY":"%s","PORTAL":"%s","ANTIVIRUS":"%s","FIREWALL":"%s","has":{"nm":%s,"blueman":%s,"hyprpolkit":%s,"gnome":%s,"kde":%s,"nvidia":%s,"safety":%s,"firewall":%s,"antivirus":%s,"clamav":%s,"anyav":%s,"pm_ppd":%s,"pm_tlp":%s,"pm_acf":%s,"pm_tun":%s},"dms":[%s],"dm":"%s","rices":%s,"rice":"%s"}\n' \
       "$([ "$NM_APPLET" = 1 ] && echo true || echo false)" "$([ "$BLUEMAN" = 1 ] && echo true || echo false)" \
-      "$POLKIT" "$(gpu_now)" "$(files_now)" "$([ "$CLIPBOARD" = 1 ] && echo true || echo false)" "$([ "$GESTURES" = 1 ] && echo true || echo false)" "$([ "$AUDIO_FOCUS" = 1 ] && echo true || echo false)" "$([ "$AUDIO_RESUME" = 1 ] && echo true || echo false)" "$AUDIO_DELAY" "$PORTAL" "$av_now" "$fw_now" "$nm" "$bl" "$hp" "$gn" "$kd" "$nv" "$sf" "$fw" "$sy" "$cl" "$anyav"
+      "$POLKIT" "$(gpu_now)" "$(files_now)" "$([ "$CLIPBOARD" = 1 ] && echo true || echo false)" "$([ "$GESTURES" = 1 ] && echo true || echo false)" "$([ "$AUDIO_FOCUS" = 1 ] && echo true || echo false)" "$([ "$AUDIO_RESUME" = 1 ] && echo true || echo false)" "$AUDIO_DELAY" "$PORTAL" "$av_now" "$fw_now" "$nm" "$bl" "$hp" "$gn" "$kd" "$nv" "$sf" "$fw" "$sy" "$cl" "$anyav" "$pm_ppd" "$pm_tlp" "$pm_acf" "$pm_tun" "$dm_list" "$dm_now" "$rices_json" "$rice_now"
     ;;
   set)
     key="$2"; val="$3"

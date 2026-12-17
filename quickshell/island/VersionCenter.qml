@@ -129,6 +129,45 @@ Scope {
     // the smaller cards, top to bottom; what Update all walks through (Halcyon first, then these in install.sh's order, password ones last)
     readonly property var companionIds: ["luna", "halcyon-music", "halcyon-fm", "ai-antivirus", "ai-firewall"]
     readonly property var updateOrder: ["halcyon", "luna", "halcyon-music", "halcyon-fm", "ai-firewall", "ai-antivirus"]
+    // the carousel: one card in the middle, its neighbours smaller on each side; the options only on a click on the middle one
+    readonly property var cardIds: ["halcyon"].concat(companionIds)
+    property int cur: 0
+    property bool optsOpen: false
+    readonly property string curId: cardIds[cur]
+    function idAt(d) { var n = cardIds.length; return cardIds[((cur + d) % n + n) % n] }
+    property int dir: 1                     // which way the carousel last moved (+1 next, -1 previous): the new card slides in from that side
+    // where the wheel is, unwrapped (it keeps counting up or down); it eases toward the card in the middle so the side cards roll round
+    property real wheelPos: 0
+    // where the wheel is heading (unwrapped). Kept apart from wheelPos because reading wheelPos mid-turn gives the in-flight value, so
+    // `wheelPos += 1` on a quick second press lost steps and left the wheel on a different card than `cur`.
+    property real wheelGoal: 0
+    // true when a step lands while the wheel is still turning (a held key, a quick run of presses). The slow ease-in curve restarts from
+    // ~zero speed on every retarget, which is what made a held arrow key crawl on the same card; chained steps use a short ease-out instead.
+    property bool wheelChained: false
+    Behavior on wheelPos { NumberAnimation {
+        duration: Math.round((root.wheelChained ? 190 : pal.dSlow + 260) * Math.min(1, pal.motion * 1.0))
+        easing.type: Easing.BezierSpline
+        easing.bezierCurve: root.wheelChained ? [0.15, 0.55, 0.3, 1.0, 1, 1] : [0.42, 0.0, 0.18, 1.0, 1, 1]
+    } }
+    // where card i is on the wheel: 0 in the middle, -1 the one before it, +1 the one after (fractions while it turns)
+    function wheelOff(i) {
+        var n = cardIds.length, x = (i - wheelPos) % n
+        if (x > n / 2) x -= n
+        if (x < -n / 2) x += n
+        return x
+    }
+    // `repeat` is true for a held key: it only advances once the wheel is nearly there, so the wheel keeps pace with the key
+    // and stops within about a card of letting go, instead of the goal running far ahead and the wheel rolling on for seconds
+    function step(d, repeat) {
+        var n = cardIds.length
+        var lead = Math.abs(wheelGoal - wheelPos)
+        if (repeat && lead > 1.15) return
+        dir = d >= 0 ? 1 : -1
+        wheelChained = lead > 0.02
+        wheelGoal += dir * Math.max(1, Math.abs(d))
+        wheelPos = wheelGoal
+        cur = ((cur + d) % n + n) % n
+    }
     // "1 of 3 up to date" for the companions that are installed
     readonly property string upToDateText: {
         var ids = root.companionIds, n = 0, ok = 0
@@ -172,6 +211,16 @@ Scope {
         setList(id, { open: op })
         if (op && (!cur || cur.commits.length === 0)) { loadLog(id, 0); loadTags(id) }
     }
+    // the card in the middle shows its recent commits by itself (a click on a commit's Install still asks first)
+    property string pendList: ""
+    Timer { id: pendT; interval: 300; onTriggered: root.showList(root.pendList) }
+    function showList(id) {
+        var cur = lists[id]
+        if (cur && cur.open && cur.commits.length > 0) return
+        if (logProc.running) { pendList = id; pendT.restart(); return }
+        setList(id, { open: true })
+        if (!cur || cur.commits.length === 0) { loadLog(id, 0); loadTags(id) }
+    }
     function loadLog(id, from) {
         if (logProc.running) return
         logFor = id
@@ -195,7 +244,7 @@ Scope {
     }
     function gotTags(text) {
         var o = parse(text)
-        if (o && o.tags) setList(tagsFor, { tags: o.tags.slice(0, 12) })
+        if (o && o.tags) setList(tagsFor, { tags: o.tags.slice(0, 60) })
     }
 
     // ---------------------------------------------------------------- the confirm dialog (shown BEFORE anything runs)
@@ -232,8 +281,27 @@ Scope {
         ask("unpin", id, c.latest.sha, c.latest.short)
     }
     function askRestore(id) {
-        dlg = { kind: "restore", id: id, label: id, plan: { needs_root: true, warnings: ["Brings back the copy of /var/lib/ai-antivirus made before the change. Whatever the antivirus recorded since then is replaced by it."], backups: [], diffstat: "" }, targets: null, err: "" }
+        var c = byId(id)
+        var root_ = id === "ai-antivirus" || id === "ai-firewall"
+        dlg = { kind: "restore", id: id, label: c ? c.name : id, plan: { needs_root: root_, warnings: ["Puts back the newest restore copy that was saved for " + (c ? c.name : id) + " (by a restore copy you made, or by an update). Whatever was recorded since then is replaced by it."], backups: [], diffstat: "" }, targets: null, err: "" }
         Qt.callLater(function () { root.focusRequested("pw") })
+    }
+    // a restore copy of the card in the middle, saved by hand
+    function askSnapshot(id) {
+        var c = byId(id)
+        if (!c || locked) return
+        var root_ = id === "ai-antivirus" || id === "ai-firewall"
+        dlg = { kind: "snapshot", id: id, label: c.name, plan: { needs_root: root_, warnings: [], backups: backupText(id), diffstat: "" }, targets: null, err: "" }
+        Qt.callLater(function () { root.focusRequested("pw") })
+    }
+    function backupText(id) {
+        if (id === "halcyon") return ["Halcyon's own folder in ~/.config/Halcyon"]
+        if (id === "luna") return ["~/.config/luna/luna.toml", "her memory file and conversations"]
+        if (id === "halcyon-music") return ["~/.config/halcyon-music and the small files in ~/.local/share/halcyon-music"]
+        if (id === "halcyon-fm") return ["the Halcyon Files settings folder in ~/.config"]
+        if (id === "ai-antivirus") return ["/var/lib/ai-antivirus (services stop for a moment)"]
+        if (id === "ai-firewall") return ["/etc/ai-firewall (the config)"]
+        return []
     }
     // anything Update all would act on: it is the window's main action only then (otherwise a quiet button)
     readonly property bool anyBehind: {
@@ -269,6 +337,7 @@ Scope {
         else if (d.kind === "unpin") args = ["unpin", d.id]
         else if (d.kind === "updateall") args = ["update", "all"]
         else if (d.kind === "restore") args = ["restore-backup", d.id]
+        else if (d.kind === "snapshot") args = ["snapshot", d.id]
         var needsRoot = !!(d.plan && d.plan.needs_root)
         if (needsRoot) {
             if (dlgPw === "") { dlg = Object.assign({}, d, { err: "Please enter your admin password to go on." }); return }
@@ -325,7 +394,7 @@ Scope {
     }
 
     function show() { open = true; refresh(false); Qt.callLater(function () { root.focusRequested("panel") }) }
-    function hide() { open = false; dlg = null; dlgPw = ""; firstCheck = false }
+    function hide() { open = false; optsOpen = false; dlg = null; dlgPw = ""; firstCheck = false }
     function toggle() { if (open) hide(); else show() }
     property bool linger: false
     onOpenChanged: {
@@ -456,7 +525,11 @@ Scope {
                 Behavior on reveal { NumberAnimation { duration: root.pal.dMed; easing.type: Easing.BezierSpline; easing.bezierCurve: root.pal.curve } }
                 Component.onCompleted: { ready = true; Qt.callLater(function () { qp.forceActiveFocus() }) }
                 Keys.onPressed: e => {
-                    if (e.key === Qt.Key_Escape) { if (root.dlg !== null) root.closeDialog(); else root.hide(); e.accepted = true }
+                    if (e.key === Qt.Key_Escape) { if (root.dlg !== null) root.closeDialog(); else if (root.optsOpen) root.optsOpen = false; else root.hide(); e.accepted = true }
+                    else if (root.dlg !== null) return
+                    else if (e.key === Qt.Key_Left) { root.step(-1, e.isAutoRepeat); e.accepted = true }
+                    else if (e.key === Qt.Key_Right) { root.step(1, e.isAutoRepeat); e.accepted = true }
+                    else if (e.key === Qt.Key_Return || e.key === Qt.Key_Enter || e.key === Qt.Key_Space) { root.optsOpen = !root.optsOpen; e.accepted = true }
                 }
                 Connections {
                     target: root
@@ -473,61 +546,70 @@ Scope {
                     radius: win.desktop ? 0 : root.pal.rXl
                     opacityBody: 1
                     border.color: root.pal.calm ? root.pal.line : Qt.alpha(root.pal.accent, 0.30)
+                    // with the options beside it the window slides left, so the pair stays centred
+                    readonly property real optW: 360
+                    readonly property bool beside: !win.desktop && qp.width - width >= optW + 32
+                    property real shift: root.optsOpen && beside ? Math.max(0, optW + 20 - (qp.width - width) / 2) : 0
+                    Behavior on shift { NumberAnimation { duration: root.pal.dMed; easing.type: Easing.BezierSpline; easing.bezierCurve: root.pal.curve } }
                     anchors.centerIn: parent
+                    anchors.horizontalCenterOffset: -shift
                     opacity: win.desktop ? 1 : qp.reveal
                     scale: win.desktop ? 1 : 0.97 + 0.03 * qp.reveal
                     MouseArea { anchors.fill: parent; onPressed: m => { m.accepted = true } }
 
                     ColumnLayout {
                         anchors.fill: parent
-                        anchors.margins: 28
-                        spacing: 18
+                        spacing: 0
 
-                        // the head: one glyph, the name, one line, all centred; the actions are icon-only
-                        CalmHeader {
+                        // the title bar: the name, a dot (green = all well, accent = working, amber = offline) and when it was last looked at
+                        Item {
                             Layout.fillWidth: true
-                            Layout.preferredHeight: 72
-                            pal: root.pal
-                            glyph: 0xF06B0
-                            title: "Version Center"
-                            sub: root.note !== "" ? root.note
-                                 : root.extBusy ? root.extBusy.component + " is busy elsewhere"
-                                 : root.offline ? "offline · showing the saved view"
-                                 : root.checked > 0 ? "last checked " + root.ago(root.checked)
-                                 : "not checked yet"
-                            subTone: root.note !== "" ? (root.noteBad ? "warn" : "good") : "muted"
-
-                            CalmIconBtn {
-                                pal: root.pal
-                                glyph: 0xF0954
-                                active: root.autoOn
-                                enabledBtn: !root.locked
-                                tip: root.autoOn ? "Daily check is on" : "Daily check is off"
-                                onClicked: root.setAuto(!root.autoOn)
-                            }
-                            CalmIconBtn {
-                                pal: root.pal
-                                glyph: 0xF0450
-                                active: statusProc.running
-                                enabledBtn: !root.working && root.extBusy === null
-                                tip: statusProc.running ? "Checking…" : "Check now"
-                                onClicked: root.checkNow()
-                            }
-                            CalmIconBtn {
-                                pal: root.pal
-                                glyph: 0xF01DA
-                                primary: root.anyBehind
-                                enabledBtn: !root.working && root.extBusy === null
-                                tip: "Update all"
-                                onClicked: root.askAll()
-                            }
-                            CalmIconBtn {
-                                pal: root.pal
-                                glyph: 0xF0156
-                                tip: "Close"
-                                onClicked: root.hide()
+                            Layout.preferredHeight: 58
+                            Rectangle { anchors.bottom: parent.bottom; width: parent.width; height: 1; color: root.pal.lineSoft }
+                            RowLayout {
+                                anchors { fill: parent; leftMargin: 26; rightMargin: 14 }
+                                spacing: 10
+                                Text { text: "Version Center"; color: root.pal.text; font.family: root.pal.uiFont; font.pixelSize: root.pal.tTitle; font.weight: Font.Medium; renderType: Text.QtRendering }
+                                Rectangle {
+                                    id: stDot
+                                    Layout.preferredWidth: 9; Layout.preferredHeight: 9
+                                    Layout.alignment: Qt.AlignVCenter
+                                    radius: 5
+                                    color: root.offline || root.extBusy ? root.pal.warn : (root.working ? root.pal.accent : (root.checked > 0 ? root.pal.good : root.pal.muted))
+                                    Behavior on color { ColorAnimation { duration: root.pal.dMed } }
+                                    property real pulse: 1
+                                    opacity: root.working ? pulse : 1
+                                    SequentialAnimation on pulse {
+                                        running: root.working && root.pal.motion > 0.3
+                                        loops: Animation.Infinite
+                                        NumberAnimation { to: 0.3; duration: 700; easing.type: Easing.InOutSine }
+                                        NumberAnimation { to: 1; duration: 700; easing.type: Easing.InOutSine }
+                                    }
+                                }
+                                Text {
+                                    text: root.note !== "" ? root.note : (root.checked > 0 ? root.ago(root.checked) : "")
+                                    color: root.note !== "" ? (root.noteBad ? root.pal.warn : root.pal.good) : root.pal.muted
+                                    elide: Text.ElideRight
+                                    Layout.fillWidth: true
+                                    font.family: root.pal.uiFont
+                                    font.pixelSize: root.pal.tCap + 1
+                                    renderType: Text.QtRendering
+                                }
+                                CalmIconBtn {
+                                    pal: root.pal
+                                    glyph: 0xF0156
+                                    tip: "Close"
+                                    onClicked: root.hide()
+                                }
                             }
                         }
+
+                        // the middle: the carousel (and, while one runs, what an update is doing)
+                        ColumnLayout {
+                        Layout.fillWidth: true
+                        Layout.fillHeight: true
+                        Layout.margins: 22
+                        spacing: 16
 
                         // an "Update all" run is summed up here
                         Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
@@ -535,7 +617,7 @@ Scope {
                             Layout.fillWidth: true
                             wrapMode: Text.WordWrap
                             lineHeight: 1.2
-                            text: root.opResult && root.opResult.results ? (root.opResult.ok ? "All done. Everything is in place." : "A few things did not update. The cards below tell you more.") : ""
+                            text: root.opResult && root.opResult.results ? (root.opResult.ok ? "All done. Everything is in place." : "A few things did not update. Each card tells you more.") : ""
                             color: root.opResult && root.opResult.ok ? root.pal.good : root.pal.warn
                             font.family: root.pal.uiFont
                             font.pixelSize: root.pal.tBody - 1
@@ -571,85 +653,153 @@ Scope {
                             }
                         }
 
-                        // Halcyon on the left, the companions on the right
+                        // one card in the middle; the previous and the next one stand on a wheel beside it, turned toward it
                         RowLayout {
+                            id: carousel
                             Layout.fillWidth: true
                             Layout.fillHeight: true
-                            spacing: 16
+                            Layout.maximumWidth: 900
+                            Layout.alignment: Qt.AlignHCenter
+                            spacing: 8
+                            WheelHandler { onWheel: w => { if (Math.abs(w.angleDelta.x) > Math.abs(w.angleDelta.y)) root.step(w.angleDelta.x > 0 ? -1 : 1) } }
 
-                            Repeater {
-                                model: root.loaded && root.byId("halcyon") !== null ? ["halcyon"] : []
-                                delegate: VersionHero {
-                                    required property var modelData
-                                    vc: root
-                                    comp: root.byId(modelData)
-                                    Layout.preferredWidth: Math.max(340, Math.round((parent ? parent.width : 900) * 0.44))
-                                    Layout.fillHeight: true
-                                }
-                            }
-
-                            ColumnLayout {
+                            VersionBtn { pal: root.pal; label: "‹"; onClicked: root.step(-1) }
+                            Item {
+                                id: wheel
                                 Layout.fillWidth: true
                                 Layout.fillHeight: true
-                                spacing: 10
-                                RowLayout {
-                                    Layout.fillWidth: true
-                                    Layout.leftMargin: 4
-                                    Layout.rightMargin: 4
-                                    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
-                                        text: "Companions"
-                                        color: root.pal.muted
-                                        font.family: root.pal.uiFont
-                                        font.pixelSize: root.pal.tCap
-                                        font.weight: Font.Medium
-                                    }
-                                    Item { Layout.fillWidth: true }
-                                    Small { visible: root.loaded; text: root.upToDateText }
-                                }
-                                // the list reaches 18 px past the column on the sides and the bottom (12 px on top), so the soft shadow
-                                // under each card and its tilt are never cut off; the cards themselves keep the full width of the column
-                                Item {
-                                    Layout.fillWidth: true
-                                    Layout.fillHeight: true
-                                    ListView {
-                                        id: cardList
-                                        anchors { fill: parent; leftMargin: -18; rightMargin: -18; bottomMargin: -18; topMargin: -12 }
-                                        clip: true
-                                        spacing: 16
-                                        topMargin: 12
-                                        bottomMargin: 18
-                                        boundsBehavior: Flickable.StopAtBounds
-                                        model: root.loaded ? root.companionIds : []
-                                        delegate: Item {
-                                            id: slot
-                                            required property var modelData
-                                            width: ListView.view ? ListView.view.width : 600
-                                            height: vcard.height
-                                            Shadow {
-                                                visible: root.pal.boxShadow
-                                                x: vcard.x
-                                                y: 0
-                                                width: vcard.width
-                                                height: vcard.height
-                                                radius: vcard.radius
-                                                spread: 14
-                                                drop: 5 + 5 * vcard.lift
-                                                strength: 0.016 + 0.014 * vcard.lift
+                                readonly property real heroW: Math.min(430, width * 0.52)
+                                // how far a card at +-1 sits from the middle: its inner edge tucks a little behind the middle card
+                                readonly property real reach: heroW * 0.69
+
+                                // one slot per card. Every slot is the same real card (nothing swaps or cross-fades); the wheel only moves, turns and
+                                // shrinks it by `off` (0 = middle, -1 the one before, +1 the one after, fractions while it rolls).
+                                Repeater {
+                                    model: root.cardIds
+                                    delegate: Item {
+                                        id: slot
+                                        required property string modelData
+                                        required property int index
+                                        readonly property var comp: root.byId(modelData)
+                                        readonly property real off: root.wheelOff(index)
+                                        readonly property real a: Math.abs(off)
+                                        visible: root.loaded && comp !== null && a < 1.75
+                                        width: wheel.heroW
+                                        height: wheel.height
+                                        x: wheel.width / 2 - width / 2 + Math.max(-1.7, Math.min(1.7, off)) * wheel.reach
+                                        z: 10 - a * 10
+                                        opacity: Math.max(0, Math.min(1, (1.75 - a) / 0.5))
+                                        scale: 1 - 0.2 * Math.min(1.3, a)
+                                        // turned about its own vertical middle, then a perspective divide (z stays flat, see HoverTilt)
+                                        transform: Matrix4x4 {
+                                            matrix: {
+                                                var w = slot.width, h = slot.height
+                                                if (w < 1 || h < 1) return Qt.matrix4x4()
+                                                var k = slot.a < 1 ? slot.a * slot.a * (3 - 2 * slot.a) : Math.min(1.25, slot.a)      // eases in, so a card leaves the middle gently
+                                                var th = 50 * Math.PI / 180 * k
+                                                var cx = w / 2, cy = h / 2, d = 900
+                                                var c = Math.cos(th)
+                                                var p0 = (slot.off < 0 ? -1 : 1) * Math.sin(th) / d
+                                                var p3 = 1 - p0 * cx
+                                                return Qt.matrix4x4(c + cx * p0, 0, 0, cx * p3 - c * cx,
+                                                                    cy * p0,     1, 0, cy * p3 - cy,
+                                                                    0,           0, 1, 0,
+                                                                    p0,          0, 0, p3)
                                             }
-                                            VersionCard { id: vcard; x: 18; width: slot.width - 36; vc: root; comp: root.byId(slot.modelData) }
                                         }
-                                    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
-                                        visible: !root.loaded
-                                        anchors.centerIn: parent
-                                        text: "Checking versions…"
-                                        color: root.pal.muted
-                                        font.family: root.pal.uiFont
-                                        font.pixelSize: root.pal.tBody
+
+                                        Loader {
+                                            anchors.fill: parent
+                                            active: slot.comp !== null
+                                            enabled: slot.a < 0.3
+                                            sourceComponent: Component {
+                                                VersionHero {
+                                                    vc: root
+                                                    comp: slot.comp
+                                                    onClicked: root.optsOpen = !root.optsOpen
+                                                }
+                                            }
+                                        }
+                                        // the cards beside the middle one sit a little further back: darker
+                                        Rectangle {
+                                            anchors.fill: parent
+                                            radius: root.pal.rXl
+                                            color: Qt.alpha(root.pal.bg, 0.42 * Math.min(1, slot.a))
+                                            visible: slot.a > 0.01
+                                        }
+                                        MouseArea {
+                                            anchors.fill: parent
+                                            enabled: slot.a > 0.3
+                                            cursorShape: Qt.PointingHandCursor
+                                            onClicked: root.step(slot.off < 0 ? -1 : 1)
+                                            onWheel: w => root.step((w.angleDelta.x || w.angleDelta.y) > 0 ? -1 : 1)
+                                        }
                                     }
-                                    }
+                                }
+                                Text {
+                                    visible: !root.loaded
+                                    anchors.centerIn: parent
+                                    text: "Checking versions…"
+                                    color: root.pal.muted
+                                    font.family: root.pal.uiFont
+                                    font.pixelSize: root.pal.tBody
+                                }
+                            }
+                            VersionBtn { pal: root.pal; label: "›"; onClicked: root.step(1) }
+                        }
+                        }
+
+                        // the bottom bar: what you do to everything at once
+                        Item {
+                            Layout.fillWidth: true
+                            Layout.preferredHeight: 66
+                            Rectangle { anchors.top: parent.top; width: parent.width; height: 1; color: root.pal.lineSoft }
+                            RowLayout {
+                                anchors { fill: parent; leftMargin: 22; rightMargin: 22; topMargin: 1 }
+                                spacing: 10
+                                Btn {
+                                    Layout.fillWidth: true
+                                    label: statusProc.running ? "Checking…" : "Check now"
+                                    disabled: root.working || root.extBusy !== null
+                                    onClicked: root.checkNow()
+                                }
+                                Btn {
+                                    Layout.fillWidth: true
+                                    label: "Update all"
+                                    primary: root.anyBehind
+                                    disabled: root.working || root.extBusy !== null
+                                    onClicked: root.askAll()
+                                }
+                                Btn {
+                                    Layout.fillWidth: true
+                                    label: root.autoOn ? "Daily updates: on" : "Daily updates: off"
+                                    primary: root.autoOn
+                                    disabled: root.locked
+                                    onClicked: root.setAuto(!root.autoOn)
+                                }
+                                Btn {
+                                    Layout.fillWidth: true
+                                    label: "Save restore copy"
+                                    disabled: root.locked || !root.loaded || !root.byId(root.curId) || root.byId(root.curId).state === "not-chosen" || root.byId(root.curId).state === "missing" || root.byId(root.curId).state === "pacman"
+                                    onClicked: root.askSnapshot(root.curId)
                                 }
                             }
                         }
+                    }
+
+                    VersionOptions {
+                        parent: panel.beside ? qp : panel
+                        readonly property bool want: root.optsOpen && root.loaded && comp !== null
+                        opacity: want ? 1 : 0
+                        visible: opacity > 0.01
+                        Behavior on opacity { NumberAnimation { duration: root.pal.dMed; easing.type: Easing.BezierSpline; easing.bezierCurve: root.pal.curveFx } }
+                        transform: Translate { x: (1 - opacity) * 28 }
+                        width: panel.optW
+                        height: panel.beside ? panel.height : panel.height - 24
+                        x: panel.beside ? panel.x + panel.width + 8 : panel.width - width - 12
+                        y: panel.beside ? panel.y : 12
+                        vc: root; comp: root.byId(root.curId)
+                        onClosed: root.optsOpen = false
                     }
 
                     // the confirm dialog: nothing runs until this is accepted
@@ -690,7 +840,8 @@ Scope {
                                     font.pixelSize: root.pal.tTitle
                                     font.weight: Font.Normal
                                     text: !dcol.d ? "" : (dcol.d.kind === "updateall" ? "Bring everything up to date?"
-                                        : dcol.d.kind === "restore" ? "Bring the antivirus database copy back?"
+                                        : dcol.d.kind === "restore" ? "Put the saved copy of " + dcol.d.label + " back?"
+                                        : dcol.d.kind === "snapshot" ? "Save a restore copy of " + dcol.d.label + "?"
                                         : dcol.d.kind === "install-new" ? "Install " + dcol.d.label + "?"
                                         : dcol.d.kind === "rollback" ? "Roll back " + (root.byId(dcol.d.id) ? root.byId(dcol.d.id).name : "") + " to " + dcol.d.label + "?"
                                         : dcol.d.kind === "unpin" ? "Unpin " + (root.byId(dcol.d.id) ? root.byId(dcol.d.id).name : "") + " and follow main again?"
@@ -787,13 +938,13 @@ Scope {
                                     Layout.fillWidth: true
                                     wrapMode: Text.WordWrap
                                     lineHeight: 1.2
-                                    text: dcol.p && dcol.p.backups ? "Kept safe first:  " + dcol.p.backups.join("   ·   ") : ""
+                                    text: dcol.p && dcol.p.backups ? (dcol.d.kind === "snapshot" ? "Saved:  " : "Kept safe first:  ") + dcol.p.backups.join("   ·   ") : ""
                                     color: root.pal.text
                                     font.family: root.pal.uiFont
                                     font.pixelSize: root.pal.tCap + 1
                                 }
                                 Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
-                                    visible: !!(dcol.d && dcol.d.kind !== "updateall" && dcol.d.kind !== "install-new" && dcol.d.kind !== "unpin" && dcol.d.kind !== "restore")
+                                    visible: !!(dcol.d && dcol.d.kind !== "updateall" && dcol.d.kind !== "install-new" && dcol.d.kind !== "unpin" && dcol.d.kind !== "restore" && dcol.d.kind !== "snapshot")
                                     Layout.fillWidth: true
                                     wrapMode: Text.WordWrap
                                     lineHeight: 1.2
@@ -850,7 +1001,7 @@ Scope {
                                     Btn { label: "Cancel"; onClicked: root.closeDialog() }
                                     Btn {
                                         primary: true
-                                        label: !dcol.d ? "" : (dcol.d.kind === "updateall" ? "Update all" : dcol.d.kind === "rollback" ? "Roll back" : dcol.d.kind === "unpin" ? "Unpin and update" : dcol.d.kind === "install-new" ? "Install" : dcol.d.kind === "restore" ? "Restore" : dcol.d.kind === "update" ? "Update" : "Install this version")
+                                        label: !dcol.d ? "" : (dcol.d.kind === "updateall" ? "Update all" : dcol.d.kind === "rollback" ? "Roll back" : dcol.d.kind === "unpin" ? "Unpin and update" : dcol.d.kind === "install-new" ? "Install" : dcol.d.kind === "restore" ? "Put back" : dcol.d.kind === "snapshot" ? "Save copy" : dcol.d.kind === "update" ? "Update" : "Install this version")
                                         disabled: !!(dcol.d && dcol.d.kind === "updateall" && dcol.d.targets.length === 0)
                                         onClicked: root.confirmDialog()
                                     }

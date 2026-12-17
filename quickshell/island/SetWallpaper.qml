@@ -7,6 +7,7 @@ import Quickshell.Io
 ColumnLayout {
     property var root                  // the Settings scope (it hands itself in)
     id: wpCol
+    property bool moreOpen: false
     width: parent ? parent.width : 0
     spacing: 12
     readonly property bool onlineOnly: root.opt.wpSource === "online"      // Online: the folder tools step out of the way
@@ -46,17 +47,27 @@ ColumnLayout {
         }
         Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; text: (root.wp.files ? root.wp.files.length : 0) + " images"; color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: root.pal.tCap }
     }
+    // the everyday actions stay in view; the folder tools fold away behind "Folder tools"
     Flow {
         Layout.fillWidth: true
-        spacing: 12
-        ActionChip { pal: root.pal; glyph: String.fromCodePoint(0xF03E); label: "Gallery (Cascade, Carousel & Grid)"; onClicked: root.galleryOpen = true }
-        ActionChip { pal: root.pal; glyph: String.fromCodePoint(0xF0976); label: "Next wallpaper"; onClicked: root.action("wallpaper") }
+        spacing: 8
+        ActionChip { pal: root.pal; glyph: String.fromCodePoint(0xF03E); label: "Gallery"; onClicked: root.galleryOpen = true }
+        ActionChip { pal: root.pal; glyph: String.fromCodePoint(0xF0976); label: "Next"; onClicked: root.action("wallpaper") }
         ActionChip { pal: root.pal; glyph: String.fromCodePoint(0xF0E2); label: "Back"; onClicked: root.action("wallpaper-back") }
         ActionChip { visible: root.opt.wpSource !== "local"; pal: root.pal; glyph: String.fromCodePoint(0xF0C7); label: "Keep this one"; onClicked: root.action("wallpaper-keep") }
-        ActionChip { visible: !wpCol.onlineOnly; pal: root.pal; glyph: String.fromCodePoint(0xF0770); label: "Open folder"; onClicked: root.wpAct("open") }
-        ActionChip { visible: !wpCol.onlineOnly; pal: root.pal; glyph: String.fromCodePoint(0xF0415); label: "Add wallpapers…"; onClicked: root.wpAct("add") }
-        ActionChip { visible: !wpCol.onlineOnly; pal: root.pal; label: "Change folder…"; onClicked: root.wpAct("choose-dir") }
-        ActionChip { visible: !wpCol.onlineOnly; pal: root.pal; label: "Default folder"; doneLabel: "Done"; onClicked: root.wpAct("reset-dir") }
+        Chip { visible: !wpCol.onlineOnly; pal: root.pal; label: wpCol.moreOpen ? "Folder tools  \u25b4" : "Folder tools  \u25be"; on: wpCol.moreOpen; onClicked: wpCol.moreOpen = !wpCol.moreOpen }
+    }
+    SetFold {
+        pal: root.pal
+        open: wpCol.moreOpen && !wpCol.onlineOnly
+        Flow {
+            Layout.fillWidth: true
+            spacing: 8
+            ActionChip { pal: root.pal; glyph: String.fromCodePoint(0xF0770); label: "Open folder"; onClicked: root.wpAct("open") }
+            ActionChip { pal: root.pal; glyph: String.fromCodePoint(0xF0415); label: "Add wallpapers\u2026"; onClicked: root.wpAct("add") }
+            ActionChip { pal: root.pal; label: "Change folder\u2026"; onClicked: root.wpAct("choose-dir") }
+            ActionChip { pal: root.pal; label: "Default folder"; doneLabel: "Done"; onClicked: root.wpAct("reset-dir") }
+        }
     }
     Flickable {
         Layout.fillWidth: true

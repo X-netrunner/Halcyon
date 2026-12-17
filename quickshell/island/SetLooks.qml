@@ -24,6 +24,9 @@ ColumnLayout {
     property var picked: ({ wallpaper: true, widgets: true, colours: true, bar: true, effects: true })
     property string msg: ""
     property string confirmDelete: ""        // the id whose Delete asks "Sure?"
+    property bool saveOpen: false             // the save form folds away until it is wanted
+    property bool importOpen: false           // so does "add a look from a file"
+    property string menuFor: ""               // the id whose ... menu (Update, Export, Delete) is open
     readonly property string partsArg: { var a = []; for (var i = 0; i < partList.length; i++) if (picked[partList[i][0]]) a.push(partList[i][0]); return a.join(",") }
     readonly property bool canSave: nameIn.text.trim() !== "" && partsArg !== ""
 
@@ -66,61 +69,17 @@ ColumnLayout {
         }
     }
 
-    // ---- save what it looks like now
     Text {
         Layout.fillWidth: true
-        text: "Save how your desktop looks now, and bring it back whenever you like."
+        text: "Your saved looks. Wear one with a tap."
         color: lk.pal.muted; font.family: lk.pal.uiFont; font.pixelSize: lk.pal.tBody; wrapMode: Text.WordWrap
     }
-    Rectangle {
-        Layout.fillWidth: true
-        implicitHeight: 38
-        radius: height / 2
-        color: lk.pal.zen ? lk.pal.field : Qt.alpha(lk.pal.bg, 0.55)
-        border.width: nameIn.activeFocus ? 1 : 0
-        border.color: lk.pal.accent
-        TextInput {
-            id: nameIn
-            anchors { fill: parent; leftMargin: 16; rightMargin: 16 }
-            verticalAlignment: TextInput.AlignVCenter
-            clip: true
-            maximumLength: 40
-            color: lk.pal.text
-            selectionColor: Qt.alpha(lk.pal.accent, 0.4)
-            font.family: lk.pal.uiFont; font.pixelSize: lk.pal.tBody
-            font.hintingPreference: Font.PreferNoHinting
-            Keys.onReturnPressed: lk.saveNew()
-            Text { anchors.verticalCenter: parent.verticalCenter; visible: nameIn.text === ""; text: "Name this look (Forest night, Work, Minimal ...)"; color: lk.pal.muted; font: nameIn.font }
-        }
-    }
-    Flow {
-        Layout.fillWidth: true
-        spacing: 8
-        Text { text: "Remember"; color: lk.pal.muted; font.family: lk.pal.uiFont; font.pixelSize: lk.pal.tBody; height: 36; verticalAlignment: Text.AlignVCenter }
-        Repeater {
-            model: lk.partList
-            delegate: Chip {
-                required property var modelData
-                pal: lk.pal
-                label: modelData[1]
-                on: !!lk.picked[modelData[0]]
-                onClicked: { var p = {}; for (var k in lk.picked) p[k] = lk.picked[k]; p[modelData[0]] = !p[modelData[0]]; lk.picked = p }
-            }
-        }
-    }
-    RowLayout {
-        Layout.fillWidth: true
-        spacing: 8
-        Text { Layout.fillWidth: true; text: lk.msg; color: lk.pal.accent; font.family: lk.pal.uiFont; font.pixelSize: lk.pal.tBody; elide: Text.ElideRight }
-        Chip { pal: lk.pal; label: "Undo last change"; visible: lk.hasUndo; onClicked: { lk.run(["look", "undo"]); lk.msg = "Went back" } }
-        Chip { pal: lk.pal; label: "Save this look"; primary: true; opacity: lk.canSave ? 1 : 0.45; onClicked: lk.saveNew() }
-    }
 
-    // ---- the saved looks
+    // ---- the saved looks first: one Apply, and a ... menu for the rest
     Text {
         visible: lk.looks.length === 0
         Layout.fillWidth: true
-        text: "No saved looks yet. Dress the desktop the way you like it, name it above and press Save."
+        text: "No saved looks yet. Dress the desktop the way you like it, then press Save this look."
         color: lk.pal.muted; font.family: lk.pal.uiFont; font.pixelSize: lk.pal.tBody; wrapMode: Text.WordWrap
     }
     Repeater {
@@ -129,58 +88,68 @@ ColumnLayout {
             id: card
             required property var modelData
             readonly property bool isOn: lk.current === modelData.id
+            readonly property bool menuOpen: lk.menuFor === modelData.id
             Layout.fillWidth: true
-            implicitHeight: row.implicitHeight + 24
-            radius: 14
+            implicitHeight: cardCol.implicitHeight + 24
+            radius: 16
             color: lk.pal.zen ? lk.pal.fill : Qt.alpha(lk.pal.bg, 0.45)
             border.width: isOn ? 1 : 0
             border.color: Qt.alpha(lk.pal.accent, 0.7)
-            RowLayout {
-                id: row
-                anchors { left: parent.left; right: parent.right; verticalCenter: parent.verticalCenter; margins: 12 }
-                spacing: 12
-                Rectangle {
-                    Layout.preferredWidth: 96; Layout.preferredHeight: 56
-                    radius: 10; clip: true
-                    color: Qt.alpha(lk.pal.accent, 0.12)
-                    Image {
-                        anchors.fill: parent
-                        visible: card.modelData.wallpaper !== ""
-                        source: card.modelData.wallpaper !== "" ? "file://" + card.modelData.wallpaper : ""
-                        sourceSize: Qt.size(192, 112)
-                        fillMode: Image.PreserveAspectCrop
-                        asynchronous: true
-                    }
-                }
-                ColumnLayout {
+            Behavior on implicitHeight { NumberAnimation { duration: lk.pal.dMed; easing.type: Easing.BezierSpline; easing.bezierCurve: lk.pal.curve } }
+            ColumnLayout {
+                id: cardCol
+                anchors { left: parent.left; right: parent.right; top: parent.top; margins: 12 }
+                spacing: 8
+                RowLayout {
                     Layout.fillWidth: true
-                    spacing: 2
-                    Text {
-                        Layout.fillWidth: true
-                        text: card.modelData.name + (card.isOn ? "   \u00b7   on now" : "")
-                        color: card.isOn ? lk.pal.accent : lk.pal.text
-                        font.family: lk.pal.uiFont; font.pixelSize: lk.pal.tBody; font.weight: Font.Medium; elide: Text.ElideRight
+                    spacing: 12
+                    Rectangle {
+                        Layout.preferredWidth: 96; Layout.preferredHeight: 56
+                        radius: 12; clip: true
+                        color: Qt.alpha(lk.pal.accent, 0.12)
+                        Image {
+                            anchors.fill: parent
+                            visible: card.modelData.wallpaper !== ""
+                            source: card.modelData.wallpaper !== "" ? "file://" + card.modelData.wallpaper : ""
+                            sourceSize: Qt.size(192, 112)
+                            fillMode: Image.PreserveAspectCrop
+                            asynchronous: true
+                        }
                     }
-                    Text {
+                    ColumnLayout {
                         Layout.fillWidth: true
-                        text: lk.partsText(card.modelData.parts)
-                        color: lk.pal.muted; font.family: lk.pal.uiFont; font.pixelSize: lk.pal.tBody - 1; elide: Text.ElideRight
+                        spacing: 2
+                        Text {
+                            Layout.fillWidth: true
+                            text: card.modelData.name + (card.isOn ? "   \u00b7   on now" : "")
+                            color: card.isOn ? lk.pal.accent : lk.pal.text
+                            font.family: lk.pal.uiFont; font.pixelSize: lk.pal.tBody; font.weight: Font.Medium; elide: Text.ElideRight
+                        }
+                        Text {
+                            Layout.fillWidth: true
+                            text: lk.partsText(card.modelData.parts)
+                            color: lk.pal.muted; font.family: lk.pal.uiFont; font.pixelSize: lk.pal.tBody - 1; elide: Text.ElideRight
+                        }
                     }
-                }
-                Flow {
-                    Layout.maximumWidth: 330
-                    spacing: 6
-                    layoutDirection: Qt.RightToLeft
                     Chip { pal: lk.pal; label: "Apply"; primary: true; onClicked: { lk.confirmDelete = ""; lk.run(["look", "apply", card.modelData.id]); lk.msg = "Applying \u201c" + card.modelData.name + "\u201d" } }
-                    Chip { pal: lk.pal; label: "Update"; tip: "Save the way it looks now over this look"; onClicked: { lk.run(["look", "save", card.modelData.name, "--parts", card.modelData.parts.join(","), "--no-reload"]); lk.msg = "Updated \u201c" + card.modelData.name + "\u201d" } }
-                    Chip { pal: lk.pal; label: "Export"; tip: "Writes " + card.modelData.id + ".halcyon-look.tar.gz in your home folder"; onClicked: { lk.runPlain(["look", "export", card.modelData.id]); lk.msg = "Exported to ~/" + card.modelData.id + ".halcyon-look.tar.gz" } }
-                    Chip {
-                        pal: lk.pal
-                        danger: true
-                        label: lk.confirmDelete === card.modelData.id ? "Sure?" : "Delete"
-                        onClicked: {
-                            if (lk.confirmDelete === card.modelData.id) { lk.confirmDelete = ""; lk.runPlain(["look", "delete", card.modelData.id]); lk.msg = "Deleted" }
-                            else lk.confirmDelete = card.modelData.id
+                    Chip { pal: lk.pal; label: "\u22ef"; on: card.menuOpen; tip: "More"; tipAlign: "right"; padX: 14; onClicked: { lk.confirmDelete = ""; lk.menuFor = card.menuOpen ? "" : card.modelData.id } }
+                }
+                SetFold {
+        pal: lk.pal
+                    open: card.menuOpen
+                    Flow {
+                        Layout.fillWidth: true
+                        spacing: 8
+                        Chip { pal: lk.pal; label: "Update"; tip: "Save the way it looks now over this look"; onClicked: { lk.run(["look", "save", card.modelData.name, "--parts", card.modelData.parts.join(","), "--no-reload"]); lk.msg = "Updated \u201c" + card.modelData.name + "\u201d"; lk.menuFor = "" } }
+                        Chip { pal: lk.pal; label: "Export"; tip: "Writes " + card.modelData.id + ".halcyon-look.tar.gz in your home folder"; onClicked: { lk.runPlain(["look", "export", card.modelData.id]); lk.msg = "Exported to ~/" + card.modelData.id + ".halcyon-look.tar.gz"; lk.menuFor = "" } }
+                        Chip {
+                            pal: lk.pal
+                            danger: true
+                            label: lk.confirmDelete === card.modelData.id ? "Sure?" : "Delete"
+                            onClicked: {
+                                if (lk.confirmDelete === card.modelData.id) { lk.confirmDelete = ""; lk.menuFor = ""; lk.runPlain(["look", "delete", card.modelData.id]); lk.msg = "Deleted" }
+                                else lk.confirmDelete = card.modelData.id
+                            }
                         }
                     }
                 }
@@ -188,28 +157,87 @@ ColumnLayout {
         }
     }
 
-    // ---- a look from a friend
-    RowLayout {
+    // ---- what is not needed every day stays folded: saving a new look, adding one from a file
+    Flow {
         Layout.fillWidth: true
         spacing: 8
+        Chip { pal: lk.pal; label: "Save this look"; on: lk.saveOpen; onClicked: { lk.saveOpen = !lk.saveOpen; if (lk.saveOpen) lk.importOpen = false } }
+        Chip { pal: lk.pal; label: "Add from a file"; on: lk.importOpen; onClicked: { lk.importOpen = !lk.importOpen; if (lk.importOpen) lk.saveOpen = false } }
+        Chip { pal: lk.pal; label: "Undo last change"; visible: lk.hasUndo; onClicked: { lk.run(["look", "undo"]); lk.msg = "Went back" } }
+    }
+    Text {
+        visible: lk.msg !== ""
+        Layout.fillWidth: true
+        text: lk.msg
+        color: lk.pal.accent; font.family: lk.pal.uiFont; font.pixelSize: lk.pal.tBody; elide: Text.ElideRight
+    }
+
+    SetFold {
+        pal: lk.pal
+        open: lk.saveOpen
         Rectangle {
             Layout.fillWidth: true
-            implicitHeight: 38
-            radius: height / 2
+            implicitHeight: 40
+            radius: 12
             color: lk.pal.zen ? lk.pal.field : Qt.alpha(lk.pal.bg, 0.55)
+            border.width: nameIn.activeFocus ? 1 : 0
+            border.color: lk.pal.accent
             TextInput {
-                id: impIn
+                id: nameIn
                 anchors { fill: parent; leftMargin: 16; rightMargin: 16 }
                 verticalAlignment: TextInput.AlignVCenter
-                clip: true; selectByMouse: true
+                clip: true
+                maximumLength: 40
                 color: lk.pal.text
+                selectionColor: Qt.alpha(lk.pal.accent, 0.4)
                 font.family: lk.pal.uiFont; font.pixelSize: lk.pal.tBody
                 font.hintingPreference: Font.PreferNoHinting
-                Keys.onReturnPressed: importNow()
-                function importNow() { var p = text.trim(); if (p === "") return; lk.runPlain(["look", "import", p.replace(/^~/, Quickshell.env("HOME"))]); lk.msg = "Added the look from that file"; text = "" }
-                Text { anchors.verticalCenter: parent.verticalCenter; visible: impIn.text === ""; text: "Add a look from a file (~/Forest.halcyon-look.tar.gz)"; color: lk.pal.muted; font: impIn.font }
+                Keys.onReturnPressed: lk.saveNew()
+                Text { anchors.verticalCenter: parent.verticalCenter; visible: nameIn.text === ""; text: "Name this look (Forest night, Work, Minimal ...)"; color: lk.pal.muted; font: nameIn.font }
             }
         }
-        Chip { pal: lk.pal; label: "Add"; onClicked: impIn.importNow() }
+        RowLayout {
+            Layout.fillWidth: true
+            spacing: 8
+            SDrop {
+                Layout.preferredWidth: 240
+                Layout.alignment: Qt.AlignTop
+                pal: lk.pal
+                multi: true
+                items: { var o = []; for (var i = 0; i < lk.partList.length; i++) o.push({ t: lk.partList[i][1], on: !!lk.picked[lk.partList[i][0]] }); return o }
+                summary: { var n = 0; for (var i = 0; i < lk.partList.length; i++) if (lk.picked[lk.partList[i][0]]) n++; return n === lk.partList.length ? "Remember everything" : "Remember " + n + " of " + lk.partList.length }
+                onPicked: i => { var p = {}; for (var k in lk.picked) p[k] = lk.picked[k]; var key = lk.partList[i][0]; p[key] = !p[key]; lk.picked = p }
+            }
+            Item { Layout.fillWidth: true }
+            Chip { Layout.alignment: Qt.AlignTop; pal: lk.pal; label: "Save"; primary: true; opacity: lk.canSave ? 1 : 0.45; onClicked: lk.saveNew() }
+        }
+    }
+
+    SetFold {
+        pal: lk.pal
+        open: lk.importOpen
+        RowLayout {
+            Layout.fillWidth: true
+            spacing: 8
+            Rectangle {
+                Layout.fillWidth: true
+                implicitHeight: 40
+                radius: 12
+                color: lk.pal.zen ? lk.pal.field : Qt.alpha(lk.pal.bg, 0.55)
+                TextInput {
+                    id: impIn
+                    anchors { fill: parent; leftMargin: 16; rightMargin: 16 }
+                    verticalAlignment: TextInput.AlignVCenter
+                    clip: true; selectByMouse: true
+                    color: lk.pal.text
+                    font.family: lk.pal.uiFont; font.pixelSize: lk.pal.tBody
+                    font.hintingPreference: Font.PreferNoHinting
+                    Keys.onReturnPressed: importNow()
+                    function importNow() { var p = text.trim(); if (p === "") return; lk.runPlain(["look", "import", p.replace(/^~/, Quickshell.env("HOME"))]); lk.msg = "Added the look from that file"; text = ""; lk.importOpen = false }
+                    Text { anchors.verticalCenter: parent.verticalCenter; visible: impIn.text === ""; text: "A look from a file (~/Forest.halcyon-look.tar.gz)"; color: lk.pal.muted; font: impIn.font }
+                }
+            }
+            Chip { pal: lk.pal; label: "Add"; primary: true; onClicked: impIn.importNow() }
+        }
     }
 }

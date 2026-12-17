@@ -797,13 +797,21 @@ pub fn apply_steam_game(g: &Game, cfg: &Conf) -> Result<SteamApply, String> {
         Some(steam_tool_name(&r))
     };
     let current = steam::compat_tool(&g.appid);
-    if tool.as_deref().unwrap_or("") == current {
+    let proton_diff = tool.as_deref().unwrap_or("") != current;
+    let cur_opts = steam::current_launch_options(&g.appid);
+    let opts_diff = steam::has_launch_overrides(g) && steam::merge_launch_options(&cur_opts, g) != cur_opts;
+    if !proton_diff && !opts_diff {
         return Ok(SteamApply::AlreadySet);
     }
     if steam::steam_running() {
         return Ok(SteamApply::SteamRunning);
     }
-    steam::write_compat_tool(&g.appid, tool.as_deref())?;
+    if proton_diff {
+        steam::write_compat_tool(&g.appid, tool.as_deref())?;
+    }
+    if opts_diff {
+        steam::write_launch_options(g)?;
+    }
     Ok(SteamApply::Applied)
 }
 

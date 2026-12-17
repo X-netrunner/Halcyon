@@ -496,6 +496,250 @@ pub fn write_compat_tool(appid: &str, tool: Option<&str>) -> Result<usize, Strin
     Ok(n)
 }
 
+// ---------------------------------------------------------------- Steam LaunchOptions (userdata/*/config/localconfig.vdf)
+
+pub fn localconfig_paths() -> Vec<PathBuf> {
+    let mut out = Vec::new();
+    for root in roots() {
+        let ud = root.join("userdata");
+        let Ok(rd) = fs::read_dir(&ud) else {
+            continue;
+        };
+        for e in rd.flatten() {
+            let p = e.path().join("config/localconfig.vdf");
+            if p.is_file() && !out.contains(&p) {
+                out.push(p);
+            }
+        }
+    }
+    out
+}
+
+pub fn launch_options_in(text: &str, appid: &str) -> Option<String> {
+    let v = vdf::parse(text);
+    v.get("UserLocalConfigStore")?
+        .get("Software")?
+        .get("Valve")?
+        .get("Steam")?
+        .get("apps")?
+        .get(appid)?
+        .str("LaunchOptions")
+        .map(|s| s.to_string())
+}
+
+pub fn current_launch_options(appid: &str) -> String {
+    for p in localconfig_paths() {
+        if let Ok(text) = fs::read_to_string(&p) {
+            if let Some(o) = launch_options_in(&text, appid) {
+                return o;
+            }
+        }
+    }
+    String::new()
+}
+
+/// True if `g` has any launch-option overrides (env, wayland, wrappers, gamescope, args).
+pub fn has_launch_overrides(g: &Game) -> bool {
+    !g.env.is_empty()
+        || g.wayland
+        || !g.wrappers.is_empty()
+        || !g.gamescope.is_empty()
+        || !g.args.is_empty()
+}
+
+/// Merge `hgl` settings on top of `existing` Steam LaunchOptions:
+/// - Steam-only env vars (not set in `hgl`) are kept.
+/// - Any env var, wrapper, gamescope, or args set in `hgl` overrides Steam's.
+pub fn merge_launch_options(existing: &str, g: &Game) -> String {
+    if !has_launch_overrides(g) {
+        return existing.to_string();
+    }
+    let tokens = shell_split(existing);
+    let cmd_idx = tokens.iter().position(|t| t == "%command%");
+    let (prefix, suffix) = match cmd_idx {
+        Some(i) => (&tokens[..i], &tokens[i + 1..]),
+        None => (&tokens[..], &[][..]),
+    };
+
+    // Strip any existing `gamescope ... --` from Steam prefix if hgl sets gamescope
+    let prefix_slice: &[String] = if !g.gamescope.is_empty() {
+        if let Some(gs) = prefix.iter().position(|t| t == "gamescope") {
+            if let Some(dd) = prefix[gs..].iter().position(|t| t == "--") {
+                // Keep tokens before gamescope + after `--` (simple approach: skip gamescope..=--)
+                // Since env vars usually precede gamescope, we filter below instead
+                let _ = dd;
+            }
+        }
+        prefix
+    } else {
+        prefix
+    };
+
+    let mut steam_envs: Vec<(String, String)> = Vec::new();
+    let mut steam_other: Vec<String> = Vec::new();
+    let mut in_gamescope = false;
+    for t in prefix_slice {
+        if !g.gamescope.is_empty() && t == "gamescope" {
+            in_gamescope = true;
+            continue;
+        }
+        if in_gamescope {
+            if t == "--" {
+                in_gamescope = false;
+            }
+            continue;
+        }
+        if t == "gamemoderun" || t == "mangohud" {
+            if !g.wrappers.is_empty() {
+                continue; // hgl wrappers override Steam wrappers
+            }
+        }
+        if let Some((k, v)) = t.split_once('=') {
+            if !k.is_empty()
+                && k.chars().all(|c| c.is_ascii_alphanumeric() || c == '_')
+                && !k.starts_with('-')
+            {
+                let overridden = g.env.iter().any(|(hk, _)| hk == k)
+                    || (g.wayland && k == "PROTON_ENABLE_WAYLAND");
+                if !overridden {
+                    steam_envs.push((k.to_string(), v.to_string()));
+                }
+                continue;
+            }
+        }
+        steam_other.push(t.clone());
+    }
+
+    let mut out: Vec<String> = Vec::new();
+    for (k, v) in steam_envs {
+        out.push(format!("{k}={}", quote_arg(&v)));
+    }
+    for (k, v) in &g.env {
+        out.push(format!("{k}={}", quote_arg(v)));
+    }
+    if g.wayland && !g.env.iter().any(|(k, _)| k == "PROTON_ENABLE_WAYLAND") {
+        out.push("PROTON_ENABLE_WAYLAND=1".into());
+    }
+
+    let mango = g.wrapper_on("mangohud") && have("mangohud");
+    if !g.gamescope.is_empty() && have("gamescope") {
+        out.push("gamescope".into());
+        out.extend(crate::run::gamescope_args(&g.gamescope));
+        if mango {
+            out.push("--mangoapp".into());
+        }
+        out.push("--".into());
+    } else if mango {
+        out.push("mangohud".into());
+    }
+    if g.wrapper_on("gamemode") && have("gamemoderun") {
+        out.push("gamemoderun".into());
+    }
+    out.extend(steam_other);
+    out.push("%command%".into());
+    if !g.args.is_empty() {
+        out.extend(shell_split(&g.args));
+    } else {
+        out.extend(suffix.iter().cloned());
+    }
+    out.join(" ")
+}
+
+fn quote_arg(s: &str) -> String {
+    if !s.is_empty()
+        && s.chars()
+            .all(|c| c.is_ascii_alphanumeric() || "/._-=:+,@%".contains(c))
+    {
+        s.to_string()
+    } else {
+        format!("'{}'", s.replace('\'', "'\\''"))
+    }
+}
+
+fn escape_vdf(s: &str) -> String {
+    s.replace('\\', "\\\\").replace('"', "\\\"")
+}
+
+pub fn set_launch_options(text: &str, appid: &str, opts: &str) -> Result<String, String> {
+    if !appid.chars().all(|c| c.is_ascii_digit()) || appid.is_empty() {
+        return Err("not a Steam appid".into());
+    }
+    let had_nl = text.ends_with('\n');
+    let mut lines: Vec<String> = text.lines().map(|l| l.to_string()).collect();
+    let n = lines.len();
+    let bad = || "localconfig.vdf has a layout hgl does not recognise".to_string();
+    let (_, o1, c1) = child_block(&lines, 0, n, "UserLocalConfigStore").ok_or_else(bad)?;
+    let (_, o2, c2) = child_block(&lines, o1 + 1, c1, "Software").ok_or_else(bad)?;
+    let (_, o3, c3) = child_block(&lines, o2 + 1, c2, "Valve").ok_or_else(bad)?;
+    let (_, o4, c4) = child_block(&lines, o3 + 1, c3, "Steam").ok_or_else(bad)?;
+    let (_, o5, c5) = child_block(&lines, o4 + 1, c4, "apps").ok_or_else(bad)?;
+    let escaped = escape_vdf(opts);
+    match child_block(&lines, o5 + 1, c5, appid) {
+        Some((_, eo, ec)) => {
+            let mut done = false;
+            for l in eo + 1..ec {
+                let q = quoted(&lines[l]);
+                if q.len() == 2 && q[0].eq_ignore_ascii_case("LaunchOptions") {
+                    lines[l] = format!("{}\"LaunchOptions\"\t\t\"{escaped}\"", indent_of(&lines[l]));
+                    done = true;
+                    break;
+                }
+            }
+            if !done {
+                let ind = format!("{}\t", indent_of(&lines[eo]));
+                lines.insert(eo + 1, format!("{ind}\"LaunchOptions\"\t\t\"{escaped}\""));
+            }
+        }
+        None => {
+            let ind = format!("{}\t", indent_of(&lines[o5]));
+            let ins = vec![
+                format!("{ind}\"{appid}\""),
+                format!("{ind}{{"),
+                format!("{ind}\t\"LaunchOptions\"\t\t\"{escaped}\""),
+                format!("{ind}}}"),
+            ];
+            for (k, l) in ins.into_iter().enumerate() {
+                lines.insert(c5 + k, l);
+            }
+        }
+    }
+    finish_text(lines, had_nl)
+}
+
+pub fn write_launch_options(g: &Game) -> Result<usize, String> {
+    if !has_launch_overrides(g) {
+        return Ok(0);
+    }
+    if steam_running() {
+        return Err("Steam is running".into());
+    }
+    let paths = localconfig_paths();
+    let mut n = 0;
+    for p in paths {
+        let Ok(text) = fs::read_to_string(&p) else {
+            continue;
+        };
+        let existing = launch_options_in(&text, &g.appid).unwrap_or_default();
+        let merged = merge_launch_options(&existing, g);
+        if merged == existing {
+            continue;
+        }
+        let new = set_launch_options(&text, &g.appid, &merged)?;
+        if new == text {
+            continue;
+        }
+        let bak = p.with_extension("vdf.hgl-bak");
+        if !bak.exists() {
+            let _ = fs::copy(&p, &bak);
+        }
+        let tmp = p.with_extension("vdf.hgl-tmp");
+        fs::write(&tmp, &new).map_err(|e| format!("cannot write {}: {e}", tmp.display()))?;
+        fs::rename(&tmp, &p).map_err(|e| format!("cannot replace {}: {e}", p.display()))?;
+        n += 1;
+    }
+    Ok(n)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -568,5 +812,21 @@ mod tests {
         assert!(set_mapping(CFG, "57x", Some("a")).is_err());
         assert!(set_mapping(CFG, "570", Some("a\"b")).is_err());
         assert!(set_mapping("garbage", "570", Some("a")).is_err());
+    }
+
+    #[test]
+    fn merge_launch_options_hgl_overrides_steam() {
+        let mut g = Game::new("steam-3513350", "Wuthering Waves", "steam");
+        g.env.push(("PROTON_NO_NTSYNC".into(), "1".into()));
+        g.env.push(("PROTON_ENABLE_NVAPI".into(), "1".into()));
+        let merged = merge_launch_options(
+            "STEAM_KEEP=yes PROTON_NO_NTSYNC=0 %command% -dx11",
+            &g,
+        );
+        assert!(merged.contains("STEAM_KEEP=yes"));
+        assert!(merged.contains("PROTON_NO_NTSYNC=1"));
+        assert!(!merged.contains("PROTON_NO_NTSYNC=0"));
+        assert!(merged.contains("PROTON_ENABLE_NVAPI=1"));
+        assert!(merged.ends_with("%command% -dx11"));
     }
 }

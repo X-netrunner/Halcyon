@@ -4,11 +4,11 @@
 // This does NOT run Quickshell: how it looks and behaves must be checked on screen.
 const fs = require("fs"), path = require("path"), assert = require("assert")
 const dir = path.join(__dirname, "../quickshell/island/")
-const settings = fs.readFileSync(dir + "Settings.qml", "utf8")
+const settings = ["Settings.qml", "SettingsRows.js"].map(f => fs.readFileSync(dir + f, "utf8")).join("\n")   // the rows live in SettingsRows.js
 const card = fs.readFileSync(dir + "NotifCard.qml", "utf8")
 const notifs = fs.readFileSync(dir + "Notifs.qml", "utf8")
 const icon = fs.readFileSync(dir + "NotifIcon.qml", "utf8")
-const shell = fs.readFileSync(dir + "shell.qml", "utf8")
+const shell = ["shell.qml", "OptDefaults.js"].map(f => fs.readFileSync(dir + f, "utf8")).join("\n")   // opt's defaults live in OptDefaults.js
 let n = 0
 const ok = (name, fn) => { fn(); n++; console.log("ok  ", name) }
 
@@ -22,9 +22,9 @@ function groupLines(id) {
 const keysOf = lines => lines.map(l => (l.match(/key: "([^"]+)"/) || [])[1])
 const labelOf = l => (l.match(/label: "([^"]+)"/) || [])[1]
 
-ok("three notification groups, in this order, on the Notifications & panels page (with the utilities box and edge boxes after them)", () => {
-  const page = settings.match(/\{ id: "Notifications & panels", sub: "[^"]*", groups: \[([^\]]*)\] \}/)[1]
-  assert.deepStrictEqual([...page.matchAll(/"(\w+)"/g)].map(m => m[1]), ["notifquiet", "notifpopups", "notifcentre", "utilbox", "osd"])
+ok("three notification groups, in this order, on the Bar & panels page (after the bar groups, with the utilities box and edge boxes after them)", () => {
+  const page = settings.match(/\{ id: "Bar & panels", sub: "[^"]*", groups: \[([^\]]*)\] \}/)[1]
+  assert.deepStrictEqual([...page.matchAll(/"(\w+)"/g)].map(m => m[1]).slice(-5), ["notifquiet", "notifpopups", "notifcentre", "utilbox", "osd"])
   assert(!/id: "notifications"/.test(settings), "the old single group is still there")
 })
 ok("Quiet: Do not disturb (Off / Errors only / On) and Quiet while a window is fullscreen", () => {
@@ -40,32 +40,30 @@ ok("Popups: Stay for, At once, Urgent ones hide after (drop-downs), Picture", ()
   assert(l.slice(0, 3).every(x => /\bdrop: true\b/.test(x)))
   assert(/o\("symbol", "Symbol"\), o\("app", "App icon"\), o\("pfp", "Profile picture"\)/.test(l[3]))
 })
-ok("Centre: Header switch (Do not disturb / Airplane mode), Notification style (Stack / Timeline / Grouped / Constellation), Keeps (drop-down), Opens from", () => {
+ok("Centre: Header switch (Do not disturb / Airplane mode), Keeps (drop-down)", () => {
   const l = groupLines("notifcentre")
-  assert.deepStrictEqual(l.map(labelOf), ["Header switch", "Notification style", "Keeps", "Opens from"])
-  assert.deepStrictEqual(keysOf(l), ["opt:notifQuick", "opt:notifStyle", "notifHistoryMax", "opt:notifSpot"])
-  assert(/o\("stack", "Stack"\), o\("timeline", "Timeline"\), o\("grouped", "Grouped"\), o\("constellation", "Constellation"\)\]/.test(l[1]))
+  assert.deepStrictEqual(l.map(labelOf), ["Header switch", "Keeps"])
+  assert.deepStrictEqual(keysOf(l), ["opt:notifQuick", "notifHistoryMax"])
   assert(/o\("dnd", "Do not disturb"\), o\("airplane", "Airplane mode"\)\]/.test(l[0]))
-  assert(/\bdrop: true\b/.test(l[2]))
+  assert(/\bdrop: true\b/.test(l[1]))
 })
 ok("every old key and its values are kept (saved configs keep working)", () => {
   const all = [...groupLines("notifquiet"), ...groupLines("notifpopups"), ...groupLines("notifcentre")].join("\n")
   const util = groupLines("utilbox").join("\n")
-  ;["opt:dndFullscreen", "opt:toastSecs", "notifMax", "opt:critSecs", "opt:notifIcon", "opt:notifQuick", "opt:notifStyle", "notifHistoryMax", "opt:notifSpot"].forEach(k => assert(all.includes('key: "' + k + '"'), k))
+  ;["opt:dndFullscreen", "opt:toastSecs", "notifMax", "opt:critSecs", "opt:notifIcon", "opt:notifQuick", "notifHistoryMax"].forEach(k => assert(all.includes('key: "' + k + '"'), k))
   assert(util.includes('ch("opt:wifiVerbose"'), "wifiVerbose")
   // the same choices as before (values), so a saved value still lights its button
   assert(/o\(0, "App decides"\), o\(3, "3 s"\), o\(5, "5 s"\), o\(8, "8 s"\), o\(12, "12 s"\)/.test(all))
   assert(/o\(1, "1"\), o\(2, "2"\), o\(3, "3"\), o\(5, "5"\), o\(8, "8"\)/.test(all))
   assert(/o\(15, "15 s"\), o\(30, "30 s"\), o\(60, "1 min"\), o\(0, "Wait for a click"\)/.test(all))
   assert(/o\(10, "[^"]*"\), o\(20, "[^"]*"\), o\(30, "[^"]*"\), o\(50, "[^"]*"\), o\(100, "[^"]*"\)/.test(all))
-  assert(/o\("edge", "Right edge"\), o\("corner", "Top-right corner"\)/.test(all))
   // the shell still owns the defaults
-  ;[/toastSecs: 0,/, /critSecs: 30,/, /notifSpot: "edge",/, /notifStyle: "stack",/, /notifQuick: "dnd",/, /notifIcon: "symbol",/, /connErrOnly: false,/, /wifiVerbose: true,/, /dndFullscreen: true,/].forEach(re => assert(re.test(shell), String(re)))
+  ;[/toastSecs: 0,/, /critSecs: 30,/, /notifSpot: "edge",/, /notifStyle: "grouped",/, /notifQuick: "dnd",/, /notifIcon: "symbol",/, /connErrOnly: false,/, /wifiVerbose: true,/, /dndFullscreen: true,/].forEach(re => assert(re.test(shell), String(re)))
 })
-ok("UI/UX round 7: only Do not disturb, Quiet while fullscreen, Stay for and the centre Notification style stay in the default view; the rest is under Debug / Advanced", () => {
+ok("UI/UX round 7: only Do not disturb, Quiet while fullscreen, Stay for stay in the default view; the rest is under Debug / Advanced", () => {
   const visible = []
   ;["notifquiet", "notifpopups", "notifcentre"].forEach(id => groupLines(id).forEach(l => { if (!/\badv: true\b/.test(l)) visible.push(labelOf(l)) }))
-  assert.deepStrictEqual(visible, ["Do not disturb", "Quiet while a window is fullscreen", "Stay for", "Notification style"])
+  assert.deepStrictEqual(visible, ["Do not disturb", "Quiet while a window is fullscreen", "Stay for"])
 })
 ok("Wi-Fi details moved to the Utilities box", () => {
   assert.strictEqual(groupLines("utilbox").filter(l => labelOf(l) === "Wi-Fi details").length, 1)

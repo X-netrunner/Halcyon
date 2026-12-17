@@ -530,6 +530,13 @@ fn cmd_set(rest: &[String]) -> Result<i32, String> {
     let key = a.need(1, "key")?;
     let val = a.pos.get(2).map(|s| s.as_str()).unwrap_or("");
     let steam_proton = g.source == "steam" && key == "proton";
+    let steam_sync = g.source == "steam"
+        && (key == "proton"
+            || key == "wrappers"
+            || key == "gamescope"
+            || key == "wayland"
+            || key == "args"
+            || key.starts_with("env."));
     if steam_proton && !val.is_empty() && proton::resolve(val, &Conf::load()).is_none() {
         return Err(format!("{val} is not installed (see: hgl proton list)"));
     }
@@ -540,8 +547,8 @@ fn cmd_set(rest: &[String]) -> Result<i32, String> {
         g.id,
         if val.is_empty() { "(cleared)" } else { val }
     );
-    if steam_proton {
-        // Steam keeps the choice in its own config: say what happened, last, so a toast shows it
+    if steam_sync {
+        // Steam keeps its own copy in config.vdf / localconfig.vdf: say what happened, last, so a toast shows it
         println!("{}", steam_apply_message(&g, &Conf::load()));
     }
     Ok(0)
@@ -577,7 +584,7 @@ fn cmd_steam(rest: &[String]) -> Result<i32, String> {
                 Some(id) => vec![Game::load(id)?],
                 None => store::all_games()
                     .into_iter()
-                    .filter(|g| g.source == "steam" && !g.proton.is_empty())
+                    .filter(|g| g.source == "steam" && (!g.proton.is_empty() || steam::has_launch_overrides(g)))
                     .collect(),
             };
             if games.is_empty() {

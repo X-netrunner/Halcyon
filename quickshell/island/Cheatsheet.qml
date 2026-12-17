@@ -6,7 +6,7 @@ import Quickshell.Wayland
 import "Binds.js" as Binds
 
 // Every shortcut, gesture and command, in two layouts like Settings: a tree (same look as the SUPER+TAB tree, the default) or
-// pages (a menu of groups on the left, one group at a time on the right). The chip in the header switches (opt.keysStyle).
+// pages (a menu of groups on the left, one group at a time on the right). Only the tree is offered.
 // Tree: every shortcut as a tree (same look as the SUPER+TAB tree): the root splits into branches
 // (Apps, Windows, ...), each branch has its leaves, a leaf is a keycap row.
 //   Type to search.   Click a shortcut to change it: pick the modifiers, press the key, Enter (or Save).
@@ -28,10 +28,9 @@ Scope {
     Connections { target: root; function onOpenChanged() { if (!root.open) { root.linger = true; lingerT.restart() } } }
     Timer { id: lingerT; interval: (root.pal ? root.pal.dMed : 300) + 80; onTriggered: root.linger = false }
     property bool consoleOpen: false
-    property string style: "tree"        // tree | pages (opt.keysStyle, owned by shell.qml)
+    property string style: "tree"        // only the tree is offered
     readonly property bool pagesMode: style === "pages"
     property string page: ""              // pages layout: the group id on show ("" = the first)
-    signal styleChosen(string mode)
     readonly property real lx: pagesMode ? 0 : 62     // where a row starts (the tree needs room for its branch)
     property bool hasSysmode: false       // sysmode is installed: the shortcuts that need it are listed (Binds.js: needs "sysmode")
 
@@ -360,7 +359,6 @@ Scope {
                         color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: root.pal.tCap
                     }
                     Item { Layout.fillWidth: true }
-                    Chip { pal: root.pal; implicitHeight: 34; label: root.pagesMode ? "Tree view" : "Pages view"; onClicked: root.styleChosen(root.pagesMode ? "tree" : "pages") }
                 }
 
                 // ---------------- pages layout: the menu of groups

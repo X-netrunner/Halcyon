@@ -18,10 +18,19 @@ import "WidgetData.js" as WD
 Scope {
     id: root
     property var pal
+    // the lock screen's own colours (Login builder > Look > Colours): the desktop's, always dark, always light, or by the wallpaper
+    property string themeMode: "system"
+    LockPal { id: lpal; base: root.pal; mode: root.themeMode
+              lum: root.bgMode === "wallpaper" && root.pal && root.pal.wallLum !== undefined ? root.pal.wallLum : (root.pal && root.pal.light ? 0.9 : 0.05) }
+    readonly property var lp: themeMode === "system" || !pal ? pal : lpal
+    property var pulse: ({ style: "soft", strength: 1, reach: 1, speed: 1 })      // opt.typePulse (LoginLayouts.js pulse())
+    property var glance: ({ style: "centre", chips: "chips", power: "bar", clock: "stacked", media: true, notes: true, rest: 25, message: "" })      // opt.loginGlance / lockGlance (LoginLayouts.js glance())
+    property var sky: ({ dots: 34, moving: -1, speed: 1, size: 1, shooting: true, constellation: true })      // opt.lockSky (LoginLayouts.js sky())
     property bool stars: true             // the constellation (Settings > Lock screen: one switch for the lock AND the login screen)
     property int flyCount: 0              // moving stars drifting in this box (0 = none): set by shell.qml from Resource use
     property int flyLoop: 150000          // ms for one slow pass of them
     property string sysmode: ""
+    property string sysPos: "bottom"       // Login builder > Look > Sysmode tag (already resolved for the style)
     property var starData: null
     property bool profileStars: true
     property bool splash: true            // Settings > Power & lock > Login splash: play Splash.qml first when this lock screen is the login screen
@@ -91,6 +100,8 @@ Scope {
         powerOpen = false; powerArmed = ""
         Quickshell.execDetached(["systemctl", id === "shutdown" ? "poweroff" : (id === "reboot" ? "reboot" : "suspend")])
     }
+    // the song's progress ring in the Glance layout: the player's position does not move by itself, so ask once a second while it plays
+    Timer { interval: 1000; repeat: true; running: root.locked && root.widgets && root.layoutId === "glance" && root.player !== null && root.player.isPlaying === true; onTriggered: root.player.positionChanged() }
     Timer { id: powerArmT; interval: 3000; onTriggered: root.powerArmed = "" }
     Timer { id: powerCloseT; interval: 12000; running: root.powerOpen; onTriggered: { root.powerOpen = false; root.powerArmed = "" } }
     readonly property string switchScript: Quickshell.env("HOME") + "/.config/Halcyon/scripts/switch-user.sh"
@@ -237,7 +248,7 @@ Scope {
 
             WlSessionLockSurface {
                 id: surf
-            color: root.pal.bg
+            color: root.lp.bg
 
             // the whole screen eases in when it locks
             // (with the login splash on, it starts when the splash hands over, so the splash plays on the bare, already locked surface)
@@ -291,7 +302,7 @@ Scope {
                     blur: 1.0
                 }
                 // theme-colour sheet: this is the "opacity" of the lock screen
-                Rectangle { anchors.fill: parent; color: root.pal.bg; opacity: root.tint }
+                Rectangle { anchors.fill: parent; color: root.lp.bg; opacity: root.tint }
             }
 
             // ---- Halcyon sky (Lock screen background: Halcyon sky): the splash's stars keep drifting behind the clock, so the login splash
@@ -300,18 +311,20 @@ Scope {
                 anchors.fill: parent
                 active: root.bgMode === "sky" && root.locked
                 opacity: surf.appear
-                sourceComponent: LiveSky { pal: root.pal; showMark: false }
+                sourceComponent: LiveSky { pal: root.lp; showMark: false }
             }
 
             // ---- constellation + drifting dots (same quiet look as everything else)
             Backdrop {
                 visible: root.locked && root.stars
                 anchors.fill: parent
-                pal: root.pal
+                pal: root.lp
                 mode: root.sysmode
                 avatarStars: root.starData
                 profileStars: root.profileStars
-                dots: 34
+                dots: root.sky.dots
+                art: root.sky.constellation
+                speed: root.sky.speed * 2
                 artStrength: 0.62            // quieter than the desktop's: it sits behind the clock and the password
                 artFit: 0.78
                 energy: root.energy
@@ -320,12 +333,13 @@ Scope {
             BarStars {
                 anchors.fill: parent
                 anchors.margins: 24
-                pal: root.pal
-                count: root.flyCount
-                loopMs: root.flyLoop
-                sizeScale: 1.5
+                pal: root.lp
+                count: root.sky.moving < 0 ? root.flyCount : root.sky.moving
+                loopMs: Math.round(Math.min(root.flyLoop, 45000) / root.sky.speed)       // 45 s for one pass at 100 % (the resource-based 150 s was too slow to notice)
+                sizeScale: 1.5 * root.sky.size
+                shooting: root.sky.shooting
                 active: root.locked
-                visible: root.locked && root.flyCount > 0
+                visible: root.locked && root.stars && (root.sky.moving < 0 ? root.flyCount : root.sky.moving) > 0
                 opacity: surf.appear
             }
             // (no vignette gradient here: bg-over-bg with varying alpha is invisible in theory but Qt's 8-bit premultiplied
@@ -360,14 +374,15 @@ Scope {
             // ---- the new layouts (LoginLayer.qml): the same files the login screen and the Login builder use
             LoginState {
                 id: ls
-                pal: root.pal
+                pal: root.lp
                 layout: root.layoutId
                 parts: root.partsEff
                 items: root.loginItems
                 clockScale: root.clockScale
-                dim: root.dimLook >= 0 ? root.dimLook : ({ hearth: 0.15, ledger: 0.45, custom: 0.1 })[root.layoutId] || 0
+                dim: root.dimLook >= 0 ? root.dimLook : ({ hearth: 0.15, ledger: 0.45, glance: 0.2, custom: 0.1 })[root.layoutId] || 0
                 now: clock.date
                 clock24: root.clock24
+                pulseStyle: root.pulse.style; pulseStrength: root.pulse.strength; pulseReach: root.pulse.reach; pulseSpeed: root.pulse.speed; pulseColor: root.pulse.color
                 appear: surf.appear; energy: root.energy; kickTick: root.kickTick; shakeTick: root.shakeTick
                 users: [{ name: root.name, label: root.name, sub: "", avatar: root.avatarPath }]
                 userLabel: root.name; avatar: root.avatarPath
@@ -379,6 +394,17 @@ Scope {
                 batText: root.hasBat ? root.batPct + "%" + (root.batCharging ? " · charging" : "") : ""
                 batLow: root.hasBat && !root.batCharging && root.batPct <= 15
                 sysmode: root.sysmode
+                // Glance: its options, and the few facts only it draws (the media card and the notification COUNT appear only with Settings > Lock screen > widgets, like the classic lock)
+                glance: root.glance
+                batCharging: root.hasBat && root.batCharging
+                notifCount: root.widgets ? root.notifCount : 0
+                hasMedia: root.widgets && root.player !== null
+                mediaTitle: root.player ? (root.player.trackTitle || "") : ""
+                mediaArtist: root.player ? (root.player.trackArtist || "") : ""
+                mediaArt: root.player ? (root.player.trackArtUrl || "") : ""
+                mediaPlaying: root.player ? root.player.isPlaying === true : false
+                mediaProgress: root.player && root.player.length > 0 ? Math.max(0, Math.min(1, root.player.position / root.player.length)) : 0
+                onMediaAct: w => root.mediaAct(w)
                 menu: root.switchOpen ? "user" : ""
                 menuTitle: "Switch user"
                 menuItems: {
@@ -393,6 +419,12 @@ Scope {
                 onMenuToggle: k => { if (k === "user") { root.switchOpen = !root.switchOpen; if (root.switchOpen) sessList.running = true } }
                 onMenuPick: i => { if (i < root.sessions.length) root.switchTo(root.sessions[i].id); else root.switchTo("") }
                 onUserPick: i => surf.focusInput()
+                // F1 / F2 / F3 = Sleep / Restart / Shut down in the Ledger layout (the key hints it draws); Restart and Shut down ask twice, as the buttons do
+                onKeyed: event => {
+                    if (root.layoutId === "ledger" && root.partsEff.power !== false && (event.key === Qt.Key_F1 || event.key === Qt.Key_F2 || event.key === Qt.Key_F3)) {
+                        root.powerAct(event.key === Qt.Key_F1 ? "suspend" : (event.key === Qt.Key_F2 ? "reboot" : "shutdown")); event.accepted = true
+                    } else if (event.key === Qt.Key_Escape) { root.powerArmed = ""; root.switchOpen = false }
+                }
                 onPowerPress: w => root.powerAct(w === "Sleep" ? "suspend" : (w === "Restart" ? "reboot" : "shutdown"))
             }
             LoginLayer { id: loginLayer; anchors.fill: parent; host: ls }
@@ -415,8 +447,8 @@ Scope {
                     Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                         id: bigTime
                         text: root.clock24 ? Qt.formatDateTime(clock.date, "HH:mm") : Qt.formatDateTime(clock.date, "h:mm AP").replace(/\s*[AP]M$/i, "")
-                        color: root.pal.text
-                        font.family: root.pal.uiFont
+                        color: root.lp.text
+                        font.family: root.lp.uiFont
                         font.pixelSize: 112
                         font.weight: Font.Light
                         font.letterSpacing: 2
@@ -427,8 +459,8 @@ Scope {
                         anchors.leftMargin: 10
                         anchors.baseline: bigTime.baseline
                         text: Qt.formatDateTime(clock.date, "AP")
-                        color: root.pal.muted
-                        font.family: root.pal.uiFont
+                        color: root.lp.muted
+                        font.family: root.lp.uiFont
                         font.pixelSize: 26
                         font.weight: Font.Normal
                         font.letterSpacing: 1
@@ -437,9 +469,9 @@ Scope {
                 Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                     anchors.horizontalCenter: parent.horizontalCenter
                     text: Qt.formatDateTime(clock.date, "dddd, d MMMM")
-                    color: root.pal.muted
-                    font.family: root.pal.uiFont
-                    font.pixelSize: root.pal.tTitle + 3
+                    color: root.lp.muted
+                    font.family: root.lp.uiFont
+                    font.pixelSize: root.lp.tTitle + 3
                     font.letterSpacing: 0
                 }
             }
@@ -462,10 +494,10 @@ Scope {
                         id: ripple
                         anchors.fill: parent; radius: width / 2
                         color: "transparent"
-                        border.width: 1.5; border.color: Qt.alpha(root.pal.accent, 0.6)
+                        border.width: 1.5; border.color: Qt.alpha(root.lp.accent, 0.6)
                         ParallelAnimation {
                             loops: Animation.Infinite
-                            running: root.layoutId === "classic" && root.locked && root.pal.motion > 0.3
+                            running: root.layoutId === "classic" && root.locked && root.lp.motion > 0.3
                             NumberAnimation { target: ripple; property: "scale"; from: 1.0; to: 1.5; duration: 2800; easing.type: Easing.OutCubic }
                             NumberAnimation { target: ripple; property: "opacity"; from: 0.55; to: 0; duration: 2800; easing.type: Easing.OutQuad }
                         }
@@ -481,7 +513,7 @@ Scope {
                             anchors.fill: parent; radius: width / 2
                             color: "transparent"
                             border.width: 2
-                            border.color: root.failure !== "" ? root.pal.bad : root.pal.accent
+                            border.color: root.failure !== "" ? root.lp.bad : root.lp.accent
                             opacity: 0
                             ParallelAnimation {
                                 id: keyRingAnim
@@ -497,9 +529,9 @@ Scope {
                     // the picture's own rim glows with the same flare as the constellation
                     Rectangle {
                         anchors.fill: parent; radius: width / 2
-                        color: root.pal.box(Qt.alpha(root.pal.surface, 0.9))
+                        color: root.lp.box(Qt.alpha(root.lp.surface, 0.9))
                         border.width: 2
-                        border.color: Qt.alpha(root.failure !== "" ? root.pal.bad : root.pal.accent, 0.55 + 0.45 * root.energy)
+                        border.color: Qt.alpha(root.failure !== "" ? root.lp.bad : root.lp.accent, 0.55 + 0.45 * root.energy)
                     }
                     Item {
                         id: avBox
@@ -523,8 +555,8 @@ Scope {
                         anchors.centerIn: parent
                         visible: avImg.status !== Image.Ready
                         text: (root.name || "?").charAt(0).toUpperCase()
-                        color: root.pal.accent
-                        font.family: root.pal.uiFont
+                        color: root.lp.accent
+                        font.family: root.lp.uiFont
                         font.pixelSize: 40
                         font.weight: Font.Medium
                     }
@@ -532,9 +564,9 @@ Scope {
                 Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                     anchors.horizontalCenter: parent.horizontalCenter
                     text: root.name
-                    color: root.pal.text
-                    font.family: root.pal.uiFont
-                    font.pixelSize: root.pal.tDisplay
+                    color: root.lp.text
+                    font.family: root.lp.uiFont
+                    font.pixelSize: root.lp.tDisplay
                     font.weight: Font.Medium
                 }
 
@@ -543,10 +575,10 @@ Scope {
                     id: pill
                     anchors.horizontalCenter: parent.horizontalCenter
                     width: 340; height: 48; radius: height / 2
-                    color: root.pal.box(Qt.alpha(root.pal.surface, 0.85))
+                    color: root.lp.box(Qt.alpha(root.lp.surface, 0.85))
                     border.width: 1
-                    border.color: root.failure !== "" ? root.pal.bad : (input.activeFocus ? root.pal.lineFocus : root.pal.line)
-                    Behavior on border.color { ColorAnimation { duration: root.pal.dFast; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
+                    border.color: root.failure !== "" ? root.lp.bad : (input.activeFocus ? root.lp.lineFocus : root.lp.line)
+                    Behavior on border.color { ColorAnimation { duration: root.lp.dFast; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
 
                     SequentialAnimation {
                         id: shake
@@ -557,21 +589,14 @@ Scope {
                     }
                     Connections { target: root; function onShakeTickChanged() { shake.restart() } }
 
-                    // a ring leaves the pill on every key press
-                    Rectangle {
-                        id: ring
-                        anchors.fill: parent; radius: parent.radius
-                        color: "transparent"
-                        border.width: 2
-                        border.color: root.failure !== "" ? root.pal.bad : root.pal.accent
-                        opacity: 0
-                        ParallelAnimation {
-                            id: ringAnim
-                            NumberAnimation { target: ring; property: "scale"; from: 1.0; to: 1.14; duration: 440; easing.type: Easing.OutCubic }
-                            NumberAnimation { target: ring; property: "opacity"; from: 0.55; to: 0; duration: 440; easing.type: Easing.OutQuad }
-                        }
+                    // a soft pulse leaves the pill on every key press (TypePulse.qml)
+                    TypePulse {
+                        id: pillPulse
+                        anchors.fill: parent
+                        tone: root.failure !== "" ? root.lp.bad : (root.pulse.color === "text" ? root.lp.text : root.lp.accent)
+                        style: root.pulse.style; strength: root.pulse.strength; reach: root.pulse.reach; speed: root.pulse.speed
                     }
-                    Connections { target: root; function onKickTickChanged() { ringAnim.restart() } }
+                    Connections { target: root; function onKickTickChanged() { pillPulse.fire() } }
 
                     // the password as dots: each one pops in with a little overshoot; they ripple while PAM checks
                     property real wave: 0
@@ -585,7 +610,7 @@ Scope {
                             delegate: Rectangle {
                                 required property int index
                                 width: 9; height: 9; radius: 4.5
-                                color: root.failure !== "" ? root.pal.bad : root.pal.text
+                                color: root.failure !== "" ? root.lp.bad : root.lp.text
                                 NumberAnimation on scale { from: 0.2; to: 1; duration: 240; easing.type: Easing.OutCubic }
                                 NumberAnimation on opacity { from: 0; to: 1; duration: 150 }
                                 transform: Translate { y: root.busy ? -4 * Math.sin(pill.wave - index * 0.7) : 0 }
@@ -606,8 +631,8 @@ Scope {
                         selectedTextColor: "transparent"
                         cursorVisible: false
                         cursorDelegate: Item {}
-                        font.family: root.pal.uiFont
-                        font.pixelSize: root.pal.tTitle + 2
+                        font.family: root.lp.uiFont
+                        font.pixelSize: root.lp.tTitle + 2
                         enabled: !root.busy
                         focus: true
                         text: root.buffer
@@ -633,9 +658,9 @@ Scope {
                         anchors.centerIn: parent
                         visible: root.buffer === "" && !root.busy
                         text: "Password"
-                        color: Qt.alpha(root.pal.text, 0.35)
-                        font.family: root.pal.uiFont
-                        font.pixelSize: root.pal.tBody + 1
+                        color: Qt.alpha(root.lp.text, 0.35)
+                        font.family: root.lp.uiFont
+                        font.pixelSize: root.lp.tBody + 1
                     }
                 }
 
@@ -643,16 +668,16 @@ Scope {
                     anchors.horizontalCenter: parent.horizontalCenter
                     height: 18
                     text: root.busy ? "Checking…" : (root.failure !== "" ? root.failure : (root.capsOn ? "Caps Lock is on" : ""))
-                    color: root.failure !== "" && !root.busy ? root.pal.bad : (root.capsOn ? root.pal.warn : root.pal.muted)
-                    font.family: root.pal.uiFont
-                    font.pixelSize: root.pal.tCap + 1
+                    color: root.failure !== "" && !root.busy ? root.lp.bad : (root.capsOn ? root.lp.warn : root.lp.muted)
+                    font.family: root.lp.uiFont
+                    font.pixelSize: root.lp.tCap + 1
                 }
             }
 
             // ---- status row, top right: battery and Wi-Fi as small icons (also in the login look, like any login screen), and with the
             // lock screen widgets on, how many notifications there are (never what they say)
             Row {
-                visible: (root.hasBat && root.deskTypes.battery !== true) || (root.ssid !== "" && root.deskTypes.net !== true) || (root.widgets && root.notifCount > 0)
+                visible: root.layoutId !== "glance" && ((root.hasBat && root.deskTypes.battery !== true) || (root.ssid !== "" && root.deskTypes.net !== true) || (root.widgets && root.notifCount > 0))
                 anchors.top: parent.top
                 anchors.right: parent.right
                 anchors.topMargin: 28
@@ -668,47 +693,47 @@ Scope {
                     width: implicitWidth
                     height: implicitHeight
                     radius: height / 2
-                    color: Qt.alpha(root.pal.accent, 0.14)
+                    color: Qt.alpha(root.lp.accent, 0.14)
                     Row {
                         id: nrow
                         anchors.centerIn: parent
                         spacing: 6
-                        IconGlyph { pal: root.pal; code: 0xF009A; color: root.pal.accent; font.pixelSize: 14; anchors.verticalCenter: parent.verticalCenter }
-                        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; text: root.notifCount > 99 ? "99+" : root.notifCount; color: root.pal.accent; font.family: root.pal.uiFont; font.pixelSize: root.pal.tCap + 1; font.weight: Font.Medium; anchors.verticalCenter: parent.verticalCenter }
+                        IconGlyph { pal: root.lp; code: 0xF009A; color: root.lp.accent; font.pixelSize: 14; anchors.verticalCenter: parent.verticalCenter }
+                        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; text: root.notifCount > 99 ? "99+" : root.notifCount; color: root.lp.accent; font.family: root.lp.uiFont; font.pixelSize: root.lp.tCap + 1; font.weight: Font.Medium; anchors.verticalCenter: parent.verticalCenter }
                     }
                 }
                 Row {
                     visible: root.ssid !== "" && root.deskTypes.net !== true
                     spacing: 6
-                    IconGlyph { pal: root.pal; code: 0xF05A9; font.pixelSize: 15; anchors.verticalCenter: parent.verticalCenter }
-                    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; text: root.ssid; color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: root.pal.tCap + 2; anchors.verticalCenter: parent.verticalCenter }
+                    IconGlyph { pal: root.lp; code: 0xF05A9; font.pixelSize: 15; anchors.verticalCenter: parent.verticalCenter }
+                    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; text: root.ssid; color: root.lp.muted; font.family: root.lp.uiFont; font.pixelSize: root.lp.tCap + 2; anchors.verticalCenter: parent.verticalCenter }
                 }
                 Row {
                     visible: root.hasBat && root.deskTypes.battery !== true
                     spacing: 6
                     readonly property bool low: root.batPct <= 15 && !root.batCharging
-                    IconGlyph { pal: root.pal;
+                    IconGlyph { pal: root.lp;
                         // battery outline filling in tens (F007A..F0082 = 10..90 %, F0079 = full), a bolt while charging
                         code: root.batCharging ? 0xF0084 : (root.batPct >= 95 ? 0xF0079 : 0xF007A + Math.max(0, Math.min(8, Math.floor(root.batPct / 10) - 1)))
-                        color: parent.low ? root.pal.bad : root.pal.muted
+                        color: parent.low ? root.lp.bad : root.lp.muted
                         font.pixelSize: 15
                         anchors.verticalCenter: parent.verticalCenter
                     }
-                    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; text: root.batPct + "%"; color: parent.low ? root.pal.bad : root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: root.pal.tCap + 2; anchors.verticalCenter: parent.verticalCenter }
+                    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; text: root.batPct + "%"; color: parent.low ? root.lp.bad : root.lp.muted; font.family: root.lp.uiFont; font.pixelSize: root.lp.tCap + 2; anchors.verticalCenter: parent.verticalCenter }
                 }
             }
 
             // ---- media card, bottom centre: what is playing + previous / play-pause / next
             Rectangle {
                 id: mediaCard
-                visible: root.widgets && root.deskTypes.music !== true && root.player !== null && root.player !== undefined && (root.player.trackTitle || "") !== ""
+                visible: root.layoutId !== "glance" && root.widgets && root.deskTypes.music !== true && root.player !== null && root.player !== undefined && (root.player.trackTitle || "") !== ""
                 anchors.horizontalCenter: parent.horizontalCenter
                 anchors.bottom: parent.bottom
                 anchors.bottomMargin: 64
                 width: 380; height: 64; radius: 18
-                color: root.pal.box(Qt.alpha(root.pal.surface, 0.8))
-                border.width: root.pal.bw
-                border.color: root.pal.line
+                color: root.lp.box(Qt.alpha(root.lp.surface, 0.8))
+                border.width: root.lp.bw
+                border.color: root.lp.line
                 opacity: surf.appear
                 Column {
                     anchors.left: parent.left
@@ -720,18 +745,18 @@ Scope {
                         width: parent.width
                         elide: Text.ElideRight
                         text: root.player ? (root.player.trackTitle || "") : ""
-                        color: root.pal.text
-                        font.family: root.pal.uiFont
-                        font.pixelSize: root.pal.tBody
+                        color: root.lp.text
+                        font.family: root.lp.uiFont
+                        font.pixelSize: root.lp.tBody
                         font.weight: Font.Medium
                     }
                     Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                         width: parent.width
                         elide: Text.ElideRight
                         text: root.player ? (root.player.trackArtist || "") : ""
-                        color: root.pal.muted
-                        font.family: root.pal.uiFont
-                        font.pixelSize: root.pal.tCap + 1
+                        color: root.lp.muted
+                        font.family: root.lp.uiFont
+                        font.pixelSize: root.lp.tCap + 1
                     }
                 }
                 Row {
@@ -743,13 +768,13 @@ Scope {
                         model: [ { t: "‹", a: "prev" }, { t: (root.player && root.player.isPlaying) ? "II" : "▶", a: "toggle" }, { t: "›", a: "next" } ]
                         delegate: Rectangle {
                             width: 38; height: 38; radius: 19
-                            color: mediaMa.containsMouse ? Qt.alpha(root.pal.accent, 0.25) : "transparent"
+                            color: mediaMa.containsMouse ? Qt.alpha(root.lp.accent, 0.25) : "transparent"
                             Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                 anchors.centerIn: parent
                                 text: modelData.t
-                                color: root.pal.text
-                                font.family: root.pal.uiFont
-                                font.pixelSize: modelData.a === "toggle" ? root.pal.tBody : root.pal.tTitle + 4
+                                color: root.lp.text
+                                font.family: root.lp.uiFont
+                                font.pixelSize: modelData.a === "toggle" ? root.lp.tBody : root.lp.tTitle + 4
                             }
                             MouseArea { id: mediaMa; anchors.fill: parent; hoverEnabled: true; onClicked: root.mediaAct(modelData.a) }
                         }
@@ -776,9 +801,9 @@ Scope {
                         width: 230
                         height: swList.height + 16
                         radius: 14
-                        color: root.pal.box(Qt.alpha(root.pal.surface, 0.92))
-                        border.width: root.pal.bw
-                        border.color: root.pal.line
+                        color: root.lp.box(Qt.alpha(root.lp.surface, 0.92))
+                        border.width: root.lp.bw
+                        border.color: root.lp.line
                         Column {
                             id: swList
                             x: 8; y: 8
@@ -788,28 +813,28 @@ Scope {
                                 model: root.sessions
                                 delegate: Rectangle {
                                     width: swList.width; height: 34; radius: 10
-                                    color: swMa.containsMouse ? Qt.alpha(root.pal.accent, 0.2) : "transparent"
+                                    color: swMa.containsMouse ? Qt.alpha(root.lp.accent, 0.2) : "transparent"
                                     Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                         anchors.verticalCenter: parent.verticalCenter
                                         x: 10
                                         text: modelData.user + (modelData.tty !== "" ? "  ·  " + modelData.tty : "")
-                                        color: root.pal.text
-                                        font.family: root.pal.uiFont
-                                        font.pixelSize: root.pal.tBody
+                                        color: root.lp.text
+                                        font.family: root.lp.uiFont
+                                        font.pixelSize: root.lp.tBody
                                     }
                                     MouseArea { id: swMa; anchors.fill: parent; hoverEnabled: true; onClicked: root.switchTo(modelData.id) }
                                 }
                             }
                             Rectangle {
                                 width: swList.width; height: 34; radius: 10
-                                color: swNewMa.containsMouse ? Qt.alpha(root.pal.accent, 0.2) : "transparent"
+                                color: swNewMa.containsMouse ? Qt.alpha(root.lp.accent, 0.2) : "transparent"
                                 Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                     anchors.verticalCenter: parent.verticalCenter
                                     x: 10
                                     text: "Log in as someone else"
-                                    color: root.pal.muted
-                                    font.family: root.pal.uiFont
-                                    font.pixelSize: root.pal.tBody
+                                    color: root.lp.muted
+                                    font.family: root.lp.uiFont
+                                    font.pixelSize: root.lp.tBody
                                 }
                                 MouseArea { id: swNewMa; anchors.fill: parent; hoverEnabled: true; onClicked: root.switchTo("") }
                             }
@@ -817,15 +842,15 @@ Scope {
                     }
                     Rectangle {
                         width: 124; height: 34; radius: 17
-                        color: swChipMa.containsMouse || root.switchOpen ? Qt.alpha(root.pal.accent, 0.22) : Qt.alpha(root.pal.surface, 0.7)
-                        border.width: root.pal.bw
-                        border.color: root.pal.line
+                        color: swChipMa.containsMouse || root.switchOpen ? Qt.alpha(root.lp.accent, 0.22) : Qt.alpha(root.lp.surface, 0.7)
+                        border.width: root.lp.bw
+                        border.color: root.lp.line
                         Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                             anchors.centerIn: parent
                             text: "Switch user"
-                            color: root.pal.text
-                            font.family: root.pal.uiFont
-                            font.pixelSize: root.pal.tCap + 1
+                            color: root.lp.text
+                            font.family: root.lp.uiFont
+                            font.pixelSize: root.lp.tCap + 1
                         }
                         MouseArea {
                             id: swChipMa
@@ -857,9 +882,9 @@ Scope {
                         width: 190
                         height: pwItems.height + 16
                         radius: 14
-                        color: root.pal.box(Qt.alpha(root.pal.surface, 0.92))
-                        border.width: root.pal.bw
-                        border.color: root.pal.line
+                        color: root.lp.box(Qt.alpha(root.lp.surface, 0.92))
+                        border.width: root.lp.bw
+                        border.color: root.lp.line
                         Column {
                             id: pwItems
                             x: 8; y: 8
@@ -871,15 +896,15 @@ Scope {
                                     required property var modelData
                                     readonly property bool armed: root.powerArmed === modelData.id
                                     width: pwItems.width; height: 36; radius: 10
-                                    color: armed ? Qt.alpha(root.pal.bad, 0.28) : (pwMa.containsMouse ? Qt.alpha(root.pal.accent, 0.2) : "transparent")
-                                    Behavior on color { ColorAnimation { duration: root.pal.dFast } }
-                                    IconGlyph { pal: root.pal; x: 10; anchors.verticalCenter: parent.verticalCenter; code: modelData.g; font.pixelSize: 16; color: armed ? root.pal.bad : root.pal.accent }
+                                    color: armed ? Qt.alpha(root.lp.bad, 0.28) : (pwMa.containsMouse ? Qt.alpha(root.lp.accent, 0.2) : "transparent")
+                                    Behavior on color { ColorAnimation { duration: root.lp.dFast } }
+                                    IconGlyph { pal: root.lp; x: 10; anchors.verticalCenter: parent.verticalCenter; code: modelData.g; font.pixelSize: 16; color: armed ? root.lp.bad : root.lp.accent }
                                     Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                         x: 38; anchors.verticalCenter: parent.verticalCenter
                                         text: armed ? "Click again to confirm" : modelData.t
-                                        color: armed ? root.pal.bad : root.pal.text
-                                        font.family: root.pal.uiFont
-                                        font.pixelSize: root.pal.tBody
+                                        color: armed ? root.lp.bad : root.lp.text
+                                        font.family: root.lp.uiFont
+                                        font.pixelSize: root.lp.tBody
                                     }
                                     MouseArea { id: pwMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.powerAct(modelData.id) }
                                 }
@@ -889,11 +914,11 @@ Scope {
                     Rectangle {
                         anchors.right: parent.right
                         width: 38; height: 38; radius: 19
-                        color: pwBtnMa.containsMouse || root.powerOpen ? Qt.alpha(root.pal.accent, 0.22) : Qt.alpha(root.pal.surface, 0.7)
-                        border.width: root.pal.bw
-                        border.color: root.pal.line
-                        Behavior on color { ColorAnimation { duration: root.pal.dFast } }
-                        IconGlyph { pal: root.pal; anchors.centerIn: parent; code: 0xF0425; font.pixelSize: 18; color: root.pal.text }
+                        color: pwBtnMa.containsMouse || root.powerOpen ? Qt.alpha(root.lp.accent, 0.22) : Qt.alpha(root.lp.surface, 0.7)
+                        border.width: root.lp.bw
+                        border.color: root.lp.line
+                        Behavior on color { ColorAnimation { duration: root.lp.dFast } }
+                        IconGlyph { pal: root.lp; anchors.centerIn: parent; code: 0xF0425; font.pixelSize: 18; color: root.lp.text }
                         MouseArea {
                             id: pwBtnMa
                             anchors.fill: parent
@@ -907,18 +932,22 @@ Scope {
 
             }   // classicLayer
 
-            // sysmode tag, bottom centre
+            // sysmode tag: bottom centre unless Login builder > Look > Sysmode tag (or the style) puts it elsewhere
             Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
-                anchors.horizontalCenter: parent.horizontalCenter
-                anchors.bottom: parent.bottom
-                anchors.bottomMargin: 36
-                visible: root.sysmode !== ""
-                text: root.pal.zen ? "Sysmode · " + root.sysmode : "SYSMODE · " + root.sysmode.toUpperCase()
-                color: Qt.alpha(root.pal.accent, 0.7)
-                font.family: root.pal.uiFont
-                font.pixelSize: root.pal.zen ? 12 : 10
-                font.weight: root.pal.zen ? Font.Medium : Font.Medium
-                font.letterSpacing: root.pal.zen ? 0.2 : 2
+                anchors.horizontalCenter: (root.sysPos === "bottom" || root.sysPos === "top") ? parent.horizontalCenter : undefined
+                anchors.left: root.sysPos.indexOf("left") >= 0 ? parent.left : undefined
+                anchors.right: root.sysPos.indexOf("right") >= 0 ? parent.right : undefined
+                anchors.leftMargin: 36; anchors.rightMargin: 36
+                anchors.bottom: root.sysPos.indexOf("bottom") === 0 ? parent.bottom : undefined
+                anchors.top: root.sysPos.indexOf("top") === 0 ? parent.top : undefined
+                anchors.bottomMargin: 36; anchors.topMargin: 36
+                visible: root.sysmode !== "" && root.sysPos !== "off"
+                text: root.lp.zen ? "Sysmode · " + root.sysmode : "SYSMODE · " + root.sysmode.toUpperCase()
+                color: Qt.alpha(root.lp.accent, 0.7)
+                font.family: root.lp.uiFont
+                font.pixelSize: root.lp.zen ? 12 : 10
+                font.weight: root.lp.zen ? Font.Medium : Font.Medium
+                font.letterSpacing: root.lp.zen ? 0.2 : 2
             }
 
             // ---- the login splash: above everything, on this locked surface; typing or a click skips it
@@ -926,7 +955,7 @@ Scope {
                 id: splashItem
                 anchors.fill: parent
                 z: 100
-                pal: root.pal
+                pal: root.lp
                 dim: root.splashDim
                 onHandoff: appearAnim.restart()
             }

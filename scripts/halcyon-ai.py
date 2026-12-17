@@ -287,7 +287,7 @@ HALCYON_ABOUT = (
     "Quickshell (QML), the always-on helpers are small Rust programs, and you run on a local Ollama model on this computer, nothing leaves it. "
     "Halcyon lives in ~/.config/Halcyon (install.sh / update.sh). Super opens the launcher: type for apps, > for commands (>settings, "
     ">security, >gaming, >ask, >do), = for a calculator, . for every app. Super+Tab is the overview, Super+/ the shortcut map. "
-    "Settings has a search box and a guided tour (>tour). Halcyon has a Game Center, Study Center, Calendar and notes, clipboard history, "
+    "Settings has a search box and a guided tour (>tour). Halcyon has a Game Center, Calendar and notes, clipboard history, "
     "screenshots, a lock screen with widgets, one Builders window (>builder, tabs for Bar, Desktop, Widgets and Notifications; the Desktop and Widgets tabs also have a Lock screen side), sysmode, a Security center "
     "(ai-firewall and ai-antivirus, only when installed: ai-antivirus watches what programs do, not only file signatures like ClamAV, and runs fully locally) and backups. Luna is a separate local assistant (a Rust program on Ollama) that Halcyon can install: >luna opens her chat window with saved chats, "
     "settings (models, Auto routing, no-refusal mode, API keys) and tools to read, and with permission change, Halcyon. You are the quick helper "
@@ -296,7 +296,7 @@ HALCYON_ABOUT = (
 # "how do I install numpy" is not about Halcyon. Those questions still reach the docs when the docs match them well (score >= 5).
 HALCYON_Q = re.compile(r"\b(halcyon|the island|quickshell|hyprland|who are you|what are you|what can you|your name|what is this|"
                        r"this (desktop|rice|setup|shell|launcher)|my (desktop|bar|launcher|island|lock screen)|super key|install\.sh|update\.sh|"
-                       r"luna|security cent(er|re)|ai-antivirus|ai antivirus|ai-firewall|firewall center|sysmode|game center|study center)\b", re.I)
+                       r"luna|security cent(er|re)|ai-antivirus|ai antivirus|ai-firewall|firewall center|sysmode|game center)\b", re.I)
 # A general-knowledge question ("explain how a firewall works", "what is DNS", "how do notifications work on android"): answered
 # by the model directly, not turned into a Halcyon settings guide.
 GENERAL_Q = re.compile(r"^\s*(explain|define|describe|tell me|write|translate|summari[sz]e|compare|why (is|are|do|does)|what (is|are|was|were|'s)\b"

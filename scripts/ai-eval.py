@@ -123,7 +123,7 @@ CASES = [
     ("help", "new wallpaper every boot", case_help("make the wallpaper change every boot", r"New wallpaper each boot")),
     ("help", "boot splash off", case_help("turn off the boot splash", r"Boot splash")),
     ("help", "AI features off", case_help("stop the AI features", r'"AI features"')),
-    ("help", "lock screen background", case_help("change the lock screen background", r"Lock screen background")),
+    ("help", "lock screen background", case_help("turn off the volume bar", r"Volume / brightness bar")),
     ("help", "moving stars in the bar", case_help("turn off the moving stars in the bar", r"Moving stars in bars")),
     ("format", "ClamAV fixes as JSON", case_format_clamav),
     ("format", "short plain fact", case_format_fact),

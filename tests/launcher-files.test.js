@@ -31,7 +31,7 @@ const all = mine.map(read).join("\n")
 for (const t of ["Glass", "Chip", "CalmIconBtn", "Toggle", "SDrop", "Tip"]) if (!new RegExp("(^|[\\s{;])" + t + "\\s*\\{").test(all + read("Launcher"))) fail("the launcher does not use " + t)
 
 // settings go through opt: the gear only asks (changed), Launcher.qml relays it (setOptRequested), the shell calls setOpt
-const L = strip(read("Launcher")), H = strip(read("SpotlightHost")), S = strip(fs.readFileSync(path.join(dir, "shell.qml"), "utf8"))
+const L = strip(read("Launcher")), H = strip(read("SpotlightHost")), S = strip(["shell.qml", "OptDefaults.js"].map(f => fs.readFileSync(path.join(dir, f), "utf8")).join("\n"))   // opt's defaults live in OptDefaults.js
 if (!/onChanged:\s*\(k, v\)\s*=>\s*root\.setOptRequested\(k, v\)/.test(L)) fail("Launcher.qml: the gear's choices are not relayed with setOptRequested")
 if (!/onSetOptRequested:\s*\(k, v\)\s*=>\s*root\.setOptRequested\(k, v\)/.test(H)) fail("SpotlightHost.qml does not relay setOptRequested")
 if ((S.match(/onSetOptRequested:\s*\(k, v\)\s*=>\s*root\.setOpt\(k, v\)/g) || []).length !== 2) fail("shell.qml: both launchers (glass window and island) must send setOptRequested to setOpt")

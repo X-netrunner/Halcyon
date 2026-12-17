@@ -20,7 +20,7 @@ Grid {
     readonly property var pal: host.pal
     Repeater {
         model: ["Sleep", "Restart", "Shut down"]
-        delegate: Text {
+        delegate: Text { renderType: Text.QtRendering; font.hintingPreference: Font.PreferNoHinting; 
             required property string modelData
             text: host.powerAsk === modelData ? (modelData + "? Click again") : modelData
             color: host.powerAsk === modelData ? w.pal.bad : (ma.containsMouse ? w.pal.text : (w.hasTone ? w.tone : w.pal.muted))

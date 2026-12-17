@@ -54,7 +54,7 @@ WBase {
                         anchors.centerIn: parent
                         text: parent.modelData === 0 ? root.icoPrev : (parent.modelData === 1 ? (root.playing ? root.icoPause : root.icoPlay) : root.icoNext)
                         color: parent.mid ? (root.pal ? root.pal.bg : "black") : root.fg
-                        font.pixelSize: root.sz(parent.mid ? 20 : 17)
+                        font.pixelSize: root.fz(parent.mid ? 20 : 17)
                     }
                     MouseArea {
                         id: bm
@@ -95,14 +95,14 @@ WBase {
                 color: root.track
                 anchors.verticalCenter: parent.verticalCenter
                 Image { anchors.fill: parent; source: root.has ? root.pl.trackArtUrl : ""; fillMode: Image.PreserveAspectCrop; asynchronous: true; sourceSize: Qt.size(Math.ceil(192 * root.rs), Math.ceil(192 * root.rs)) }
-                WIco { b: root; anchors.centerIn: parent; visible: !root.has || root.pl.trackArtUrl === ""; text: root.glyph(0xF075A); color: root.dim; font.pixelSize: root.sz(34) }
+                WIco { b: root; anchors.centerIn: parent; visible: !root.has || root.pl.trackArtUrl === ""; text: root.glyph(0xF075A); color: root.dim; font.pixelSize: root.fz(34) }
             }
             Column {
                 width: root.lw - root.sz(96) - root.sz(16)
                 anchors.verticalCenter: parent.verticalCenter
                 spacing: root.sz(2)
-                ScrollText { width: parent.width; WLbl { b: root; text: root.has ? (root.pl.trackTitle || "Unknown") : "Nothing playing"; font.pixelSize: root.sz(17); font.weight: Font.Medium } }
-                WLbl { b: root; width: parent.width; text: root.has ? (root.pl.trackArtist || "") : "Start some music"; elide: Text.ElideRight; color: root.dim; font.pixelSize: root.sz(13) }
+                ScrollText { width: parent.width; WLbl { b: root; text: root.has ? (root.pl.trackTitle || "Unknown") : "Nothing playing"; font.pixelSize: root.fz(17); font.weight: Font.Medium } }
+                WLbl { b: root; width: parent.width; text: root.has ? (root.pl.trackArtist || "") : "Start some music"; elide: Text.ElideRight; color: root.dim; font.pixelSize: root.fz(13) }
                 Loader { visible: root.showBar; width: parent.width; sourceComponent: progressC }
                 Loader { visible: root.showBtn; sourceComponent: btnRow }
             }
@@ -122,14 +122,14 @@ WBase {
                 width: root.lw - root.sz(46) - root.sz(12) - (root.showBtn ? root.sz(52) : 0)
                 anchors.verticalCenter: parent.verticalCenter
                 spacing: 1
-                ScrollText { width: parent.width; WLbl { b: root; text: root.has ? (root.pl.trackTitle || "Unknown") : "Nothing playing"; font.pixelSize: root.sz(14); font.weight: Font.Medium } }
-                WLbl { b: root; width: parent.width; text: root.has ? (root.pl.trackArtist || "") : ""; elide: Text.ElideRight; color: root.dim; font.pixelSize: root.sz(12) }
+                ScrollText { width: parent.width; WLbl { b: root; text: root.has ? (root.pl.trackTitle || "Unknown") : "Nothing playing"; font.pixelSize: root.fz(14); font.weight: Font.Medium } }
+                WLbl { b: root; width: parent.width; text: root.has ? (root.pl.trackArtist || "") : ""; elide: Text.ElideRight; color: root.dim; font.pixelSize: root.fz(12) }
             }
             Rectangle {
                 visible: root.showBtn
                 width: root.sz(40); height: width; radius: width / 2; color: root.accent; anchors.verticalCenter: parent.verticalCenter
                 opacity: root.has ? 1 : 0.35
-                WIco { b: root; anchors.centerIn: parent; text: root.playing ? root.icoPause : root.icoPlay; color: root.pal ? root.pal.bg : "black"; font.pixelSize: root.sz(20) }
+                WIco { b: root; anchors.centerIn: parent; text: root.playing ? root.icoPause : root.icoPlay; color: root.pal ? root.pal.bg : "black"; font.pixelSize: root.fz(20) }
                 MouseArea { anchors.fill: parent; enabled: root.has && !root.editing; onClicked: root.pl.togglePlaying() }
             }
         }
@@ -140,7 +140,7 @@ WBase {
         ClippingRectangle {
             width: root.sz(190); height: width; radius: root.sz(20); color: root.track
             Image { anchors.fill: parent; source: root.has ? root.pl.trackArtUrl : ""; fillMode: Image.PreserveAspectCrop; asynchronous: true; sourceSize: Qt.size(Math.ceil(380 * root.rs), Math.ceil(380 * root.rs)) }
-            WIco { b: root; anchors.centerIn: parent; visible: !root.has || root.pl.trackArtUrl === ""; text: root.glyph(0xF075A); color: root.dim; font.pixelSize: root.sz(60) }
+            WIco { b: root; anchors.centerIn: parent; visible: !root.has || root.pl.trackArtUrl === ""; text: root.glyph(0xF075A); color: root.dim; font.pixelSize: root.fz(60) }
             Rectangle {
                 anchors.left: parent.left; anchors.right: parent.right; anchors.bottom: parent.bottom
                 height: root.sz(76)
@@ -149,8 +149,8 @@ WBase {
             Column {
                 anchors.left: parent.left; anchors.right: parent.right; anchors.bottom: parent.bottom; anchors.margins: root.sz(12)
                 spacing: 0
-                ScrollText { width: parent.width; WLbl { b: root; text: root.has ? (root.pl.trackTitle || "Unknown") : "Nothing playing"; color: "white"; font.pixelSize: root.sz(15); font.weight: Font.Medium } }
-                WLbl { b: root; width: parent.width; text: root.has ? (root.pl.trackArtist || "") : ""; elide: Text.ElideRight; color: Qt.rgba(1, 1, 1, 0.75); font.pixelSize: root.sz(12) }
+                ScrollText { width: parent.width; WLbl { b: root; text: root.has ? (root.pl.trackTitle || "Unknown") : "Nothing playing"; color: "white"; font.pixelSize: root.fz(15); font.weight: Font.Medium } }
+                WLbl { b: root; width: parent.width; text: root.has ? (root.pl.trackArtist || "") : ""; elide: Text.ElideRight; color: Qt.rgba(1, 1, 1, 0.75); font.pixelSize: root.fz(12) }
             }
             Rectangle { anchors.left: parent.left; anchors.bottom: parent.bottom; height: 3; width: parent.width * root.frac; color: root.accent; visible: root.showBar }
             MouseArea { anchors.fill: parent; enabled: root.has && root.showBtn && !root.editing; onClicked: root.pl.togglePlaying() }
@@ -161,9 +161,9 @@ WBase {
         id: minimalC
         Row {
             spacing: root.sz(10)
-            WIco { b: root; text: root.glyph(0xF075A); color: root.playing ? root.accent : root.dim; font.pixelSize: root.sz(18); anchors.verticalCenter: parent.verticalCenter }
+            WIco { b: root; text: root.glyph(0xF075A); color: root.playing ? root.accent : root.dim; font.pixelSize: root.fz(18); anchors.verticalCenter: parent.verticalCenter }
             WLbl { b: root; width: Math.min(root.wide, implicitWidth); text: root.has ? ((root.pl.trackTitle || "Unknown") + (root.pl.trackArtist ? "  ·  " + root.pl.trackArtist : "")) : "Nothing playing"
-                   elide: Text.ElideRight; font.pixelSize: root.sz(15); anchors.verticalCenter: parent.verticalCenter }
+                   elide: Text.ElideRight; font.pixelSize: root.fz(15); anchors.verticalCenter: parent.verticalCenter }
         }
     }
 }

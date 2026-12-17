@@ -8,6 +8,7 @@ import Quickshell.Io
 // Super + Alt + W switches it on and off. `root` is the Settings scope.
 ColumnLayout {
     id: lw
+    property bool helpOpen: false
     property var root
     width: parent ? parent.width : 0
     spacing: 10
@@ -98,17 +99,26 @@ ColumnLayout {
     }
     Flow {
         Layout.fillWidth: true
-        spacing: 12
+        spacing: 8
+        ActionChip { pal: lw.root.pal; glyph: String.fromCodePoint(0xF0450); label: "Look again"; onClicked: { lw.loading = true; listProc.running = true } }
         ActionChip { pal: lw.root.pal; glyph: String.fromCodePoint(0xF0770); label: "Open live folder"
             onClicked: { lw.root.hide(); Quickshell.execDetached(["sh", "-c", "d=$(bash \"$0\" dirs | head -n1) && xdg-open \"$d\"", lw.script]) } }
-        ActionChip { pal: lw.root.pal; glyph: String.fromCodePoint(0xF0450); label: "Look again"; onClicked: { lw.loading = true; listProc.running = true } }
+        Chip { pal: lw.root.pal; label: lw.helpOpen ? "How it works  \u25b4" : "How it works  \u25be"; on: lw.helpOpen; onClicked: lw.helpOpen = !lw.helpOpen }
     }
     Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
         Layout.fillWidth: true
-        text: lw.loading ? "Looking for live wallpapers…"
-            : (lw.files.length === 0 ? "Put videos (.mp4 .webm .mkv .mov) or GIFs in ~/Pictures/Wallpapers/live (or ~/Pictures/Live) and press Look again. "
-                                     : "Click one to use it. ")
-              + "Super + Alt + W switches the live wallpaper on and off. Videos play without sound and pause whenever the desktop is hidden."
-        color: lw.root.pal.muted; font.family: lw.root.pal.uiFont; font.pixelSize: 10; wrapMode: Text.WordWrap
+        visible: lw.loading || lw.files.length === 0 || !lw.helpOpen
+        text: lw.loading ? "Looking for live wallpapers\u2026"
+            : (lw.files.length === 0 ? "Put videos or GIFs in ~/Pictures/Wallpapers/live and press Look again." : "Click one to use it.")
+        color: lw.root.pal.muted; font.family: lw.root.pal.uiFont; font.pixelSize: 11; wrapMode: Text.WordWrap
+    }
+    SetFold {
+        pal: lw.root.pal
+        open: lw.helpOpen
+        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
+            Layout.fillWidth: true
+            text: "Put videos (.mp4 .webm .mkv .mov) or GIFs in ~/Pictures/Wallpapers/live (or ~/Pictures/Live) and press Look again. Super + Alt + W switches the live wallpaper on and off. Videos play without sound and pause whenever the desktop is hidden."
+            color: lw.root.pal.muted; font.family: lw.root.pal.uiFont; font.pixelSize: 11; wrapMode: Text.WordWrap
+        }
     }
 }

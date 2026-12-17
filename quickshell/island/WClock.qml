@@ -82,9 +82,9 @@ WBase {
             Column {
                 id: gcol
                 spacing: root.sz(8)
-                WLbl { b: root; anchors.horizontalCenter: parent.horizontalCenter; text: root.timeText + (root.ap !== "" ? " " + root.ap : ""); font.pixelSize: root.sz(84); font.weight: Font.ExtraLight; font.letterSpacing: root.sz(3) }
+                WLbl { b: root; anchors.horizontalCenter: parent.horizontalCenter; text: root.timeText + (root.ap !== "" ? " " + root.ap : ""); font.pixelSize: root.fz(84); font.weight: Font.Light; font.letterSpacing: root.sz(3) }
                 Rectangle { visible: root.opt("date", true) === true; anchors.horizontalCenter: parent.horizontalCenter; width: root.sz(36); height: 1; color: Qt.alpha(root.accent, 0.7) }
-                WLbl { b: root; visible: root.opt("date", true) === true; anchors.horizontalCenter: parent.horizontalCenter; text: Qt.formatDate(root.now, "dddd  ·  d MMMM"); color: root.dim; font.pixelSize: root.sz(12); font.letterSpacing: 0 }
+                WLbl { b: root; visible: root.opt("date", true) === true; anchors.horizontalCenter: parent.horizontalCenter; text: Qt.formatDate(root.now, "dddd  ·  d MMMM"); color: root.dim; font.pixelSize: root.fz(12); font.letterSpacing: 0 }
             }
         }
     }
@@ -114,7 +114,7 @@ WBase {
                     Rectangle { x: -0.5; y: -ef.height * 0.43; width: 1; height: ef.height * 0.46; color: root.accent } }
                 Rectangle { anchors.centerIn: parent; width: 9; height: 9; radius: 4.5; color: "transparent"; border.width: 1.5; border.color: root.accent }
             }
-            WLbl { b: root; visible: root.opt("date", true) === true; anchors.horizontalCenter: parent.horizontalCenter; text: Qt.formatDate(root.now, "ddd  ·  d MMM"); color: root.dim; font.pixelSize: root.sz(11); font.letterSpacing: 0 }
+            WLbl { b: root; visible: root.opt("date", true) === true; anchors.horizontalCenter: parent.horizontalCenter; text: Qt.formatDate(root.now, "ddd  ·  d MMM"); color: root.dim; font.pixelSize: root.fz(11); font.letterSpacing: 0 }
         }
     }
     Component {
@@ -124,34 +124,34 @@ WBase {
             Row {
                 spacing: root.sz(16)
                 anchors.horizontalCenter: parent.horizontalCenter
-                WLbl { b: root; text: root.roman(parseInt(root.hh, 10)); font.pixelSize: root.sz(44); font.weight: Font.Light; font.letterSpacing: 2; anchors.verticalCenter: parent.verticalCenter }
+                WLbl { b: root; text: root.roman(parseInt(root.hh, 10)); font.pixelSize: root.fz(44); font.weight: Font.Light; font.letterSpacing: 2; anchors.verticalCenter: parent.verticalCenter }
                 Rectangle { width: 1; height: root.sz(40); color: Qt.alpha(root.accent, 0.7); anchors.verticalCenter: parent.verticalCenter }
-                WLbl { b: root; text: root.roman(parseInt(root.mm, 10)); color: root.accent; font.pixelSize: root.sz(44); font.weight: Font.Light; font.letterSpacing: 2; anchors.verticalCenter: parent.verticalCenter }
+                WLbl { b: root; text: root.roman(parseInt(root.mm, 10)); color: root.accent; font.pixelSize: root.fz(44); font.weight: Font.Light; font.letterSpacing: 2; anchors.verticalCenter: parent.verticalCenter }
             }
-            WLbl { b: root; visible: root.opt("date", true) === true; anchors.horizontalCenter: parent.horizontalCenter; text: Qt.formatDate(root.now, "dddd, d MMMM").toLowerCase(); color: root.dim; font.pixelSize: root.sz(13); font.letterSpacing: 0 }
+            WLbl { b: root; visible: root.opt("date", true) === true; anchors.horizontalCenter: parent.horizontalCenter; text: Qt.formatDate(root.now, "dddd, d MMMM").toLowerCase(); color: root.dim; font.pixelSize: root.fz(13); font.letterSpacing: 0 }
         }
     }
     Component {
         id: dateHair
         Column {
             spacing: root.sz(4)
-            WLbl { b: root; anchors.horizontalCenter: parent.horizontalCenter; text: Qt.formatDate(root.now, "dddd"); color: root.dim; font.pixelSize: root.sz(11); font.letterSpacing: 0 }
+            WLbl { b: root; anchors.horizontalCenter: parent.horizontalCenter; text: Qt.formatDate(root.now, "dddd"); color: root.dim; font.pixelSize: root.fz(11); font.letterSpacing: 0 }
             Rectangle { anchors.horizontalCenter: parent.horizontalCenter; width: root.sz(28); height: 1; color: Qt.alpha(root.accent, 0.75) }
-            WLbl { b: root; anchors.horizontalCenter: parent.horizontalCenter; text: Qt.formatDate(root.now, "d"); font.pixelSize: root.sz(64); font.weight: Font.ExtraLight }
-            WLbl { b: root; anchors.horizontalCenter: parent.horizontalCenter; text: (Qt.formatDate(root.now, "MMMM") + (root.opt("year", false) === true ? Qt.formatDate(root.now, " yyyy") : "")); color: root.dim; font.pixelSize: root.sz(11); font.letterSpacing: 0 }
+            WLbl { b: root; anchors.horizontalCenter: parent.horizontalCenter; text: Qt.formatDate(root.now, "d"); font.pixelSize: root.fz(64); font.weight: Font.Light }
+            WLbl { b: root; anchors.horizontalCenter: parent.horizontalCenter; text: (Qt.formatDate(root.now, "MMMM") + (root.opt("year", false) === true ? Qt.formatDate(root.now, " yyyy") : "")); color: root.dim; font.pixelSize: root.fz(11); font.letterSpacing: 0 }
         }
     }
     Component {
         id: dateKanji
         Row {
             spacing: root.sz(16)
-            WLbl { b: root; text: root.kanjiDay; font.pixelSize: root.sz(64); font.weight: Font.Light; anchors.verticalCenter: parent.verticalCenter }
+            WLbl { b: root; text: root.kanjiDay; font.pixelSize: root.fz(64); font.weight: Font.Light; anchors.verticalCenter: parent.verticalCenter }
             Rectangle { width: 1; height: root.sz(48); color: Qt.alpha(root.accent, 0.7); anchors.verticalCenter: parent.verticalCenter }
             Column {
                 anchors.verticalCenter: parent.verticalCenter
                 spacing: root.sz(2)
-                WLbl { b: root; text: Qt.formatDate(root.now, "M") + " · " + Qt.formatDate(root.now, "d"); font.pixelSize: root.sz(22); font.weight: Font.Light }
-                WLbl { b: root; text: Qt.formatDate(root.now, "dddd") + (root.opt("year", false) === true ? "  " + Qt.formatDate(root.now, "yyyy") : ""); color: root.dim; font.pixelSize: root.sz(10); font.letterSpacing: 0 }
+                WLbl { b: root; text: Qt.formatDate(root.now, "M") + " · " + Qt.formatDate(root.now, "d"); font.pixelSize: root.fz(22); font.weight: Font.Light }
+                WLbl { b: root; text: Qt.formatDate(root.now, "dddd") + (root.opt("year", false) === true ? "  " + Qt.formatDate(root.now, "yyyy") : ""); color: root.dim; font.pixelSize: root.fz(10); font.letterSpacing: 0 }
             }
         }
     }
@@ -166,10 +166,10 @@ WBase {
             Item {
                 implicitWidth: t1.implicitWidth + (ap1.visible ? 6 + ap1.implicitWidth : 0)
                 implicitHeight: t1.implicitHeight
-                WLbl { b: root; id: t1; text: root.timeText; font.pixelSize: root.sz(46); font.weight: Font.Medium }
-                WLbl { b: root; id: ap1; visible: root.ap !== ""; x: t1.implicitWidth + 6; anchors.baseline: t1.baseline; text: root.ap; color: root.accent; font.pixelSize: root.sz(16); font.weight: Font.Medium }
+                WLbl { b: root; id: t1; text: root.timeText; font.pixelSize: root.fz(46); font.weight: Font.Medium }
+                WLbl { b: root; id: ap1; visible: root.ap !== ""; x: t1.implicitWidth + 6; anchors.baseline: t1.baseline; text: root.ap; color: root.accent; font.pixelSize: root.fz(16); font.weight: Font.Medium }
             }
-            WLbl { b: root; visible: root.opt("date", true) === true; text: Qt.formatDate(root.now, "dddd, MMMM d"); color: root.dim; font.pixelSize: root.sz(14) }
+            WLbl { b: root; visible: root.opt("date", true) === true; text: Qt.formatDate(root.now, "dddd, MMMM d"); color: root.dim; font.pixelSize: root.fz(14) }
         }
     }
     Component {
@@ -179,10 +179,10 @@ WBase {
             Item {
                 implicitWidth: t2.implicitWidth + (ap2.visible ? 8 + ap2.implicitWidth : 0)
                 implicitHeight: t2.implicitHeight
-                WLbl { b: root; id: t2; text: root.timeText; font.pixelSize: root.sz(88); font.weight: Font.Light }
-                WLbl { b: root; id: ap2; visible: root.ap !== ""; x: t2.implicitWidth + 8; anchors.baseline: t2.baseline; text: root.ap; color: root.accent; font.pixelSize: root.sz(24); font.weight: Font.Medium }
+                WLbl { b: root; id: t2; text: root.timeText; font.pixelSize: root.fz(88); font.weight: Font.Light }
+                WLbl { b: root; id: ap2; visible: root.ap !== ""; x: t2.implicitWidth + 8; anchors.baseline: t2.baseline; text: root.ap; color: root.accent; font.pixelSize: root.fz(24); font.weight: Font.Medium }
             }
-            WLbl { b: root; visible: root.opt("date", true) === true; text: Qt.formatDate(root.now, "dddd, MMMM d"); color: root.accent; font.pixelSize: root.sz(18); font.weight: Font.Medium }
+            WLbl { b: root; visible: root.opt("date", true) === true; text: Qt.formatDate(root.now, "dddd, MMMM d"); color: root.accent; font.pixelSize: root.fz(18); font.weight: Font.Medium }
         }
     }
     Component {
@@ -191,15 +191,15 @@ WBase {
             spacing: root.sz(16)
             Column {
                 spacing: -root.sz(10)
-                WLbl { b: root; text: root.hh; font.pixelSize: root.sz(70); font.weight: Font.Medium }
-                WLbl { b: root; text: root.mm; color: root.accent; font.pixelSize: root.sz(70); font.weight: Font.Light }
+                WLbl { b: root; text: root.hh; font.pixelSize: root.fz(70); font.weight: Font.Medium }
+                WLbl { b: root; text: root.mm; color: root.accent; font.pixelSize: root.fz(70); font.weight: Font.Light }
             }
             Column {
                 anchors.verticalCenter: parent.verticalCenter
                 spacing: 2
-                WLbl { b: root; visible: root.secs; text: root.ss; color: root.dim; font.pixelSize: root.sz(20) }
-                WLbl { b: root; visible: root.ap !== ""; text: root.ap; color: root.dim; font.pixelSize: root.sz(14) }
-                WLbl { b: root; visible: root.opt("date", true) === true; text: Qt.formatDate(root.now, "ddd") + "\n" + Qt.formatDate(root.now, "MMM d"); color: root.dim; font.pixelSize: root.sz(13); lineHeight: 1.15 }
+                WLbl { b: root; visible: root.secs; text: root.ss; color: root.dim; font.pixelSize: root.fz(20) }
+                WLbl { b: root; visible: root.ap !== ""; text: root.ap; color: root.dim; font.pixelSize: root.fz(14) }
+                WLbl { b: root; visible: root.opt("date", true) === true; text: Qt.formatDate(root.now, "ddd") + "\n" + Qt.formatDate(root.now, "MMM d"); color: root.dim; font.pixelSize: root.fz(13); lineHeight: 1.15 }
             }
         }
     }
@@ -207,9 +207,9 @@ WBase {
         id: clockMinimal
         Row {
             spacing: root.sz(10)
-            WLbl { b: root; text: root.timeText + (root.ap !== "" ? " " + root.ap : ""); font.pixelSize: root.sz(28); font.weight: Font.Medium; anchors.verticalCenter: parent.verticalCenter }
+            WLbl { b: root; text: root.timeText + (root.ap !== "" ? " " + root.ap : ""); font.pixelSize: root.fz(28); font.weight: Font.Medium; anchors.verticalCenter: parent.verticalCenter }
             Rectangle { visible: root.opt("date", true) === true; width: 1; height: root.sz(22); color: root.track; anchors.verticalCenter: parent.verticalCenter }
-            WLbl { b: root; visible: root.opt("date", true) === true; text: Qt.formatDate(root.now, "ddd d MMM"); color: root.dim; font.pixelSize: root.sz(14); anchors.verticalCenter: parent.verticalCenter }
+            WLbl { b: root; visible: root.opt("date", true) === true; text: Qt.formatDate(root.now, "ddd d MMM"); color: root.dim; font.pixelSize: root.fz(14); anchors.verticalCenter: parent.verticalCenter }
         }
     }
     Component {
@@ -239,25 +239,25 @@ WBase {
                     Rectangle { x: -0.75; y: -face.height * 0.42; width: 1.5; height: face.height * 0.46; radius: 1; color: root.accent } }
                 Rectangle { anchors.centerIn: parent; width: 9; height: 9; radius: 4.5; color: root.accent }
             }
-            WLbl { b: root; visible: root.opt("date", true) === true; anchors.horizontalCenter: parent.horizontalCenter; text: Qt.formatDate(root.now, "ddd, MMM d"); color: root.dim; font.pixelSize: root.sz(13) }
+            WLbl { b: root; visible: root.opt("date", true) === true; anchors.horizontalCenter: parent.horizontalCenter; text: Qt.formatDate(root.now, "ddd, MMM d"); color: root.dim; font.pixelSize: root.fz(13) }
         }
     }
 
     // ------------------------------------------------------------ date
     Component {
         id: dateLine
-        WLbl { b: root; text: root.dateText; font.pixelSize: root.sz(22); font.weight: Font.Medium }
+        WLbl { b: root; text: root.dateText; font.pixelSize: root.fz(22); font.weight: Font.Medium }
     }
     Component {
         id: dateCard
         Row {
             spacing: root.sz(14)
-            WLbl { b: root; text: Qt.formatDate(root.now, "d"); color: root.accent; font.pixelSize: root.sz(60); font.weight: Font.Medium; anchors.verticalCenter: parent.verticalCenter }
+            WLbl { b: root; text: Qt.formatDate(root.now, "d"); color: root.accent; font.pixelSize: root.fz(60); font.weight: Font.Medium; anchors.verticalCenter: parent.verticalCenter }
             Column {
                 anchors.verticalCenter: parent.verticalCenter
                 spacing: 1
-                WLbl { b: root; text: Qt.formatDate(root.now, "dddd"); font.pixelSize: root.sz(18); font.weight: Font.Medium }
-                WLbl { b: root; text: Qt.formatDate(root.now, "MMMM") + (root.opt("year", false) === true ? Qt.formatDate(root.now, " yyyy") : ""); color: root.dim; font.pixelSize: root.sz(14) }
+                WLbl { b: root; text: Qt.formatDate(root.now, "dddd"); font.pixelSize: root.fz(18); font.weight: Font.Medium }
+                WLbl { b: root; text: Qt.formatDate(root.now, "MMMM") + (root.opt("year", false) === true ? Qt.formatDate(root.now, " yyyy") : ""); color: root.dim; font.pixelSize: root.fz(14) }
             }
         }
     }
@@ -265,9 +265,9 @@ WBase {
         id: dateStack
         Column {
             spacing: 0
-            WLbl { b: root; anchors.horizontalCenter: parent.horizontalCenter; text: Qt.formatDate(root.now, "dddd"); color: root.accent; font.pixelSize: root.sz(12); font.weight: Font.Medium; font.letterSpacing: 0 }
-            WLbl { b: root; anchors.horizontalCenter: parent.horizontalCenter; text: Qt.formatDate(root.now, "d"); font.pixelSize: root.sz(54); font.weight: Font.Light }
-            WLbl { b: root; anchors.horizontalCenter: parent.horizontalCenter; text: Qt.formatDate(root.now, "MMMM") + (root.opt("year", false) === true ? Qt.formatDate(root.now, " yyyy") : ""); color: root.dim; font.pixelSize: root.sz(14) }
+            WLbl { b: root; anchors.horizontalCenter: parent.horizontalCenter; text: Qt.formatDate(root.now, "dddd"); color: root.accent; font.pixelSize: root.fz(12); font.weight: Font.Medium; font.letterSpacing: 0 }
+            WLbl { b: root; anchors.horizontalCenter: parent.horizontalCenter; text: Qt.formatDate(root.now, "d"); font.pixelSize: root.fz(54); font.weight: Font.Light }
+            WLbl { b: root; anchors.horizontalCenter: parent.horizontalCenter; text: Qt.formatDate(root.now, "MMMM") + (root.opt("year", false) === true ? Qt.formatDate(root.now, " yyyy") : ""); color: root.dim; font.pixelSize: root.fz(14) }
         }
     }
 }

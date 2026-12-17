@@ -53,7 +53,7 @@ Item {
         Image {
             id: img
             anchors.fill: parent
-            source: a.src !== "" ? "file://" + encodeURI(a.src).replace(/#/g, "%23").replace(/\?/g, "%3F") : ""
+            source: a.src === "" ? "" : (/^[a-z]+:\/\//.test(a.src) ? a.src : "file://" + encodeURI(a.src).replace(/#/g, "%23").replace(/\?/g, "%3F"))
             fillMode: Image.PreserveAspectCrop
             asynchronous: true
             sourceSize: Qt.size(Math.round(a.size * 2), Math.round(a.size * 2))
@@ -61,7 +61,7 @@ Item {
         }
     }
     Item { id: mask; width: a.size - 12; height: width; visible: false; layer.enabled: true; Rectangle { anchors.fill: parent; radius: width / 2; color: "black" } }
-    Text {
+    Text { renderType: Text.QtRendering; font.hintingPreference: Font.PreferNoHinting; 
         anchors.centerIn: parent
         visible: img.status !== Image.Ready
         text: a.initial

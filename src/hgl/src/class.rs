@@ -465,9 +465,6 @@ pub fn suggest(g: &Game, m: &Machine) -> Vec<Change> {
         if g.lean { "on" } else { "off" },
         "Halcyon pauses its feeds, widgets and animations while you play",
     );
-    if g.source == "steam" {
-        return v; // Steam starts its games: Proton, wrappers, gamescope and the environment are set in Steam
-    }
     let no_proton = g.source == "native"; // a native app takes the wrappers but has no gamescope preset or Proton variables
     let mut wr = g.wrappers.clone();
     if !wr.iter().any(|w| w == "gamemode") {
@@ -848,9 +845,12 @@ mod tests {
         assert!(keys.contains(&"env.PROTON_ENABLE_NVAPI"));
         assert!(keys.contains(&"gamescope")); // class B renders natively
         assert!(!keys.contains(&"lean")); // already on
-                                          // Steam games: only the lean island
+        // Steam games now get the same wrapper + GPU offload + NVAPI suggestions
         let st = Game::new("steam-1", "X", "steam");
-        assert!(suggest(&st, &m).is_empty());
+        let st_sug = suggest(&st, &m);
+        let st_keys: Vec<&str> = st_sug.iter().map(|c| c.key.as_str()).collect();
+        assert!(st_keys.contains(&"env.__NV_PRIME_RENDER_OFFLOAD"));
+        assert!(st_keys.contains(&"env.PROTON_ENABLE_NVAPI"));
         // custom gamescope options are left alone
         g.gamescope = "-w 1600 -h 900 -f".into();
         assert!(!suggest(&g, &m).iter().any(|c| c.key == "gamescope"));
