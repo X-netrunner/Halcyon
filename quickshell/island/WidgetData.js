@@ -238,9 +238,40 @@ var catalog = [
       ] }
 ]
 
-// every metric widget (CPU, memory, temperature ...) also gets the two quiet styles
-for (var mi = 0; mi < catalog.length; mi++)
-    if (catalog[mi].metric === true) catalog[mi].styles = catalog[mi].styles.concat([["hairline", "Hairline"], ["petals", "Petals"]])
+// The styles that are offered. Everything else the widgets can still draw is hidden from the pickers (and a saved widget that uses one
+// falls back to its first style, see styleOf): fewer choices, all of them good. A type that is not listed keeps every style it has.
+var keepStyles = {
+    clock: ["digital", "big", "stacked", "analog", "minimal"],
+    date: ["line", "card", "stack"],
+    month: ["grid", "week"],
+    cpu: ["ring", "bar", "number", "history"], ram: ["ring", "bar", "number", "history"],
+    temp: ["ring", "bar", "number", "history"], gpu: ["ring", "bar", "number", "history"],
+    disk: ["ring", "bar", "number"], battery: ["ring", "bar", "number"],
+    volume: ["ring", "bar", "number"], brightness: ["ring", "bar", "number"],
+    battime: ["card", "line"],
+    sysmon: ["bars", "rings", "compact"],
+    net: ["card", "speed"],
+    uptime: ["line", "card", "digital"],
+    music: ["card", "compact", "cover"],
+    lyrics: ["fade", "karaoke", "single"],
+    viz: ["bars", "mirror", "wave"],
+    focus: ["ring", "card", "compact"],
+    workspaces: ["dots", "numbers", "capsules", "pills"],
+    special: ["pills", "icons", "dots", "labels"],
+    toggles: ["row", "grid", "icons"],
+    shortcuts: ["row", "grid", "list"],
+    console: ["terminal", "glass", "minimal"],
+    weather: ["card", "compact", "big"],
+    text: ["greeting", "plain", "quote"],
+    moon: ["disc", "line"],
+    github: ["card", "grid", "graph"],
+    horizon: ["horizon", "dual", "quiet"],
+    breathe: ["bloom", "ring", "dot"]
+}
+for (var ci = 0; ci < catalog.length; ci++) {
+    var keep = keepStyles[catalog[ci].id]
+    if (keep) catalog[ci].styles = catalog[ci].styles.filter(function (st) { return keep.indexOf(st[0]) >= 0 })
+}
 
 function typeOf(id) {
     for (var i = 0; i < catalog.length; i++) if (catalog[i].id === id) return catalog[i]
@@ -283,7 +314,7 @@ function fileOf(type) { return files[type] || "WText.qml" }
 //   glow     a thin glow in the lit colour round the edge (Neon Edge; it takes the place of the shadow)
 //   shine    a 1 px light line just inside the top edge (Bento tile)
 //   family   the id of the style family this look started from (see families below), "" = none; it only marks the chip, every value above still wins
-var lookDefaults = { surface: "glass", op: 0.65, radius: -1, pad: -1, tone: "theme", color: "#9aa9d4", textTone: "theme", textColor: "#ffffff", font: "ui", fs: 1, border: true, shadow: true, contrast: 0.6, depth: 0.5, match: false, halo: true, groupColours: true, fill: "theme", edge: "accent", glow: false, shine: false, family: "" }
+var lookDefaults = { groupStyle: true, surface: "glass", op: 0.65, radius: -1, pad: -1, tone: "theme", color: "#9aa9d4", textTone: "theme", textColor: "#ffffff", font: "ui", fs: 1, border: true, shadow: true, contrast: 0.6, depth: 0.5, match: false, halo: true, groupColours: true, fill: "theme", edge: "accent", glow: false, shine: false, family: "" }
 // the colour part of a look: what a linked widget takes from the first widget of its group (groupColours, on by default)
 var colourKeys = ["tone", "color", "textTone", "textColor", "match", "depth", "contrast", "halo"]
 function withColours(own, lead) {
@@ -391,6 +422,7 @@ function look(l) {
     o.shadow = o.shadow !== false
     o.halo = o.halo !== false
     o.groupColours = o.groupColours !== false
+    o.groupStyle = o.groupStyle !== false
     if (!/^#[0-9a-fA-F]{6}$/.test(String(o.color))) o.color = lookDefaults.color
     if (!/^#[0-9a-fA-F]{6}$/.test(String(o.textColor))) o.textColor = lookDefaults.textColor
     return o
@@ -678,7 +710,22 @@ function snapAxis(pos, size, lo, hi, total, others, gap, T) {
 // switch a widget off (it stays in the layout, nothing is drawn, no reader runs) and on again
 function setOff(d, uid, off) { return patch(d, uid, function (it) { if (off) it.off = true; else delete it.off }) }
 function isOff(it) { return !!it && it.off === true }
-function setStyle(d, uid, s) { return patch(d, uid, function (it) { it.style = s }) }
+// Change a widget's style. With "Same style as its group" on (the default), the widgets linked to it follow, as far as they have that style:
+// change Temp to "ring" and the CPU, memory and GPU next to it become rings too. A widget that has no such style keeps its own.
+function setStyle(d, uid, s) {
+    var me = find(d, uid)
+    var out = patch(d, uid, function (it) { it.style = s })
+    if (!me || (me.look && me.look.groupStyle === false)) return out
+    var group = linkGroup(d, uid)
+    for (var i = 0; i < group.length; i++) {
+        if (group[i] === uid) continue
+        var other = find(out, group[i])
+        if (!other || (other.look && other.look.groupStyle === false)) continue
+        var has = styleList(other.type).some(function (st) { return st[0] === s })
+        if (has) out = patch(out, group[i], function (it) { it.style = s })
+    }
+    return out
+}
 function setOpt(d, uid, k, v) { return patch(d, uid, function (it) { it.opts[k] = v }) }
 // one look value on EVERY widget (for example "match the wallpaper" on all of them)
 function setLookAll(d, k, v) {

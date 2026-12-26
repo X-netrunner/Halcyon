@@ -205,6 +205,14 @@ Scope {
             remindAgain.restart()
             return
         }
+        if (typeof key === "string" && key.indexOf("pm:") === 0) {       // the Auto power manager's numbers: ~/.config/Halcyon/power.conf
+            var pk = key.substring(3)
+            var pc = JSON.parse(JSON.stringify(pmConf))
+            pc[pk] = Number(v)
+            pmConf = pc                                                    // shown at once; the daemon picks the file up by itself
+            Quickshell.execDetached(["bash", pmScript, "set", pk, String(Number(v))])
+            return
+        }
         if (typeof key === "string" && key.indexOf("fx:") === 0) {
             if (key === "fx:safe") {
                 root.action(v ? "fx-safe-on" : "fx-safe-off")
@@ -302,6 +310,17 @@ Scope {
         stdout: StdioCollector { onStreamFinished: { try { root.fxConf = JSON.parse(text) } catch (e) {} } }
     }
     Connections { target: root; function onOpenChanged() { if (root.open && !fxProc.running) fxProc.running = true } }
+
+    // ---- Auto power manager (scripts/power-conf.sh, read by src/power-manager). Keys "pm:NAME" in the tree below.
+    property var pmConf: ({})
+    readonly property string pmScript: Quickshell.env("HOME") + "/.config/Halcyon/scripts/power-conf.sh"
+    function pmReload() { if (!pmProc.running) pmProc.running = true }
+    Process {
+        id: pmProc
+        command: ["bash", root.pmScript, "dump"]
+        stdout: StdioCollector { onStreamFinished: { try { root.pmConf = JSON.parse(text) } catch (e) {} } }
+    }
+    Connections { target: root; function onOpenChanged() { if (root.open) root.pmReload() } }
 
     // ---- Terminal greeting (scripts/greeting-conf.sh): which logo the fish greeting shows. Keys "gr:LOGO" in the tree below.
     // The buttons (paste / edit / preview) are handled in shell.qml; this window only re-reads the choice afterwards, because
@@ -786,6 +805,7 @@ Scope {
         if (key === "quiet:mode") return dnd ? "on" : ((opt && opt.connErrOnly === true) ? "errors" : "off")      // one row for the two saved keys dnd and opt:connErrOnly
         if (key.indexOf("nt:") === 0) return notesConf ? notesConf[key.substring(3)] : undefined
         if (key.indexOf("fx:") === 0) return fxConf ? fxConf[key.substring(3)] : undefined
+        if (key.indexOf("pm:") === 0) return pmConf[key.substring(3)]
         if (key === "fc:PRESET") {
             if (focusCustom || !focusConf) return "custom"
             for (var pn in focusPresets) { var pm = focusPresets[pn], same = true; for (var pj in pm) if (focusConf[pj] !== pm[pj]) same = false; if (same) return pn }
@@ -997,13 +1017,13 @@ Scope {
     // every group sits on exactly ONE page (tests/settings-groups.test.js checks it); the pages follow the section tabs of the tree
     readonly property var pages: [
         { id: "Often used", sub: "The settings you change most, and everything Halcyon can do.", groups: ["often", "discover"] },
-        { id: "Appearance", sub: "Theme, colours, wallpaper, transparency, motion, stars and the splash.", groups: ["look", "looks", "profile", "colours", "wallpaper", "glass", "motion", "growth", "signature", "tod", "greeting"] },
+        { id: "Appearance", sub: "Theme, colours, wallpaper, transparency and motion.", groups: ["look", "looks", "profile", "colours", "wallpaper", "glass", "motion"] },
         { id: "Bar & panels", sub: "The bar, its look and what is on it, popups, the notification centre, the utilities box and the edge boxes.", groups: ["bar", "barwidgets", "barbehave", "notifquiet", "notifpopups", "notifcentre", "utilbox", "osd"] },
         { id: "Desktop", sub: "Widgets, workspaces and windows, and the builders for your own bar, desktop, widgets and notification box.", groups: ["widgets", "workspaces", "builders"] },
-        { id: "Input & power", sub: "Mouse, touchpad and keyboard, the lock screen and login, power, sleep and battery.", groups: ["mouse", "keyboard", "lockscreen", "loginscreen", "power", "battery"] },
+        { id: "Input & power", sub: "Mouse, touchpad and keyboard, the lock screen and login, power, battery and performance.", groups: ["mouse", "keyboard", "lockscreen", "loginscreen", "power", "powermgr", "battery", "performance"] },
         { id: "Apps & AI", sub: "Focus mode, the calendar, notes, screen recording, and the one switch for every AI feature.", groups: ["focus", "calendar", "notes", "recording", "aimaster"] },
-        { id: "System", sub: "Startup and background apps, your apps, backups, versions, security and the firewall.", groups: ["rice", "startup", "apps", "backup", "versions", "security", "firewall"] },
-        { id: "Advanced", sub: "Performance, profiles, the doctor, memory and log tools, and every advanced option. Nothing here is needed day to day.", groups: ["performance", "profiles", "treeview", "suggestions", "debug"] }
+        { id: "System", sub: "Startup and background apps, your apps, backups, versions, security and the firewall.", groups: ["rice", "startup", "apps", "backup", "versions", "security", "firewall", "extras", "extras2"] },
+        { id: "Advanced", sub: "Stars, splash and sky effects, tree view, profiles, the doctor and log tools. Nothing here is needed day to day.", groups: ["growth", "signature", "tod", "greeting", "treeview", "profiles", "suggestions", "debug"] }
     ]
     // the chips along the top: one per page (every page id appears once; tests/settings-groups.test.js checks it)
     readonly property var navHeads: [

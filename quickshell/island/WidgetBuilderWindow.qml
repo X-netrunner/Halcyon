@@ -576,6 +576,18 @@ Item {
                                     }
                                     Toggle { pal: root.pal; on: root.curLook.groupColours; onToggled: root.setLookV("groupColours", !root.curLook.groupColours) }
                                 }
+                                RowLayout {
+                                    Layout.fillWidth: true
+                                    visible: root.curLinkTo !== ""
+                                    spacing: 14
+                                    Column {
+                                        Layout.fillWidth: true
+                                        spacing: 2
+                                        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; width: parent.width; text: "Same style as its group"; color: root.pal.text; font.family: root.pal.uiFont; font.pixelSize: root.pal.tBody }
+                                        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; width: parent.width; text: "Pick a style for one and the others in the group follow."; color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: 11; wrapMode: Text.WordWrap; lineHeight: 1.15 }
+                                    }
+                                    Toggle { pal: root.pal; on: root.curLook.groupStyle; onToggled: root.setLookV("groupStyle", !root.curLook.groupStyle) }
+                                }
                             }
 
                             // ======================= Look: box, text, colour, finish

@@ -56,7 +56,8 @@ Rectangle {
             readonly property real pad: BL.padOf(pv.bb.cur, modelData)
             readonly property string eid: BL.baseOf(modelData)
             visible: !(eid === "specials" && pv.bb.specOver)
-            readonly property bool caps: pv.bb.rail && pv.bb.cur.caps && pv.bb.cur.rstyle === "capsules" && eid !== "logo" && eid !== "power" && eid !== "music"
+            readonly property bool islands: pv.bb.rail && pv.bb.cur.rstyle === "split" && pv.bb.cur.islands === true
+            readonly property bool caps: islands || (pv.bb.rail && pv.bb.cur.caps && pv.bb.cur.rstyle === "capsules" && eid !== "logo" && eid !== "power" && eid !== "music")
             readonly property real air: caps ? pv.bb.rm.capPadH : 0          // the air inside a capsule, as on the real rail (BarSlot.qml)
             width: pm.width + (pad + air) * 2
             height: pv.bb.barH
@@ -65,7 +66,7 @@ Rectangle {
                 anchors.left: parent.left
                 anchors.right: parent.right
                 y: Math.round((parent.height - height) / 2)
-                height: pv.bb.rm.capW
+                height: ps.islands ? parent.height : pv.bb.rm.capW
                 radius: height / 2
                 color: Qt.alpha(pv.bb.pal.text, pv.bb.pal.light ? 0.075 : 0.085)
             }

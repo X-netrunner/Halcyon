@@ -10,6 +10,8 @@
 #   halcyon-tune av-ai pause|resume      stop / start the AI Antivirus analyzer (the local model that explains alerts): scripts/av-ai-idle.sh
 #                                        pauses it while you work and resumes it when the computer has been idle for a while
 #   halcyon-tune pm <manager>            halcyon | power-profiles-daemon | tlp | auto-cpufreq | tuned: only this one may run
+#   halcyon-tune charge-limit PERCENT    stop charging at PERCENT (50 to 100; 100 = no limit) on every battery whose firmware allows it
+#                                        (charge_control_end_threshold). Prints "ok" or "unsupported"; nothing else is touched
 #   halcyon-tune cool-on                 run cooler: turbo off, power-saving EPP, the quietest platform profile, CPU clock capped at 70 %
 #   halcyon-tune cool-off                put every one of those back to what it was before cool-on
 #
@@ -291,12 +293,27 @@ pm() {
   fi
 }
 
+# charge-limit PERCENT: the number is the only argument and it is checked as a whole number from 50 to 100 before anything is written.
+# A start threshold (some laptops have one) has to stay below the end one, so it is moved first.
+charge_limit() {
+  local n="$1" b done=0
+  case "$n" in ''|*[!0-9]*) echo "usage: halcyon-tune charge-limit 50..100" >&2; exit 2 ;; esac
+  [ "${#n}" -le 3 ] && [ "$n" -ge 50 ] && [ "$n" -le 100 ] || { echo "usage: halcyon-tune charge-limit 50..100" >&2; exit 2; }
+  for b in /sys/class/power_supply/BAT*; do
+    [ -w "$b/charge_control_end_threshold" ] || continue
+    if [ "$n" -lt 100 ]; then w "$((n - 5))" "$b/charge_control_start_threshold"; fi
+    w "$n" "$b/charge_control_end_threshold" && done=1
+  done
+  if [ "$done" -eq 1 ]; then echo ok; else echo unsupported; exit 3; fi
+}
+
 exec 9>/run/halcyon-tune.lock && flock 9
 case "${1:-}" in
   game-on)  game_on ;;
   game-off) game_off ;;
   av-ai)    case "${2:-}" in pause|resume) av_ai "$2" ;; *) echo "usage: halcyon-tune av-ai pause|resume" >&2; exit 2 ;; esac ;;
   wifi-ps)  case "${2:-}" in on|off) wifi_ps "$2" ;; *) echo "usage: halcyon-tune wifi-ps on|off" >&2; exit 2 ;; esac ;;
+  charge-limit) charge_limit "${2:-}" ;;
   cool-on)  cool_on ;;
   cool-off) cool_off ;;
   pm)       case "${2:-}" in halcyon|power-profiles-daemon|tlp|auto-cpufreq|tuned) pm "$2" ;; *) echo "unknown power manager" >&2; exit 2 ;; esac ;;

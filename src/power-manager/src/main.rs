@@ -14,6 +14,7 @@
 //!   * child processes (`powerprofilesctl`, `nvidia-smi`) are spawned only when really needed
 //!   * only dependency is `libc`
 
+use std::collections::HashMap;
 use std::fs::{self, File, OpenOptions};
 use std::io::{self, Read, Write};
 use std::os::fd::{AsRawFd, RawFd};
@@ -27,9 +28,6 @@ use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 // Tunables
 // ---------------------------------------------------------------------------------------------
 
-const DEFAULT_MONITOR: &str = "eDP-1";
-const DEFAULT_RES_HIGH: &str = "1920x1080@144";
-const DEFAULT_RES_LOW: &str = "1920x1080@60";
 
 const THERMAL_THROTTLE_TEMP: f64 = 85.0;
 const GAMING_THROTTLE_TEMP: f64 = 92.0;
@@ -47,14 +45,11 @@ const GPU_IDLE_PCT: f64 = 5.0;
 const IDLE_POLLS_REQUIRED: u32 = 8;
 /// Consecutive busy polls on AC before going to performance (~30 s), so one short spike changes nothing.
 const HEAVY_POLLS_REQUIRED: u32 = 2;
-const POLL_MS: i32 = 15_000;
 /// After heavy load ends on AC, stay in performance this many more polls (~2 min) so a short pause between two bursts does not flap the profile.
 const PERF_HOLD_POLLS: u32 = 8;
 /// A charger reading that differs from the last one is read again after this long before it is believed.
-const AC_CONFIRM: Duration = Duration::from_secs(2);
 /// For this long after plugging / unplugging, a profile changed by something else is the firmware or a system service
 /// reacting to the charger, not you: Auto sets its own again and does not step aside.
-const AC_GRACE: Duration = Duration::from_secs(40);
 /// Re-enumerate input devices every N polls (~5 min) so hot-plugged mice/keyboards are picked up.
 const RESCAN_POLLS: u32 = 20;
 /// Ignore CPU deltas covering fewer than this many jiffies (an early wake-up would give noisy percentages).
@@ -62,30 +57,10 @@ const MIN_CPU_TICKS: u64 = 100;
 /// nvidia-smi costs ~0.2 s of CPU per start: ask every Nth poll and reuse the answer.
 const GPU_QUERY_EVERY: u32 = 3;
 
-const PAUSE_APPS: &[&str] = &[
-    "zen-bin",
-    "spotify",
-    "qbittorrent",
-    "telegram-desktop",
-    "code",
-];
-const HEAVY_CLASSES: &[&str] = &[
-    "steam_app",
-    "gamescope",
-    "Lutris",
-    "heroic",
-    "Minecraft",
-    "Blender",
-];
 
 const GAMEMODE_FLAG: &str = "/dev/shm/halcyon-gamemode";
 const DIM_FLAG: &str = "/dev/shm/halcyon-dim";
 
-const DGPU_CONTROL: [&str; 2] = [
-    "/sys/bus/pci/devices/0000:01:00.0/power/control",
-    "/sys/bus/pci/devices/0000:01:00.1/power/control",
-];
-const DGPU_STATUS: &str = "/sys/bus/pci/devices/0000:01:00.0/power/runtime_status";
 
 // ---------------------------------------------------------------------------------------------
 // Modes
@@ -101,6 +76,8 @@ enum PowerMode {
     /// Gamemoded says a game runs, but the charger is out and Gaming mode was not asked for by hand: balanced, not performance.
     GamingBattery,
     Thermal,
+    /// On battery and low (or critical): the saver profile and the low refresh rate, whatever else is going on.
+    LowBattery,
 }
 
 impl PowerMode {
@@ -114,13 +91,14 @@ impl PowerMode {
             PowerMode::Gaming => "gaming",
             PowerMode::GamingBattery => "gaming-battery",
             PowerMode::Thermal => "thermal",
+            PowerMode::LowBattery => "low-battery",
         }
     }
 
     /// The power-profiles-daemon profile this mode asserts.
     fn profile(self, ac: bool) -> &'static str {
         match self {
-            PowerMode::Battery => "power-saver",
+            PowerMode::Battery | PowerMode::LowBattery => "power-saver",
             // on the charger an idle pause stays balanced: saver <-> balanced on every touch of the mouse was the flapping
             PowerMode::Idle => {
                 if ac {
@@ -139,6 +117,320 @@ impl PowerMode {
                 }
             }
         }
+    }
+}
+
+// ---------------------------------------------------------------------------------------------
+// Settings: ~/.config/Halcyon/power.conf
+// ---------------------------------------------------------------------------------------------
+
+/// Every number that used to be a constant, now a setting. The defaults are the old constants, so with no file nothing changes.
+/// The file is `key = value` lines (`#` starts a comment) and is read again, without a restart, whenever it changes.
+#[derive(Clone, Debug, PartialEq)]
+struct Config {
+    thermal_throttle: f64,
+    gaming_throttle: f64,
+    thermal_recover: f64,
+    cpu_heavy: f64,
+    cpu_idle: f64,
+    gpu_heavy: f64,
+    gpu_idle: f64,
+    /// quiet polls (15 s each) before Idle
+    idle_polls: u32,
+    heavy_polls: u32,
+    perf_hold_polls: u32,
+    /// battery percentage that starts the low-battery saver, and the one that warns "critical"; 0 turns the saver off
+    low_battery: u32,
+    critical_battery: u32,
+    /// seconds between two looks at the machine
+    poll_seconds: u32,
+    /// how long a charger change is waited out before it is believed, and how long after one a changed profile is still "ours"
+    ac_confirm_ms: u32,
+    ac_grace_s: u32,
+    /// "" = the internal panel (or the first screen); a name like eDP-1 picks another
+    monitor: String,
+    /// refresh rates in Hz for the two states; 0 = the highest the panel offers / 60, or the lowest if it has no 60
+    refresh_high: u32,
+    refresh_low: u32,
+    /// programs to freeze on battery when idle (names as `ps` shows them); none unless you list them
+    pause_apps: Vec<String>,
+    /// window classes that count as heavy work (a part of the class is enough)
+    heavy_classes: Vec<String>,
+    /// stop charging at this percentage to spare the battery (50..100; 100 puts the limit back to none); 0 = leave it alone
+    charge_limit: u32,
+    /// learn from how the machine is used and adjust the numbers above (and the heavy-window list) by itself
+    adaptive: bool,
+}
+
+impl Default for Config {
+    fn default() -> Self {
+        Config {
+            thermal_throttle: THERMAL_THROTTLE_TEMP,
+            gaming_throttle: GAMING_THROTTLE_TEMP,
+            thermal_recover: THERMAL_RECOVER_TEMP,
+            cpu_heavy: CPU_HEAVY_PCT,
+            cpu_idle: CPU_IDLE_PCT,
+            gpu_heavy: GPU_HEAVY_PCT,
+            gpu_idle: GPU_IDLE_PCT,
+            idle_polls: IDLE_POLLS_REQUIRED,
+            heavy_polls: HEAVY_POLLS_REQUIRED,
+            perf_hold_polls: PERF_HOLD_POLLS,
+            low_battery: 20,
+            critical_battery: 8,
+            poll_seconds: 15,
+            ac_confirm_ms: 2000,
+            ac_grace_s: 40,
+            monitor: String::new(),
+            refresh_high: 0,
+            refresh_low: 0,
+            pause_apps: Vec::new(),
+            charge_limit: 0,
+            adaptive: true,
+            heavy_classes: ["steam_app", "gamescope", "Lutris", "heroic", "Minecraft", "Blender"].iter().map(|s| s.to_string()).collect(),
+        }
+    }
+}
+
+impl Config {
+    /// Parse the text of a config file over the defaults. A bad line is skipped, a number outside a sane range is ignored:
+    /// a typo can never push the machine into a nonsense state.
+    fn parse(text: &str) -> Config {
+        let mut c = Config::default();
+        for line in text.lines() {
+            let line = line.split('#').next().unwrap_or("").trim();
+            let Some((k, v)) = line.split_once('=') else { continue };
+            let (k, v) = (k.trim(), v.trim());
+            let list = || v.split(',').map(|x| x.trim().to_string()).filter(|x| !x.is_empty()).collect::<Vec<_>>();
+            match k {
+                "monitor" => {
+                    c.monitor = v.to_string();
+                    continue;
+                }
+                "pause_apps" => {
+                    c.pause_apps = list();
+                    continue;
+                }
+                "heavy_classes" => {
+                    c.heavy_classes = list();
+                    continue;
+                }
+                _ => {}
+            }
+            let Ok(n) = v.parse::<f64>() else { continue };
+            let pct = (0.0..=100.0).contains(&n);
+            let temp = (40.0..=110.0).contains(&n);
+            let polls = (1.0..=240.0).contains(&n);
+            match k {
+                "thermal_throttle" if temp => c.thermal_throttle = n,
+                "gaming_throttle" if temp => c.gaming_throttle = n,
+                "thermal_recover" if temp => c.thermal_recover = n,
+                "cpu_heavy" if pct => c.cpu_heavy = n,
+                "cpu_idle" if pct => c.cpu_idle = n,
+                "gpu_heavy" if pct => c.gpu_heavy = n,
+                "gpu_idle" if pct => c.gpu_idle = n,
+                "idle_polls" if polls => c.idle_polls = n as u32,
+                "heavy_polls" if polls => c.heavy_polls = n as u32,
+                "perf_hold_polls" if polls => c.perf_hold_polls = n as u32,
+                "low_battery" if pct => c.low_battery = n as u32,
+                "critical_battery" if pct => c.critical_battery = n as u32,
+                "adaptive" if n == 0.0 || n == 1.0 => c.adaptive = n == 1.0,
+                "charge_limit" if n == 0.0 || (50.0..=100.0).contains(&n) => c.charge_limit = n as u32,
+                "poll_seconds" if (5.0..=300.0).contains(&n) => c.poll_seconds = n as u32,
+                "ac_confirm_ms" if (200.0..=10000.0).contains(&n) => c.ac_confirm_ms = n as u32,
+                "ac_grace_s" if (5.0..=600.0).contains(&n) => c.ac_grace_s = n as u32,
+                "refresh_high" if (24.0..=500.0).contains(&n) => c.refresh_high = n as u32,
+                "refresh_low" if (24.0..=500.0).contains(&n) => c.refresh_low = n as u32,
+                _ => {}
+            }
+        }
+        // the recovery temperature must sit below the limit, or Thermal could never end
+        if c.thermal_recover >= c.thermal_throttle {
+            c.thermal_recover = c.thermal_throttle - 5.0;
+        }
+        // critical is part of low: it cannot be above it
+        if c.critical_battery > c.low_battery {
+            c.critical_battery = c.low_battery;
+        }
+        c
+    }
+}
+
+/// Where on its way down the battery is. Low and Critical come back to Ok only 5 points higher, so a reading that
+/// hovers around the limit does not flip the mode every poll.
+#[derive(Clone, Copy, PartialEq, Debug)]
+enum Level {
+    Ok,
+    Low,
+    Critical,
+}
+
+fn battery_level(pct: u32, was: Level, cfg: &Config) -> Level {
+    if cfg.low_battery == 0 {
+        return Level::Ok;
+    }
+    let (low, crit) = (cfg.low_battery, cfg.critical_battery);
+    match was {
+        Level::Critical if pct <= crit + 5 => Level::Critical,
+        _ if pct <= crit && crit > 0 => Level::Critical,
+        Level::Low | Level::Critical if pct <= low + 5 => Level::Low,
+        _ if pct <= low => Level::Low,
+        _ => Level::Ok,
+    }
+}
+
+/// The first battery's charge in percent (None: no battery, a desktop). The path is found once and kept.
+struct Bat {
+    path: Option<PathBuf>,
+    searched: bool,
+}
+
+impl Bat {
+    fn capacity(&mut self) -> Option<u32> {
+        if !self.searched {
+            self.searched = true;
+            self.path = fs::read_dir("/sys/class/power_supply")
+                .ok()?
+                .flatten()
+                .map(|e| e.path())
+                .find(|p| {
+                    let mut b = [0u8; 16];
+                    read_trim(p.join("type"), &mut b) == Some("Battery")
+                })
+                .map(|p| p.join("capacity"));
+        }
+        let mut b = [0u8; 16];
+        read_trim(self.path.as_ref()?, &mut b)?.parse().ok()
+    }
+}
+
+// ---------------------------------------------------------------------------------------------
+// Adaptive: the daemon learns how this machine is used and adjusts its own settings
+// ---------------------------------------------------------------------------------------------
+
+/// Change one `key = value` line of the config file (add it if it is not there), keeping every other line and comment.
+fn update_conf(path: &str, key: &str, val: &str) -> io::Result<()> {
+    let old = fs::read_to_string(path).unwrap_or_default();
+    let mut out = String::new();
+    let mut done = false;
+    for line in old.lines() {
+        let bare = line.split('#').next().unwrap_or("");
+        if bare.split_once('=').is_some_and(|(k, _)| k.trim() == key) {
+            if !done {
+                out.push_str(&format!("{key} = {val}\n"));
+                done = true;
+            }
+            continue;
+        }
+        out.push_str(line);
+        out.push('\n');
+    }
+    if !done {
+        out.push_str(&format!("{key} = {val}\n"));
+    }
+    if let Some(dir) = Path::new(path).parent() {
+        fs::create_dir_all(dir)?;
+    }
+    let tmp = format!("{path}.tmp");
+    fs::write(&tmp, out)?;
+    fs::rename(&tmp, path)
+}
+
+/// The load level (0..100) below which `p` of the samples fall, from a histogram of 5-point buckets.
+fn percentile(hist: &[u32; 20], p: f64) -> f64 {
+    let total: u32 = hist.iter().sum();
+    if total == 0 {
+        return 0.0;
+    }
+    let want = (total as f64 * p).ceil() as u32;
+    let mut seen = 0;
+    for (i, n) in hist.iter().enumerate() {
+        seen += n;
+        if seen >= want {
+            return (i as f64 + 1.0) * 5.0;
+        }
+    }
+    100.0
+}
+
+/// What the quiet and busy levels should be for this machine: the quiet level sits near where the load usually is, the busy level
+/// near where it only sometimes is. Both stay in a sane band and at least 10 points apart.
+fn learned_levels(hist: &[u32; 20]) -> (f64, f64) {
+    let idle = percentile(hist, 0.40).clamp(8.0, 35.0);
+    let heavy = percentile(hist, 0.85).clamp(30.0, 70.0).max(idle + 10.0);
+    (idle, heavy)
+}
+
+struct Learner {
+    path: String,
+    /// CPU load on the charger, in 5-point buckets (what "heavy" and "quiet" are for this machine)
+    hist: [u32; 20],
+    /// window class -> polls it was the focused window under heavy load on the charger
+    heavy: HashMap<String, u32>,
+    /// the values this learner last wrote; if the config differs from them, the person moved the slider and it is left alone
+    applied: HashMap<String, f64>,
+    last_run: u64,
+    unsaved: u32,
+}
+
+const LEARN_MIN_SAMPLES: u32 = 2880; // 12 hours of 15 s polls on the charger before the first adjustment
+const LEARN_EVERY_SECS: u64 = 86_400;
+const LEARN_CLASS_POLLS: u32 = 40; // 10 minutes in the foreground under heavy load
+
+impl Learner {
+    fn load(path: String) -> Learner {
+        let mut l = Learner { path, hist: [0; 20], heavy: HashMap::new(), applied: HashMap::new(), last_run: 0, unsaved: 0 };
+        for line in fs::read_to_string(&l.path).unwrap_or_default().lines() {
+            let mut f = line.split_whitespace();
+            match (f.next(), f.next(), f.next()) {
+                (Some("h"), Some(i), Some(n)) => {
+                    if let (Ok(i), Ok(n)) = (i.parse::<usize>(), n.parse::<u32>()) {
+                        if i < 20 {
+                            l.hist[i] = n;
+                        }
+                    }
+                }
+                (Some("c"), Some(c), Some(n)) => {
+                    if let Ok(n) = n.parse() {
+                        l.heavy.insert(c.to_string(), n);
+                    }
+                }
+                (Some("a"), Some(k), Some(v)) => {
+                    if let Ok(v) = v.parse() {
+                        l.applied.insert(k.to_string(), v);
+                    }
+                }
+                (Some("t"), Some(t), _) => l.last_run = t.parse().unwrap_or(0),
+                _ => {}
+            }
+        }
+        l
+    }
+
+    fn save(&mut self) {
+        let mut out = format!("t {}\n", self.last_run);
+        for (i, n) in self.hist.iter().enumerate() {
+            out.push_str(&format!("h {i} {n}\n"));
+        }
+        for (c, n) in &self.heavy {
+            if !c.contains(char::is_whitespace) {
+                out.push_str(&format!("c {c} {n}\n"));
+            }
+        }
+        for (k, v) in &self.applied {
+            out.push_str(&format!("a {k} {v}\n"));
+        }
+        if let Some(dir) = Path::new(&self.path).parent() {
+            let _ = fs::create_dir_all(dir);
+        }
+        let tmp = format!("{}.tmp", self.path);
+        if fs::write(&tmp, out).is_ok() {
+            let _ = fs::rename(&tmp, &self.path);
+        }
+        self.unsaved = 0;
+    }
+
+    fn total(&self) -> u32 {
+        self.hist.iter().sum()
     }
 }
 
@@ -187,9 +479,12 @@ fn find_pid(name: &str) -> Option<i32> {
     None
 }
 
-/// Send `sig` to every process of ours whose name is in PAUSE_APPS (one /proc pass, no pkill spawns).
+/// Send `sig` to every process of ours whose name is in `apps` (Config.pause_apps) (one /proc pass, no pkill spawns).
 /// `comm` is truncated to 15 bytes by the kernel, so long names are compared truncated too.
-fn signal_apps(sig: i32) {
+fn signal_apps(sig: i32, apps: &[String]) {
+    if apps.is_empty() {
+        return;
+    }
     // SAFETY: getuid / geteuid take no arguments, cannot fail and touch no memory.
     let uid = unsafe { libc::getuid() };
     let Ok(rd) = fs::read_dir("/proc") else {
@@ -204,7 +499,7 @@ fn signal_apps(sig: i32) {
         let Some(comm) = read_trim(e.path().join("comm"), &mut b) else {
             continue;
         };
-        if !PAUSE_APPS.iter().any(|a| comm == &a[..a.len().min(15)]) {
+        if !apps.iter().any(|a| comm == &a[..a.len().min(15)]) {
             continue;
         }
         if e.metadata().is_ok_and(|m| m.uid() == uid) {
@@ -330,10 +625,10 @@ fn top_objects(json: &str) -> Vec<&str> {
 }
 
 /// `j/clients`: is any window one of the heavy classes?
-fn heavy_class_present(json: &str) -> bool {
+fn heavy_class_present(json: &str, classes: &[String]) -> bool {
     let mut pos = 0;
     while let Some(class) = next_str(json, "\"class\"", &mut pos) {
-        if HEAVY_CLASSES.iter().any(|h| class.contains(h)) {
+        if classes.iter().any(|h| class.contains(h.as_str())) {
             return true;
         }
     }
@@ -354,22 +649,23 @@ fn any_solitary(json: &str) -> bool {
 /// `j/monitors` -> (name, "WxH@maxHz", "WxH@60") for the internal panel (or the first monitor).
 #[cfg(test)]
 fn parse_monitor_config(json: &str) -> Option<(String, String, String)> {
-    let (name, high, low, _, _) = parse_monitor_detail(json)?;
+    let (name, high, low, _, _) = parse_monitor_detail(json, &Config::default())?;
     Some((name, high, low))
 }
 
 /// `j/monitors` -> (name, "WxH@maxHz", "WxH@60", "XxY", scale) preserving multi-monitor position and HiDPI scale.
-fn parse_monitor_detail(json: &str) -> Option<(String, String, String, String, f64)> {
+fn parse_monitor_detail(json: &str, cfg: &Config) -> Option<(String, String, String, String, f64)> {
     let objs = top_objects(json);
     let m = objs
         .iter()
         .copied()
-        .find(|o| first_str(o, "name").is_some_and(|n| n.starts_with("eDP")))
+        .find(|o| !cfg.monitor.is_empty() && first_str(o, "name") == Some(cfg.monitor.as_str()))
+        .or_else(|| objs.iter().copied().find(|o| first_str(o, "name").is_some_and(|n| n.starts_with("eDP"))))
         .or_else(|| objs.first().copied())?;
 
-    let name = first_str(m, "name").unwrap_or(DEFAULT_MONITOR);
-    let w = num_field(m, "width").unwrap_or(1920.0) as u64;
-    let h = num_field(m, "height").unwrap_or(1080.0) as u64;
+    let name = first_str(m, "name")?;
+    let w = num_field(m, "width")? as u64;
+    let h = num_field(m, "height")? as u64;
     let x = num_field(m, "x").unwrap_or(0.0) as i64;
     let y = num_field(m, "y").unwrap_or(0.0) as i64;
     let scale = num_field(m, "scale").unwrap_or(1.0);
@@ -383,7 +679,7 @@ fn parse_monitor_detail(json: &str) -> Option<(String, String, String, String, f
             s.get(s.find('[')?..s.find(']')?)
         })
         .unwrap_or("");
-    let max_hz = modes
+    let mut rates: Vec<u64> = modes
         .split('"')
         .skip(1)
         .step_by(2)
@@ -392,17 +688,36 @@ fn parse_monitor_detail(json: &str) -> Option<(String, String, String, String, f
             let end = r.find(|c: char| !c.is_ascii_digit()).unwrap_or(r.len());
             r[..end].parse::<u64>().ok()
         })
-        .max()
-        .or_else(|| num_field(m, "refreshRate").map(|r| r.round() as u64))
-        .unwrap_or(144);
+        .collect();
+    if rates.is_empty() {
+        // no mode list: all we know is what it runs at now
+        rates.push(num_field(m, "refreshRate")?.round() as u64);
+    }
+    rates.sort_unstable();
+    let (hi, lo) = pick_rates(&rates, cfg.refresh_high, cfg.refresh_low);
+    let (max_hz, low_hz) = (hi, lo);
 
     Some((
         name.to_string(),
         format!("{w}x{h}@{max_hz}"),
-        format!("{w}x{h}@60"),
+        format!("{w}x{h}@{low_hz}"),
         format!("{x}x{y}"),
         scale,
     ))
+}
+
+/// The two refresh rates to switch between, from what the panel offers (`rates`, ascending, never empty).
+/// Asked-for rates (not 0) win; otherwise the highest it has, and 60 when it offers 60, else its lowest.
+fn pick_rates(rates: &[u64], want_high: u32, want_low: u32) -> (u64, u64) {
+    let hi = if want_high > 0 { want_high as u64 } else { *rates.last().unwrap_or(&60) };
+    let lo = if want_low > 0 {
+        want_low as u64
+    } else if rates.contains(&60) {
+        60
+    } else {
+        *rates.first().unwrap_or(&60)
+    };
+    (hi, lo)
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -445,6 +760,8 @@ struct Hypr {
     runtime: String,
     path: Option<String>,
     monitor_cfg: Option<(String, String, String, String, f64)>,
+    /// what Config says about the screen and heavy windows (copied in by the daemon whenever the config is read)
+    cfg: Config,
 }
 
 impl Hypr {
@@ -463,9 +780,16 @@ impl Hypr {
         None
     }
 
+    /// The focused window's class (None: nothing focused, or Hyprland did not answer).
+    fn active_class(&mut self) -> Option<String> {
+        let j = self.query("j/activewindow")?;
+        first_str(&j, "class").filter(|c| !c.is_empty()).map(|c| c.to_string())
+    }
+
     fn heavy_window(&mut self) -> bool {
+        let classes = self.cfg.heavy_classes.clone();
         self.query("j/clients")
-            .is_some_and(|j| heavy_class_present(&j))
+            .is_some_and(|j| heavy_class_present(&j, &classes))
     }
 
     fn fullscreen(&mut self) -> bool {
@@ -482,20 +806,14 @@ impl Hypr {
         {
             if let Some(cfg) = self
                 .query("j/monitors")
-                .and_then(|j| parse_monitor_detail(&j))
+                .and_then(|j| parse_monitor_detail(&j, &self.cfg))
             {
                 self.monitor_cfg = Some(cfg);
             }
-            let (name, res_high, res_low, pos, scale) =
-                self.monitor_cfg.as_ref().cloned().unwrap_or_else(|| {
-                    (
-                        DEFAULT_MONITOR.to_string(),
-                        DEFAULT_RES_HIGH.to_string(),
-                        DEFAULT_RES_LOW.to_string(),
-                        "0x0".to_string(),
-                        1.0,
-                    )
-                });
+            // no screen found (Hyprland not answering yet): nothing to switch, and nothing is guessed
+            let Some((name, res_high, res_low, pos, scale)) = self.monitor_cfg.as_ref().cloned() else {
+                return;
+            };
             let res = if high { res_high } else { res_low };
             let cmd = format!(
                 "eval hl.monitor({{ output = '{name}', mode = '{res}', position = '{pos}', scale = {scale} }})"
@@ -766,10 +1084,7 @@ fn dgpu_asleep() -> bool {
     let (status_path, _) = discover_nvidia_pci();
     match status_path {
         Some(st) => read_trim(&st, &mut b).is_some_and(|s| s.starts_with("suspend")),
-        None => {
-            !Path::new(DGPU_STATUS).exists()
-                || read_trim(DGPU_STATUS, &mut b).is_none_or(|s| s.starts_with("suspend"))
-        }
+        None => true, // no discrete GPU found: nothing there that could be awake
     }
 }
 
@@ -967,6 +1282,18 @@ struct Daemon {
     cpu: Cpu,
     gpu: Gpu,
     input: Input,
+    cfg: Config,
+    cfg_stamp: Option<SystemTime>,
+    cfg_path: String,
+    bat: Bat,
+    level: Level,
+    told: Level,
+    /// the charge limit that halcyon-tune last accepted (None: not yet, or the machine cannot do it)
+    charge_set: Option<u32>,
+    charge_tried: bool,
+    learner: Learner,
+    last_pct: Option<u32>,
+    reason: String,
 }
 
 impl Daemon {
@@ -989,6 +1316,7 @@ impl Daemon {
             state_path,
             dgpu_mode_file: format!("{home}/.config/Halcyon/gpu-mode"),
             hypr: Hypr {
+                cfg: Config::default(),
                 runtime: runtime.to_string(),
                 path: None,
                 monitor_cfg: None,
@@ -1008,6 +1336,37 @@ impl Daemon {
                 pfds: Vec::new(),
                 polls: 0,
             },
+            cfg: Config::default(),
+            cfg_stamp: None,
+            cfg_path: format!("{home}/.config/Halcyon/power.conf"),
+            bat: Bat { path: None, searched: false },
+            level: Level::Ok,
+            told: Level::Ok,
+            charge_set: None,
+            charge_tried: false,
+            learner: Learner::load(format!("{home}/.local/state/Halcyon/power-learn")),
+            last_pct: None,
+            reason: String::new(),
+        }
+    }
+
+    /// Read power.conf again when it changed (one stat per poll).
+    fn reload_config(&mut self) {
+        let stamp = fs::metadata(&self.cfg_path).and_then(|m| m.modified()).ok();
+        if stamp == self.cfg_stamp {
+            return;
+        }
+        self.cfg_stamp = stamp;
+        self.cfg = match fs::read_to_string(&self.cfg_path) {
+            Ok(t) => Config::parse(&t),
+            Err(_) => Config::default(),
+        };
+        if self.cfg.charge_limit != self.charge_set.unwrap_or(0) {
+            self.charge_tried = false; // the wish changed: try again
+        }
+        if self.hypr.cfg != self.cfg {
+            self.hypr.cfg = self.cfg.clone();
+            self.hypr.monitor_cfg = None; // read the screen again with the new choices
         }
     }
 
@@ -1021,6 +1380,130 @@ impl Daemon {
         // write + rename so a reader never sees a half-written file
         if fs::write(&self.state_tmp, format!("{mode} {profile} {epoch}\n")).is_ok() {
             let _ = fs::rename(&self.state_tmp, &self.state_path);
+        }
+    }
+
+    /// One notification when the battery falls to Low and one at Critical, none while it stays there; plugging in re-arms them.
+    /// Ask halcyon-tune (the one root helper; the sudo rule names exactly it) to set the charge limit. Once per wish, and again after
+    /// the charger is (un)plugged, because some firmware forgets it then. A machine that cannot do it answers "unsupported": it is left alone.
+    fn apply_charge_limit(&mut self, ac_changed: bool) {
+        let want = self.cfg.charge_limit;
+        if want == 0 || (self.charge_tried && !ac_changed) {
+            return;
+        }
+        self.charge_tried = true;
+        let out = Command::new("sudo")
+            .args(["-n", "/usr/local/bin/halcyon-tune", "charge-limit", &want.to_string()])
+            .stdin(Stdio::null())
+            .stderr(Stdio::null())
+            .output();
+        let ok = out.as_ref().is_ok_and(|o| o.status.success());
+        self.charge_set = if ok { Some(want) } else { None };
+        if !ok && !ac_changed {
+            eprintln!("power-manager: charge limit {want}% not set (no helper, no sudo rule, or the firmware cannot)");
+        }
+    }
+
+    /// One look at how the machine is being used. Collects every poll; adjusts the settings at most once a day, and only after
+    /// 12 hours of use on the charger. A number the person has moved since the last adjustment is never touched.
+    fn learn(&mut self, ac: bool, cpu: f64) {
+        if !self.cfg.adaptive || !ac {
+            return;
+        }
+        let b = ((cpu / 5.0) as usize).min(19);
+        self.learner.hist[b] += 1;
+        if cpu > self.cfg.cpu_heavy {
+            if let Some(class) = self.hypr.active_class() {
+                let known = self.cfg.heavy_classes.iter().any(|h| class.contains(h.as_str()));
+                if !known {
+                    *self.learner.heavy.entry(class).or_insert(0) += 1;
+                }
+            }
+        }
+        self.learner.unsaved += 1;
+        let now = SystemTime::now().duration_since(UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0);
+        if self.learner.total() >= LEARN_MIN_SAMPLES && now.saturating_sub(self.learner.last_run) >= LEARN_EVERY_SECS {
+            self.learner.last_run = now;
+            self.adjust_from_learning();
+        } else if self.learner.heavy.values().any(|&n| n >= LEARN_CLASS_POLLS) {
+            self.learn_heavy_classes();
+        }
+        if self.learner.unsaved >= 20 {
+            self.learner.save();
+        }
+    }
+
+    /// Write a learned number into power.conf unless the person has moved it away from what was last written.
+    fn set_learned(&mut self, key: &str, current: f64, new: f64) {
+        let mine = self.learner.applied.get(key).copied();
+        let moved_by_hand = mine.is_some_and(|m| (m - current).abs() > 0.5);
+        if moved_by_hand || (new - current).abs() < 3.0 {
+            return;
+        }
+        if update_conf(&self.cfg_path, key, &format!("{}", new as i64)).is_ok() {
+            self.learner.applied.insert(key.to_string(), new);
+        }
+    }
+
+    fn adjust_from_learning(&mut self) {
+        let (idle, heavy) = learned_levels(&self.learner.hist);
+        let (ci, ch) = (self.cfg.cpu_idle, self.cfg.cpu_heavy);
+        self.set_learned("cpu_idle", ci, idle);
+        self.set_learned("cpu_heavy", ch, heavy);
+        self.learn_heavy_classes();
+        // follow the recent weeks, not the whole history
+        for n in self.learner.hist.iter_mut() {
+            *n /= 2;
+        }
+        self.learner.save();
+    }
+
+    fn learn_heavy_classes(&mut self) {
+        let ready: Vec<String> = self.learner.heavy.iter().filter(|(_, &n)| n >= LEARN_CLASS_POLLS).map(|(c, _)| c.clone()).collect();
+        if ready.is_empty() {
+            return;
+        }
+        let mut list = self.cfg.heavy_classes.clone();
+        for c in &ready {
+            self.learner.heavy.remove(c);
+            if !list.contains(c) {
+                list.push(c.clone());
+                notify(&format!("Learned that {c} is heavy work: Auto will use Performance for it"));
+            }
+        }
+        let _ = update_conf(&self.cfg_path, "heavy_classes", &list.join(", "));
+    }
+
+    fn tell_battery(&mut self) {
+        if self.level == self.told {
+            return;
+        }
+        let pct = self.last_pct.unwrap_or(0);
+        match (self.told, self.level) {
+            (_, Level::Low) if self.told == Level::Ok => notify(&format!("Battery at {pct}%: saving power")),
+            (_, Level::Critical) => notify(&format!("Battery critical, {pct}%: plug in soon")),
+            _ => {}
+        }
+        self.told = self.level;
+    }
+
+    /// One line for the island's tooltip: why the mode is what it is. Next to the state file, never inside it
+    /// (the state file's three fields are parsed by others).
+    fn write_reason(&mut self, mode: PowerMode, ac: bool) {
+        let why = match mode {
+            PowerMode::LowBattery => self.reason.clone(),
+            PowerMode::Battery => "on battery".to_string(),
+            PowerMode::ACBalanced => "plugged in, light use".to_string(),
+            PowerMode::ACPerformance => "plugged in, heavy load".to_string(),
+            PowerMode::Idle => (if ac { "plugged in, nothing happening" } else { "on battery, nothing happening" }).to_string(),
+            PowerMode::Gaming => "gaming".to_string(),
+            PowerMode::GamingBattery => "a game on battery".to_string(),
+            PowerMode::Thermal => "too hot: cooling down".to_string(),
+        };
+        let path = self.state_path.replace(".state", ".reason");
+        let tmp = format!("{path}.tmp");
+        if fs::write(&tmp, format!("{why}\n")).is_ok() {
+            let _ = fs::rename(&tmp, &path);
         }
     }
 
@@ -1076,14 +1559,28 @@ impl Daemon {
         // Thermal guard: hold throttled while hot, with hysteresis
         if let Some(t) = self.temp.read() {
             let limit = if gaming {
-                GAMING_THROTTLE_TEMP
+                self.cfg.gaming_throttle
             } else {
-                THERMAL_THROTTLE_TEMP
+                self.cfg.thermal_throttle
             };
-            let holding = self.mode == Some(PowerMode::Thermal) && t > THERMAL_RECOVER_TEMP;
+            let holding = self.mode == Some(PowerMode::Thermal) && t > self.cfg.thermal_recover;
             if holding || t > limit {
                 return PowerMode::Thermal;
             }
+        }
+
+        // Low battery: the saver wins over everything but heat, except a game started by hand, until the level is critical.
+        let pct = if ac { None } else { self.bat.capacity() };
+        self.last_pct = pct;
+        self.level = match pct {
+            Some(p) => battery_level(p, self.level, &self.cfg),
+            None => Level::Ok,
+        };
+        if self.level == Level::Critical || (self.level == Level::Low && game != Some(GameSrc::Flag)) {
+            self.idle_streak = 0;
+            self.perf_hold = 0;
+            self.reason = format!("battery at {}%: saving power", pct.unwrap_or(0));
+            return PowerMode::LowBattery;
         }
 
         if gaming {
@@ -1101,15 +1598,16 @@ impl Daemon {
         // Cheap telemetry every poll (the CPU delta and the input queue must be consumed each cycle) ...
         let cpu = self.cpu.usage();
         let gpu = self.gpu.util();
+        self.learn(ac, cpu);
         let input = self.input.active();
-        let quiet = cpu < CPU_IDLE_PCT && gpu < GPU_IDLE_PCT;
+        let quiet = cpu < self.cfg.cpu_idle && gpu < self.cfg.gpu_idle;
 
         // ... Hyprland is only asked when its answer can still change the outcome.
         if !ac {
             // Only enter Idle (dimmed) after sustained inactivity on battery
             if !input && quiet && !self.hypr.heavy_window() {
-                self.idle_streak = (self.idle_streak + 1).min(IDLE_POLLS_REQUIRED);
-                if self.idle_streak >= IDLE_POLLS_REQUIRED {
+                self.idle_streak = (self.idle_streak + 1).min(self.cfg.idle_polls);
+                if self.idle_streak >= self.cfg.idle_polls {
                     return PowerMode::Idle;
                 }
             } else {
@@ -1120,18 +1618,18 @@ impl Daemon {
         }
 
         // AC: heavy AI/compile/video work -> performance. (If we get past this, no heavy window exists.)
-        let busy = cpu > CPU_HEAVY_PCT || gpu > GPU_HEAVY_PCT;
+        let busy = cpu > self.cfg.cpu_heavy || gpu > self.cfg.gpu_heavy;
         self.heavy_streak = if busy {
-            (self.heavy_streak + 1).min(HEAVY_POLLS_REQUIRED)
+            (self.heavy_streak + 1).min(self.cfg.heavy_polls)
         } else {
             0
         };
         let sustained = busy
-            && (self.heavy_streak >= HEAVY_POLLS_REQUIRED
+            && (self.heavy_streak >= self.cfg.heavy_polls
                 || self.mode == Some(PowerMode::ACPerformance));
         if sustained || self.hypr.heavy_window() {
             self.idle_streak = 0;
-            self.perf_hold = PERF_HOLD_POLLS;
+            self.perf_hold = self.cfg.perf_hold_polls;
             return PowerMode::ACPerformance;
         }
         // load just ended: hold performance a little so two bursts close together do not flap the profile
@@ -1140,8 +1638,8 @@ impl Daemon {
             return PowerMode::ACPerformance;
         }
         if !input && quiet && !self.hypr.fullscreen() {
-            self.idle_streak = (self.idle_streak + 1).min(IDLE_POLLS_REQUIRED);
-            if self.idle_streak >= IDLE_POLLS_REQUIRED {
+            self.idle_streak = (self.idle_streak + 1).min(self.cfg.idle_polls);
+            if self.idle_streak >= self.cfg.idle_polls {
                 return PowerMode::Idle;
             }
             return PowerMode::ACBalanced;
@@ -1163,7 +1661,7 @@ impl Daemon {
         }
         if let Some(set) = self.last_set {
             if self.externally_changed(set) {
-                if self.ac_since.is_some_and(|t| t.elapsed() < AC_GRACE) {
+                if self.ac_since.is_some_and(|t| t.elapsed() < Duration::from_secs(self.cfg.ac_grace_s as u64)) {
                     eprintln!("Profile changed right after the charger did: setting {target} again.");
                     set_profile(target);
                     self.last_set = Some(target);
@@ -1208,15 +1706,9 @@ impl Daemon {
             "on"
         };
         let (_, control_paths) = discover_nvidia_pci();
-        if !control_paths.is_empty() {
-            for ctrl in control_paths {
-                if let Some(s) = ctrl.to_str() {
-                    write_sysfs(s, val);
-                }
-            }
-        } else {
-            for p in DGPU_CONTROL {
-                write_sysfs(p, val);
+        for ctrl in control_paths {
+            if let Some(s) = ctrl.to_str() {
+                write_sysfs(s, val);
             }
         }
     }
@@ -1239,7 +1731,7 @@ impl Daemon {
             // Halcyon's gaming mode (scripts/gamemode.sh) switches the effects itself and reloads Hyprland when it ends: a snapshot
             // taken now would hold its "off" values, and restoring them later would leave animations and blur off for good
             if Path::new(GAMEMODE_FLAG).exists() {
-                signal_apps(libc::SIGSTOP);
+                signal_apps(libc::SIGSTOP, &self.cfg.pause_apps);
                 return;
             }
             // remember what the user actually had (animations / blur / shadow can be off in their preset); never overwrite
@@ -1251,10 +1743,10 @@ impl Daemon {
                 let _ = fs::write(&saved, format!("{a} {b} {s}\n"));
             }
             let _ = self.hypr.query("eval hl.config({ animations = { enabled = false }, decoration = { blur = { enabled = false }, shadow = { enabled = false } }, misc = { vrr = 1 }, render = { direct_scanout = true } })");
-            signal_apps(libc::SIGSTOP);
+            signal_apps(libc::SIGSTOP, &self.cfg.pause_apps);
         } else {
             self.restore_effects();
-            signal_apps(libc::SIGCONT);
+            signal_apps(libc::SIGCONT, &self.cfg.pause_apps);
         }
     }
 
@@ -1285,7 +1777,7 @@ impl Daemon {
     /// After a crash / SIGKILL while gaming: apps may still be stopped and effects off. Undo that once at startup
     /// (the first tick puts gaming mode back right away if it is still wanted).
     fn recover(&mut self) {
-        signal_apps(libc::SIGCONT);
+        signal_apps(libc::SIGCONT, &self.cfg.pause_apps);
         if Path::new(&self.gaming_saved_path()).exists() && !self.gaming_active() {
             self.restore_effects();
         }
@@ -1295,7 +1787,7 @@ impl Daemon {
         let last = self.mode;
         println!("Switching to {} mode", mode.name());
         match mode {
-            PowerMode::Battery => {
+            PowerMode::Battery | PowerMode::LowBattery => {
                 self.hypr.set_refresh(false);
                 self.gpu_runtime_pm(true);
             }
@@ -1321,9 +1813,10 @@ impl Daemon {
     }
 
     fn tick(&mut self) {
+        self.reload_config();
         let mut ac = self.ac.online();
         if self.last_ac.is_some_and(|was| was != ac) {
-            std::thread::sleep(AC_CONFIRM);
+            std::thread::sleep(Duration::from_millis(self.cfg.ac_confirm_ms as u64));
             ac = self.ac.online();
         }
         if self.last_ac.is_some_and(|was| was != ac) {
@@ -1336,6 +1829,7 @@ impl Daemon {
         let mode = self.determine_mode(ac);
         let changed = self.mode != Some(mode);
         let profile = mode.profile(ac);
+        let changed_ac = self.last_ac.is_some_and(|was| was != ac);
         self.last_ac = Some(ac);
 
         self.sync_profile(profile);
@@ -1346,7 +1840,10 @@ impl Daemon {
             self.apply_mode(mode);
             self.mode = Some(mode);
         }
+        self.tell_battery();
+        self.apply_charge_limit(changed_ac);
         self.write_state(mode.name(), profile);
+        self.write_reason(mode, ac);
     }
 
     /// Did the charger go in or out since the last tick? (checked on every power-supply uevent; costs a few tiny reads)
@@ -1487,7 +1984,6 @@ fn main() {
     daemon.recover();
     daemon.write_state("starting", "-");
 
-    let poll_every = Duration::from_millis(POLL_MS as u64);
     let mut next_tick = Instant::now();
     loop {
         if Instant::now() >= next_tick {
@@ -1495,14 +1991,14 @@ fn main() {
             if daemon.yielded {
                 break; // you changed the profile yourself: Auto leaves it alone and exits (see sync_profile)
             }
-            next_tick = Instant::now() + poll_every;
+            next_tick = Instant::now() + Duration::from_secs(daemon.cfg.poll_seconds as u64);
         }
 
         for p in pfds.iter_mut() {
             p.revents = 0;
         }
         let wait = next_tick.saturating_duration_since(Instant::now());
-        let wait_ms = wait.as_millis().min(POLL_MS as u128) as i32;
+        let wait_ms = wait.as_millis().min(daemon.cfg.poll_seconds as u128 * 1000) as i32;
         // SAFETY: pointer and length come from the same live pollfd array.
         let n = unsafe { libc::poll(pfds.as_mut_ptr(), pfds.len() as libc::nfds_t, wait_ms) };
         if n > 0 {
@@ -1593,13 +2089,11 @@ mod tests {
 
     #[test]
     fn heavy_classes_match_by_substring() {
-        assert!(heavy_class_present(
-            r#"[{"class": "zen"},{"class": "steam_app_1245620"}]"#
-        ));
-        assert!(!heavy_class_present(
-            r#"[{"class": "zen","initialClass": "Blender"}]"#
-        ));
-        assert!(!heavy_class_present("[]"));
+        let d = Config::default().heavy_classes;
+        assert!(heavy_class_present(r#"[{"class": "zen"},{"class": "steam_app_1245620"}]"#, &d));
+        assert!(!heavy_class_present(r#"[{"class": "zen","initialClass": "Blender"}]"#, &d));
+        assert!(!heavy_class_present("[]", &d));
+        assert!(heavy_class_present(r#"[{"class": "mygame"}]"#, &["mygame".to_string()]), "the list is yours to change");
     }
 
     #[test]
@@ -1630,5 +2124,127 @@ mod tests {
     fn top_objects_ignores_braces_in_strings() {
         let objs = top_objects(r#"[{"a": "}{"},{"b": {"c": 1}}]"#);
         assert_eq!(objs.len(), 2);
+    }
+}
+
+#[cfg(test)]
+mod config_tests {
+    use super::*;
+
+    #[test]
+    fn defaults_are_the_old_constants() {
+        let c = Config::default();
+        assert_eq!(c.cpu_heavy, CPU_HEAVY_PCT);
+        assert_eq!(c.idle_polls, IDLE_POLLS_REQUIRED);
+        assert_eq!(c.thermal_throttle, THERMAL_THROTTLE_TEMP);
+    }
+
+    #[test]
+    fn config_parses_and_ignores_nonsense() {
+        let c = Config::parse("# comment\ncpu_heavy = 55\nidle_polls=4 # two minutes\nlow_battery = 30\nbogus = 1\nthermal_throttle = 999\ncpu_idle = abc\n");
+        assert_eq!(c.cpu_heavy, 55.0);
+        assert_eq!(c.idle_polls, 4);
+        assert_eq!(c.low_battery, 30);
+        assert_eq!(c.thermal_throttle, THERMAL_THROTTLE_TEMP, "out of range is ignored");
+        assert_eq!(c.cpu_idle, CPU_IDLE_PCT, "not a number is ignored");
+    }
+
+    #[test]
+    fn config_keeps_thermal_recovery_below_the_limit() {
+        let c = Config::parse("thermal_throttle = 70\nthermal_recover = 80\n");
+        assert!(c.thermal_recover < c.thermal_throttle);
+        let c = Config::parse("low_battery = 10\ncritical_battery = 30\n");
+        assert_eq!(c.critical_battery, 10);
+    }
+
+    #[test]
+    fn battery_level_has_hysteresis() {
+        let c = Config::default(); // low 20, critical 8
+        assert_eq!(battery_level(50, Level::Ok, &c), Level::Ok);
+        assert_eq!(battery_level(20, Level::Ok, &c), Level::Low);
+        assert_eq!(battery_level(24, Level::Low, &c), Level::Low, "stays low until 5 points above");
+        assert_eq!(battery_level(26, Level::Low, &c), Level::Ok);
+        assert_eq!(battery_level(8, Level::Low, &c), Level::Critical);
+        assert_eq!(battery_level(12, Level::Critical, &c), Level::Critical);
+        assert_eq!(battery_level(14, Level::Critical, &c), Level::Low);
+        let off = Config::parse("low_battery = 0");
+        assert_eq!(battery_level(3, Level::Ok, &off), Level::Ok, "0 turns the saver off");
+    }
+
+    #[test]
+    fn config_reads_names_lists_and_timings() {
+        let c = Config::parse("monitor = DP-2\npause_apps = spotify, firefox ,\nheavy_classes = blender\npoll_seconds = 30\nrefresh_low = 48\nac_grace_s = 2\n");
+        assert_eq!(c.monitor, "DP-2");
+        assert_eq!(c.pause_apps, vec!["spotify", "firefox"]);
+        assert_eq!(c.heavy_classes, vec!["blender"]);
+        assert_eq!(c.poll_seconds, 30);
+        assert_eq!(c.refresh_low, 48);
+        assert_eq!(c.ac_grace_s, 40, "out of range (2 < 5) is ignored");
+    }
+
+    #[test]
+    fn charge_limit_is_off_until_asked_and_checked() {
+        assert_eq!(Config::default().charge_limit, 0);
+        assert_eq!(Config::parse("charge_limit = 80").charge_limit, 80);
+        assert_eq!(Config::parse("charge_limit = 100").charge_limit, 100);
+        assert_eq!(Config::parse("charge_limit = 20").charge_limit, 0, "below 50 is refused, not applied");
+        assert_eq!(Config::parse("charge_limit = 130").charge_limit, 0);
+    }
+
+    #[test]
+    fn update_conf_keeps_everything_else() {
+        let dir = std::env::temp_dir().join(format!("pm-test-{}", std::process::id()));
+        fs::create_dir_all(&dir).unwrap();
+        let f = dir.join("power.conf");
+        let f = f.to_str().unwrap();
+        fs::write(f, "# mine\ncpu_heavy = 50 # busy\nlow_battery = 30\n").unwrap();
+        update_conf(f, "cpu_heavy", "62").unwrap();
+        update_conf(f, "cpu_idle", "18").unwrap();
+        let t = fs::read_to_string(f).unwrap();
+        assert!(t.contains("# mine") && t.contains("low_battery = 30") && t.contains("cpu_heavy = 62") && t.contains("cpu_idle = 18"));
+        assert!(!t.contains("= 50"));
+        let _ = fs::remove_dir_all(dir);
+    }
+
+    #[test]
+    fn learned_levels_follow_the_load_and_stay_sane() {
+        let mut quiet = [0u32; 20];
+        quiet[0] = 800; // 0..5 %
+        quiet[1] = 150;
+        quiet[6] = 50; // sometimes 30..35 %
+        let (idle, heavy) = learned_levels(&quiet);
+        assert!((8.0..=35.0).contains(&idle) && idle <= 10.0, "mostly idle machine: low quiet level, got {idle}");
+        assert!(heavy >= idle + 10.0 && heavy >= 30.0);
+        let mut busy = [0u32; 20];
+        busy[10] = 500; // 50..55 %
+        busy[16] = 500; // 80..85 %
+        let (idle, heavy) = learned_levels(&busy);
+        assert_eq!(idle, 35.0, "clamped");
+        assert_eq!(heavy, 70.0, "clamped");
+        assert_eq!(learned_levels(&[0; 20]).0, 8.0, "no data: the lowest sane value, never a crash");
+    }
+
+    #[test]
+    fn adaptive_is_on_unless_switched_off() {
+        assert!(Config::default().adaptive);
+        assert!(!Config::parse("adaptive = 0").adaptive);
+    }
+
+    #[test]
+    fn nothing_is_frozen_unless_asked() {
+        assert!(Config::default().pause_apps.is_empty());
+    }
+
+    #[test]
+    fn refresh_rates_come_from_the_panel() {
+        assert_eq!(pick_rates(&[60, 144], 0, 0), (144, 60));
+        assert_eq!(pick_rates(&[48, 120], 0, 0), (120, 48), "no 60 offered: the lowest");
+        assert_eq!(pick_rates(&[60], 0, 0), (60, 60), "a fixed-rate panel just stays");
+        assert_eq!(pick_rates(&[60, 165], 144, 40), (144, 40), "asked-for rates win");
+    }
+
+    #[test]
+    fn a_screen_with_no_size_is_not_guessed() {
+        assert!(parse_monitor_detail("[{\"name\": \"eDP-1\"}]", &Config::default()).is_none());
     }
 }

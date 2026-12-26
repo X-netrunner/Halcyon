@@ -162,6 +162,7 @@ Item {
         }
     }
 
-    LoginMenu { host: lay.host; kind: "user"; x: form.x + lay.labW; y: form.y + lay.fs * 4 }
-    LoginMenu { host: lay.host; kind: "session"; x: form.x + lay.labW; y: form.y + lay.fs * 8 }
+    // beside the form, level with its top: there is always room there (the form hugs the left edge) and nothing under it is covered
+    LoginMenu { host: lay.host; kind: "user"; x: form.x + form.width + 18; y: form.y }
+    LoginMenu { host: lay.host; kind: "session"; x: form.x + form.width + 18; y: form.y }
 }

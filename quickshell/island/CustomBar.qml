@@ -83,6 +83,12 @@ PanelWindow {
     readonly property bool bareRail: rail && rstyle === "bare"
     readonly property bool splitRail: rail && rstyle === "split"
     readonly property bool caps: rail && lay.caps && rstyle === "capsules"     // a capsule behind every widget
+    // Lucid islands: on the split rail every widget gets its own floating pill (turn off with lay.islands = false to get one pill per zone)
+    readonly property bool islands: splitRail && lay.islands === true
+    // Lucid's joined islands: neighbouring pills touch and only the ends of a run stay round (lay.joined)
+    readonly property bool joined: islands && lay.joined === true
+    readonly property int railGap: !splitRail ? rm.gap : (!islands ? 5 : (joined ? 0 : 8))      // between two widgets of a rail
+    readonly property bool pills: caps || islands                              // a pill behind every widget
     readonly property bool ears: frameT > 0 && !floatRail && !bareRail         // the border around the screen is on: the ends of a rail flare into it
     readonly property bool band: rail && ears                       // ... and the rail draws the border's width on its own edge too
     // what shell.qml tells the border: "do not draw your own edge on this side, the bar is there" (empty while the bar is auto-hidden)
@@ -110,12 +116,12 @@ PanelWindow {
     readonly property var sp: BL.resolve(lay, barH, spacious)
     // a typed gap is used everywhere; otherwise each zone keeps its own automatic one
     // (a rail keeps a clear gap between its capsules, see BL.railMetrics; the dots of the workspaces sit closer: innerGap)
-    readonly property int midGap: lay.gap !== null ? lay.gap : (rail ? (splitRail ? 5 : rm.gap) : sp.autoMidGap)
+    readonly property int midGap: lay.gap !== null ? lay.gap : (rail ? railGap : sp.autoMidGap)
     readonly property int groupGap: sp.clear
     readonly property int itemGap: sp.gap
-    readonly property int zoneGap: (rail && lay.gap === null) ? (splitRail ? 5 : rm.gap) : sp.gap
+    readonly property int zoneGap: (rail && lay.gap === null) ? railGap : sp.gap
     readonly property int innerGap: rail ? (lay.gap !== null ? lay.gap : rm.dotGap) : sp.inner
-    readonly property int rightGap: lay.gap !== null ? lay.gap : (rail ? (splitRail ? 5 : rm.gap) : Math.round(sp.autoRightGap * 0.7))      // the end of the bar (battery -> power) is tighter than the gap between places
+    readonly property int rightGap: lay.gap !== null ? lay.gap : (rail ? railGap : Math.round(sp.autoRightGap * 0.7))      // the end of the bar (battery -> power) is tighter than the gap between places
     readonly property bool showBatPct: opt.notchBatPct === true
     readonly property bool breathe: opt.barBreathe !== false          // icons breathe softly while something is going on (Settings > Bar contents)
     // the battery as a symbol: the level in the drawing (steps of 10 %), a bolt while it charges (the same ones the rail's status capsule uses)
@@ -124,7 +130,7 @@ PanelWindow {
     readonly property int batLvl: Math.max(0, Math.min(10, Math.round(Number(stats.bat || 0) / 10)))
     readonly property color batCol: (stats.charging || (stats.bat || 0) <= 20) ? ink : ac
     // Split rail: the extra air inside each floating pill, so nothing sits against its rounded ends
-    readonly property real zonePad: splitRail ? 8 : 0
+    readonly property real zonePad: (splitRail && !islands) ? 8 : 0
     // The dashboard (RailPages.qml) of a Split-islands / Bare-icons bar on the TOP edge grows out of the middle island: this is that island's
     // rectangle in screen pixels (width 0 = nothing to grow from: the dashboard slides out of the edge as before), and `seedOpen` (set by
     // shell.qml while the dashboard is open) hides the island's own pill and widgets so the dashboard takes their place.
@@ -147,7 +153,9 @@ PanelWindow {
     // how thick the bar is, across (its height on a top / bottom bar, its width on a left / right one). A rail is thicker: its
     // widgets sit in capsules (barH + 8 wide, like Caelestia's 40 px ones) with a 4 px gutter on each side.
     readonly property var rm: BL.railMetrics(barH)
-    readonly property int bt: rail ? rm.thick : barH
+    // a hanging notch gets 6 px more underneath, so the widgets have the same air below them as above: it looked cramped against the bottom curve
+    readonly property int notchAir: (rail || isl) ? 0 : 6
+    readonly property int bt: rail ? rm.thick : barH + notchAir
     readonly property real earR: (isl || floatRail) ? 0 : Math.round(barH * 0.42)             // the flare of the notch (the island and the floating rails have none)
     readonly property real cornR: isl ? barH / 2 : (floatRail ? bt / 2 : Math.round(barH * 0.42))
     readonly property int edgeM: (isl || floatRail) ? Math.max(4, sizeSet.gap) : 0             // the island and the floating rails float a little away from the screen edge
@@ -217,7 +225,15 @@ PanelWindow {
     }
 
     // a click on any status widget: the drop-down, or the performance page
-    function statusTap() { if (dropOn) pageDrop(1); else statusClicked() }
+    // a tap on a pill that opens the performance page: say where the pill is, so the page can grow out of it (shell.qml growFromPill)
+    function statusTap(src) {
+        if (dropOn) { pageDrop(1); return }
+        if (src && side === "top") {
+            var tl = src.mapToItem(null, 0, 0)
+            vizGeometry(tl.x, tl.y, src.width, src.height, notch.y + notch.crossOff + bt)
+        }
+        statusClicked()
+    }
     // a click on the Wi-Fi ("wifi"), Bluetooth ("bt") or battery ("battery") icon: the pop-up opens next to that icon, on the side of the screen the
     // bar is on. `along` = where the icon is along the bar (x on a top / bottom bar, y on a left / right one), `edge` = how far the bar's inner edge
     // is from the screen edge. (The window is a strip along the whole edge, so its coordinates are the screen's along the bar.)
@@ -722,7 +738,17 @@ PanelWindow {
                     }
                     Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; visible: !win.clock24; width: notch.bh; horizontalAlignment: Text.AlignHCenter; text: win.rail ? notch.apStr.toLowerCase() : notch.apStr; color: Qt.alpha(notch.railTint, 0.75); font.family: win.pal.uiFont; font.pixelSize: win.rail ? win.rm.smallPx : Math.max(9, win.textPx - 4) }
                 }
-                TapHandler { acceptedButtons: Qt.LeftButton; onTapped: { if (win.calClock) win.clockClicked(); else win.statusTap() } }
+                TapHandler {
+                    acceptedButtons: Qt.LeftButton
+                    onTapped: {
+                        if (!win.calClock) { win.statusTap(clkBox); return }
+                        if (win.side === "top") {          // tell the shell where this pill is so the calendar can grow out of it
+                            var tl = clkBox.mapToItem(null, 0, 0)
+                            win.vizGeometry(tl.x, tl.y, clkBox.width, clkBox.height, notch.y + notch.crossOff + win.bt)
+                        }
+                        win.clockClicked()
+                    }
+                }
                 TapHandler { acceptedButtons: Qt.RightButton; onTapped: win.clockToggled("24h") }
                 TapHandler { acceptedButtons: Qt.MiddleButton; onTapped: win.clockToggled("seconds") }
             }
@@ -796,7 +822,7 @@ PanelWindow {
                         }
                     }
                 }
-                TapHandler { onTapped: win.statusTap() }
+                TapHandler { onTapped: win.statusTap(stBox) }
             }
         }
 
@@ -1187,9 +1213,10 @@ PanelWindow {
                     width: Math.min(notch.bh - 4, win.icoH + (win.rail ? 14 : 12))
                     height: width
                     radius: width / 2
-                    color: pwrMa.containsMouse ? Qt.alpha(pwrBox.tone, 0.20) : (win.rail ? "transparent" : Qt.alpha(pwrBox.tone, 0.10))
-                    border.width: (!win.rail && pwrMa.containsMouse) ? 1 : 0
-                    border.color: Qt.alpha(pwrBox.tone, 0.45)
+                    // no ring or disc around the symbol: it is just the symbol, and a soft tint only while the pointer is on it
+                    color: pwrMa.containsMouse ? Qt.alpha(pwrBox.tone, 0.16) : "transparent"
+                    border.width: 0
+                    border.color: "transparent"
                     Behavior on color { ColorAnimation { duration: win.pal.dFast; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
                     Behavior on border.color { ColorAnimation { duration: win.pal.dFast; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
                     InkIcon {
@@ -1251,13 +1278,20 @@ PanelWindow {
                 readonly property real endPad: 6 + win.zonePad          // the air between the pill's rounded end and the first widget
                 opacity: (index === 1 && win.seedHidden) ? 0 : 1
                 Behavior on opacity { SequentialAnimation { PauseAnimation { duration: win.seedHidden ? 0 : Math.round(win.pal.dClose * 0.65) } NumberAnimation { duration: 160; easing.type: Easing.OutCubic } } }
-                visible: modelData.along > 0
+                visible: !win.islands && modelData.along > 0
                 x: win.vert ? modelData.x : modelData.x - endPad
                 y: win.vert ? modelData.y - endPad : modelData.y
                 width: win.vert ? win.bt : modelData.along + endPad * 2
                 height: win.vert ? modelData.along + endPad * 2 : win.bt
                 radius: Math.min(width, height) / 2
                 color: notch.fillCol
+                // Lucid-style motion: pills glide to a new size and place on the emphasized-decel curve
+                readonly property int glide: Math.round(320 * win.pal.motion)
+                Behavior on x { NumberAnimation { duration: glide; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.05, 0.7, 0.1, 1, 1, 1] } }
+                Behavior on y { NumberAnimation { duration: glide; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.05, 0.7, 0.1, 1, 1, 1] } }
+                Behavior on width { NumberAnimation { duration: glide; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.05, 0.7, 0.1, 1, 1, 1] } }
+                Behavior on height { NumberAnimation { duration: glide; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.05, 0.7, 0.1, 1, 1, 1] } }
+                Jelly { target: parent; pal: win.pal; originY: 0.5 }       // squash and stretch while the pill glides (Jelly.qml)
                 border.width: win.pal.calm ? 0 : 1
                 border.color: win.pal.line
             }

@@ -9,7 +9,7 @@ hl.animation({ leaf = "global",           enabled = true, speed = 6,   bezier = 
 
 -- windows: they ease in from slightly smaller and fade, and leave the same way
 hl.animation({ leaf = "windows",          enabled = true, speed = 6,   bezier = "soft",   style = "popin 90%" })
-hl.animation({ leaf = "windowsIn",        enabled = true, speed = 6,   bezier = "soft",   style = "popin 90%" })
+hl.animation({ leaf = "windowsIn",        enabled = true, speed = 4,   bezier = "soft",   style = "popin 87%" })
 hl.animation({ leaf = "windowsOut",       enabled = true, speed = 5,   bezier = "leave",  style = "popin 92%" })
 hl.animation({ leaf = "windowsMove",      enabled = true, speed = 6,   bezier = "soft" })
 

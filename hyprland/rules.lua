@@ -78,6 +78,7 @@ local glass = {
     ["island-luna"] = 0.25,
     ["island-display"] = 0.25,
     ["island-wifiqr"] = 0.25,
+    ["halcyon-loading"] = 0.0,       -- the loading screen blurs the whole screen (quickshell/splash)
 }
 for ns, a in pairs(glass) do
     hl.layer_rule({ match = { namespace = ns }, blur = true, ignore_alpha = a })

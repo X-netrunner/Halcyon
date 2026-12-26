@@ -2046,6 +2046,8 @@ if [[ "$PACKAGES" == "true" ]]; then
     install_pkgs "${CORE[@]}"
     # AUR: the cursor theme Halcyon is configured for, the log-out menu, emoji picker, frozen screenshots
     install_pkgs sweet-cursors-git wlogout bemoji wayfreeze
+    install_pkgs python-gobject python-cairo librsvg
+    [[ "${DRY_RUN:-false}" == true ]] || bash "$(dirname "$(readlink -f "$0")")/scripts/cursor/apply.sh" "#8ab4f8" 24 || warn_later "Halcyon cursor was not drawn (see scripts/cursor/apply.sh)"
     # On Debian/Ubuntu, ensure JetBrainsMono Nerd Font is installed in ~/.local/share/fonts if not present
     if [[ ( "$PKG_MGR" == "apt" || "$PKG_MGR" == "dnf" ) && "$DRY_RUN" != "true" ]] && ! run_as_user bash -c 'fc-list 2>/dev/null | grep -qi "JetBrainsMono Nerd"'; then
         log_info "Installing JetBrainsMono Nerd Font to $TARGET_HOME/.local/share/fonts..."

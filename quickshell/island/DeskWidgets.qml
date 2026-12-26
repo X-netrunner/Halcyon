@@ -269,11 +269,12 @@ Item {
                 var f = s / Math.max(0.01, rh.k)
                 root.commit(WD.setScalePos(root.layout, ru, s,
                     WD.fracX(rh.x - rh.extL, root.width, rh.chainW * f, root.margin),
-                    WD.fracY(rh.y, root.height, rh.height * s, root.topInset, root.bottomInset)))
+                    WD.fracY(rh.y, root.height, rh.height * f, root.topInset, root.bottomInset)))
             }
             onRemoveRequested: uid => root.commit(WD.remove(root.layout, uid))
             onToggleOffRequested: uid => root.commit(WD.setOff(root.layout, uid, !WD.isOff(WD.find(root.layout, uid))))
             onOpenRequested: uid => root.openRequested(uid)
+            onStyleRequested: (uid, st) => root.commit(WD.setStyle(root.layout, uid, st))
         }
     }
 

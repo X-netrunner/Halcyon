@@ -67,7 +67,7 @@ return {
     shadowColourInactive       = "rgba(00000024)",
 
     -- Misc
-    cursorTheme                = "sweet-cursors",
+    cursorTheme                = "halcyon-cursors",
     cursorSize                 = 24,
 
     ------------------

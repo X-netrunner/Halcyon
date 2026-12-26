@@ -35,6 +35,7 @@ Glass {
     implicitHeight: col.implicitHeight + 2 * pad
     readonly property int pad: pal.boxPad
     radius: pal.rXl
+    property bool flat: false          // Lumen: rows are flat tonal cards, no outlines
     opacityBody: pal.glassSolid - 0.06
 
     onActiveChanged: if (!active) closeAll.restart()
@@ -125,7 +126,7 @@ Glass {
                             implicitHeight: 60
                             radius: root.pal.rMd
                             color: Qt.alpha(root.pal.surface, hov.containsMouse ? 0.95 : 0.8)
-                            border.width: root.pal.zen && !(appRow.showMenu) ? 0 : 1
+                            border.width: root.flat || (root.pal.zen && !(appRow.showMenu)) ? 0 : 1
                             border.color: appRow.showMenu ? Qt.alpha(root.pal.accent, 0.40) : root.pal.lineSoft
                             Behavior on color { ColorAnimation { duration: root.pal.dFast; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
                             Behavior on border.color { ColorAnimation { duration: root.pal.dFast; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
@@ -147,7 +148,7 @@ Glass {
                                         anchors.fill: parent
                                         radius: 11
                                         color: Qt.alpha(root.pal.bg, 0.55)
-                                        border.width: root.pal.calm ? 0 : 1
+                                        border.width: root.flat || root.pal.calm ? 0 : 1
                                         border.color: root.pal.lineSoft
                                     }
                                     Image {
@@ -210,7 +211,7 @@ Glass {
                                     Layout.preferredWidth: 28; Layout.preferredHeight: 28
                                     radius: 14
                                     color: appRow.showMenu ? Qt.alpha(root.pal.accent, 0.18) : (moreMa.containsMouse ? Qt.alpha(root.pal.surfaceHi, 0.9) : Qt.alpha(root.pal.surface, 0.8))
-                                    border.width: root.pal.zen && !(appRow.showMenu) ? 0 : 1
+                                    border.width: root.flat || (root.pal.zen && !(appRow.showMenu)) ? 0 : 1
                                     border.color: appRow.showMenu ? Qt.alpha(root.pal.accent, 0.40) : root.pal.lineSoft
                                     scale: moreMa.pressed ? 0.95 : 1
                                     Behavior on color { ColorAnimation { duration: root.pal.dFast; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
@@ -240,7 +241,7 @@ Glass {
                             implicitHeight: menu.implicitHeight + 12
                             radius: root.pal.rMd
                             color: root.pal.box(Qt.alpha(root.pal.surface, 0.55))
-                            border.width: root.pal.calm ? 0 : 1
+                            border.width: root.flat || root.pal.calm ? 0 : 1
                             border.color: root.pal.lineSoft
                             TrayMenu {
                                 id: menu

@@ -57,6 +57,7 @@ Item {
     signal toggleOffRequested(string uid)
     signal removeRequested(string uid)
     signal openRequested(string uid)
+    signal styleRequested(string uid, string style)     // a style picked right on the desktop (the strip under the name chip)
     signal menuRequested(string uid, real x, real y)     // x, y in screen coordinates
 
     readonly property string type: item ? item.type : ""
@@ -152,7 +153,7 @@ Item {
     readonly property color accentRaw: toneEff === "custom" ? look.color : (toneEff === "second" ? pal.accent2 : pal.accent)
     readonly property color accentInk: Qt.hsla(Math.max(0, accentRaw.hslHue), Math.min(1, Math.max(0.55, accentRaw.hslSaturation)), 0.22, 1)   // the accent, darkened to read on light
     readonly property color accentSoft: autoPair[0]      // light, coloured, and different from what is behind it: bars / dots on a busy patch
-    readonly property color accent: onBright && toneEff !== "custom" ? accentInk
+    readonly property color accentPick: onBright && toneEff !== "custom" ? accentInk
                                     : ((onMixed || autoTone) && toneEff !== "custom" ? accentSoft
                                        : (boost > 0 ? Qt.tint(accentRaw, Qt.rgba(1, 1, 1, 0.2 * boost)) : accentRaw))
     // the accent as readable LIGHT text that keeps its hue (the old "washed towards white" turned every colour into white on a busy wallpaper)
@@ -195,20 +196,31 @@ Item {
         return [first.c, second.c]
     }
     readonly property color boxTint: Qt.alpha(accentRaw, 0.7 * depth)       // laid over the surface colour
-    readonly property color fg: textToneEff === "custom" ? look.textColor
+    readonly property color fgPick: textToneEff === "custom" ? look.textColor
                                 : (textToneEff === "light" ? "#ffffff" : (textToneEff === "dark" ? "#14151c"
                                    : (textToneEff === "accent" || textToneEff === "split" ? vividA : (textToneEff === "second" ? vividB
                                    : (onBright ? Qt.hsla(Math.max(0, accentRaw.hslHue), Math.min(0.7, accentRaw.hslSaturation), 0.10, 1)
                                       : ((onMixed || autoTone) ? autoPair[0]
                                                  : Qt.tint(pal.text, Qt.alpha(accentRaw, match ? 0.55 : 0.4 * depth))))))))
-    readonly property color dim: (textToneEff === "split") ? Qt.alpha(vividB, 0.9)
+    readonly property color dimPick: (textToneEff === "split") ? Qt.alpha(vividB, 0.9)
                                  : ((textToneEff === "custom" || textToneEff === "light" || textToneEff === "dark" || textToneEff === "accent" || textToneEff === "second")
                                  ? Qt.alpha(fg, 0.62 + 0.26 * boost)
                                  : (onBright ? Qt.alpha(accentInk, 0.82 + 0.16 * boost)
                                     : ((onMixed || autoTone) ? Qt.alpha(autoPair[0], 0.8)
                                                : Qt.tint(Qt.tint(pal.muted, Qt.alpha(accentRaw, 0.5 * depth)), Qt.rgba(1, 1, 1, 0.3 * boost)))))
-    readonly property color outlineColor: (onMixed || (autoTone && !onBright)) ? Qt.rgba(0, 0, 0, 0.9)
-                                          : ((textToneEff === "dark" || onBright) ? Qt.rgba(1, 1, 1, 0.45 * Math.max(boost, onBright ? 0.7 : 0)) : Qt.rgba(0, 0, 0, 0.55 * boost))
+    // ---- Legibility safety net. Whatever the colour rules above chose (the accent, a custom colour, a split ...), if it would be hard to read on
+    // what is behind THIS widget (periwinkle text on a pink wallpaper), it is replaced by white or near-black, whichever stands out more.
+    // 3:1 is the WCAG bar for large text; the thin lines of a bar need 2:1.
+    readonly property real contrastBack: 0.5 * effLum + 0.5 * (backMax * (1 - bodyOp) + 0.012 * bodyOp)
+    function ratio(c, l) { var a = relLum(c); return (Math.max(a, l) + 0.05) / (Math.min(a, l) + 0.05) }
+    readonly property color readable: ratio("#ffffff", contrastBack) >= ratio("#14151c", contrastBack) ? Qt.color("#ffffff") : Qt.color("#14151c")
+    readonly property bool fgWeak: ratio(fgPick, contrastBack) < 3
+    readonly property color fg: fgWeak ? readable : fgPick
+    readonly property color dim: fgWeak ? Qt.alpha(readable, 0.74) : dimPick
+    readonly property color accent: ratio(accentPick, contrastBack) < 2 ? readable : accentPick
+    readonly property color outlineColor: fgWeak ? (readable.hslLightness > 0.5 ? Qt.rgba(0, 0, 0, 0.85) : Qt.rgba(1, 1, 1, 0)) : outlinePick
+    readonly property color outlinePick: (onMixed || (autoTone && !onBright)) ? Qt.rgba(0, 0, 0, 0.9)
+                                          : ((textToneEff === "dark" || onBright) ? Qt.rgba(1, 1, 1, 0) : Qt.rgba(0, 0, 0, 0.55 * boost))      // dark text on a light wallpaper has NO pale copy behind it: that copy, one pixel off, is what smeared it into a blurry double edge
     readonly property color track: onMixed ? Qt.alpha(accentSoft, 0.4) : Qt.alpha(onBright ? accentInk : accentRaw, 0.14 + 0.2 * depth)
     readonly property string face: look.font === "mono" ? pal.mono : (look.font === "serif" ? pal.serifFont : pal.uiFont)
     readonly property string iconFont: pal.font
@@ -216,7 +228,7 @@ Item {
     readonly property bool live: visible && shown && !off
 
     // ---- size and place
-    readonly property real pad: look.pad >= 0 ? look.pad : (look.surface === "clear" ? 4 : 14)
+    readonly property real pad: (look.pad >= 0 ? look.pad : (look.surface === "clear" ? 4 : 14)) * k
     // a linked widget takes its leader's size; the rest of the chain follows because the leader's k does
     readonly property bool linked: linkHost !== null && !preview
     readonly property string linkSide: item ? WD.sideOf(item.linkSide) : "below"
@@ -231,14 +243,13 @@ Item {
     property real liveScale: 1
 
     // natW = how wide it is on its own; linked widgets are all as wide as the widest of the chain (forceW)
-    readonly property real natW: Math.max(24, ld.implicitWidth + pad * 2)
+    readonly property real natW: Math.max(24 * k, ld.implicitWidth + pad * 2)
     // (whole pixels, like x / y: a fractional edge puts the hairline and every corner between two pixels)
     width: Math.round(Math.max(natW, forceW))
-    height: Math.round(Math.max(24, ld.implicitHeight + pad * 2))
-    scale: k
+    height: Math.round(Math.max(24 * k, ld.implicitHeight + pad * 2))
     transformOrigin: Item.TopLeft
-    readonly property real vw: width * k
-    readonly property real vh: height * k
+    readonly property real vw: width          // the widget is laid out at its real size (WBase.sz), so there is no scale to apply
+    readonly property real vh: height
     // while the corner dot resizes, the top-left corner is pinned (the saved position is a fraction of the free room, which shrinks as the widget grows)
     // a linked widget sits linkGap px from its leader: straight above / below it (same left edge, same width), or beside it
     // (left / right, centred on it; its leader's width counts, so when the leader grows this one is pushed along, never overlapped)
@@ -386,8 +397,8 @@ Item {
     }
 
     // ---- the body
-    // (the clip is a plain rectangle, never a layer: a layer would be drawn small and stretched, which is what makes text soft)
     Item {
+        id: body
         anchors.fill: parent
         clip: host.look.surface !== "clear"
         Loader {
@@ -420,7 +431,7 @@ Item {
         anchors.margins: -2
         radius: host.corner + 2
         color: (host.selected || host.grouped) ? Qt.alpha(host.pal.accent, 0.08) : "transparent"
-        border.width: ((host.selected || host.grouped) ? 2 : 1) / Math.max(0.2, host.k * host.viewScale)
+        border.width: ((host.selected || host.grouped) ? 2 : 1) / Math.max(0.2, host.viewScale)
         border.color: (host.selected || host.grouped) ? host.pal.accent : Qt.alpha(host.pal.text, 0.45)
     }
     MouseArea {
@@ -552,7 +563,7 @@ Item {
         z: 60
         width: 16; height: 16; radius: 8
         x: host.width - 8; y: host.height - 8
-        scale: 1 / Math.max(0.2, host.k * host.viewScale)
+        scale: 1 / Math.max(0.2, host.viewScale)
         color: host.pal.accent
         border.width: 2
         border.color: host.pal.bg
@@ -565,7 +576,7 @@ Item {
             onPositionChanged: m => {
                 if (!pressed) return
                 var p = mapToItem(host.parent, m.x, m.y)
-                var s = (p.x - host.x) / Math.max(1, host.width)
+                var s = (p.x - host.x) / Math.max(1, host.width / Math.max(0.01, host.k))     // the width at size 1
                 host.liveScale = Math.max(0.5, Math.min(2.5, Math.round(s * 20) / 20))
             }
             onReleased: { host.rescaled(host.uid, host.liveScale); host.resizing = false }
@@ -576,12 +587,45 @@ Item {
     // They sit above the widget, but a widget at the top of the screen has no room there (the row went past the screen edge, or under
     // the bar / border, and could not be seen or clicked): then they sit BELOW it. Sideways they are pushed back inside the free area
     // (past the margin / border) when the widget is near the right edge. topInset / bottomInset already include the border and the bar.
+    // ---- the styles of this widget, under (or over) its name chip: pick one without opening the builder; the last chip opens the builder
+    property bool styleOpen: false
+    onSelectedChanged: if (!selected) styleOpen = false
+    Flow {
+        id: styleRow
+        visible: host.editing && host.selected && host.styleOpen && !host.menus
+        z: 61
+        spacing: 6
+        width: Math.min(host.screenW - 2 * host.margin, 460)
+        readonly property var styles: host.item ? WD.styleList(host.item.type) : []
+        readonly property string current: host.item ? WD.styleOf(host.item) : ""
+        readonly property bool above: !chipRow.below && !chipRow.inside
+        x: chipRow.x
+        y: above ? chipRow.y - height - 6 : chipRow.y + chipRow.height + 6
+        Repeater {
+            model: styleRow.styles
+            Rectangle {
+                required property var modelData
+                readonly property bool on: modelData[0] === styleRow.current
+                height: 26; width: lbl.implicitWidth + 20; radius: 13
+                color: on ? Qt.alpha(host.pal.accent, 0.92) : Qt.alpha(host.pal.bg, 0.92)
+                border.width: 1; border.color: on ? "transparent" : Qt.alpha(host.pal.text, 0.35)
+                Text { id: lbl; anchors.centerIn: parent; text: modelData[1]; font.pixelSize: 12; font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; renderTypeQuality: Text.VeryHighRenderTypeQuality; color: on ? host.pal.bg : host.pal.text }
+                MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: host.styleRequested(host.uid, modelData[0]) }
+            }
+        }
+        Rectangle {
+            height: 26; width: moreT.implicitWidth + 20; radius: 13
+            color: Qt.alpha(host.pal.bg, 0.92); border.width: 1; border.color: Qt.alpha(host.pal.text, 0.35)
+            Text { id: moreT; anchors.centerIn: parent; text: "More options"; font.pixelSize: 12; font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; renderTypeQuality: Text.VeryHighRenderTypeQuality; color: host.pal.text }
+            MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: { host.styleOpen = false; host.openRequested(host.uid) } }
+        }
+    }
     Row {
         id: chipRow
         visible: host.editing && host.selected && !host.menus
         z: 60
         spacing: 6
-        readonly property real kk: Math.max(0.5, host.k)
+        readonly property real kk: 1
         // on screen the row is `height` + 8 px tall (the 1/k scale cancels the widget's own scale)
         readonly property bool fitsAbove: host.y - (height + 8) >= host.topInset
         readonly property bool fitsBelow: host.y + host.vh + 8 + height <= host.screenH - host.bottomInset
@@ -602,8 +646,8 @@ Item {
         Rectangle {
             height: 26; width: styleT.implicitWidth + 20; radius: 13
             color: Qt.alpha(host.pal.accent, 0.9)
-            Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; renderTypeQuality: Text.VeryHighRenderTypeQuality; id: styleT; anchors.centerIn: parent; text: "Style and look"; color: host.pal.bg; font.family: host.pal.uiFont; font.pixelSize: 12; font.weight: Font.Medium }
-            MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: host.openRequested(host.uid) }
+            Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; renderTypeQuality: Text.VeryHighRenderTypeQuality; id: styleT; anchors.centerIn: parent; text: "Style"; color: host.pal.bg; font.family: host.pal.uiFont; font.pixelSize: 12; font.weight: Font.Medium }
+            MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: host.styleOpen = !host.styleOpen }
         }
         Rectangle {
             height: 26; width: offT.implicitWidth + 20; radius: 13

@@ -10,7 +10,7 @@ const fish = rd("config/fish/functions/halcyon.fish").split("\n")
 const words = l => l.trim().split(/\s+/).slice(3)                       // after "set -l NAME"
 const names = words(fish.find(l => /set -l names /.test(l))), calls = words(fish.find(l => /set -l calls /.test(l)))
 const what = (fish.find(l => /set -l what /.test(l)).match(/"[^"]*"/g) || [])
-const shell = rd("quickshell/island/shell.qml"), launcher = rd("quickshell/island/Launcher.qml")
+const shell = rd("quickshell/island/shell.qml"), launcher = rd("quickshell/island/Launcher.qml"), settingsRows = rd("quickshell/island/SettingsRows.js")
 
 t("halcyon CLI: names, IPC calls and descriptions line up one to one", () => {
   assert.strictEqual(names.length, calls.length, "names vs calls")
@@ -25,7 +25,7 @@ t("focus graph: CLI name, IPC function, launcher entry and shell case are all th
   assert.strictEqual(calls[names.indexOf("focus-graph")], "focusgraph")
   assert.match(shell, /function focusgraph\(\): void/)
   assert.match(shell, /case "focusgraph":/)
-  assert.match(launcher, /id: "focusgraph"/)
+  assert.match(settingsRows, /id: "cmd:focusgraph"/)      // the app menu no longer lists it: Settings > System > Extra tools does
   assert.match(rd("config/fish/completions/halcyon.fish"), /focus-graph:/)
 })
 t("launcher: every id in the command order has an entry", () => {
@@ -36,11 +36,12 @@ t("launcher: every id in the command order has an entry", () => {
 })
 t("everyday tools: every launcher tool-* entry has its arguments in shell.qml, and every key has its Binds.js entry", () => {
   const ids = [...launcher.matchAll(/\{ id: "tool-([\w-]+)", name:/g)].map(m => m[1])
-  assert.ok(ids.length >= 10, "the tool entries are there")
+  assert.ok(ids.length >= 4, "the tool entries are there")      // the rest moved to Settings > System > Extra tools
   const map = shell.match(/readonly property var toolArgs: \(\{([\s\S]*?)\}\)/)[1]
   const keys = [...map.matchAll(/"([\w-]+)":/g)].map(m => m[1])
   assert.deepStrictEqual(ids.filter(i => !keys.includes(i)), [], "launcher entries without arguments")
-  assert.deepStrictEqual(keys.filter(i => !ids.includes(i)), [], "arguments without a launcher entry")
+  // a tool is reachable from the app menu or, for the ones taken out of it, from Settings > System > Extra tools
+  assert.deepStrictEqual(keys.filter(i => !ids.includes(i) && !settingsRows.includes(`id: "cmd:tool-${i}"`)), [], "arguments without a launcher or Settings entry")
   const binds = rd("quickshell/island/Binds.js"), lua = rd("hyprland/keybinds.lua")
   for (const id of ["colorpick", "measure", "zoom", "snippets", "winlast", "winpick"]) {
     assert.match(binds, new RegExp(`id: "${id}"`), id + " is missing from Binds.js")

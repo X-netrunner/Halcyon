@@ -1,4 +1,5 @@
 import QtQuick
+import QtQuick.Effects
 import Quickshell
 import Quickshell.Io
 import Quickshell.Wayland
@@ -94,7 +95,7 @@ Scope {
         if (!mid || mid.newCard) return
         if (confirmDelete !== mid.id) { confirmDelete = mid.id; return }
         confirmDelete = ""
-        Quickshell.execDetached(["python3", script, "look", "delete", mid.id])
+        env.fxRun(["look", "delete", mid.id])           // through the same door as save and apply (halcyon-looks.py takes the command itself, not "look")
         msg = "Deleted"
         index = Math.max(0, index - 1); view = index
         laterT.restart()
@@ -227,23 +228,48 @@ Scope {
                                 anchors.fill: parent
                                 radius: 22
                                 antialiasing: true
-                                clip: true
                                 color: Qt.alpha(root.pal.surface, 0.9)
                                 border.width: 2
                                 border.color: card.isOn ? root.pal.accent : card.isMid ? Qt.alpha(root.pal.accent, 0.65) : "transparent"
                                 Behavior on border.color { ColorAnimation { duration: root.pal.dFast } }
 
+                                // the picture, cut to the rounded shape with a soft (anti-aliased) mask, like the wallpaper gallery's cards
                                 Image {
+                                    id: pic
                                     anchors.fill: parent
-                                    visible: !card.modelData.newCard && card.modelData.wallpaper !== ""
-                                    source: visible ? "file://" + card.modelData.wallpaper : ""
-                                    sourceSize: Qt.size(Math.round(rail.cw * 1.4), Math.round(rail.ch * 1.4))
+                                    anchors.margins: face.border.width
+                                    visible: false
+                                    source: !card.modelData.newCard && card.modelData.wallpaper !== "" ? "file://" + card.modelData.wallpaper : ""
+                                    sourceSize: Qt.size(Math.round(rail.cw * 2), Math.round(rail.ch * 2))
                                     fillMode: Image.PreserveAspectCrop
                                     asynchronous: true
+                                    mipmap: true
+                                    smooth: true
+                                }
+                                Item {
+                                    id: picMask
+                                    anchors.fill: pic
+                                    visible: false
+                                    layer.enabled: true
+                                    Rectangle { anchors.fill: parent; radius: face.radius - face.border.width; color: "black"; antialiasing: true }
+                                }
+                                MultiEffect {
+                                    anchors.fill: pic
+                                    source: pic
+                                    visible: pic.source !== ""
+                                    maskEnabled: true
+                                    maskSource: picMask
+                                    maskThresholdMin: 0.5
+                                    maskSpreadAtMin: 1.0
+                                    opacity: pic.status === Image.Ready ? 1 : 0
+                                    Behavior on opacity { NumberAnimation { duration: 240 } }
                                 }
                                 // no wallpaper in this look: the accent washes the card instead
                                 Rectangle {
                                     anchors.fill: parent
+                                    anchors.margins: face.border.width
+                                    radius: face.radius - face.border.width
+                                    antialiasing: true
                                     visible: !card.modelData.newCard && card.modelData.wallpaper === ""
                                     gradient: Gradient {
                                         GradientStop { position: 0; color: Qt.alpha(root.pal.accent, 0.35) }

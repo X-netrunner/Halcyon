@@ -1210,6 +1210,16 @@ Item {
                     BbRow { bb: root; labelW: 100; label: "Between"; BbNumBox { bb: root; value: root.cur.gap; shown: root.sp.gap; maxV: BL.padMax.gap; onCommit: v => root.edited(BL.setNum(root.cur, "gap", v)) } }
                     BbRow { bb: root; labelW: 100; label: "Centre gap"; BbNumBox { bb: root; value: root.cur.clear; shown: root.sp.clear; maxV: BL.padMax.clear; onCommit: v => root.edited(BL.setNum(root.cur, "clear", v)) } }
                     BbRow {
+                        visible: root.rail && root.cur.rstyle === "split" && root.cur.islands === true
+                        bb: root; labelW: 100; label: "Joined"
+                        Toggle { pal: root.pal; on: root.cur.joined === true; onToggled: root.edited(BL.setJoined(root.cur, root.cur.joined !== true)) }
+                    }
+                    BbRow {
+                        visible: root.rail && root.cur.rstyle === "split"
+                        bb: root; labelW: 100; label: "Islands"
+                        Toggle { pal: root.pal; on: root.cur.islands === true; onToggled: root.edited(BL.setIslands(root.cur, root.cur.islands !== true)) }
+                    }
+                    BbRow {
                         visible: root.rail && root.cur.rstyle === "capsules"
                         bb: root; labelW: 100; label: "Capsules"
                         Toggle { pal: root.pal; on: root.cur.caps; onToggled: root.edited(BL.setCaps(root.cur, !root.cur.caps)) }

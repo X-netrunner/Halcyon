@@ -24,7 +24,7 @@ ShellRoot {
     readonly property string powerService: "power-manager.service"
     // Settings > Bar > Padding: low | normal | high  ->  bar height, side padding, and the space ABOVE the bar (to the screen edge)
     // = the space BELOW it (to the windows): the same number, so the bar sits evenly. "low" is almost touching both.
-    readonly property bool notchStyle: opt.barStyle === "notch" || opt.barStyle === "custom" || opt.barStyle === "rail" || opt.barStyle === "off"      // custom = the bar builder (CustomBar.qml): the same hanging bar; off = no bar at all (the pages and the launcher still hang from the top edge)
+    readonly property bool notchStyle: opt.barStyle === "notch" || opt.barStyle === "custom" || opt.barStyle === "rail" || (opt.barStyle === "off" || opt.barStyle === "lumen")      // custom = the bar builder (CustomBar.qml): the same hanging bar; off = no bar at all (the pages and the launcher still hang from the top edge)
     // Style Custom / Rail: which edge the bar sits on (Bar builder > Side). A bar that is not on the top edge leaves the top free, like Bar style = Off:
     // the pages and the launcher still hang from the top edge, and the top of the border is reserved by the island window below.
     readonly property string barSide: {
@@ -32,7 +32,7 @@ ShellRoot {
         var s = l ? l.side : ""
         return (s === "bottom" || s === "left" || s === "right") ? s : "top"
     }
-    readonly property bool topFree: opt.barStyle === "off" || ((opt.barStyle === "custom" || opt.barStyle === "rail") && barSide !== "top")
+    readonly property bool topFree: (opt.barStyle === "off" || opt.barStyle === "lumen") || ((opt.barStyle === "custom" || opt.barStyle === "rail") && barSide !== "top")
     property bool notchHovered: false
     // Settings > Bar style > Border around the screen: a frame (ScreenFrame.qml) the bar hangs from and the boxes slide out of
     readonly property bool frameOn: opt.frame === true
@@ -523,7 +523,7 @@ ShellRoot {
 
     // why Auto is where it is (from the daemon's current mode); "" for the plain AC-balanced case
     readonly property string autoNote: ({ "battery": "on battery", "ac-performance": "heavy load", "idle": "idle",
-                                          "gaming": "gaming", "gaming-battery": "game on battery", "thermal": "thermal hold", "starting": "starting" })[stats.pmode] || ""
+                                          "gaming": "gaming", "gaming-battery": "game on battery", "thermal": "thermal hold", "low-battery": "battery low", "starting": "starting" })[stats.pmode] || ""
 
     readonly property string profileLabel: ({ "power-saver": "Battery saver", "balanced": "Balanced", "performance": "Performance" })[profile] || profile
 
@@ -665,6 +665,8 @@ ShellRoot {
             else if (id === "plymouth-install" || id === "plymouth-remove") { var pm = Quickshell.env("HOME") + "/.config/Halcyon/scripts"; Quickshell.execDetached(["bash", pm + "/apps.sh", "term-exec", "bash", "-c", "bash \"$1/halcyon-plymouth.sh\" $2; echo; read -n1 -r -p 'Press any key to close '", "x", pm, id === "plymouth-install" ? "install" : "remove"]) }
             else if (id === "sky-open") weeklySky.show()
             else if (id === "splash-sound-preview") Quickshell.execDetached(["bash", Quickshell.env("HOME") + "/.config/Halcyon/scripts/splash-sound.sh", "login"])
+            else if (id === "pm-reset") { Quickshell.execDetached(["bash", Quickshell.env("HOME") + "/.config/Halcyon/scripts/power-conf.sh", "reset"]); settingsWin.pmReload() }
+            else if (id.indexOf("cmd:") === 0) { settingsWin.hide(); root.runCommand(id.substring(4)) }
             else if (id === "tour-replay") { settingsWin.hide(); root.tourReplay() }
             else if (id === "greeting-paste") Quickshell.execDetached(["bash", Quickshell.env("HOME") + "/.config/Halcyon/scripts/greeting-conf.sh", "paste"])
             else if (id === "greeting-edit") Quickshell.execDetached(["bash", Quickshell.env("HOME") + "/.config/Halcyon/scripts/greeting-conf.sh", "edit"])
@@ -754,10 +756,10 @@ ShellRoot {
     // the loading overlay (scripts/load-overlay.sh) closes once the island is up and has had a moment to draw
     Timer { id: loadDone; interval: 400; onTriggered: Quickshell.execDetached(["bash", Quickshell.env("HOME") + "/.config/Halcyon/scripts/load-overlay.sh", "done"]) }
     // ---- volume / brightness / keyboard-light bar: slides up from the bottom edge on every change (Osd.qml)
-    Osd { id: osd; pal: pal; enabled: root.osdOn; fullscreen: root.fsQuiet; holdMs: root.opt.osdHold }
+    Osd { id: osd; pal: pal; enabled: root.osdOn && !root.lumenOn; fullscreen: root.fsQuiet; holdMs: root.opt.osdHold }      // Lumen has its own
     // brightness + keyboard light: scripts/osd-watch.sh prints a line when either changes (silent while the idle dim is active)
     Process {
-        running: root.osdOn
+        running: root.osdOn && !root.lumenOn
         command: ["bash", Quickshell.env("HOME") + "/.config/Halcyon/scripts/osd-watch.sh"]
         stdout: SplitParser {
             onRead: d => {
@@ -1054,6 +1056,8 @@ ShellRoot {
     // the wake spot at the top middle of the screen: resting the pointer on it drops the dashboard (Calendar in the spotlight). It is the
     // ONLY way a rail opens the dashboard: resting the pointer on the rail, scrolling or dragging along it do nothing any more.
     property bool dashZoneOn: false
+    // Lumen (the Lucid-style bar) handles music, notifications and the utilities itself, so their edge boxes stay shut
+    readonly property bool lumenOn: opt.barStyle === "lumen"
     ActivationZone {
         pal: pal
         zone: root.railOn ? ({ edge: "top", pos: 0.5 }) : null
@@ -1121,7 +1125,7 @@ ShellRoot {
 
     // ---- wake spots: where each box wakes, anywhere on any edge (Desktop builder). No spot set = the box's own corner.
     ActivationZone {
-        pal: pal; zone: root.boxZones.util; clickMode: root.utilClick; blocked: root.fsQuiet || root.dropOn
+        pal: pal; zone: root.boxZones.util; clickMode: root.utilClick; blocked: root.fsQuiet || root.dropOn || root.lumenOn
         onHoverChanged: on => { corner.extHover = on; corner.syncHover() }
         onTapped: corner.hovering = !corner.hovering
     }
@@ -1131,12 +1135,12 @@ ShellRoot {
         onTapped: appsWin.hovering = !appsWin.hovering
     }
     ActivationZone {
-        pal: pal; zone: root.boxZones.term; clickMode: root.termClick; blocked: root.fsQuiet || root.cornerMode === "off"
+        pal: pal; zone: root.boxZones.term; clickMode: root.termClick; blocked: root.fsQuiet || root.cornerMode === "off" || (root.lumenOn && root.cornerMode === "music")
         onHoverChanged: on => { if (root.cornerMode === "music") quickMusic.setHover(on); else quickTerm.setHover(on) }
         onTapped: { if (root.cornerMode === "music") quickMusic.cornerTap(); else quickTerm.cornerTap() }
     }
     ActivationZone {
-        pal: pal; zone: root.boxZones.notif; clickMode: root.notifClick; blocked: root.fsQuiet || root.dropOn
+        pal: pal; zone: root.boxZones.notif; clickMode: root.notifClick; blocked: root.fsQuiet || root.dropOn || root.lumenOn
         onHoverChanged: on => notifs.setHover(on)
         onTapped: notifs.toggleCenter()
     }
@@ -1677,6 +1681,7 @@ ShellRoot {
         hoverOpened = false; scrollOpened = false
         island.hoverSpent = true
         calendar.refresh()
+        growFromPill("cal")
         page = "cal"
         return true
     }
@@ -2355,7 +2360,7 @@ ShellRoot {
         case "builder": settingsWin.toggleBuilderHub(); break
         case "desktopedit": deskEditTarget = "desktop"; deskEditing = !deskEditing; break
         case "lockdesktopedit": deskEditTarget = "lock"; deskEditing = !deskEditing; break
-        case "bartoggle": setOpt("barStyle", opt.barStyle === "off" ? "island" : "off"); break
+        case "bartoggle": toggleBar(); break
         case "startupview": settingsWin.toggleStartup(); break
         case "splash": splashPreview.play(); break
         case "weeklysky": weeklySky.toggle(); break
@@ -3155,7 +3160,7 @@ ShellRoot {
         function desktopedit(): void { root.deskEditTarget = "desktop"; root.deskEditing = !root.deskEditing }
         function lockdesktopedit(): void { root.deskEditTarget = "lock"; root.deskEditing = !root.deskEditing }
         function builder(): void { settingsWin.toggleBuilderHub() }
-        function bar(): void { root.setOpt("barStyle", root.opt.barStyle === "off" ? "island" : "off") }      // the top bar on / off
+        function bar(): void { root.toggleBar() }      // the top bar on / off
         function setopt(key: string, json: string): void { try { root.setOpt(key, JSON.parse(json)) } catch (e) {} }     // any opt.* by hand / from scripts: setopt hideHints true
         function gallery(): void { settingsWin.toggleGallery() }
         function startup(): void { settingsWin.toggleStartup() }
@@ -3444,12 +3449,12 @@ ShellRoot {
             pal: pal
             jellyOn: false          // it has its own Jelly below, and the halos and the notch shape follow that one
             shadow: false           // drawn by the HaloShadow above (this item clips its content)
-            flat: (root.notchStyle || root.hangPage) && !root.vizActive   // style Notch: the NotchShape behind it is the surface (not while it is the media card that grew out of the visualizer)
+            flat: (root.notchStyle || root.hangPage) && !root.vizActive && !root.floatPages   // style Notch: the NotchShape behind it is the surface (not while it is the media card that grew out of the visualizer)
             // light glass as the bar, a bit more solid once it grows into a page / the launcher
             opacityBody: root.page === "home" ? pal.glassBar : pal.glassBarOpen
             Behavior on opacityBody { NumberAnimation { duration: pal.dMed; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
             anchors.top: parent.top
-            anchors.topMargin: root.vizActive ? (root.page === "media" ? root.vizCardTop : root.vizTop) : ((root.notchStyle || root.hangPage) ? root.frameT : (win.shown ? root.padSet.top + root.frameT : -(height + 30)))
+            anchors.topMargin: root.vizActive ? (root.page !== "home" ? root.vizCardTop : root.vizTop) : ((root.notchStyle || root.hangPage) ? (root.frameT + (root.floatPages && root.page !== "home" ? root.floatGap : 0)) : (win.shown ? root.padSet.top + root.frameT : -(height + 30)))
             // Where the box grows from along the top edge: the middle of the screen, except for the media page opened by a click on the music
             // visualizer of a custom bar on the top edge: that grows out of the visualizer, wherever the person put it, and slides back to the
             // middle while it folds. (The box is kept inside the screen, a little away from both sides.)
@@ -3657,7 +3662,10 @@ ShellRoot {
                     onStatusHover: (kind, item, on) => { if (on) root.homeStatusPopup(kind, item, true); else statusPop.leave() }
                     onStatusClicked: {
                         if (root.dropOn) root.dropShow("util")
-                        else root.page = (root.page === "perf" ? "home" : "perf")
+                        else {
+                            if (root.page !== "perf") root.growFromPill("perf")
+                            root.page = (root.page === "perf" ? "home" : "perf")
+                        }
                     }
                     onWorkspaceClicked: n => root.hypr("hl.dsp.focus({ workspace = " + n + " })")
                     onWorkspaceScrolled: d => Quickshell.execDetached(["bash", Quickshell.env("HOME") + "/.config/Halcyon/scripts/ws-nav.sh", d > 0 ? "wheel-up" : "wheel-down"])
@@ -3966,7 +3974,11 @@ ShellRoot {
     // under the pill, not attached to the border)
     readonly property bool hangPage: (notchStyle || frameOn) && page !== "home" && !vizActive
     // the silhouette is drawn while a page hangs, and (Notch / Custom / Off with the border) while it is still folding back into the border
-    readonly property bool hangShape: hangPage || (frameOn && notchStyle && !vizActive && island.height > (notchMorph ? notchBarH + 2 : 2))
+    // Floating pages (design B): the page drops as a rounded island with a gap under the edge instead of hanging from it like a notch. Its fill
+    // is the box background chosen in Settings (pitch black, wallpaper tint ...), like every other box. Not with the screen border: there the pages grow out of the border.
+    readonly property bool floatPages: opt.notchFloat !== false && !frameOn
+    readonly property int floatGap: 10
+    readonly property bool hangShape: !floatPages && (hangPage || (frameOn && notchStyle && !vizActive && island.height > (notchMorph ? notchBarH + 2 : 2)))
     // With a notch bar on the top edge the page is the notch itself growing into the page (and shrinking back into the bar): at rest the
     // silhouette has the bar's size, so nothing is laid over the notch. Without it (rail / bar on another edge / no bar) the page grows out
     // of the border as before.
@@ -3995,7 +4007,8 @@ ShellRoot {
     property real vizTop: 0
     property real vizCardTop: 0
     property string vizLastPage: "home"
-    readonly property bool vizMode: vizActive && (page === "media" || vizFold.running)
+    property string vizPage: "media"      // the page the pill that was tapped opens: the island grows out of that pill and folds back into it
+    readonly property bool vizMode: vizActive && (page !== "home" || vizFold.running)
     function setViz(x, y, w, h, barBottom) {
         var ph = Math.max(22, h + 12)
         vizW = Math.round(w + 28)
@@ -4010,17 +4023,52 @@ ShellRoot {
     Connections {
         target: root
         function onPageChanged() {
-            if (root.page === "home" && root.vizLastPage === "media" && root.vizActive) vizFold.restart()
+            if (root.page === "home" && root.vizLastPage === root.vizPage && root.vizActive) vizFold.restart()
             else if (root.page !== "home") { vizFold.stop(); vizClear.stop() }
-            if (root.page !== "home" && root.page !== "media") root.vizActive = false
+            if (root.page !== "home" && root.page !== root.vizPage) root.vizActive = false
             root.vizLastPage = root.page
         }
+    }
+    // the bar styles that were removed move to the nearest one that is left (once, a moment after the settings are read)
+    Timer {
+        interval: 1500
+        running: true
+        onTriggered: {
+            var st = root.opt.barStyle
+            if (st === undefined || st === "island" || st === "notch") root.setOpt("barStyle", "lumen")
+            else if (st === "rail") root.setOpt("barStyle", "custom")
+        }
+    }
+    // Lumen: the Lucid-style bar (./lumen) runs as its own shell while this style is chosen; Halcyon's own bar is hidden meanwhile
+    Process {
+        running: root.opt.barStyle === "lumen"
+        command: ["qs", "-p", Quickshell.env("HOME") + "/.config/Halcyon/lumen"]
+    }
+    // bar on / off: "off" remembers the style that was on (Lumen, Custom) and turning it back on restores that one
+    function toggleBar() {
+        if (opt.barStyle === "off") {
+            setOpt("barStyle", opt.barStyleBack || "lumen")
+        } else {
+            setOpt("barStyleBack", opt.barStyle)
+            setOpt("barStyle", "off")
+        }
+    }
+    // the island sets itself down on the tapped pill (geometry from setViz) and grows into `target`; folds back on close
+    function growFromPill(target) {
+        var bar = customBarLoader.item
+        if (!vizGeomOk || (opt.barStyle !== "custom" && opt.barStyle !== "rail") || bar === null || bar.side !== "top") return
+        vizPage = target
+        vizFold.stop(); vizClear.stop()
+        vizTeleport = true
+        vizActive = true
+        vizTeleport = false
     }
     function musicTap(cx) {
         if (page === "launcher" || page === "util" || page === "notif" || page === "cal") return
         hoverOpened = false
         island.hoverSpent = true
         mediaOriginX = (cx === undefined || cx === null) ? -1 : cx
+        vizPage = "media"
         if (page !== "media" && vizGeomOk && cx >= 0 && (opt.barStyle === "custom" || opt.barStyle === "rail") && customBarLoader.item !== null && customBarLoader.item.side === "top") {
             vizFold.stop(); vizClear.stop()
             vizTeleport = true      // set the island down on the visualizer without any animation ...
@@ -4062,7 +4110,10 @@ ShellRoot {
             onSpecialClicked: name => root.toggleSpecial(name)
             onStatusClicked: {
                 if (root.dropOn) root.dropShow("util")
-                else root.page = (root.page === "perf" ? "home" : "perf")
+                else {
+                    if (root.page !== "perf") root.growFromPill("perf")
+                    root.page = (root.page === "perf" ? "home" : "perf")
+                }
             }
             onStatusPopup: (kind, along, edge) => root.popStatus(kind, "top", along, edge)
             onStatusHover: (kind, along, edge, on) => root.hoverStatus(kind, "top", along, edge, on)
@@ -4119,7 +4170,10 @@ ShellRoot {
             onSpecialClicked: name => root.toggleSpecial(name)
             onStatusClicked: {
                 if (root.dropOn) root.dropShow("util")
-                else root.page = (root.page === "perf" ? "home" : "perf")
+                else {
+                    if (root.page !== "perf") root.growFromPill("perf")
+                    root.page = (root.page === "perf" ? "home" : "perf")
+                }
             }
             onClockClicked: root.clockClicked()
             onClockToggled: what => root.setSetting(what === "seconds" ? "opt:clockSeconds" : "clock24", what === "seconds" ? !root.opt.clockSeconds : !root.clock24)

@@ -223,14 +223,21 @@ def keep_wallpaper(dest_dir, path):
     try:
         if os.path.getsize(path) > MAX_WALLPAPER:
             return {"path": path}
-        for old in os.listdir(dest_dir):
-            if old.startswith("wallpaper."):
-                os.remove(os.path.join(dest_dir, old))
         name = "wallpaper" + ext
-        shutil.copy2(path, os.path.join(dest_dir, name))
+        target = os.path.join(dest_dir, name)
+        # wearing a look makes ITS saved copy the current wallpaper: updating that look must keep the file, not delete the source it is about to copy
+        if os.path.exists(target) and os.path.samefile(path, target):
+            return {"file": name, "from": path}
+        tmp = target + ".new"
+        shutil.copy2(path, tmp)                      # copy first, then clear the old picture, so a failed copy never loses the look's preview
+        for old in os.listdir(dest_dir):
+            if old.startswith("wallpaper.") and not old.endswith(".new"):
+                os.remove(os.path.join(dest_dir, old))
+        os.replace(tmp, target)
         return {"file": name, "from": path}
     except OSError:
-        return {"path": path}
+        old_file = [f for f in os.listdir(dest_dir) if f.startswith("wallpaper.")] if os.path.isdir(dest_dir) else []
+        return {"file": old_file[0]} if old_file else {"path": path}
 
 
 def wallpaper_of(name, d):
@@ -287,6 +294,11 @@ def save(name_in, parts, quiet=False):
     if not valid_name(name):
         fx.err("give the look a name (letters and numbers)")
         return 2
+    for other in (os.listdir(LOOKS) if os.path.isdir(LOOKS) else []):        # updating a look by its shown name: write into ITS folder, not a second one
+        old = read_look(other) if not other.startswith(".") else None
+        if old and (old.get("name") or "").strip() == name_in.strip():
+            name = other
+            break
     d = look_dir(name)
     os.makedirs(d, exist_ok=True)
     look = capture(parts)
@@ -401,7 +413,8 @@ def cmd_show(name, as_json):
 
 
 def cmd_delete(name):
-    if not valid_name(name) or read_look(name) is None:
+    # any look folder the Wardrobe lists can go, whatever it is called (hand-made or older folders need not match slug())
+    if not name or name != os.path.basename(name) or name.startswith(".") or read_look(name) is None:
         fx.err("no look called '%s'" % name)
         return 3
     shutil.rmtree(look_dir(name), ignore_errors=True)
@@ -560,7 +573,8 @@ def main(argv):
     if cmd == "show":
         return cmd_show(slug(" ".join(rest)), as_json)
     if cmd == "delete":
-        return cmd_delete(slug(" ".join(rest)))
+        raw = " ".join(rest)
+        return cmd_delete(raw if os.path.isdir(look_dir(raw)) else slug(raw))
     if cmd == "rename":
         if len(rest) < 2:
             fx.err("usage: halcyon look rename OLD NEW")

@@ -1008,11 +1008,18 @@ FloatingWindow {
                 NumberAnimation { id: popAnim; target: listBox; property: "pop"; from: 0; to: 1; duration: 190; easing.type: Easing.OutCubic }
                 Connections { target: win; function onMenuChanged() { if (win.menu !== "" && pal.motion > 0.05) popAnim.restart() } }
                 width: 250
-                height: listCol.height + 16
+                height: Math.min(listCol.height + 16, win.height * 0.45)     // many desktops installed: the list scrolls
                 radius: 14
                 color: Qt.alpha(pal.surface, 0.92)
                 border.width: 1
                 border.color: pal.line
+                Flickable {
+                    anchors.fill: parent
+                    contentWidth: width
+                    contentHeight: listCol.height + 16
+                    clip: true
+                    interactive: contentHeight > height
+                    boundsBehavior: Flickable.StopAtBounds
                 Column {
                     id: listCol
                     x: 8; y: 8
@@ -1048,6 +1055,7 @@ FloatingWindow {
                             onClicked: win.pickSession(index)
                         }
                     }
+                }
                 }
             }
             Row {

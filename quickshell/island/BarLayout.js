@@ -214,7 +214,7 @@ function build(l, left, center, right) {
     var pads = {}, st = {}
     for (var k in l.pads) pads[k] = l.pads[k]
     for (var k2 in l.stretch) st[k2] = l.stretch[k2]
-    return { left: left, center: center, right: right, shape: l.shape, side: l.side, caps: l.caps, rstyle: l.rstyle, spMode: l.spMode, statusBt: l.statusBt, edge: l.edge, gap: l.gap, clear: l.clear, pads: pads, stretch: st, rv: l.rv }
+    return { left: left, center: center, right: right, shape: l.shape, side: l.side, caps: l.caps, islands: l.islands, joined: l.joined, rstyle: l.rstyle, spMode: l.spMode, statusBt: l.statusBt, edge: l.edge, gap: l.gap, clear: l.clear, pads: pads, stretch: st, rv: l.rv }
 }
 
 function setShape(l, s) {
@@ -234,6 +234,20 @@ function setSide(l, s) {
 function setCaps(l, on) {
     var o = build(l, l.left.slice(), l.center.slice(), l.right.slice())
     o.caps = on !== false
+    return o
+}
+
+// the split rail: a pill per element (islands, Lucid's look, off by default) or one pill per zone
+function setIslands(l, on) {
+    var o = build(l, l.left.slice(), l.center.slice(), l.right.slice())
+    o.islands = on === true
+    return o
+}
+
+// joined islands on the split rail: neighbouring pills touch
+function setJoined(l, on) {
+    var o = build(l, l.left.slice(), l.center.slice(), l.right.slice())
+    o.joined = on === true
     return o
 }
 

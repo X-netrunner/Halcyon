@@ -8,12 +8,26 @@ Rectangle {
     readonly property var pal: host.pal
     visible: host.menu === kind
     width: 250
-    height: col.height + 16
+    // a long list (many desktops installed) scrolls instead of running off the screen
+    readonly property real room: parent ? Math.max(120, parent.height * 0.5) : 400
+    height: Math.min(col.height + 16, room)
     radius: 14
     color: Qt.alpha(pal.surface, 0.94)
     border.width: 1
     border.color: pal.line
     z: 30
+    // pushed back inside whatever it is placed in, so no template can put it half off the screen
+    transform: Translate {
+        x: m.parent ? Math.max(12 - m.x, Math.min(0, m.parent.width - 12 - m.width - m.x)) : 0
+        y: m.parent ? Math.max(12 - m.y, Math.min(0, m.parent.height - 12 - m.height - m.y)) : 0
+    }
+    Flickable {
+        anchors.fill: parent
+        contentWidth: width
+        contentHeight: col.height + 16
+        clip: true
+        interactive: contentHeight > height
+        boundsBehavior: Flickable.StopAtBounds
     Column {
         id: col
         x: 8; y: 8
@@ -45,5 +59,6 @@ Rectangle {
                 MouseArea { id: ma; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; enabled: host.interactive; onClicked: host.menuPick(row.index) }
             }
         }
+    }
     }
 }

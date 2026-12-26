@@ -25,19 +25,19 @@ Item {
     readonly property bool boxed: w ? w.bodyOp >= 0.5 : false
     readonly property bool live: w ? w.live : false        // on screen: readers and timers run only then
     readonly property bool editing: w ? w.editing : false
-    // how big the widget is drawn (the frame scales it) and how many real pixels one widget pixel covers: anything that is
+    // how big the widget is (sz() and fz() apply it, so the widget is laid out at its real size) and how many real pixels one widget pixel covers: anything that is
     // rasterised first (a Shape layer, a Canvas, an Image) is made at this size, so it is sharp at any size and not a small
     // picture stretched up
     readonly property real zoom: w ? w.k : 1
-    readonly property real rs: Math.max(1, zoom * (Screen.devicePixelRatio || 1))
+    readonly property real rs: Math.max(1, Screen.devicePixelRatio || 1)
     property bool hidden: false                            // the body asks the frame to hide the whole widget (nothing to show)
 
     function opt(k, d) {
         var v = (w && w.opts) ? w.opts[k] : undefined
         return v === undefined ? d : v
     }
-    function sz(n) { return Math.round(n * fs) }           // a size, scaled by the look's text size
-    function fz(n) { return Math.round((n < 13 ? Math.max(n, 12.5) : n) * fs) }     // a FONT size: the same, but nothing is drawn smaller than 12.5 px (labels of 10 and 11 px were unreadable straight on a wallpaper)
+    function sz(n) { return Math.round(n * fs * zoom) }    // a size in real pixels: the look's text size and the widget's own size both applied here, nothing is stretched afterwards
+    function fz(n) { return Math.round((n < 13 ? Math.max(n, 12.5) : n) * fs * zoom) }     // a FONT size: the same, but nothing is drawn smaller than 12.5 px (labels of 10 and 11 px were unreadable straight on a wallpaper)
     function glyph(cp) { return String.fromCodePoint(cp) }
     function clamp01(v) { return Math.max(0, Math.min(1, v)) }
     // colour of a value that can be too high / too low: the lit colour, turning amber then red

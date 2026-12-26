@@ -177,7 +177,7 @@ Scope {
             WlrLayershell.keyboardFocus: (root.open && root.askFor !== "") ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
             // hovered only: the window takes the pointer on the card alone, so the screen behind stays usable; pinned (clicked) or asking for a
             // password: the whole screen, so a click outside closes it
-            mask: Region { item: (root.pinned || root.askFor !== "") ? catcher : card }
+            mask: Region { item: (root.pinned || root.askFor !== "") ? catcher : slot }
 
             Item {
                 id: catcher
@@ -186,9 +186,21 @@ Scope {
                 Keys.onEscapePressed: root.hide()
                 MouseArea { anchors.fill: parent; onClicked: root.hide() }
 
+                // The card is revealed downward from the bar's edge (top bars): a slot as wide as the card whose height grows, clipping the
+                // card, which sits a little above it so its top corners are hidden: a flat top joined to the bar and soft corners at the bottom.
+                Item {
+                    id: slot
+                    readonly property bool attached: root.side === "top"
+                    property real t: root.open ? 1 : 0
+                    Behavior on t { NumberAnimation { duration: 360; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.05, 0.7, 0.1, 1, 1, 1] } }
+                    width: card.width
+                    height: attached ? card.height * t : card.height
+                    clip: attached
+                    x: card.slotX
+                    y: card.slotY
                 Glass {
                     id: card
-                    readonly property real gap: 8
+                    readonly property real gap: slot.attached ? 0 : 8
                     pal: root.pal                       // the same pane as the utilities box (Panel.qml): same glass, hairline, corners, shadow
                     readonly property bool compact: root.kind === "battery"      // the battery card is small: one number, one bar, four mode tiles
                     width: compact ? 300 : 360
@@ -197,20 +209,22 @@ Scope {
                     opacityBody: Math.min(0.97, root.pal.glassBar + 0.26)       // the bar's own fill, so card and bar read as one
                     jellyOn: false                      // the card has its own Jelly below, pinned to the side it opens from
                     // beside the bar, level with the icon, always inside the screen
-                    x: {
+                    readonly property real slotX: {
                         if (root.side === "left") return root.edge + gap
                         if (root.side === "right") return catcher.width - root.edge - width - gap
                         return Math.max(gap, Math.min(catcher.width - width - gap, root.along - width / 2))
                     }
-                    y: {
+                    readonly property real slotY: {
                         if (root.side === "top") return root.edge + gap
                         if (root.side === "bottom") return catcher.height - root.edge - height - gap
                         return Math.max(gap, Math.min(catcher.height - height - gap, root.along - height / 2))
                     }
                     // grows out of the bar: the side it opens from sets where it scales from
                     transformOrigin: root.side === "top" ? Item.Top : root.side === "bottom" ? Item.Bottom : root.side === "left" ? Item.Left : Item.Right
-                    opacity: root.open ? 1 : 0
-                    scale: root.open ? 1 : 0.94
+                    x: 0
+                    y: slot.attached ? -radius : 0
+                    opacity: slot.attached ? Math.min(1, slot.t * 1.8) : (root.open ? 1 : 0)
+                    scale: slot.attached ? 1 : (root.open ? 1 : 0.94)
                     Behavior on opacity { NumberAnimation { duration: root.pal.dMed; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
                     Behavior on scale { NumberAnimation { duration: root.pal.dMed; easing.type: Easing.BezierSpline; easing.bezierCurve: root.pal.curve } }
                     MouseArea { anchors.fill: parent }          // clicks inside the card do not reach the catcher
@@ -321,12 +335,10 @@ Scope {
                                     Behavior on width { NumberAnimation { duration: root.pal.dMed; easing.type: Easing.BezierSpline; easing.bezierCurve: root.pal.curveFx } }
                                 }
                             }
-                            GridLayout {
+                            ColumnLayout {
                                 Layout.fillWidth: true
-                                Layout.topMargin: 4
-                                columns: 2
-                                rowSpacing: 6
-                                columnSpacing: 6
+                                Layout.topMargin: 6
+                                spacing: 2
                                 Repeater {
                                     model: root.modes
                                     delegate: Rectangle {
@@ -334,35 +346,38 @@ Scope {
                                         required property var modelData
                                         readonly property bool cur: root.curMode === modelData.id
                                         Layout.fillWidth: true
-                                        Layout.preferredWidth: 1
-                                        implicitHeight: 40
-                                        radius: 14
-                                        color: cur ? Qt.alpha(root.pal.accent, 0.14) : (mma.containsMouse ? root.pal.fill : Qt.alpha(root.pal.fill, 0.5))
+                                        implicitHeight: 50
+                                        radius: 16
+                                        color: cur ? Qt.alpha(root.pal.accent, 0.14) : (mma.containsMouse ? root.pal.fill : "transparent")
                                         Behavior on color { ColorAnimation { duration: root.pal.dFast; easing.type: Easing.BezierSpline; easing.bezierCurve: root.pal.curveFx } }
                                         RowLayout {
-                                            anchors { fill: parent; leftMargin: 11; rightMargin: 8 }
-                                            spacing: 8
+                                            anchors { fill: parent; leftMargin: 14; rightMargin: 14 }
+                                            spacing: 12
                                             Text { renderType: Text.QtRendering; text: String.fromCodePoint(mrow.modelData.glyph)
-                                                color: mrow.cur ? root.pal.accent : root.pal.muted; font.family: root.pal.font; font.pixelSize: 16 }
-                                            Text { Layout.fillWidth: true; renderType: Text.QtRendering; font.hintingPreference: Font.PreferNoHinting; elide: Text.ElideRight
-                                                text: mrow.modelData.label; color: root.pal.text; font.family: root.pal.uiFont; font.pixelSize: 13; font.weight: mrow.cur ? Font.Medium : Font.Normal }
+                                                color: mrow.cur ? root.pal.accent : root.pal.muted; font.family: root.pal.font; font.pixelSize: 18 }
+                                            ColumnLayout {
+                                                Layout.fillWidth: true
+                                                spacing: 1
+                                                Text { Layout.fillWidth: true; renderType: Text.QtRendering; font.hintingPreference: Font.PreferNoHinting; elide: Text.ElideRight
+                                                    text: mrow.modelData.label; color: root.pal.text; font.family: root.pal.uiFont; font.pixelSize: 13; font.weight: mrow.cur ? Font.DemiBold : Font.Medium }
+                                                Text { Layout.fillWidth: true; renderType: Text.QtRendering; font.hintingPreference: Font.PreferNoHinting; elide: Text.ElideRight
+                                                    text: mrow.modelData.hint; color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: 11 }
+                                            }
+                                            Rectangle { visible: mrow.cur; width: 8; height: 8; radius: 4; color: root.pal.accent }
                                         }
                                         MouseArea {
                                             id: mma
                                             anchors.fill: parent
                                             hoverEnabled: true
                                             cursorShape: Qt.PointingHandCursor
-                                            onContainsMouseChanged: barBat.hoverMode = containsMouse ? mrow.modelData.id : (barBat.hoverMode === mrow.modelData.id ? "" : barBat.hoverMode)
                                             onClicked: { if (mrow.modelData.id === "auto") root.setAuto(); else root.setProfile(mrow.modelData.id) }
                                         }
                                     }
                                 }
                             }
-                            // what the mode under the pointer (or the current one) does, in one line
-                            Text { Layout.fillWidth: true; Layout.leftMargin: 4; renderType: Text.QtRendering; font.hintingPreference: Font.PreferNoHinting; elide: Text.ElideRight
-                                text: barBat.shownMode.hint; color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: 11 }
                         }
                     }
+                }
                 }
             }
         }

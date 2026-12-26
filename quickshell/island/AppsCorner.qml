@@ -126,13 +126,14 @@ PanelWindow {
             anchors.margins: -2
             radius: height / 2
             color: Qt.alpha(pal.accent, 0.28)
+            visible: !root.lumenOn          // Lumen's pills are flat: no glow, no accent outline
         }
 
         Rectangle {
             anchors.fill: parent
             radius: height / 2
             color: Qt.alpha(pal.surface, 0.92)
-            border.width: 1.5
+            border.width: root.lumenOn ? 0 : 1.5
             border.color: Qt.alpha(pal.accent, 0.75)
         }
 
@@ -145,6 +146,7 @@ PanelWindow {
 
     BgApps {
         id: bgPanel
+        flat: root.lumenOn
         anchors.right: appsWin.atR ? parent.right : undefined
         anchors.left: appsWin.atR ? undefined : parent.left
         anchors.bottom: appsWin.atB ? parent.bottom : undefined

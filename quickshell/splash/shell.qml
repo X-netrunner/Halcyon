@@ -1,4 +1,4 @@
-// The loading overlay: a small bar near the bottom while the island starts or reloads (scripts/load-overlay.sh).
+// The loading screen: the whole screen blurred, the load in the middle, while the island starts or reloads (scripts/load-overlay.sh).
 // The fill is an ESTIMATE from how long the last load took; it stops at 95 % until the island says it is done.
 import QtQuick
 import Quickshell
@@ -16,6 +16,7 @@ ShellRoot {
     property bool finished: false
     property color bg: "#14161f"
     property color accent: "#9aa9d4"
+    property color accent2: "#c4a7e7"
     property color fg: "#dcdde8"
 
     FileView {
@@ -25,6 +26,7 @@ ShellRoot {
                 var p = JSON.parse(text())
                 if (p.bg) root.bg = p.bg
                 if (p.accent) root.accent = p.accent
+                if (p.accent2) root.accent2 = p.accent2
                 if (p.text) root.fg = p.text
             } catch (e) {}
         }
@@ -57,45 +59,48 @@ ShellRoot {
             if (root.elapsed > 90000) Qt.quit()
         }
     }
-    Timer { id: quitT; interval: 500; onTriggered: Qt.quit() }
+    Timer { id: quitT; interval: 800; onTriggered: Qt.quit() }
 
+    property string theme: "tideline"            // Settings > Splash: the look of the middle (LoadTheme.qml)
+    property bool shown: false                  // fades the screen in, and out when the load is over
+    Component.onCompleted: shown = true
+
+    FileView {
+        path: root.home + "/.local/state/island/settings.json"
+        printErrors: false
+        onLoaded: {
+            try {
+                var t = JSON.parse(text()).opt.loadTheme
+                if (["starlight", "constellation", "tideline", "orbit", "card"].indexOf(t) >= 0) root.theme = t
+            } catch (e) {}
+        }
+    }
+
+    // the whole screen: Hyprland blurs everything under this layer (hyprland/rules.lua), a veil darkens it, the load sits in the middle
     PanelWindow {
-        anchors.bottom: true
-        margins.bottom: 80
-        implicitWidth: 360
-        implicitHeight: 68
+        anchors { top: true; bottom: true; left: true; right: true }
         color: "transparent"
         exclusionMode: ExclusionMode.Ignore
         WlrLayershell.layer: WlrLayer.Overlay
         WlrLayershell.namespace: "halcyon-loading"
         mask: Region {}                  // clicks go through it
-        Rectangle {
+        Item {
             anchors.fill: parent
-            radius: 20
-            color: Qt.alpha(root.bg, 0.94)
-            border.width: 1
-            border.color: Qt.alpha(root.fg, 0.1)
-            Text {
-                x: 20; y: 14
-                text: root.step
-                color: root.fg
-                font.pixelSize: 13
-            }
-            Text {
-                anchors.right: parent.right; anchors.rightMargin: 20; y: 14
-                text: Math.round(root.progress * 100) + "%  ·  " + Math.floor(root.elapsed / 1000) + " s"
-                color: Qt.alpha(root.fg, 0.6)
-                font.pixelSize: 12
-            }
-            Rectangle {
-                x: 20; y: 44
-                width: parent.width - 40; height: 6; radius: 3
-                color: Qt.alpha(root.fg, 0.12)
-                Rectangle {
-                    width: parent.width * root.progress; height: parent.height; radius: 3
-                    color: root.accent
-                    Behavior on width { NumberAnimation { duration: 180 } }
-                }
+            opacity: root.shown && !root.finished ? 1 : 0
+            Behavior on opacity { NumberAnimation { duration: 380; easing.type: Easing.OutCubic } }
+            Rectangle { anchors.fill: parent; color: Qt.alpha(root.bg, 0.45) }
+            LoadTheme {
+                anchors.centerIn: parent
+                scale: root.shown && !root.finished ? 1 : 1.04
+                Behavior on scale { NumberAnimation { duration: 600; easing.type: Easing.OutCubic } }
+                theme: root.theme
+                progress: root.progress
+                step: root.step
+                elapsed: root.elapsed
+                accent: root.accent
+                accent2: root.accent2
+                fg: root.fg
+                bg: root.bg
             }
         }
     }

@@ -15,7 +15,7 @@ Item {
     property real local: 0
     readonly property real shown: dragging ? local : value
 
-    implicitHeight: 32
+    implicitHeight: 34
 
     Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
         id: ico
@@ -40,35 +40,62 @@ Item {
         font.pixelSize: root.pal.tCap
         font.weight: Font.Medium
     }
+    // Lucid-style (MIT, Sn3akyy1): split track, gap, standing handle, hover grow
     Item {
+        id: sl
         anchors.left: ico.right
         anchors.leftMargin: 10
         anchors.right: pct.left
         anchors.rightMargin: 10
         anchors.verticalCenter: parent.verticalCenter
-        height: 26
+        height: 32
+        readonly property bool hot: area.containsMouse || area.pressed
+        readonly property real th: 18 + (hot ? 2 : 0)
+        readonly property real hw: area.pressed ? 2 : (hot ? 6 : 4)
+        readonly property real hx: hw / 2 + Math.min(1, Math.max(0, root.shown)) * (width - hw)
+        readonly property color on: root.dimmed ? Qt.alpha(root.pal.muted, 0.7) : root.pal.accent
+        readonly property real gap: 5
 
         Rectangle {
-            id: track
-            width: parent.width
-            height: root.pal.calm ? 6 : 10
-            radius: height / 2
             anchors.verticalCenter: parent.verticalCenter
-            color: root.pal.calm ? Qt.alpha(root.pal.text, 0.10) : root.pal.surface
-            border.width: root.pal.calm ? 0 : 1
-            border.color: root.pal.lineSoft
-            Rectangle {
-                width: Math.max(parent.height, parent.width * Math.min(1, Math.max(0, root.shown)))
-                height: parent.height
-                radius: height / 2
-                color: root.dimmed ? Qt.alpha(root.pal.muted, 0.7) : root.pal.accent
-                Behavior on width { enabled: !root.dragging; NumberAnimation { duration: root.pal.dFast; easing.type: Easing.BezierSpline; easing.bezierCurve: root.pal.curve } }
-            }
+            width: Math.max(0, sl.hx - sl.hw / 2 - sl.gap)
+            height: sl.th
+            visible: width > 0.5
+            color: sl.on
+            topLeftRadius: height / 2; bottomLeftRadius: height / 2
+            topRightRadius: 2; bottomRightRadius: 2
+            Behavior on width { enabled: !root.dragging; NumberAnimation { duration: root.pal.dFast; easing.type: Easing.BezierSpline; easing.bezierCurve: root.pal.curve } }
+            Behavior on height { NumberAnimation { duration: 120; easing.type: Easing.OutCubic } }
+        }
+        Rectangle {
+            anchors.verticalCenter: parent.verticalCenter
+            x: sl.hx + sl.hw / 2 + sl.gap
+            width: Math.max(0, sl.width - x)
+            height: sl.th
+            visible: width > 0.5
+            color: Qt.alpha(root.pal.text, sl.hot ? 0.16 : 0.10)
+            topRightRadius: height / 2; bottomRightRadius: height / 2
+            topLeftRadius: 2; bottomLeftRadius: 2
+            Behavior on height { NumberAnimation { duration: 120; easing.type: Easing.OutCubic } }
+            Behavior on color { ColorAnimation { duration: 120 } }
+            Rectangle { width: 4; height: 4; radius: 2; color: sl.on; anchors.right: parent.right; anchors.rightMargin: 7; anchors.verticalCenter: parent.verticalCenter; visible: parent.width > 14 }
+        }
+        Rectangle {
+            x: sl.hx - width / 2
+            anchors.verticalCenter: parent.verticalCenter
+            width: sl.hw
+            height: 28 + (sl.hot ? 4 : 0)
+            radius: width / 2
+            color: sl.on
+            Behavior on width { NumberAnimation { duration: 100; easing.type: Easing.OutCubic } }
+            Behavior on height { NumberAnimation { duration: 120; easing.type: Easing.OutCubic } }
         }
         MouseArea {
+            id: area
             anchors.fill: parent
+            hoverEnabled: true
             function setFrom(x) {
-                root.local = Math.max(0, Math.min(1, x / width))
+                root.local = Math.max(0, Math.min(1, (x - sl.hw / 2) / Math.max(1, width - sl.hw)))
                 root.moved(root.local)
             }
             onPressed: m => { root.dragging = true; setFrom(m.x) }
