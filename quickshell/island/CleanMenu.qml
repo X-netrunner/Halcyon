@@ -9,6 +9,7 @@ ColumnLayout {
     property string title: ""
     property var items: []
     property bool hasPower: false
+    property bool plain: false          // header and rows only: no rescan button
     property bool powered: true
     property bool scanning: false
     property bool loading: false
@@ -68,7 +69,7 @@ ColumnLayout {
             }
         }
         Rectangle {
-            visible: root.hasPower && root.powered && !root.loading
+            visible: !root.plain && root.hasPower && root.powered && !root.loading
             implicitWidth: 34; implicitHeight: 34; radius: 17
             color: rsMa.containsMouse ? root.pal.fillHover : root.pal.fill
             Behavior on color { enabled: !root.still; ColorAnimation { duration: root.pal.dFast } }

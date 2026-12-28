@@ -53,6 +53,18 @@ PanelWindow {
     signal specialClicked(string name)
     signal statusClicked()
     signal statusHover(string kind, real along, real edge, bool on)   // the pointer rests on / leaves the Wi-Fi / Bluetooth / battery icon (shell.qml StatusPop opens on hover)
+    // where the bar is on screen, its corner radius and fill: the pop-up grows out of exactly this shape (StatusPop.qml, "Grow"). r = 0: no pill to grow from
+    signal barGeometry(real x, real y, real w, real h, real r, color c)
+    // With the screen border on, this window is inset from both sides by the border's width; the pop-up's window covers the whole screen.
+    // Add this to every x that is handed to it.
+    readonly property real offX: (!vert && screen) ? Math.round((screen.width - width) / 2) : 0
+    property real statsAt: 0          // where the last tapped stats pill is (the performance page hangs under it)
+    property real clockAt: 0          // the clock's middle on screen (the calendar hangs under it)
+    function reportBar() {
+        var tl = notch.mapToItem(null, 0, 0)
+        var pill = side === "top" && (isl || rail) && !vert
+        barGeometry(tl.x + offX, tl.y, notch.width, notch.height, pill ? Math.min(notch.cr, notch.height / 2) : 0, notch.fillCol)
+    }
     signal statusPopup(string kind, real along, real edge)   // a click on the Wi-Fi / Bluetooth / battery icon: the pop-up next to it (shell.qml StatusPop)
     signal pageDrop(int dir)                  // drag the bar towards the screen's inside (+1) / back (-1): the utilities box and notifications (Settings > Bar style)
     signal clockToggled(string what)          // right click on the time = 12 / 24 hour, middle click = seconds (shell.qml flips the setting)
@@ -228,6 +240,8 @@ PanelWindow {
     // a tap on a pill that opens the performance page: say where the pill is, so the page can grow out of it (shell.qml growFromPill)
     function statusTap(src) {
         if (dropOn) { pageDrop(1); return }
+        statsAt = src ? src.mapToItem(null, src.width / 2, 0).x + offX : offX + win.width / 2
+        reportBar()
         if (src && side === "top") {
             var tl = src.mapToItem(null, 0, 0)
             vizGeometry(tl.x, tl.y, src.width, src.height, notch.y + notch.crossOff + bt)
@@ -246,13 +260,15 @@ PanelWindow {
     function popFor(kind, item) {
         if (dropOn) { pageDrop(1); return }
         var c = item.mapToItem(null, item.width / 2, item.height / 2)
-        statusPopup(kind, vert ? c.y : c.x, statusEdge())
+        reportBar()
+        statusPopup(kind, vert ? c.y : c.x + offX, statusEdge())
     }
     // the pointer on / off one of those icons: the card opens (only that one thing) and closes again when the pointer goes elsewhere
     function hoverFor(kind, item, on) {
         if (dropOn) return
         var c = item.mapToItem(null, item.width / 2, item.height / 2)
-        statusHover(kind, vert ? c.y : c.x, statusEdge(), on)
+        reportBar()
+        statusHover(kind, vert ? c.y : c.x + offX, statusEdge(), on)
     }
     // the background-apps icon: on a rail the app list pops out beside the bar, level with the icon (Caelestia style); other bars open the
     // bottom-left box as before
@@ -270,6 +286,11 @@ PanelWindow {
     // ------------------------------------------------------------------ the bar
     Item {
         id: notch
+        // the status pop-up hangs from this shape: tell it every time the bar moves or changes size
+        onXChanged: win.reportBar()
+        onYChanged: win.reportBar()
+        onWidthChanged: win.reportBar()
+        onHeightChanged: win.reportBar()
 
         // "along" is the bar's direction (its length), "across" its thickness. The sizes below are the bar as drawn on a TOP edge (in `flat`).
         readonly property real bh: win.bt                                  // the bar's thickness
@@ -746,6 +767,8 @@ PanelWindow {
                             var tl = clkBox.mapToItem(null, 0, 0)
                             win.vizGeometry(tl.x, tl.y, clkBox.width, clkBox.height, notch.y + notch.crossOff + win.bt)
                         }
+                        win.clockAt = clkBox.mapToItem(null, clkBox.width / 2, 0).x + win.offX
+                        win.reportBar()
                         win.clockClicked()
                     }
                 }

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# load-overlay.sh start login|reload | step "text" | done
+# load-overlay.sh start login|reload | step "text" | done | fail
 # The loading bar shown while the island starts. It is its own small Quickshell, so it keeps moving while the island is busy.
 # Each load's length is saved (~/.cache/island/load-time-<kind>) and used to fill the bar next time; every load is also
 # written to ~/.cache/island/load-times.log, so a slow one can be looked at.
@@ -21,6 +21,12 @@ case "${1:-}" in
   step)
     [ -f "$run" ] || exit 0
     { head -n 3 "$run"; printf '%s\n' "${2:-Loading}"; } > "$run.tmp" && mv -f "$run.tmp" "$run"
+    ;;
+  fail)                               # the load did not work: say so for a moment, close, keep the time out of the history
+    [ -f "$run" ] || exit 0
+    "$0" step "Reload failed"
+    sleep 1.5
+    rm -f "$run"
     ;;
   done)
     [ -f "$run" ] || exit 0

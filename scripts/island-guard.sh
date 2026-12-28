@@ -9,7 +9,7 @@
 #
 # Only the QML and JS files are touched (the part that can stop the island loading); scripts/, settings and data stay as they are.
 set -u
-LOAD_ERR='is not a type|Type [A-Za-z0-9_]+ unavailable|unavailable$|failed to import|could not resolve|expected token|unexpected token|syntax error|Cannot load'
+LOAD_ERR='is not a type|Type [A-Za-z0-9_]+ unavailable|unavailable$|failed to import|could not resolve|expected token|unexpected token|syntax error|Cannot load|Failed to load configuration|Cannot assign to non-existent property'
 
 top_files() { find "$1" -maxdepth 1 -type f \( -name '*.qml' -o -name '*.js' -o -name qmldir \) 2>/dev/null; }
 

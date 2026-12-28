@@ -1,8 +1,10 @@
 import QtQuick
 import QtQuick.Layouts
+import QtQuick.Shapes
 import Quickshell
 import Quickshell.Io
 import Quickshell.Wayland
+import "Rubber.js" as Rubber
 
 // Resting the pointer on the Wi-Fi, Bluetooth or battery icon of ANY bar (island, notch, custom, rail) opens this small card next to the icon,
 // and it shows ONLY that one thing (no tabs, one look: the bar's own fill, roomy rows):
@@ -23,6 +25,20 @@ Scope {
     property bool autoPower: false
     property bool open: false
     property bool linger: false
+    // the bar this grows out of (CustomBar.barGeometry): { x, y, w, h, r, c } on screen. With a round-ended bar on top the pop-up is the bar itself
+    // growing downward: only as wide as the card (screenshot style: flush with the bar's end, a curved join on the open side), the content fading in as the sheet opens.
+    property var bar: null
+    property var cal                        // the Calendar scope (Calendar.qml), for kind "cal"
+    // for kind "perf" (PerfTab.qml)
+    property var gpu: ({ gpu: 0, state: "none" })
+    property var specs: ({})
+    property var disks: ({ disks: [] })
+    property string profileLabel: "Balanced"
+    property string autoNote: ""
+    function canHang(w) { return bar !== null && bar.r > 0 && bar.w >= w }
+    readonly property bool grow: side === "top" && bar !== null && bar.r > 0 && bar.w >= 320
+    // every size of the attached sheet comes from the bar as it is now, so another bar size just works
+    readonly property real sizeK: grow ? Math.max(0.85, Math.min(1.5, bar.h / 30)) : 1
     property string kind: "wifi"            // wifi | bt | battery
     property string side: "top"             // the bar's edge: top | bottom | left | right
     property real along: 0                  // where the icon is along that edge (x on a top / bottom bar, y on a left / right one), in screen px
@@ -33,6 +49,7 @@ Scope {
     signal setProfile(string p)
     signal setAuto()
 
+    property bool onSheet: false            // the pointer is anywhere on the sheet
     property bool pinned: false             // opened by a click (or a password prompt): stays until a click outside / Esc, not only while hovered
     // hover = true: the pointer rests on the icon (opens or swaps the card, never toggles it); hover = false: a click on the icon (pins it)
     function show(k, s, a, e, hover) {
@@ -48,17 +65,17 @@ Scope {
     function hide() { open = false; pinned = false }
     function hold() { closeT.stop() }       // the pointer is on the card
     function leave() { if (open && !pinned) closeT.restart() }       // the pointer left the icon or the card
-    Timer { id: closeT; interval: 260; onTriggered: { if (root.open && !root.pinned && root.askFor === "" && !root.wifiWorking) root.hide() } }
+    Timer { id: closeT; interval: 400; onTriggered: { if (root.open && !root.onSheet && !root.pinned && root.askFor === "" && !root.wifiWorking) root.hide() } }
     function refresh() {
         if (kind === "wifi") { wifiProc.running = true; wifiAgain.restart(); routeProc.running = true }
         else if (kind === "bt") { btProc.running = true; Quickshell.execDetached(["bash", Quickshell.shellPath("scripts/bt-set.sh"), "scan"]) }
-        else batProc.running = true
+        else if (kind === "bt" || kind === "battery") batProc.running = true
     }
     onOpenChanged: {
         if (open) { linger = true; lingerT.stop() }
-        else { linger = false; pinned = false; wifiLog = []; askFor = ""; routeLine = "" }
+        else { lingerT.restart(); onSheet = false; pinned = false; wifiLog = []; askFor = ""; routeLine = "" }
     }
-    Timer { id: lingerT; interval: 300; onTriggered: root.linger = false }
+    Timer { id: lingerT; interval: root.pal.dClose * 1.3 + 80; onTriggered: if (!root.open) root.linger = false }
 
     // ---- data
     property var wifi: ({ on: false, nets: [] })
@@ -125,13 +142,9 @@ Scope {
     readonly property var btItems: {
         var out = [], d = bt.devs || []
         var glyphs = { "audio": 0xF02CB, "input-keyboard": 0xF0313, "input-mouse": 0xF037D, "phone": 0xF011C, "input-gaming": 0xF0297 }
-        var hasPaired = false, hasFound = false
-        for (var k = 0; k < d.length; k++) { if (d[k].paired) hasPaired = true; else hasFound = true }
-        var h1 = false, h2 = false, batShown = false
+        var batShown = false
         for (var i = 0; i < d.length; i++) {
             var it = d[i]
-            if (hasFound && it.paired && !h1) { out.push({ section: "Paired" }); h1 = true }
-            else if (hasPaired && !it.paired && !h2) { out.push({ section: "Available Nearby" }); h2 = true }
             var ic = String(it.icon || ""), g = 0xF00AF
             for (var key in glyphs) if (ic.indexOf(key) === 0) g = glyphs[key]
             var sub = it.connected ? "Connected" + ((!batShown && root.btBattery >= 0) ? "  \u00b7  " + root.btBattery + "%" : "") : (it.paired ? "Paired" : "Ready to pair")
@@ -183,28 +196,96 @@ Scope {
                 id: catcher
                 anchors.fill: parent
                 focus: root.open
+
+                // where the sheet hangs: centred on the icon, kept inside the bar, and snapped to the bar's end when it is nearly there
+                readonly property real fillet: root.grow ? root.bar.r : 16       // the same curve as the bar's end
+                readonly property real sheetX: {
+                    if (!root.grow) return 0
+                    var lo = root.bar.x, hi = root.bar.x + root.bar.w - card.width, snap = root.bar.r + fillet
+                    var x = Math.max(lo, Math.min(hi, root.along - card.width / 2))
+                    if (hi - x < snap) return hi
+                    return x - lo < snap ? lo : x
+                }
+                readonly property bool flushL: root.grow && sheetX <= root.bar.x + 0.5
+                readonly property bool flushR: root.grow && sheetX + card.width >= root.bar.x + root.bar.w - 0.5
                 Keys.onEscapePressed: root.hide()
                 MouseArea { anchors.fill: parent; onClicked: root.hide() }
 
                 // The card is revealed downward from the bar's edge (top bars): a slot as wide as the card whose height grows, clipping the
                 // card, which sits a little above it so its top corners are hidden: a flat top joined to the bar and soft corners at the bottom.
+                // where the sheet meets an end of the bar, a small wedge squares that rounded corner so the edge runs straight down
+                Repeater {
+                    model: root.grow ? 2 : 0
+                    Shape {
+                        required property int index
+                        readonly property real r: root.bar ? root.bar.r : 0
+                        x: root.bar ? (index === 0 ? root.bar.x : root.bar.x + root.bar.w - r) : 0
+                        y: root.bar ? root.bar.y + root.bar.h - r : 0
+                        width: r; height: r
+                        visible: index === 0 ? catcher.flushL : catcher.flushR
+                        opacity: slot.t > 0.02 ? 1 : 0
+                        preferredRendererType: Shape.CurveRenderer
+                        ShapePath {
+                            fillColor: root.bar ? root.bar.c : "transparent"
+                            strokeColor: "transparent"
+                            // the wedge reaches 5 % into the bar's curve, so the two fills overlap and no hairline shows between them
+                            PathSvg { path: {
+                                var q = r * 0.95, d = r - q
+                                return index === 0
+                                    ? "M 0 0 L 0 " + r + " L " + r + " " + r + " L " + r + " " + q + " A " + q + " " + q + " 0 0 1 " + d + " 0 Z"
+                                    : "M " + r + " 0 L " + r + " " + r + " L 0 " + r + " L 0 " + q + " A " + q + " " + q + " 0 0 0 " + (r - d) + " 0 Z"
+                            } }
+                        }
+                    }
+                }
+
+                // the sheet under the bar: one stretchy outline (Rubber.js), not a box
+                Shape {
+                    anchors.fill: parent
+                    visible: root.grow
+                    preferredRendererType: Shape.CurveRenderer
+                    ShapePath {
+                        fillColor: root.bar ? root.bar.c : "transparent"
+                        strokeColor: "transparent"
+                        PathSvg { path: root.grow ? Rubber.path(catcher.sheetX, root.bar.y + root.bar.h - 0.5, card.width, slot.height, slot.t,
+                                                               root.bar.r, catcher.flushL, catcher.flushR) : "" }
+                    }
+                }
+
                 Item {
                     id: slot
                     readonly property bool attached: root.side === "top"
-                    property real t: root.open ? 1 : 0
-                    Behavior on t { NumberAnimation { duration: 360; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.05, 0.7, 0.1, 1, 1, 1] } }
+                    HoverHandler { onHoveredChanged: { root.onSheet = hovered; if (hovered) root.hold(); else root.leave() } }       // stay open on the sheet; close a moment after leaving it
+                    property bool shown: false          // false for the first frame, so the first opening animates too
+                    Component.onCompleted: Qt.callLater(function () { slot.shown = true })
+                    property real t: root.open && shown ? 1 : 0
+                    Behavior on t { NumberAnimation { duration: root.open ? root.pal.dSlow * 1.25 : root.pal.dClose * 1.3; easing.type: root.open ? Easing.OutBack : Easing.InOutCubic; easing.overshoot: 1.2 } }
+                    property real fullH: card.height             // eases when the list fills in
+                    Behavior on fullH { enabled: slot.shown; NumberAnimation { duration: root.pal.dMed; easing.type: Easing.BezierSpline; easing.bezierCurve: root.pal.curve } }
                     width: card.width
-                    height: attached ? card.height * t : card.height
+                    height: root.grow ? fullH * Math.max(0, t) : (attached ? card.height * t : card.height)
                     clip: attached
-                    x: card.slotX
-                    y: card.slotY
+                    x: root.grow ? catcher.sheetX : card.slotX
+                    y: root.grow ? root.bar.y + root.bar.h - 0.5 : card.slotY
                 Glass {
                     id: card
                     readonly property real gap: slot.attached ? 0 : 8
                     pal: root.pal                       // the same pane as the utilities box (Panel.qml): same glass, hairline, corners, shadow
                     readonly property bool compact: root.kind === "battery"      // the battery card is small: one number, one bar, four mode tiles
-                    width: compact ? 300 : 360
-                    height: body.implicitHeight + (compact ? 28 : 44)
+                    readonly property real pad: root.grow ? Math.max(14, Math.round(root.bar.r * 1.4)) : (compact ? 14 : 22)
+                    // as wide as the longest name needs (117 = the row's icon, gaps and tick)
+                    FontMetrics { id: fm; font.family: root.pal.uiFont; font.pixelSize: 14; font.weight: Font.Medium }
+                    readonly property real textW: {
+                        var list = root.kind === "wifi" ? root.wifiItems : root.btItems, w = 0
+                        for (var i = 0; i < list.length; i++) w = Math.max(w, fm.advanceWidth(String(list[i].title || "")))
+                        return Math.ceil(w)
+                    }
+                    readonly property real wanted: root.kind === "cal" ? 660 : root.kind === "perf" ? 720 : compact ? 300 * root.sizeK : Math.max(320 * root.sizeK, Math.min(480 * root.sizeK, textW + 117 + 2 * pad))
+                    width: root.grow ? Math.min(wanted, root.bar.w) : wanted
+                    Behavior on width { enabled: slot.shown; NumberAnimation { duration: root.pal.dMed; easing.type: Easing.BezierSpline; easing.bezierCurve: root.pal.curve } }
+                    // attached: a small gap under the bar (the bar itself is the top padding)
+                    readonly property real topPad: root.grow ? Math.round(pad * 0.4) : pad
+                    height: root.kind === "cal" ? 356 : root.kind === "perf" ? 316 : body.implicitHeight + topPad + pad
                     radius: compact ? 22 : 26
                     opacityBody: Math.min(0.97, root.pal.glassBar + 0.26)       // the bar's own fill, so card and bar read as one
                     jellyOn: false                      // the card has its own Jelly below, pinned to the side it opens from
@@ -221,24 +302,49 @@ Scope {
                     }
                     // grows out of the bar: the side it opens from sets where it scales from
                     transformOrigin: root.side === "top" ? Item.Top : root.side === "bottom" ? Item.Bottom : root.side === "left" ? Item.Left : Item.Right
-                    x: 0
-                    y: slot.attached ? -radius : 0
-                    opacity: slot.attached ? Math.min(1, slot.t * 1.8) : (root.open ? 1 : 0)
+                    flat: root.grow                     // Grow draws the surface itself (the sheet above), the card is only the content
+                    shadow: !root.grow
+                    y: root.grow ? (Math.min(1, slot.t) - 1) * 40 : (slot.attached ? -radius : 0)     // the content rides the weight
+                    opacity: root.grow ? Math.max(0, (slot.t - 0.35) / 0.65) : (slot.attached ? Math.min(1, slot.t * 1.8) : (root.open ? 1 : 0))
                     scale: slot.attached ? 1 : (root.open ? 1 : 0.94)
                     Behavior on opacity { NumberAnimation { duration: root.pal.dMed; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
                     Behavior on scale { NumberAnimation { duration: root.pal.dMed; easing.type: Easing.BezierSpline; easing.bezierCurve: root.pal.curve } }
                     MouseArea { anchors.fill: parent }          // clicks inside the card do not reach the catcher
-                    HoverHandler { onHoveredChanged: { if (hovered) root.hold(); else root.leave() } }       // on the card: stay open; off it: close after a moment
                     // squash and stretch while it grows out of the bar (Jelly.qml), pinned to the side it opens from
-                    Jelly { target: card; pal: root.pal; originX: root.side === "left" ? 0 : root.side === "right" ? 1 : 0.5; originY: root.side === "top" ? 0 : root.side === "bottom" ? 1 : 0.5 }
+                    Jelly { target: card; pal: root.pal; on: !root.grow; originX: root.side === "left" ? 0 : root.side === "right" ? 1 : 0.5; originY: root.side === "top" ? 0 : root.side === "bottom" ? 1 : 0.5 }
+
+                    // ---- the calendar (a click on the clock)
+                    Loader {
+                        anchors.fill: parent
+                        active: root.kind === "cal"
+                        sourceComponent: CalPage {
+                            pal: root.pal
+                            cal: root.cal
+                            onOpenFull: { root.hide(); root.cal.show() }
+                        }
+                    }
+
+                    // ---- the performance page (a click on CPU / RAM / temperature)
+                    Loader {
+                        anchors.centerIn: parent
+                        active: root.kind === "perf"
+                        sourceComponent: PerfTab {
+                            width: 704; height: 300
+                            pal: root.pal; stats: root.stats; net: root.net; gpu: root.gpu; specs: root.specs; disks: root.disks
+                            profile: root.profile; profileLabel: root.profileLabel; autoPower: root.autoPower; autoNote: root.autoNote
+                            sysmode: root.stats.sysmode || ""
+                            active: root.open
+                        }
+                    }
 
                     ColumnLayout {
                         id: body
-                        anchors { left: parent.left; right: parent.right; top: parent.top; margins: card.compact ? 14 : 22 }
+                        anchors { left: parent.left; right: parent.right; top: parent.top; margins: card.pad; topMargin: card.topPad }
                         spacing: 18
 
                         // ---- Wi-Fi and Bluetooth lists (CleanMenu.qml)
                         CleanMenu {
+                            plain: true
                             visible: root.kind === "wifi"
                             Layout.fillWidth: true
                             pal: root.pal
@@ -250,15 +356,12 @@ Scope {
                             items: root.wifiItems
                             maxHeight: 300
                             emptyText: "No networks in range"
-                            footer: "Network settings"
                             askFor: root.askFor
                             log: root.wifiLog
                             logBusy: root.wifiWorking
                             logTitle: root.wifiLogSsid
                             onLogDismissed: root.wifiLog = []
                             onPowerToggled: { root.toggleWifi(); root.later("wifi", 1500) }
-                            onRescanClicked: wifiProc.running = true
-                            onFooterClicked: { Quickshell.execDetached(["nm-connection-editor"]); root.hide() }
                             onPicked: i => root.pickWifi(i)
                             onPasswordSubmitted: pw => { if (root.wifiWorking) return; root.connectWifi(root.askFor, pw); root.askFor = "" }
                             onAskCancelled: root.askFor = ""
@@ -272,6 +375,7 @@ Scope {
                             color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: 12
                         }
                         CleanMenu {
+                            plain: true
                             visible: root.kind === "bt"
                             Layout.fillWidth: true
                             pal: root.pal
@@ -283,10 +387,7 @@ Scope {
                             items: root.btItems
                             maxHeight: 300
                             emptyText: root.bt.scanning ? "Searching for devices..." : (root.bt.on ? "No devices found" : "Bluetooth is off")
-                            footer: "Bluetooth settings"
                             onPowerToggled: { root.toggleBt(); root.later("bt", 1500) }
-                            onRescanClicked: { Quickshell.execDetached(["bash", Quickshell.shellPath("scripts/bt-set.sh"), "scan"]); btProc.running = true; root.later("bt", 1500) }
-                            onFooterClicked: { Quickshell.execDetached(["blueman-manager"]); root.hide() }
                             onPicked: i => root.pickBt(i)
                         }
 

@@ -46,7 +46,7 @@ ShellRoot {
     }
     function finish() {
         if (finished) return
-        finished = true; progress = 1; step = "Ready"; quitT.start()
+        finished = true; progress = 1; if (step !== "Reload failed") step = "Ready"; quitT.start()
     }
     Timer {
         interval: 100; repeat: true; running: !root.finished; triggeredOnStart: true
@@ -56,7 +56,8 @@ ShellRoot {
             var f = root.elapsed / (root.expected > 0 ? root.expected : 20000)
             if (!root.finished) root.progress = Math.min(0.95, f)
             // the island never answered (a load error): do not stay on the screen
-            if (root.elapsed > 90000) Qt.quit()
+            var limit = root.expected > 0 ? Math.min(90000, Math.max(30000, root.expected * 3)) : 90000
+            if (root.elapsed > limit) Qt.quit()
         }
     }
     Timer { id: quitT; interval: 800; onTriggered: Qt.quit() }

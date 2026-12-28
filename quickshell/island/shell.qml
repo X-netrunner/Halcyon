@@ -146,7 +146,7 @@ ShellRoot {
     // ~/.local/state/island tell them: bg-refresh (normal | relaxed | slow | auto) and stats-fast (1 while the performance page or the
     // bar's CPU / RAM / TEMP hover row can be on screen: stats.sh then keeps its normal pace). The scripts wait on a pipe in
     // $XDG_RUNTIME_DIR and writing the flags pokes that pipe, so a change shows within a second instead of after a slow wait.
-    readonly property bool perfShown: page === "perf" || railPages.which === "perf"      // the performance page: on the island, or beside a rail
+    readonly property bool perfShown: page === "perf" || railPages.which === "perf" || (statusPop.open && statusPop.kind === "perf")      // the performance page: on the island, or beside a rail
     readonly property bool statsFast: perfShown || hoverAction === "stats"
     onStatsFastChanged: syncRefresh()
     function syncRefresh() {
@@ -753,6 +753,13 @@ ShellRoot {
         command: ["bash", "-c", "\"$0/load-overlay.sh\" start reload; bash \"$0/reload.sh\"; \"$0/load-overlay.sh\" step 'Loading the island'", Quickshell.env("HOME") + "/.config/Halcyon/scripts"]
         onExited: Quickshell.reload(false)
     }
+    // a reload that fails leaves THIS copy of the island running and the new one never says "done": close the overlay from here
+    Connections {
+        target: Quickshell
+        function onReloadFailed(errorString) {
+            Quickshell.execDetached(["bash", Quickshell.env("HOME") + "/.config/Halcyon/scripts/load-overlay.sh", "fail"])
+        }
+    }
     // the loading overlay (scripts/load-overlay.sh) closes once the island is up and has had a moment to draw
     Timer { id: loadDone; interval: 400; onTriggered: Quickshell.execDetached(["bash", Quickshell.env("HOME") + "/.config/Halcyon/scripts/load-overlay.sh", "done"]) }
     // ---- volume / brightness / keyboard-light bar: slides up from the bottom edge on every change (Osd.qml)
@@ -1038,6 +1045,12 @@ ShellRoot {
     // the pointer on (or a click on) the Wi-Fi / Bluetooth / battery icon of any bar: that one card, next to the icon
     StatusPop {
         id: statusPop
+        cal: calendar
+        gpu: root.gpu
+        specs: root.specs
+        disks: root.disks
+        profileLabel: root.profileLabel
+        autoNote: root.autoNote
         pal: pal
         net: root.net
         stats: root.stats
@@ -4162,20 +4175,27 @@ ShellRoot {
             frameT: root.frameT
             Component.onCompleted: root.notchBodyW = bodyWidth
             onBodyWidthChanged: root.notchBodyW = bodyWidth
-            showStats: root.hoverAction === "stats" && root.notchHovered
+            showStats: root.hoverAction === "stats" && (root.notchHovered || statusPop.open)
             pageOpen: root.page !== "home" && !root.vizMode
             seedOpen: railPages.open
             onWorkspaceClicked: n => root.hypr("hl.dsp.focus({ workspace = " + n + " })")
             onWorkspaceScrolled: d => Quickshell.execDetached(["bash", Quickshell.env("HOME") + "/.config/Halcyon/scripts/ws-nav.sh", d > 0 ? "wheel-up" : "wheel-down"])
             onSpecialClicked: name => root.toggleSpecial(name)
             onStatusClicked: {
+                if (!root.dropOn && side === "top" && statusPop.canHang(720)) { root.popStatus("perf", "top", statsAt, statusEdge()); return }
                 if (root.dropOn) root.dropShow("util")
                 else {
                     if (root.page !== "perf") root.growFromPill("perf")
                     root.page = (root.page === "perf" ? "home" : "perf")
                 }
             }
-            onClockClicked: root.clockClicked()
+            onClockClicked: {
+                // a round-ended top bar: the calendar drops from the bar like the other pop-ups; any other bar: the calendar page as before
+                if (side === "top" && statusPop.canHang(660) && root.opt.calOn !== false && root.opt.calClock !== false) {
+                    calendar.refresh()
+                    root.popStatus("cal", "top", clockAt, statusEdge())
+                } else root.clockClicked()
+            }
             onClockToggled: what => root.setSetting(what === "seconds" ? "opt:clockSeconds" : "clock24", what === "seconds" ? !root.opt.clockSeconds : !root.clock24)
             onBgClicked: appsWin.togglePin(9000)
             onBgPopup: (along, edge) => root.popBg(side, along, edge)
@@ -4183,6 +4203,8 @@ ShellRoot {
             onLogoClicked: root.toggleLauncher()
             onPowerClicked: powerMenu.toggle()
             onStatusPopup: (kind, along, edge) => root.popStatus(kind, side, along, edge)
+            Component.onDestruction: statusPop.bar = null       // another bar style must not inherit this bar's shape
+            onBarGeometry: (x, y, w, h, r, c) => statusPop.bar = ({ x: x, y: y, w: w, h: h, r: r, c: c })
             onStatusHover: (kind, along, edge, on) => root.hoverStatus(kind, side, along, edge, on)
             onPageDrop: dir => root.drop(dir)
             onPageStep: dir => { if (!rail) root.go(dir) }
