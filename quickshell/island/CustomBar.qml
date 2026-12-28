@@ -124,6 +124,7 @@ PanelWindow {
     readonly property string btMode: opt.notchBtMode || "connected"
     readonly property bool btShown: net.bt === "on" && (btMode === "on" || (btMode === "connected" && (net.btdev || "") !== ""))
     readonly property string wifiLook: opt.notchWifiStyle || "bars"
+    readonly property bool solidIcons: lay.icons !== "classic"
     readonly property bool spacious: opt.notchSpacing === "spacious"
     readonly property var sp: BL.resolve(lay, barH, spacious)
     // a typed gap is used everywhere; otherwise each zone keeps its own automatic one
@@ -310,9 +311,18 @@ PanelWindow {
         }
         readonly property real sideW: Math.max(leftZone.along, rightZone.along)
         readonly property real centerW: midBox.along
+        // the clock stays in the middle of the screen: how far the middle place moves for that
+        readonly property real shift: {
+            if (!win.lay.centerClock) return 0
+            var at = midZone.middleOf("clock")
+            return at < 0 ? 0 : midBox.along / 2 - at
+        }
+        // where the three places start (and, on a split bar, how far each capsule was slid)
+        readonly property var at: BL.zonePos(win.vert ? height : width, e + win.padX + win.zonePad, leftZone.along, midBox.along, rightZone.along,
+                                             shift, win.splitRail ? win.lay.off : null, 2 * (6 + win.zonePad) + 4)
         // With nothing in the middle there is nothing to centre: the bar is left + one gap + right (it was twice the longer side: a hole between the clock and the status icons).
         readonly property real bodyW: (win.rail || centerW > 0)
-            ? sideW * 2 + centerW + (sideW > 0 ? (centerW > 0 ? win.groupGap * 2 : win.groupGap) : 0) + win.padX * 2
+            ? sideW * 2 + centerW + Math.abs(shift) * 2 + (sideW > 0 ? (centerW > 0 ? win.groupGap * 2 : win.groupGap) : 0) + win.padX * 2
             : leftZone.along + rightZone.along + ((leftZone.along > 0 && rightZone.along > 0) ? win.groupGap : 0) + win.padX * 2
         // a notch / island is as long as its content; a rail is as long as the edge (inside the border)
         property real alongLen: win.rail ? Math.max(0, winLen - 2 * win.frameT - (win.floatRail ? 2 * win.edgeM : 0)) : bodyW + e * 2
@@ -915,7 +925,16 @@ PanelWindow {
                         MouseArea { id: nlStsMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: win.numLockClicked() }
                     }
                     // Wi-Fi: the strength shows in the symbol itself; cable for ethernet; crossed out while it is off
+                    Item {
+                        visible: win.solidIcons && !win.net.eth
+                        width: win.vert ? notch.bh : solidWifi.width
+                        height: win.vert ? stsCol.px + 2 : notch.bh
+                        SolidWifi { id: solidWifi; anchors.centerIn: parent; size: stsCol.px; tint: win.ac; on: stsCol.wifiUp; signal: stsCol.sig }
+                        TapHandler { onTapped: win.popFor("wifi", parent) }
+                        HoverHandler { onHoveredChanged: win.hoverFor("wifi", parent, hovered) }
+                    }
                     InkIcon {
+                        visible: !win.solidIcons || win.net.eth === true
                         width: win.vert ? notch.bh : inkW
                         height: win.vert ? stsCol.px + 2 : notch.bh
                         glyph: String.fromCodePoint(win.net.eth ? 0xF0200
@@ -928,8 +947,16 @@ PanelWindow {
                         HoverHandler { onHoveredChanged: win.hoverFor("wifi", parent, hovered) }
                     }
                     // Bluetooth (only while it is on; lit while a device is connected)
+                    Item {
+                        visible: win.stackBt && win.solidIcons
+                        width: win.vert ? notch.bh : solidBt.width
+                        height: win.vert ? stsCol.px + 2 : notch.bh
+                        SolidBt { id: solidBt; anchors.centerIn: parent; size: stsCol.px; tint: win.ac; on: win.net.bt === "on"; linked: (win.net.btdev || "") !== "" }
+                        TapHandler { onTapped: win.popFor("bt", parent) }
+                        HoverHandler { onHoveredChanged: win.hoverFor("bt", parent, hovered) }
+                    }
                     InkIcon {
-                        visible: win.stackBt
+                        visible: win.stackBt && !win.solidIcons
                         width: win.vert ? notch.bh : inkW
                         height: win.vert ? stsCol.px + 2 : notch.bh
                         glyph: String.fromCodePoint((win.net.btdev || "") !== "" ? 0xF00B1 : (win.net.bt === "on" ? 0xF00AF : 0xF00B2))
@@ -948,6 +975,7 @@ PanelWindow {
                         height: win.vert ? stBatIco.height : notch.bh
                         BatteryIcon {
                             id: stBatIco
+                            solid: win.solidIcons
                             x: win.vert ? Math.round((stBat.width - width) / 2) : 0
                             y: Math.round((stBat.height - height) / 2)
                             size: stsCol.px
@@ -989,6 +1017,7 @@ PanelWindow {
                     pal: win.pal
                     net: win.net
                     look: win.wifiLook
+                    solid: win.solidIcons
                     tint: win.ac
                     offTint: Qt.alpha(win.ac, 0.3)
                     size: win.icoH
@@ -1005,8 +1034,10 @@ PanelWindow {
                 implicitWidth: win.vert ? notch.bh : aLen
                 implicitHeight: win.vert ? aLen : notch.bh
                 clip: true
+                SolidBt { visible: win.solidIcons; anchors.centerIn: parent; size: win.icoH; tint: win.ac; on: true; linked: (win.net.btdev || "") !== "" }
                 Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                     id: btText
+                    opacity: win.solidIcons ? 0 : 1
                     anchors.centerIn: parent
                     text: String.fromCodePoint(0xF00AF)
                     color: (win.net.btdev || "") !== "" ? win.ac : Qt.alpha(win.ac, 0.45)
@@ -1028,6 +1059,7 @@ PanelWindow {
                 implicitHeight: win.vert ? (has ? batIco.height + (win.showBatPct ? pctText.implicitHeight + 2 : 0) : 0) : notch.bh
                 BatteryIcon {
                     id: batIco
+                    solid: win.solidIcons
                     x: win.vert ? Math.round((notch.bh - width) / 2) : 0
                     y: win.vert ? 0 : Math.round((notch.bh - height) / 2)
                     size: win.icoH
@@ -1325,16 +1357,16 @@ PanelWindow {
             spacing: win.zoneGap
             model: win.lay.left
             delegate: slotDelegate
-            x: win.vert ? notch.crossOff : notch.e + win.padX + win.zonePad
-            y: win.vert ? notch.e + win.padX + win.zonePad : notch.crossOff
+            x: win.vert ? notch.crossOff : notch.at.left
+            y: win.vert ? notch.at.left : notch.crossOff
         }
         Item {
             id: midBox
             readonly property real along: midZone.along + (liveStats.visible ? (midZone.along > 0 ? win.midGap : 0) + liveStats.along : 0)
             width: win.vert ? win.bt : along
             height: win.vert ? along : win.bt
-            x: win.vert ? notch.crossOff : Math.round(notch.width / 2 - width / 2)
-            y: win.vert ? Math.round(notch.height / 2 - height / 2) : notch.crossOff
+            x: win.vert ? notch.crossOff : notch.at.center
+            y: win.vert ? notch.at.center : notch.crossOff
             opacity: win.seedHidden ? 0 : 1
             Behavior on opacity { SequentialAnimation { PauseAnimation { duration: win.seedHidden ? 0 : Math.round(win.pal.dClose * 0.65) } NumberAnimation { duration: 160; easing.type: Easing.OutCubic } } }
             BarFlow {
@@ -1372,8 +1404,8 @@ PanelWindow {
             spacing: win.rightGap
             model: win.lay.right
             delegate: slotDelegate
-            x: win.vert ? notch.crossOff : notch.width - notch.e - win.padX - win.zonePad - width
-            y: win.vert ? notch.height - notch.e - win.padX - win.zonePad - height : notch.crossOff
+            x: win.vert ? notch.crossOff : notch.at.right
+            y: win.vert ? notch.at.right : notch.crossOff
         }
     }
 

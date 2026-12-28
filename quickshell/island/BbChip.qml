@@ -3,7 +3,7 @@ import "BarLayout.js" as BL
 
 // Part of the bar builder window (BarBuilderWindow.qml). `bb` is that window.
 // One tile of the "ready to place" row: the element as it will look on the bar (the real component, sample data), no words.
-// Click it, then click a spot on the grid; or drag it there. It can be placed as often as you like. Its name shows while the pointer rests on it.
+// Click it, then click a spot on the grid; or drag it there; or double-click to have it put where it usually goes. It can be placed as often as you like. Its name shows while the pointer rests on it.
 Rectangle {
     required property var bb
     id: ch
@@ -55,7 +55,8 @@ Rectangle {
         onReleased: m => { if (bb.dragId === ch.wid && bb.dragFrom === "tray") bb.dropDrag() }
         onCanceled: bb.cancelDrag()
         onClicked: m => { if (!dragged) bb.armed = (bb.armed === ch.wid ? "" : ch.wid) }
-        onEntered: if (bb.dragId === "") bb.hint = BL.nameOf(ch.wid) + ": " + BL.hintOf(ch.wid)
+        onDoubleClicked: bb.addSmart(ch.wid)        // straight to where it usually goes
+        onEntered: if (bb.dragId === "") bb.hint = BL.nameOf(ch.wid) + ": " + BL.hintOf(ch.wid) + "  ·  double-click to add"
         onExited: if (bb.dragId === "") bb.hint = ""
     }
 }

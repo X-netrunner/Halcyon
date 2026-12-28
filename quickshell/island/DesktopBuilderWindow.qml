@@ -444,6 +444,13 @@ Item {
                 value: root.num("deskBlur", 0)
                 onPicked: v => root.putLive("deskBlur", v)
             }
+            NbSlider {
+                Layout.fillWidth: true
+                visible: root.wallOn
+                pal: root.pal; label: "Breathing"; from: 0; to: 100; unit: " %"; zeroText: "Off"
+                value: root.num("deskBreathe", 40)
+                onPicked: v => root.putLive("deskBreathe", v)
+            }
             ChipRow {
                 drop: true
                 Layout.fillWidth: true

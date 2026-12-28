@@ -32,5 +32,23 @@ run_off performance no;  check "still performance: the old profile and Auto come
 run_off power-saver no;  check "user picked Battery saver meanwhile: nothing is touched" "" "$(paste -sd'|' "$log")"
 run_off balanced no;     check "user picked Balanced meanwhile: nothing is touched" "" "$(paste -sd'|' "$log")"
 run_off performance yes; check "user turned Auto on meanwhile: nothing is touched" "" "$(paste -sd'|' "$log")"
+# ---- on battery: Gaming mode stops at Balanced unless the user chose Performance himself
+ps="$tmp/ps"; mkdir -p "$ps/BAT0"; export HALCYON_POWER_SUPPLY="$ps" HALCYON_GAMEMODE_POLL=0.2
+gm() { HOME="$tmp/home" PATH="$tmp/bin:$PATH" bash "$here/scripts/gamemode.sh" "$1" >/dev/null 2>&1; }
+start() {   # start PROFILE AUTO(yes|no) BATTERY_STATUS
+  rm -f "$state" "$tmp/auto-running" "$tmp/home/.local/state/island/power-pick"; sleep 0.4
+  echo "$1" > "$tmp/current"; [ "$2" = yes ] && : > "$tmp/auto-running"; echo "$3" > "$ps/BAT0/status"; : > "$log"
+  gm on; rm -f "$tmp/auto-running"
+}
+now() { cat "$tmp/current"; }
+start balanced yes Discharging;    check "battery: Gaming mode stays at balanced" balanced "$(now)"
+: > "$log"; gm off;                check "battery: Gaming mode off gives Auto back" "set balanced|start power-manager" "$(paste -sd'|' "$log")"
+start performance no Discharging;  check "battery: user's own performance stays" performance "$(now)"; gm off
+start performance yes Discharging; check "battery: Auto's performance is capped" balanced "$(now)"; gm off
+start balanced no Charging;        check "charger: performance" performance "$(now)"
+echo Discharging > "$ps/BAT0/status"; sleep 1; check "unplugged mid-game: balanced" balanced "$(now)"
+echo Charging > "$ps/BAT0/status";    sleep 1; check "plugged back: performance" performance "$(now)"
+mkdir -p "$tmp/home/.local/state/island"; echo "performance $(date +%s)" > "$tmp/home/.local/state/island/power-pick"
+echo Discharging > "$ps/BAT0/status"; sleep 1; check "unplugged after picking performance: kept" performance "$(now)"; gm off
 rm -f "$state"
 [ "$fails" -eq 0 ] && echo "gamemode-power: all passed" || exit 1

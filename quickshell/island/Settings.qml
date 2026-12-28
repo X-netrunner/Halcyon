@@ -2293,6 +2293,8 @@ Scope {
                 onClosed: root.builderOpen = false
                 onTabPicked: k => root.switchBuilder(k)
                 onEdited: l => root.setting("opt:barLayout", l)
+                slots: root.get("opt:barSlots")
+                onSlotsEdited: s => root.setting("opt:barSlots", s)
                 frameOn: root.get("opt:frame") === true
                 frameW: root.get("opt:frameW") !== undefined ? Number(root.get("opt:frameW")) : 12
                 frameR: root.get("opt:frameR") !== undefined ? Number(root.get("opt:frameR")) : 22

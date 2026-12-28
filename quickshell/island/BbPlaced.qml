@@ -70,7 +70,9 @@ Item {
         cursorShape: bb.dragId !== "" ? Qt.ClosedHandCursor : Qt.OpenHandCursor
         property real sx: 0
         property real sy: 0
-        onPressed: m => { bb.menuOpen = ""; var p = mapToItem(bb, m.x, m.y); sx = p.x; sy = p.y }
+        // the wheel gives the element more or less room, one grid step a notch
+        onWheel: w => { if (bb.dragId === "" && w.angleDelta.y !== 0) bb.grow(sl.wid, w.angleDelta.y > 0 ? 1 : -1) }
+        onPressed: m => { bb.forceActiveFocus(); bb.menuOpen = ""; var p = mapToItem(bb, m.x, m.y); sx = p.x; sy = p.y }
         onPositionChanged: m => {
             if (!pressed || !(pressedButtons & Qt.LeftButton)) return
             var p = mapToItem(bb, m.x, m.y)

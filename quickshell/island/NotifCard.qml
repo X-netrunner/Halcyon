@@ -42,9 +42,11 @@ Item {
     property real grow: 0                // 0 = folded shut, 1 = open
     readonly property real fullH: content.implicitHeight + 42 + layerH
     property bool fromRight: true   // the side of the screen the popups sit on: with the border around the screen they slide out of it
-    property string cornerJoin: ""    // "t" / "b": this card is the one in the screen corner, flush with the top / bottom border too
-    readonly property real hideY: cornerJoin === "t" ? -(fullH + (pal ? pal.frameT : 0) + 30) : (cornerJoin === "b" ? (fullH + (pal ? pal.frameT : 0) + 30) : 0)
-    readonly property real hideX: (fromRight ? 1 : -1) * (width + (pal ? pal.frameT : 0) + 30)
+    property bool fromBottom: false
+    // with the border the card does not slide in by itself: the border stretches out (Notifs.qml) and the card rides that weight
+    readonly property bool rubber: !!pal && pal.frameOn === true
+    readonly property bool moving: enter.running || exit.running || collapse.running
+    opacity: rubber ? Math.max(0, Math.min(1, (grow - 0.35) / 0.65)) : 1
 
     readonly property bool critical: notif ? notif.urgency === NotificationUrgency.Critical : false
     readonly property int dur: critical ? critSecs * 1000
@@ -106,22 +108,20 @@ Item {
     // arriving: slides in on a long soft landing (fast start, no bounce) while the box opens to make room
     ParallelAnimation {
         id: enter
-        NumberAnimation { target: bubble; property: "x"; from: card.pal.frameOn ? card.hideX : 36; to: 0; duration: card.pal.dSlow; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.05, 0.7, 0.1, 1, 1, 1] }
-        NumberAnimation { target: bubble; property: "y"; from: card.pal.frameOn ? card.hideY : 0; to: 0; duration: card.pal.dSlow; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.05, 0.7, 0.1, 1, 1, 1] }
-        NumberAnimation { target: bubble; property: "opacity"; from: card.pal.frameOn ? 1 : 0; to: 1; duration: card.pal.dMed; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] }
-        NumberAnimation { target: card; property: "grow"; from: 0; to: 1; duration: card.pal.dSlow; easing.type: Easing.BezierSpline; easing.bezierCurve: card.pal.curve }
+        NumberAnimation { target: bubble; property: "x"; from: card.rubber ? 0 : 36; to: 0; duration: card.pal.dSlow; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.05, 0.7, 0.1, 1, 1, 1] }
+        NumberAnimation { target: bubble; property: "opacity"; from: card.rubber ? 1 : 0; to: 1; duration: card.pal.dMed; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] }
+        NumberAnimation { target: card; property: "grow"; from: 0; to: 1; duration: card.rubber ? card.pal.dSlow * 1.25 : card.pal.dSlow; easing.type: card.rubber ? Easing.OutBack : Easing.BezierSpline; easing.overshoot: 1.2; easing.bezierCurve: card.pal.curve }
     }
     // leaving: slides out on an accelerating curve; the card folds shut a moment later, so the ones below glide up and the box shrinks
     // smoothly (it is one rounded box, so its corners stay round the whole time)
     SequentialAnimation {
         id: exit
         ParallelAnimation {
-            NumberAnimation { target: bubble; property: "x"; to: card.pal.frameOn ? card.hideX : 36; duration: card.pal.dMed + 60; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.3, 0, 0.8, 0.15, 1, 1] }
-            NumberAnimation { target: bubble; property: "y"; to: card.pal.frameOn ? card.hideY : 0; duration: card.pal.dMed + 60; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.3, 0, 0.8, 0.15, 1, 1] }
-            NumberAnimation { target: bubble; property: "opacity"; to: card.pal.frameOn ? 1 : 0; duration: card.pal.dMed; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] }
+            NumberAnimation { target: bubble; property: "x"; to: card.rubber ? 0 : 36; duration: card.pal.dMed + 60; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.3, 0, 0.8, 0.15, 1, 1] }
+            NumberAnimation { target: bubble; property: "opacity"; to: card.rubber ? 1 : 0; duration: card.pal.dMed; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] }
             SequentialAnimation {
-                PauseAnimation { duration: Math.round(card.pal.dMed * 0.35) }
-                NumberAnimation { target: card; property: "grow"; to: 0; duration: card.pal.dSlow; easing.type: Easing.BezierSpline; easing.bezierCurve: card.pal.curveClose }
+                PauseAnimation { duration: card.rubber ? 0 : Math.round(card.pal.dMed * 0.35) }
+                NumberAnimation { target: card; property: "grow"; to: 0; duration: card.rubber ? card.pal.dClose * 1.3 : card.pal.dSlow; easing.type: card.rubber ? Easing.InOutCubic : Easing.BezierSpline; easing.bezierCurve: card.pal.curveClose }
             }
         }
         ScriptAction { script: card.finish() }
@@ -146,14 +146,14 @@ Item {
 
     Item {
         id: bubble
-        transform: Translate { x: card.swipeX }
+        transform: Translate { x: card.swipeX; y: card.rubber ? (card.fromBottom ? -1 : 1) * (Math.min(1, card.grow) - 1) * 40 : 0 }
         width: card.width
         height: card.fullH
 
         HoverHandler { id: hov }
 
         // stretches a little while the card slides in or out and while its height grows (Jelly.qml)
-        Jelly { target: bubble; pal: card.pal; originX: 0.5; originY: 0.5; followTranslate: false }
+        Jelly { target: bubble; pal: card.pal; on: !card.rubber; originX: 0.5; originY: 0.5; followTranslate: false }
 
         DragHandler {
             target: null

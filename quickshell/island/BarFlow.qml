@@ -12,6 +12,13 @@ Item {
     property Component delegate: null
 
     readonly property real along: vert ? col.height : row.width
+    // where the middle of the first element with this id is, along the flow (-1 = not here)
+    function middleOf(id) {
+        var ch = (vert ? col : row).children
+        for (var i = 0; i < ch.length; i++)
+            if (ch[i].eid === id && ch[i].visible) return vert ? ch[i].y + ch[i].height / 2 : ch[i].x + ch[i].width / 2
+        return -1
+    }
     implicitWidth: vert ? col.width : row.width
     implicitHeight: vert ? col.height : row.height
 

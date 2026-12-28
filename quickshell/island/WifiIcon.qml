@@ -11,6 +11,8 @@ Item {
     property color tint: pal.accent       // colour when connected (lit parts)
     property color offTint: Qt.alpha(pal.muted, 0.5)
     property int size: 14                 // height of the icon in px
+    property bool solid: false            // the "symbol" look drawn as a filled fan (SolidWifi.qml) instead of the font glyph
+    readonly property bool fan: solid && look === "symbol" && !wired
 
     readonly property bool wired: net.eth === true
     readonly property bool up: net.wifi === "on" && (net.ssid || "") !== ""
@@ -22,18 +24,19 @@ Item {
     readonly property int gap: Math.max(2, Math.round(size * 0.14))
     readonly property int dot: Math.max(3, Math.round(size * 0.3))
 
-    implicitWidth: glyphMode ? glyph.implicitWidth : (look === "bars" ? 4 * bw + 3 * gap : 4 * dot + 3 * gap)
+    implicitWidth: fan ? solidFan.width : glyphMode ? glyph.implicitWidth : (look === "bars" ? 4 * bw + 3 * gap : 4 * dot + 3 * gap)
     implicitHeight: size
 
     Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
         id: glyph
-        visible: root.glyphMode
+        visible: root.glyphMode && !root.fan
         anchors.centerIn: parent
         text: String.fromCodePoint(root.wired ? 0xF0200 : 0xF0928)
         color: (root.up || root.wired) ? root.tint : root.offTint
         font.family: root.pal.font
         font.pixelSize: root.size
     }
+    SolidWifi { id: solidFan; visible: root.fan; anchors.centerIn: parent; size: root.size; tint: root.tint; on: root.up; signal: root.sig }
     Repeater {
         model: (!root.glyphMode && root.look === "bars") ? 4 : 0
         delegate: Rectangle {

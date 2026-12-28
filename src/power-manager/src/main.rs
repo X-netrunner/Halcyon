@@ -73,7 +73,7 @@ enum PowerMode {
     ACPerformance,
     Idle,
     Gaming,
-    /// Gamemoded says a game runs, but the charger is out and Gaming mode was not asked for by hand: balanced, not performance.
+    /// A game (or Gaming mode) with the charger out: balanced, not performance.
     GamingBattery,
     Thermal,
     /// On battery and low (or critical): the saver profile and the low refresh rate, whatever else is going on.
@@ -1586,9 +1586,9 @@ impl Daemon {
         if gaming {
             self.idle_streak = 0;
             self.perf_hold = 0;
-            // Gaming mode switched on by hand = performance, as asked. A game that only gamemoded noticed gets performance
-            // on the charger and a balanced profile on battery (power-saver would make it unplayable, performance drains it).
-            return if game == Some(GameSrc::Flag) || ac {
+            // Performance only on the charger. On battery a game gets balanced, however it was noticed: Auto never picks
+            // performance on battery (the user can pick it himself, which stops Auto).
+            return if ac {
                 PowerMode::Gaming
             } else {
                 PowerMode::GamingBattery

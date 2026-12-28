@@ -14,6 +14,7 @@ Item {
     property color fillColor: tint
     property color boltColor: "white"
     property real size: 14
+    property bool solid: false            // a filled capsule (no outline): the empty part is a faint version of the same shape
 
     readonly property real bh: Math.max(10, Math.round(size * 0.78 / 2) * 2)    // body height (even: both edges land on whole pixels)
     readonly property real bw: Math.round(bh * 1.95)                          // body width
@@ -35,8 +36,8 @@ Item {
         height: b.bh
         radius: b.bh * 0.34
         antialiasing: true
-        color: "transparent"
-        border.width: b.ring
+        color: b.solid ? Qt.alpha(b.tint, 0.3) : "transparent"
+        border.width: b.solid ? 0 : b.ring
         border.color: Qt.alpha(b.tint, 0.62)
     }
     // nub
@@ -51,7 +52,7 @@ Item {
     }
     // fill
     Rectangle {
-        readonly property real inset: b.ring + b.gap
+        readonly property real inset: b.solid ? 0 : b.ring + b.gap
         x: inset
         y: inset
         height: b.bh - inset * 2

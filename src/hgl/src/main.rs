@@ -134,6 +134,7 @@ fn main() {
         return;
     };
     let rest = &raw[1..];
+    store::migrate_games();
     let res: Result<i32, String> = match cmd.as_str() {
         "list" | "ls" => cmd_list(rest),
         "show" => cmd_show(rest),

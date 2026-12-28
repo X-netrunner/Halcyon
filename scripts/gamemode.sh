@@ -40,6 +40,70 @@ ollama_unload() {
 }
 dnd_was_on() { grep -q '"dnd": *true' "$HOME/.local/state/island/settings.json" 2>/dev/null; }
 
+# Is a charger in? (the battery's own status first: a USB-C port can say online=1 with no charger behind it)
+PS="${HALCYON_POWER_SUPPLY:-/sys/class/power_supply}"
+PICK="$HOME/.local/state/island/power-pick"
+on_ac() {
+  local st f
+  st=$(cat "$PS"/BAT*/status 2>/dev/null | head -n1)
+  case "$st" in
+    Charging) return 0 ;;
+    Discharging) return 1 ;;
+  esac
+  for f in "$PS"/*/online; do
+    [ "$(cat "${f%/online}/type" 2>/dev/null)" = Mains ] && [ "$(cat "$f" 2>/dev/null)" = 1 ] && return 0
+  done
+  [ -z "$st" ]     # no battery at all: a desktop
+}
+
+# did the user pick Performance by hand (island) at or after time $1?
+picked_perf_since() {
+  local p t
+  read -r p t < "$PICK" 2>/dev/null || return 1
+  [ "$p" = performance ] && [ "${t:-0}" -ge "$1" ] 2>/dev/null
+}
+
+# CPU / fan / GPU at full speed. Only on the charger, or when the user chose Performance himself.
+boost() {
+  timeout 4 powerprofilesctl set performance 2>/dev/null
+  [ -n "$1" ] && asusctl profile set Performance >/dev/null 2>&1
+  timeout 6 sudo -n /usr/local/bin/halcyon-tune game-on 2>/dev/null || return 1
+  [ -n "$2" ] && timeout 4 nvidia-settings -a '[gpu:0]/GPUPowerMizerMode=1' >/dev/null 2>&1
+  return 0
+}
+
+# hand the hardware back and stop at Balanced. halcyon-tune first: it restores what it saved, which may say performance.
+cap() {
+  timeout 6 sudo -n /usr/local/bin/halcyon-tune game-off 2>/dev/null
+  [ -n "$2" ] && timeout 4 nvidia-settings -a "[gpu:0]/GPUPowerMizerMode=$2" >/dev/null 2>&1
+  [ -n "$1" ] && asusctl profile set Balanced >/dev/null 2>&1
+  timeout 4 powerprofilesctl set balanced 2>/dev/null
+}
+
+# runs beside Gaming mode: the charger going out drops to Balanced, coming back restores full speed
+watch_power() {   # watch_power SINCE WAS_AC ASUS NVPM
+  local since=$1 was=$2 now
+  while sleep "${HALCYON_GAMEMODE_POLL:-5}"; do
+    grep -qx "since=$since" "$STATE" 2>/dev/null || return 0     # Gaming mode ended (or restarted)
+    now=no; on_ac && now=yes
+    [ "$now" = "$was" ] && continue
+    was=$now
+    systemctl --user is-active --quiet power-manager.service && continue       # Auto is in charge
+    if [ "$now" = no ]; then
+      picked_perf_since "$since" && continue                                   # his own choice stays
+      [ "$(powerprofilesctl get 2>/dev/null)" = performance ] && cap "$3" "$4"
+    else
+      # only from Balanced (what cap set): a Battery saver picked meanwhile stays
+      [ "$(powerprofilesctl get 2>/dev/null)" = balanced ] && ! picked_lower_since "$since" && boost "$3" "$4"
+    fi
+  done
+}
+picked_lower_since() {
+  local p t
+  read -r p t < "$PICK" 2>/dev/null || return 1
+  [ "$p" != performance ] && [ "${t:-0}" -ge "$1" ] 2>/dev/null
+}
+
 on() {
   # /dev/shm is writable by every local user: a symlink or a file owned by someone else is not our state, so refuse it
   if [ -L "$STATE" ] || { [ -e "$STATE" ] && [ ! -O "$STATE" ]; }; then
@@ -77,21 +141,15 @@ on() {
     done
   fi
 
-  # Check if laptop is running on AC or Battery
-  # (the battery's own status first: a USB-C port can say online=1 with no charger behind it)
-  ac_on=no
-  bat_st=$(cat /sys/class/power_supply/BAT*/status 2>/dev/null | head -n1)
-  case "$bat_st" in
-    Charging) ac_on=yes ;;
-    Discharging) ac_on=no ;;
-    *) for f in /sys/class/power_supply/*/online; do
-         case "$(cat "$(dirname "$f")/type" 2>/dev/null)" in Mains) [ "$(cat "$f" 2>/dev/null)" = 1 ] && ac_on=yes ;; esac
-       done
-       [ -z "$bat_st" ] && ac_on=yes ;;
-  esac
+  ac_on=no; on_ac && ac_on=yes
+  # on battery, Performance is used only if the user had already chosen it himself (Auto's own pick does not count)
+  full=$ac_on
+  [ "$auto" = no ] && [ "$prof" = performance ] && full=yes
+  since=$(date +%s)
 
   (umask 077; {
     echo "profile=$prof"
+    echo "since=$since"
     echo "auto=$auto"
     echo "caf=$caf"
     echo "dnd=$dnd"
@@ -102,20 +160,13 @@ on() {
     echo "throttled_pids=$throttled_pids"
   } > "$STATE")
 
-  # 1. Power Manager & Power Profile -> Performance (Standard ACPI across all laptops: HP, ASUS, Lenovo, Dell)
+  # 1-4. Power profile, vendor fan, CPU governor / GPU clocks / Wi-Fi power save (halcyon-tune), NVIDIA.
   timeout 4 systemctl --user stop power-manager.service 2>/dev/null
-  timeout 4 powerprofilesctl set performance 2>/dev/null
-
-  # 2. Hardware Vendor Fan / Thermal Boost (e.g. ASUS Overboost to prevent thermal throttling)
-  if [ -n "$asus_prof" ]; then
-    asusctl profile set Performance >/dev/null 2>&1 || true
+  if [ "$full" = yes ]; then
+    boost "$asus_prof" "$nvpm" || tune_failed=1
+  else
+    cap "$asus_prof" "$nvpm"
   fi
-
-  # 3. CPU governor / EPP / turbo, GPU clocks, swappiness, Wi-Fi power save (root part: halcyon-tune)
-  timeout 6 sudo -n /usr/local/bin/halcyon-tune game-on 2>/dev/null || tune_failed=1
-
-  # 4. NVIDIA: prefer maximum performance
-  [ -n "$nvpm" ] && timeout 4 nvidia-settings -a '[gpu:0]/GPUPowerMizerMode=1' >/dev/null 2>&1
 
   # 5. Feral GameMode daemon (per-game renice / ioprio / GPU hints)
   systemctl --user start gamemoded.service >/dev/null 2>&1
@@ -143,8 +194,11 @@ on() {
   # 10. Ollama: free VRAM holding models
   ( ollama_unload & )
 
-  if [ "$ac_on" = no ]; then
-    note "On (Battery): High performance active. Plug in AC power for full hardware wattage."
+  ( watch_power "$since" "$ac_on" "$asus_prof" "$nvpm" ) >/dev/null 2>&1 </dev/null &
+  disown 2>/dev/null
+
+  if [ "$full" = no ]; then
+    note "On (battery): staying on Balanced. Pick Performance yourself if you want full speed."
   elif [ -n "$tune_failed" ]; then
     note "On (Visuals & scheduling): Run install.sh again for root CPU/GPU boost."
   else
@@ -155,11 +209,12 @@ on() {
 off() {
   [ -f "$STATE" ] || return 0
   # read the saved values; never `source` this file: /dev/shm is writable by every local user
-  profile=balanced; auto=no; caf=no; dnd=no; stopped=""; nvpm=""; gmd=yes; asus_prof=""; throttled_pids=""
+  profile=balanced; auto=no; caf=no; dnd=no; stopped=""; nvpm=""; gmd=yes; asus_prof=""; throttled_pids=""; since=0
   while IFS='=' read -r k v; do
     case "$k" in
       profile) case "$v" in power-saver|balanced|performance) profile=$v ;; esac ;;
       auto) [ "$v" = yes ] && auto=yes ;;
+      since) [[ $v =~ ^[0-9]+$ ]] && since=$v ;;
       caf) [ "$v" = yes ] && caf=yes ;;
       dnd) [ "$v" = yes ] && dnd=yes ;;
       stopped) for u in $v; do [[ $u =~ ^[A-Za-z0-9@:._-]+$ ]] && stopped+="$u "; done ;;     # unit names only
@@ -181,8 +236,12 @@ off() {
   # Auto is not running), the profile from before is put back. If the user picked something else while Gaming mode was on (Battery
   # saver, Balanced, or Auto), that choice is theirs and nothing here touches it.
   now_prof=$(powerprofilesctl get 2>/dev/null || echo "")
+  timeout 6 sudo -n /usr/local/bin/halcyon-tune game-off 2>/dev/null
   mgr_now=no; systemctl --user is-active --quiet power-manager.service && mgr_now=yes
-  if [ "$mgr_now" = no ] && { [ "$now_prof" = performance ] || [ -z "$now_prof" ]; }; then
+  if ! on_ac && [ "$profile" = performance ] && { [ "$auto" = yes ] || ! picked_perf_since 0; }; then profile=balanced; fi
+  capped=no     # Balanced because Gaming mode was on battery, not because the user picked it
+  [ "$now_prof" = balanced ] && ! on_ac && ! picked_lower_since "$since" && capped=yes
+  if [ "$mgr_now" = no ] && { [ "$now_prof" = performance ] || [ -z "$now_prof" ] || [ "$capped" = yes ]; }; then
     # Restore vendor fan/profile
     if [ -n "$asus_prof" ] && command -v asusctl >/dev/null 2>&1; then
       asusctl profile set "${asus_prof:-Balanced}" >/dev/null 2>&1 || true
@@ -196,8 +255,6 @@ off() {
     renice 0 -p "$pid" >/dev/null 2>&1 || true
   done
 
-  # Restore CPU / GPU / Wi-Fi settings
-  timeout 6 sudo -n /usr/local/bin/halcyon-tune game-off 2>/dev/null
   [ -n "$nvpm" ] && timeout 4 nvidia-settings -a "[gpu:0]/GPUPowerMizerMode=$nvpm" >/dev/null 2>&1
 
   # Caffeine and DND: only switch off what Gaming mode switched on

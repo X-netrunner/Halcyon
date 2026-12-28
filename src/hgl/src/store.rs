@@ -1,4 +1,4 @@
-//! The library on disk: one `key=value` file per game in ~/.config/Halcyon/games/<id>.conf, plus hgl.conf for global options.
+//! The library on disk: one `key=value` file per game in ~/.local/share/Halcyon/games/<id>.conf, plus ~/.config/Halcyon/hgl.conf for global options.
 
 use crate::util::*;
 use std::fs;
@@ -152,8 +152,22 @@ impl Game {
         if !valid_id(&self.id) {
             return Err(format!("not a valid game id: {}", self.id));
         }
-        atomic_write(&Game::path(&self.id), &self.serialize())
+        let path = Game::path(&self.id);
+        let mut g = self.clone();
+        // a game added (again) after the library was lost gets its time back from the session history
+        if !path.exists() && g.playtime == 0 {
+            g.restore_time();
+        }
+        atomic_write(&path, &g.serialize())
             .map_err(|e| format!("cannot write {}: {e}", Game::path(&self.id).display()))
+    }
+
+    /// Raise play time / last played to what `sessions.log` (one line per finished session) adds up to.
+    fn restore_time(&mut self) {
+        let log = fs::read_to_string(state_dir().join("sessions.log")).unwrap_or_default();
+        let (secs, last) = history(&log, &self.id);
+        self.playtime = self.playtime.max(secs);
+        self.last_played = self.last_played.max(last);
     }
 
     pub fn remove(id: &str) -> Result<(), String> {
@@ -238,6 +252,46 @@ pub fn games_root(cfg: &Conf) -> PathBuf {
     match cfg.get("games_dir").map(expand_home) {
         Some(p) if p.is_absolute() => p,
         _ => home().join("Games").join("Halcyon"),
+    }
+}
+
+/// (seconds played, last session's end) of one game in `sessions.log`: `end<TAB>id<TAB>123s<TAB>...`
+fn history(log: &str, id: &str) -> (u64, u64) {
+    log.lines().fold((0, 0), |(total, last), line| {
+        let mut f = line.split('\t');
+        let end = f.next().and_then(|v| v.parse::<u64>().ok());
+        let same = f.next() == Some(id);
+        let secs = f.next().and_then(|v| v.strip_suffix('s')).and_then(|v| v.parse::<u64>().ok());
+        match (end, same, secs) {
+            (Some(end), true, Some(secs)) => (total + secs, last.max(end)),
+            _ => (total, last),
+        }
+    })
+}
+
+/// Move games saved by an older Halcyon (~/.config/Halcyon/games) to `games_dir`. The old file is kept as `.conf.moved`.
+pub fn migrate_games() {
+    let Ok(rd) = fs::read_dir(config_dir().join("games")) else {
+        return;
+    };
+    for old in rd.flatten().map(|e| e.path()) {
+        if old.extension().is_none_or(|x| x != "conf") {
+            continue;
+        }
+        let Some(id) = old.file_stem().and_then(|s| s.to_str()).filter(|s| valid_id(s)) else {
+            continue;
+        };
+        let Ok(text) = fs::read_to_string(&old) else {
+            continue;
+        };
+        let was = Game::parse(id, &text);
+        let mut g = Game::load(id).unwrap_or_else(|_| was.clone());
+        g.playtime = g.playtime.max(was.playtime);
+        g.last_played = g.last_played.max(was.last_played);
+        g.restore_time();
+        if g.save().is_ok() {
+            let _ = fs::rename(&old, old.with_extension("conf.moved"));
+        }
     }
 }
 
@@ -339,6 +393,13 @@ impl Conf {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn history_adds_up_one_games_sessions() {
+        let log = "100\thades\t60s\texit=0\n200\tother\t999s\texit=0\njunk\n300\thades\t40s\texit=-\n";
+        assert_eq!(history(log, "hades"), (100, 300));
+        assert_eq!(history(log, "none"), (0, 0));
+    }
 
     #[test]
     fn roundtrip() {

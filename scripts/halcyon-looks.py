@@ -63,7 +63,7 @@ IMG_EXT = (".jpg", ".jpeg", ".png", ".webp", ".bmp", ".gif", ".avif")
 PARTS = {
     "wallpaper": {
         "top": [],
-        "opt": ["deskBg", "deskBlur", "deskWall", "deskLive", "deskLivePick", "deskLiveWord", "deskStars", "deskCoverPause",
+        "opt": ["deskBg", "deskBlur", "deskBreathe", "deskWall", "deskLive", "deskLivePick", "deskLiveWord", "deskStars", "deskCoverPause",
                 "widgetDim", "widgetDimAmt", "widgetHalo", "widgetReadability", "wpSource", "wpCat", "wpQuery", "wpEvery",
                 "wpBootNew"],
         "hy": [],

@@ -349,7 +349,7 @@ printf '[]' >"$T/epic-installed.json"
 ok "uninstalled in legendary: leaves the library" bash -c "'$HGL' import epic | grep -q '1 no longer' && ! '$HGL' list | grep -q epic-hades2game"
 ok "epic install: base path, Windows, then the game is in the library" bash -c "'$HGL' epic install Hades2Game >/dev/null && grep -q 'install Hades2Game --base-path .*Games/Halcyon/Epic --platform Windows -y' '$T/legendary.log' && '$HGL' list | grep -q epic-hades2game"
 no "epic install refuses an odd app name" "$HGL" epic install "x;rm -rf"
-printf 'name=Fortnite\nsource=epic\nappid=Fortnite\nexe=%s\n' "$T/epic/Hades2Game/Bin/Game.exe" >"$HOME/.config/Halcyon/games/epic-fortnite.conf"
+printf 'name=Fortnite\nsource=epic\nappid=Fortnite\nexe=%s\n' "$T/epic/Hades2Game/Bin/Game.exe" >"$HOME/.local/share/Halcyon/games/epic-fortnite.conf"
 ok "known warning shows up in the list" bash -c "'$HGL' list --json | python3 -c 'import sys,json; d={g[\"id\"]:g for g in json.load(sys.stdin)}; assert \"Linux\" in d[\"epic-fortnite\"][\"known\"] and d[\"epic-hades2game\"][\"known\"]==\"\", d'"
 ok "hgl fixes prints the warning" bash -c "'$HGL' fixes epic-fortnite | grep -q Linux"
 "$HGL" remove epic-fortnite >/dev/null
@@ -428,6 +428,14 @@ echo "--- class and suggestions"
 ok "class --json names a class A-D" bash -c "'$HGL' class --json | python3 -c 'import sys,json; d=json.load(sys.stdin); assert d[\"class\"] in \"ABCD\" and isinstance(d[\"gpus\"], list)'"
 ok "suggest --json has changes and in-game settings" bash -c "'$HGL' suggest hades-ii --json | python3 -c 'import sys,json; d=json.load(sys.stdin); assert d[\"inGame\"] and \"changes\" in d and d[\"applied\"] is False'"
 ok "suggest --apply leaves nothing more to change" bash -c "'$HGL' suggest hades-ii --apply >/dev/null && '$HGL' suggest hades-ii --json | python3 -c 'import sys,json; assert json.load(sys.stdin)[\"changes\"] == []'"
+echo "--- play time survives a new install"
+mkdir -p "$HOME/.config/Halcyon/games" "$HOME/.local/state/Halcyon/hgl"
+printf 'name=Old Game\nsource=exe\nplaytime=500\n' >"$HOME/.config/Halcyon/games/old-game.conf"
+printf '100\told-game\t900s\texit=0\n' >>"$HOME/.local/state/Halcyon/hgl/sessions.log"
+"$HGL" list >/dev/null
+ok "old library moved, time rebuilt from the history" grep -qx 'playtime=900' "$HOME/.local/share/Halcyon/games/old-game.conf"
+rm -rf "$HOME/.config/Halcyon/games"
+ok "still there without the Halcyon folder's copy" bash -c "'$HGL' list | grep -q 'Old Game'"
 echo
 if [ "$fail" = 0 ]; then echo "hgl: all tests passed"; else echo "hgl: FAILURES"; fi
 exit "$fail"

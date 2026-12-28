@@ -2,6 +2,7 @@ import QtQuick
 import QtQuick.Layouts
 import QtQuick.Shapes
 import "BarLayout.js" as BL
+import "BarSmart.js" as BS
 
 // The bar builder window (Settings > Bar style > Bar builder > "Open the bar builder"). A dimmed overlay with one card on it, pick and place:
 //
@@ -12,6 +13,7 @@ import "BarLayout.js" as BL
 //   Menus        Style, Edge, Rail look (rails only) and Special workspaces: four drop-down menus in one row.
 //   Ready        every element as an icon of how it will look on the bar. Click one, then click a spot on the grid, or drag it there.
 //                An element can be placed more than once (two clocks, ...).
+//   Toolbar      undo / redo, tidy, balance, the command list ("/" or Ctrl+K) and what the health check found (BarSmart.js).
 //   Fine-tune    on the right, inside the window: spacing numbers, balance, screen border. The header button shows / hides it.
 // Every change is saved and shown on the real bar and in the preview at once. Nothing runs while the window is closed.
 Item {
@@ -32,6 +34,8 @@ Item {
     property bool breathe: true          // the icons of things that are going on breathe (Settings > Bar behaviour > Breathing bar icons)
     property bool movingStars: true      // the few stars flying over the card (Settings > Look > Moving stars); the constellations are not drawn here
     signal edited(var layout)
+    property var slots: null                   // opt.barSlots: the three layouts saved by hand
+    signal slotsEdited(var slots)
     // Border around the screen (ScreenFrame.qml): the on / off switch, thickness and inner corner radius live here now
     property bool frameOn: false
     property int frameW: 12
@@ -46,7 +50,21 @@ Item {
     property string resId: ""                  // the instance key whose room is being pulled ("" = none)
     property real resPad: 0                    // its room per side, snapped to the grid
     property real resStart: 0
-    readonly property var cur: resId !== "" ? BL.setRoom(baseCur, resId, resPad) : baseCur
+    property string offZone: ""                // the capsule being slid in the preview ("" = none)
+    property real offVal: 0
+    readonly property var cur: resId !== "" ? BL.setRoom(baseCur, resId, resPad) : offZone !== "" ? BL.setOff(baseCur, offZone, offVal) : baseCur
+    readonly property bool solidIcons: cur.icons !== "classic"
+    function endSlide(commit) {
+        var z = offZone, v = offVal
+        if (z === "") return
+        if (commit && v !== baseCur.off[z]) edited(BL.setOff(baseCur, z, v))
+        offZone = ""
+    }
+    function toggleSplit() {
+        if (BL.isSplit(cur)) apply(BL.join(cur), "Joined back into one bar")
+        else apply(BL.split(cur), "Split into capsules  ·  drag one in the preview to move it")
+    }
+    function autoFit() { apply(BS.autoFit(cur, smartCtx()), "Clock centred and the sides fitted around it", "Already fitted") }
     property string fineSec: ""                // the section whose side panel is open: bar | spacing | balance | element | border
     readonly property bool fineOpen: fineSec !== ""
     onSelChanged: if (sel !== "") fineSec = "element"
@@ -101,7 +119,7 @@ Item {
     // the picture is drawn bigger or smaller to fit the card; every number you read or type is in real screen pixels
     readonly property real zoom: Math.max(0.6, Math.min(1.7, (stage.width - 48) / Math.max(1, barBody.width)))
     // the upright bar is drawn to fit the height of the stage
-    readonly property real zoomV: Math.max(0.5, Math.min(1.4, (stage.height - 44) / Math.max(1, vBody.height)))
+    readonly property real zoomV: Math.max(0.3, Math.min(1.4, (stage.height - 44) / Math.max(1, vBody.height)))
 
     // Special workspaces "Over workspaces": the real bar shows them on top of the workspaces only while one is open. The preview plays that:
     // every 5 s the workspaces step back (slowly, ~0.9 s) and the special ones come forward, then they swap again.
@@ -139,6 +157,124 @@ Item {
     readonly property var tip: BL.bestMove(cur, widthOf, gapL, gapR, 6)
 
     function px(v) { return Math.round(v) + " px" }
+
+    // ---------------------------------------------------------------- undo / redo
+    // Every change lands in `layout` (from here or from the Settings rows), so the history just watches what is saved.
+    property var undoStack: []
+    property var redoStack: []
+    property string lastJson: ""
+    property bool rewinding: false
+    onBaseCurChanged: {
+        var j = JSON.stringify(baseCur)
+        if (j === lastJson) return
+        if (open && lastJson !== "" && !rewinding) { undoStack = undoStack.concat([lastJson]).slice(-60); redoStack = [] }
+        lastJson = j
+    }
+    function resetHistory() { undoStack = []; redoStack = []; lastJson = JSON.stringify(baseCur) }
+    function rewind(back) {
+        var from = back ? undoStack : redoStack
+        if (!from.length || dragId !== "" || resId !== "") return
+        var target = from[from.length - 1], now = lastJson
+        if (back) { undoStack = from.slice(0, -1); redoStack = redoStack.concat([now]) }
+        else { redoStack = from.slice(0, -1); undoStack = undoStack.concat([now]) }
+        rewinding = true
+        lastJson = target
+        edited(JSON.parse(target))
+        rewinding = false
+        say(back ? "Undone" : "Redone")
+    }
+
+    // ---------------------------------------------------------------- the smart part (BarSmart.js)
+    function smartCtx() { return { widthOf: widthOf, screen: vert ? root.height : root.width, barH: barH, spacious: spacious } }
+    readonly property var issues: (open && meas.ready && root.width > 0 && root.height > 0) ? BS.health(cur, smartCtx()) : []
+    readonly property int problems: issues.filter(function (e) { return e.level !== "tip" }).length
+    property string flash: ""
+    Timer { id: flashT; interval: 2600; onTriggered: root.flash = "" }
+    function say(t) { flash = t; flashT.restart() }
+    // one door for everything the smart tools do: save it, and say what happened (or that there was nothing to do)
+    function apply(l, done, nothing) {
+        if (BS.same(l, baseCur)) { say(nothing || "Nothing to change"); return false }
+        edited(l)
+        say(done)
+        return true
+    }
+    function tidyUp() { apply(BS.tidy(cur), "Sorted into the usual order", "Already tidy") }
+    function balanceUp() { apply(BS.balance(cur, smartCtx()), "Sides balanced", "No move would make the sides more even") }
+    function fixAll() { apply(BS.fixAll(cur, smartCtx()), "Problems fixed", "No problems to fix") }
+    function addSmart(id) {
+        var k = BL.newKey(cur, id)
+        armed = ""; hoverZone = ""
+        if (apply(BS.addSmart(cur, id), BL.nameOf(id) + " added")) selId = k
+    }
+    function takeOff(key) { apply(BL.remove(cur, key), BL.nameOf(key) + " taken off  ·  Ctrl+Z brings it back") }
+    function saveSlot(i) {
+        var a = [0, 1, 2].map(function (n) { return slots && slots[n] ? slots[n] : null })
+        a[i] = BL.copy(baseCur)
+        slotsEdited(a)
+        say("Saved to slot " + (i + 1))
+    }
+    function loadSlot(i) {
+        if (!slots || !slots[i]) { say("Slot " + (i + 1) + " is empty"); return }
+        apply(BL.normalize(slots[i]), "Slot " + (i + 1) + " loaded", "Slot " + (i + 1) + " is what you have now")
+    }
+    function copyCode() { clip.text = BS.encode(baseCur); clip.selectAll(); clip.copy(); say("Layout code copied") }
+    function pasteCode() {
+        clip.text = ""; clip.paste()
+        var l = BS.decode(clip.text)
+        if (l) apply(l, "Layout pasted", "That is the layout you already have")
+        else say("The clipboard has no layout code. Copy one first.")
+    }
+    TextInput { id: clip; visible: false }
+
+    // ---------------------------------------------------------------- the command list
+    readonly property var commands: {
+        if (!palette.shown) return []
+        var out = []
+        var cmd = function (title, words, run) { out.push({ title: title, words: words, run: run }) }
+        BL.catalog.forEach(function (c) { cmd("Add " + c.name, c.hint + " " + c.id, function () { root.addSmart(c.id) }) })
+        BL.keys(root.cur).forEach(function (k) { cmd("Take off " + BL.nameOf(k), "remove delete " + BL.baseOf(k), function () { root.takeOff(k) }) })
+        cmd("Auto fit: clock in the middle", "center smart visualizer", root.autoFit)
+        cmd(BL.isSplit(root.cur) ? "Join into one bar" : "Split into capsules", "separate island move", root.toggleSplit)
+        cmd(root.solidIcons ? "Use classic icons" : "Use solid icons", "wifi battery bluetooth style", function () { root.apply(BL.setFlag(root.cur, "icons", root.solidIcons ? "classic" : "solid"), "Icons changed") })
+        cmd("Ask your local model", "ai llm ollama", function () { root.fineSec = "ai" })
+        cmd("Tidy the order", "sort arrange auto smart", root.tidyUp)
+        cmd("Balance the sides", "even symmetry center", root.balanceUp)
+        cmd("Fix problems", "health check doctor", root.fixAll)
+        cmd("Undo", "back", function () { root.rewind(true) })
+        cmd("Redo", "forward", function () { root.rewind(false) })
+        BS.presets.forEach(function (p) { cmd("Use the " + p.name + " layout", "preset " + p.hint, function () { root.apply(BS.applyPreset(root.cur, p.id), p.name + " layout applied") }) })
+        ;[0, 1, 2].forEach(function (i) {
+            cmd("Save to slot " + (i + 1), "keep store mine", function () { root.saveSlot(i) })
+            cmd("Load slot " + (i + 1), "restore mine", function () { root.loadSlot(i) })
+        })
+        cmd("Copy layout code", "share export", root.copyCode)
+        cmd("Paste layout code", "import", root.pasteCode)
+        ;[["notch", "Notch"], ["island", "Island"], ["rail", "Rail"]].forEach(function (s) { cmd("Style: " + s[1], "shape look", function () { root.apply(BL.setShape(root.cur, s[0]), s[1] + " style") }) })
+        BL.sides.forEach(function (s) { cmd("Move bar to the " + s + " edge", "side position", function () { root.apply(BL.setSide(root.cur, s), "Bar on the " + s) }) })
+        return out
+    }
+
+    // ---------------------------------------------------------------- the picked element, from the keyboard
+    function nudge(d) {
+        for (var z = 0; z < BL.zones.length; z++) {
+            var zn = BL.zones[z], a = cur[zn], i = a.indexOf(sel)
+            if (i < 0) continue
+            var j = i + d
+            if (j >= 0 && j < a.length) edited(BL.step(cur, zn, i, d))
+            else edited(BL.hop(cur, zn, i, d))
+            return
+        }
+    }
+    function cycle(d) {
+        var k = BL.keys(cur)
+        if (!k.length) return
+        var i = k.indexOf(sel)
+        selId = k[i < 0 ? (d > 0 ? 0 : k.length - 1) : (i + d + k.length) % k.length]
+    }
+    function grow(key, d) {
+        var v = BL.snapPad(BL.roomOf(cur, key) + d * BL.padStep, BL.roomMax(key))
+        if (v !== BL.roomOf(cur, key)) edited(BL.setRoom(cur, key, v))
+    }
     // what the sizes would be if the element in the hand were dropped here
     function dropText() {
         if (hoverZone === "tray") return dragFrom === "tray" ? "" : "Take " + BL.nameOf(dragId) + " off the bar"
@@ -282,10 +418,28 @@ Item {
     visible: opacity > 0.01
     focus: open
     Behavior on opacity { NumberAnimation { duration: root.pal.dMed; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
-    onOpenChanged: { if (open) Qt.callLater(function () { root.forceActiveFocus() }); else { endDrag(); endResize(false); selId = ""; armed = ""; menuOpen = "" } }
-    Component.onCompleted: if (open) Qt.callLater(function () { root.forceActiveFocus() })
+    onOpenChanged: { if (open) { resetHistory(); Qt.callLater(function () { root.forceActiveFocus() }) } else { endDrag(); endResize(false); selId = ""; armed = ""; menuOpen = ""; flash = ""; palette.close() } }
+    Component.onCompleted: if (open) { resetHistory(); Qt.callLater(function () { root.forceActiveFocus() }) }
 
     Keys.onPressed: function (e) {
+        var ctrl = e.modifiers & Qt.ControlModifier, shift = e.modifiers & Qt.ShiftModifier
+        var back = vert ? Qt.Key_Up : Qt.Key_Left, fwd = vert ? Qt.Key_Down : Qt.Key_Right
+        var used = true
+        // a number box passes on the keys it cannot use (an arrow at the end of its text): those are not meant for the element
+        var f = root.Window.activeFocusItem
+        var typing = !!f && f.cursorPosition !== undefined
+        if (typing && e.key !== Qt.Key_Escape) return
+        if (e.key === Qt.Key_Slash || (ctrl && e.key === Qt.Key_K)) palette.open()
+        else if (ctrl && e.key === Qt.Key_Z) rewind(!shift)
+        else if (ctrl && e.key === Qt.Key_Y) rewind(false)
+        else if (dragId !== "" || resId !== "") used = false
+        else if (e.key === Qt.Key_Tab || e.key === Qt.Key_Backtab) cycle(e.key === Qt.Key_Backtab || shift ? -1 : 1)
+        else if (sel === "") used = false
+        else if (e.key === Qt.Key_Delete || e.key === Qt.Key_Backspace) takeOff(sel)
+        else if (ctrl && e.key === Qt.Key_D) addSmart(BL.baseOf(sel))
+        else if (e.key === back || e.key === fwd) { if (shift) grow(sel, e.key === fwd ? 1 : -1); else nudge(e.key === fwd ? 1 : -1) }
+        else used = false
+        if (used) { e.accepted = true; return }
         if (e.key === Qt.Key_Escape) {
             if (root.menuOpen !== "") root.menuOpen = ""
             else if (root.resId !== "") root.endResize(false)
@@ -499,7 +653,7 @@ Item {
                 anchors.verticalCenter: parent.verticalCenter
                 spacing: root.stackGap
                 Repeater {
-                    model: [0xF0313, 0xF0928, 0xF00B1]
+                    model: root.solidIcons ? [0xF0313] : [0xF0313, 0xF0928, 0xF00B1]
                     delegate: Item {
                         required property int index
                         required property var modelData
@@ -515,9 +669,18 @@ Item {
                     }
                 }
                 Item {
+                    visible: root.solidIcons; width: stkWifi.width; height: root.barH
+                    SolidWifi { id: stkWifi; anchors.centerIn: parent; size: root.stackPx; tint: root.pal.accent; on: true; signal: 80 }
+                }
+                Item {
+                    visible: root.solidIcons; width: stkBtS.width; height: root.barH
+                    SolidBt { id: stkBtS; anchors.centerIn: parent; size: root.stackPx; tint: root.pal.accent; on: true; linked: true }
+                }
+                Item {
                     width: stkBat.width; height: root.barH
                     BatteryIcon {
                         id: stkBat
+                        solid: root.solidIcons
                         anchors.centerIn: parent
                         size: root.stackPx
                         level: 72
@@ -552,7 +715,7 @@ Item {
         Item {
             height: root.barH
             implicitWidth: wf.width
-            WifiIcon { id: wf; anchors.centerIn: parent; pal: root.pal; net: root.fakeNet; look: root.wifiLook; tint: root.pal.accent; offTint: Qt.alpha(root.pal.accent, 0.3); size: root.icoH }
+            WifiIcon { solid: root.solidIcons; id: wf; anchors.centerIn: parent; pal: root.pal; net: root.fakeNet; look: root.wifiLook; tint: root.pal.accent; offTint: Qt.alpha(root.pal.accent, 0.3); size: root.icoH }
         }
     }
     Component { id: mBluetooth
@@ -568,7 +731,7 @@ Item {
             height: root.barH
             implicitWidth: batIco.width + (root.showBatPct ? pctT.implicitWidth + 5 : 0)
             // the real bar's battery: the horizontal pill with its small terminal and the level drawn inside it (here 72 %)
-            BatteryIcon {
+            BatteryIcon { solid: root.solidIcons;
                 id: batIco
                 y: Math.round((root.barH - height) / 2)
                 size: root.icoH
@@ -671,6 +834,9 @@ Item {
     Row {
         id: meas
         visible: false
+        // true once every element has been made, so the health check never measures a half-built list
+        property bool ready: false
+        Timer { interval: 60; running: root.open; onTriggered: meas.ready = true; onRunningChanged: if (!root.open) meas.ready = false }
         Repeater { model: root.open ? BL.catalog : []; delegate: BbMock { bb: root; required property var modelData; wid: modelData.id } }
     }
 
@@ -748,7 +914,8 @@ Item {
                             anchors.bottom: parent.bottom
                             anchors.bottomMargin: 12
                             items: [{ k: "bar", t: "Bar", g: 0xF1513 }, { k: "spacing", t: "Spacing", g: 0xF062E }, { k: "balance", t: "Balance", g: 0xF0379 },
-                                    { k: "element", t: "Element", g: 0xF0415 }, { k: "border", t: "Border", g: 0xF03D8 }]
+                                    { k: "element", t: "Element", g: 0xF0415 }, { k: "border", t: "Border", g: 0xF03D8 },
+                                    { k: "check", t: root.issues.length ? "Check " + root.issues.length : "Check", g: root.problems ? 0xF0026 : 0xF05E0 }, { k: "layouts", t: "Layouts", g: 0xF056E }, { k: "ai", t: "Ask AI", g: 0xF06A9 }]
                             current: root.fineSec
                             onPicked: k => root.fineSec = (root.fineSec === k ? "" : k)
                         }
@@ -784,7 +951,8 @@ Item {
                                 scale: root.zoom
                                 readonly property real sideW: Math.max(root.minZone, rowL.width, rowR.width)
                                 readonly property real midW: Math.max(root.minZone, rowC.width)
-                                width: sideW * 2 + midW + root.sp.clear * 2 + root.sp.edge * 2 + root.earR * 2 + root.zonePad * 2
+                                readonly property real shift: BL.pinShift(root.cur, root.widthOf, root.gapC)
+                                width: sideW * 2 + midW + Math.abs(shift) * 2 + root.sp.clear * 2 + root.sp.edge * 2 + root.earR * 2 + root.zonePad * 2
                                 height: root.barH
 
                                 // the body: flared corners hanging from the edge (Notch), a rounded pill (Island) or a strip along the edge (Rail)
@@ -867,7 +1035,7 @@ Item {
                                 // middle: always centred on the screen
                                 Item {
                                     id: zoneC
-                                    x: Math.round(barBody.width / 2 - width / 2)
+                                    x: Math.round(barBody.width / 2 - width / 2 + barBody.shift)
                                     width: Math.max(root.minZone, rowC.width)
                                     height: barBody.height
                                     Rectangle { visible: root.aiming && root.hoverZone === "center"; anchors.fill: parent; anchors.margins: -3; radius: 9; color: Qt.alpha(root.pal.accent, 0.12); border.width: 1; border.color: Qt.alpha(root.pal.accent, 0.6) }
@@ -1103,6 +1271,8 @@ Item {
                     }
 
 
+                    BbToolbar { bb: root; Layout.fillWidth: true; onSearch: palette.open(); onCheck: root.fineSec = (root.fineSec === "check" ? "" : "check") }
+
                     // ---- 4. ready to place: every element as it will look on the bar. Click one, then click a spot on the grid (or drag it there).
                     Rectangle {
                         id: wTray
@@ -1132,8 +1302,8 @@ Item {
                         Layout.fillWidth: true
                         Layout.preferredHeight: 16
                         elide: Text.ElideRight
-                        text: root.dragId !== "" ? root.dropText() : root.hint
-                        color: root.dragId !== "" ? root.pal.accent : root.pal.muted
+                        text: root.dragId !== "" ? root.dropText() : (root.flash !== "" ? root.flash : root.hint)
+                        color: (root.dragId !== "" || root.flash !== "") ? root.pal.accent : root.pal.muted
                         font.family: root.pal.uiFont
                         font.pixelSize: root.pal.tCap
                     }
@@ -1199,6 +1369,12 @@ Item {
                         ChipRow { drop: true; width: parent.width; pal: root.pal; label: "Special workspaces"; labelWidth: 110
                             options: [["bar", "Beside"], ["over", "Over workspaces"]]
                             current: root.cur.spMode === "over" ? "over" : "bar"; onPicked: id => root.edited(BL.setSpMode(root.cur, id)) }
+                        ChipRow { drop: true; width: parent.width; pal: root.pal; label: "Clock"; labelWidth: 110
+                            options: [["on", "Dead centre"], ["off", "With the middle"]]
+                            current: root.cur.centerClock ? "on" : "off"; onPicked: id => root.edited(BL.setFlag(root.cur, "centerClock", id === "on")) }
+                        ChipRow { drop: true; width: parent.width; pal: root.pal; label: "Icons"; labelWidth: 110
+                            options: [["solid", "Solid"], ["classic", "Classic"]]
+                            current: root.cur.icons; onPicked: id => root.edited(BL.setFlag(root.cur, "icons", id)) }
                         ChipRow { drop: true; width: parent.width; pal: root.pal; label: "Bluetooth in status"; labelWidth: 110
                             options: [["show", "Show"], ["hide", "Hide"]]
                             current: root.cur.statusBt === "hide" ? "hide" : "show"; onPicked: id => root.edited(BL.setStatusBt(root.cur, id)) }
@@ -1275,6 +1451,7 @@ Item {
                     }
                     Column { visible: root.fineSec === "element"; width: parent.width; spacing: 6
                     // the picked element: its room, per side
+                    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; visible: root.sel === ""; width: parent.width; wrapMode: Text.WordWrap; text: "Click an element on the grid, or press Tab to step through them."; color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: root.pal.tBody }
                     Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; visible: root.sel !== ""; text: root.sel !== "" ? root.pal.cap(BL.nameOf(root.sel).toUpperCase()) : ""; color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: root.pal.calm ? 12 : 10; font.letterSpacing: root.pal.calm ? 0.2 : 0.8; bottomPadding: 2; elide: Text.ElideRight; width: parent.width }
                     BbRow {
                         visible: root.sel !== ""
@@ -1289,10 +1466,14 @@ Item {
                             onCommit: v => root.edited(BL.setRoom(root.cur, root.sel, BL.snapPad(v === null ? 0 : v, BL.roomMax(root.sel))))
                         }
                     }
-                    Chip { visible: root.sel !== ""; pal: root.pal; implicitHeight: 28; label: "Take off"; onClicked: root.edited(BL.remove(root.cur, root.sel)) }
+                    Chip { visible: root.sel !== ""; pal: root.pal; implicitHeight: 28; label: "Take off"; onClicked: root.takeOff(root.sel) }
+                    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; visible: root.sel !== ""; width: parent.width; wrapMode: Text.WordWrap; topPadding: 6; text: "Arrows move it, Shift + arrows or the wheel change its room, Ctrl+D adds another, Delete takes it off."; color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: root.pal.tCap }
                     Item { visible: root.sel !== ""; width: 1; height: 8 }
 
                     }
+                    BbDoctor { visible: root.fineSec === "check"; width: parent.width; bb: root }
+                    BbLayouts { visible: root.fineSec === "layouts"; width: parent.width; bb: root }
+                    BbAi { visible: root.fineSec === "ai"; width: parent.width; bb: root }
                     Column { visible: root.fineSec === "border"; width: parent.width; spacing: 6
                     // the border around the screen
                     Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; text: root.pal.cap("SCREEN BORDER"); color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: root.pal.calm ? 12 : 10; font.letterSpacing: root.pal.calm ? 0.2 : 0.8; bottomPadding: 2 }
@@ -1304,6 +1485,8 @@ Item {
             }
         }
     }
+
+    BbPalette { id: palette; bb: root; anchors.fill: parent; z: 90 }
 
     // the element in the hand: the same icon the ready row and the bar show
     Rectangle {

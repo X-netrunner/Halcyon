@@ -39,6 +39,7 @@ var stretchMax = 160       // the visualizer can grow this much per side (so up 
 var gridCell = 8
 var padStep = 4
 var maxInstances = 99
+var offMax = 4000
 
 var catalog = [
     { id: "logo",       name: "Launcher logo",      short: "Logo",       hint: "OS / Distro logo (click = opens launcher)" },
@@ -134,7 +135,7 @@ function num(v, max) {
 // whatever was saved -> a clean layout: known elements only (the catalog id before any "#" is checked), three arrays.
 // An element may be placed more than once; a key that appears twice is given the next free copy number instead of being dropped.
 function normalize(l) {
-    if (!l || typeof l !== "object") return defaults()
+    if (!l || typeof l !== "object") return normalize(defaults())
     var seen = {}
     var out = { left: [], center: [], right: [] }
     // pass 1: every valid key that appears for the first time keeps its own key; a repeat of a key is held back (slot null)
@@ -186,6 +187,16 @@ function normalize(l) {
     out.rstyle = rs
     out.spMode = l.spMode === "over" ? "over" : "bar"
     out.statusBt = l.statusBt === "hide" ? "hide" : "show"
+    // the split rail's two switches (they used to be dropped here, so turning them on never stuck)
+    out.islands = l.islands === true
+    out.joined = l.joined === true
+    out.centerClock = l.centerClock !== false          // the time stays in the exact middle, whatever is beside it
+    out.icons = l.icons === "classic" ? "classic" : "solid"
+    out.off = {}                                       // split bar: how far each capsule was slid along the edge (px)
+    for (var oz = 0; oz < zones.length; oz++) {
+        var ov = Math.round(Number(l.off ? l.off[zones[oz]] : 0))
+        out.off[zones[oz]] = isNaN(ov) ? 0 : Math.max(-offMax, Math.min(offMax, ov))
+    }
     out.edge = num(l.edge, padMax.edge)
     out.gap = num(l.gap, padMax.gap)
     out.clear = num(l.clear, padMax.clear)
@@ -214,7 +225,7 @@ function build(l, left, center, right) {
     var pads = {}, st = {}
     for (var k in l.pads) pads[k] = l.pads[k]
     for (var k2 in l.stretch) st[k2] = l.stretch[k2]
-    return { left: left, center: center, right: right, shape: l.shape, side: l.side, caps: l.caps, islands: l.islands, joined: l.joined, rstyle: l.rstyle, spMode: l.spMode, statusBt: l.statusBt, edge: l.edge, gap: l.gap, clear: l.clear, pads: pads, stretch: st, rv: l.rv }
+    return { left: left, center: center, right: right, shape: l.shape, side: l.side, caps: l.caps, islands: l.islands, joined: l.joined, centerClock: l.centerClock, icons: l.icons, off: l.off, rstyle: l.rstyle, spMode: l.spMode, statusBt: l.statusBt, edge: l.edge, gap: l.gap, clear: l.clear, pads: pads, stretch: st, rv: l.rv }
 }
 
 function setShape(l, s) {
@@ -482,4 +493,57 @@ function bestMove(l, widthOf, gapL, gapR, tol) {
         if (ad < bd) { bd = ad; best = { id: id, from: from, to: to, before: Math.abs(d0), after: ad, layout: o } }
     }
     return best
+}
+
+// ---------------------------------------------------------------- the clock in the middle, and capsules that move
+function setFlag(l, key, v) {
+    var o = copy(l)
+    o[key] = v
+    return o
+}
+function setOff(l, zone, v) {
+    var o = copy(l), off = {}
+    for (var i = 0; i < zones.length; i++) off[zones[i]] = l.off && l.off[zones[i]] ? l.off[zones[i]] : 0
+    off[zone] = Math.round(v)
+    o.off = off
+    return o
+}
+function isSplit(l) { return l.shape === "rail" && l.rstyle === "split" }
+// one bar into separate capsules and back. rv: 2 keeps your order (a rail saved without it is re-ordered once, see normalize)
+function split(l) {
+    var o = copy(l)
+    o.shape = "rail"; o.rstyle = "split"; o.rv = 2
+    return o
+}
+function join(l) {
+    var o = copy(l)
+    o.shape = "notch"; o.rstyle = "capsules"; o.off = { left: 0, center: 0, right: 0 }
+    return o
+}
+// how far the middle place has to move so the clock sits in the middle of the screen. widthOf / gap as in zoneWidth.
+function pinShift(l, widthOf, gap) {
+    if (l.centerClock === false) return 0
+    var at = 0, n = 0, mid = -1
+    for (var i = 0; i < l.center.length; i++) {
+        var w = widthOf(l.center[i])
+        if (w <= 0) continue
+        if (n++) at += gap
+        var full = w + 2 * spareOf(l, l.center[i])
+        if (mid < 0 && baseOf(l.center[i]) === "clock") mid = at + full / 2
+        at += full
+    }
+    return mid < 0 ? 0 : at / 2 - mid
+}
+// where the three places start along a bar `len` long. wl / wc / wr = their lengths, inset = the room kept at both ends,
+// shift = pinShift, off = how far each was slid (capsules never pass each other or the ends; `air` = least space between)
+function zonePos(len, inset, wl, wc, wr, shift, off, air) {
+    var clamp = function (v, a, b) { return b < a ? a : Math.max(a, Math.min(b, v)) }
+    var c = len / 2 - wc / 2 + shift
+    var lx = inset, rx = len - inset - wr
+    if (off) {
+        if (!shift) c = clamp(c + (off.center || 0), inset + (wl ? wl + air : 0), len - inset - (wr ? wr + air : 0) - wc)
+        lx = clamp(lx + (off.left || 0), inset, (wc ? c : rx) - air - wl)
+        rx = clamp(rx + (off.right || 0), (wc ? c + wc : lx + wl) + air, len - inset - wr)
+    }
+    return { left: Math.round(lx), center: Math.round(c), right: Math.round(rx) }
 }

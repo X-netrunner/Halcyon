@@ -5,7 +5,7 @@ import "BarLayout.js" as BL
 // Part of the bar builder window (BarBuilderWindow.qml). `bb` is that window.
 // The preview: the bar as it will look on the desktop. The top strip of your own wallpaper (a soft gradient while there is none) with the bar
 // drawn on the edge it is set to, in its real shape (Notch / Island / Rail and the rail looks), with the real elements and the real
-// spacing, room and stretch. Nothing here can be clicked; it follows every drag on the grid below it while the pointer is still down.
+// spacing, room and stretch. It follows every drag on the grid below it. On a split bar each capsule can be dragged along the edge here.
 Rectangle {
     id: pv
     required property var bb
@@ -45,6 +45,15 @@ Rectangle {
         x: pv.width * 0.58; y: -pv.height * 0.35
         width: pv.height * 1.7; height: width; radius: width / 2
         color: Qt.alpha(pv.bb.pal.accent, 0.14)
+    }
+
+    function placesFor(len, wl, wc, wr, shift) {
+        var split = bb.rail && bb.cur.rstyle === "split"
+        var inset = bb.earR + bb.sp.edge + (bb.vert ? 0 : bb.zonePad)
+        var air = 2 * (6 + bb.zonePad) + 4
+        var at = BL.zonePos(len, inset, wl, wc, wr, shift, split ? bb.cur.off : null, air)
+        at.home = BL.zonePos(len, inset, wl, wc, wr, shift, null, air)
+        return at
     }
 
     // one element with its room (and, on a rail with capsules, its capsule): a top / bottom bar
@@ -150,10 +159,23 @@ Rectangle {
             }
 
             // left / middle / right
+            readonly property var places: pv.placesFor(width, hL.width, hC.width, hR.width, BL.pinShift(pv.bb.cur, pv.bb.widthOf, pv.bb.gapC))
+            Repeater {
+                model: pv.bb.rail && pv.bb.cur.rstyle === "split" && pv.bb.cur.islands !== true ? [hL, hC, hR] : []
+                delegate: Rectangle {
+                    required property var modelData
+                    visible: modelData.width > 0
+                    x: modelData.x - pv.bb.pillEnd
+                    width: modelData.width + pv.bb.pillEnd * 2
+                    height: hb.height
+                    radius: height / 2
+                    color: pv.bb.barFill
+                }
+            }
             Row {
                 id: hL
                 y: Math.round((hb.height - pv.bb.barH) / 2)
-                x: pv.bb.earR + pv.bb.sp.edge + pv.bb.zonePad
+                x: hb.places.left
                 height: pv.bb.barH
                 spacing: pv.bb.gapL
                 Repeater { model: pv.bb.cur.left; delegate: slotH }
@@ -161,7 +183,7 @@ Rectangle {
             Row {
                 id: hC
                 y: Math.round((hb.height - pv.bb.barH) / 2)
-                x: Math.round(hb.width / 2 - width / 2)
+                x: hb.places.center
                 height: pv.bb.barH
                 spacing: pv.bb.gapC
                 Repeater { model: pv.bb.cur.center; delegate: slotH }
@@ -169,10 +191,18 @@ Rectangle {
             Row {
                 id: hR
                 y: Math.round((hb.height - pv.bb.barH) / 2)
-                x: hb.width - pv.bb.earR - pv.bb.sp.edge - pv.bb.zonePad - width
+                x: hb.places.right
                 height: pv.bb.barH
                 spacing: pv.bb.gapR
                 Repeater { model: pv.bb.cur.right; delegate: slotH }
+            }
+            Repeater {
+                model: [{ z: "left", r: hL }, { z: "center", r: hC }, { z: "right", r: hR }]
+                delegate: Item {
+                    required property var modelData
+                    x: modelData.r.x; y: modelData.r.y; width: modelData.r.width; height: modelData.r.height
+                    BbSlide { preview: pv; zone: parent.modelData.z; row: parent.modelData.r; scaleK: hv.k; places: hb.places }
+                }
             }
         }
     }
@@ -181,7 +211,7 @@ Rectangle {
     Item {
         id: vv
         visible: pv.bb.vert
-        readonly property real k: Math.max(0.5, Math.min(1.4, (pv.height - 24) / Math.max(1, pv.bb.pvBodyH)))
+        readonly property real k: Math.max(0.3, Math.min(1.4, (pv.height - 24) / Math.max(1, pv.bb.pvBodyH)))
         readonly property real bh: pv.bb.rail ? Math.max(pv.bb.pvBodyH, (pv.height - (pv.floating ? 28 : 0)) / k) : pv.bb.pvBodyH
         readonly property real bwid: pv.bb.pvColW + 12
         width: bwid * k
@@ -205,26 +235,35 @@ Rectangle {
                 border.color: pv.bb.pal.line
             }
 
+            readonly property var places: pv.placesFor(height, vT.height, vM.height, vB.height, BL.pinShift(pv.bb.cur, pv.bb.widthOf, pv.bb.gapC))
             Column {
                 id: vT
                 x: 6
-                y: pv.bb.sp.edge
+                y: vb.places.left
                 spacing: pv.bb.gapL
                 Repeater { model: pv.bb.cur.left; delegate: slotV }
             }
             Column {
                 id: vM
                 x: 6
-                y: Math.round(vb.height / 2 - height / 2)
+                y: vb.places.center
                 spacing: pv.bb.gapC
                 Repeater { model: pv.bb.cur.center; delegate: slotV }
             }
             Column {
                 id: vB
                 x: 6
-                y: vb.height - pv.bb.sp.edge - height
+                y: vb.places.right
                 spacing: pv.bb.gapR
                 Repeater { model: pv.bb.cur.right; delegate: slotV }
+            }
+            Repeater {
+                model: [{ z: "left", r: vT }, { z: "center", r: vM }, { z: "right", r: vB }]
+                delegate: Item {
+                    required property var modelData
+                    x: modelData.r.x; y: modelData.r.y; width: modelData.r.width; height: modelData.r.height
+                    BbSlide { preview: pv; zone: parent.modelData.z; row: parent.modelData.r; scaleK: vv.k; places: vb.places }
+                }
             }
         }
     }

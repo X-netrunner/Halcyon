@@ -3,7 +3,6 @@ import QtQuick.Effects
 import Quickshell
 import Quickshell.Io
 import Quickshell.Wayland
-import "TimeOfDay.js" as TOD
 
 PanelWindow {
     id: wallpaper
@@ -71,76 +70,83 @@ PanelWindow {
         }
     }
 
-    // ---- the wallpaper currently on screen
-    Image {
-        id: cur
+    // the picture and its change animation breathe together (opt.deskBreathe), so nothing jumps when a new wallpaper takes over
+    BreathingPicture {
         anchors.fill: parent
-        anchors.margins: -wallpaper.blurPad
-        fillMode: Image.PreserveAspectCrop
-        asynchronous: true
-        cache: false
-        sourceSize: Qt.size(wallpaper.decodeW, wallpaper.decodeH)   // decode at screen size, not at the file's (maybe 4K / 8K) size
-        layer.enabled: wallpaper.blurAmt > 0.001
-        layer.effect: MultiEffect { blurEnabled: true; blurMax: 64; blur: wallpaper.blurAmt; autoPaddingEnabled: false }
-        opacity: (wallpaper.shown && wallpaper.wpOn) ? 1 : 0
-        Behavior on opacity { NumberAnimation { duration: 600; easing.type: Easing.OutCubic } }
-        onStatusChanged: {
-            if (status !== Image.Ready) return
-            wallpaper.shown = true
-            if (wallpaper.swapping) wallpaper.settle()
-        }
-    }
+        strength: wallpaper.wpOn && wallpaper.shown ? Math.max(0, Math.min(1, (wallpaper.opt && wallpaper.opt.deskBreathe !== undefined ? Number(wallpaper.opt.deskBreathe) : 40) / 100)) : 0
+        running: wallpaper.liveRun
 
-    // ---- the new wallpaper, loaded in the background and shown through a growing circle
-    Image {
-        id: inc
-        anchors.fill: parent
-        anchors.margins: -wallpaper.blurPad
-        visible: false
-        fillMode: Image.PreserveAspectCrop
-        asynchronous: true
-        cache: false
-        sourceSize: Qt.size(wallpaper.decodeW, wallpaper.decodeH)
-        onStatusChanged: if (status === Image.Ready && wallpaper.waiting) wallpaper.beginReveal()
-    }
-    Item {
-        id: maskItem
-        anchors.fill: parent
-        visible: false
-        layer.enabled: wallpaper.revealing || wallpaper.swapping     // the full-screen mask texture only exists during a change
+        // ---- the wallpaper currently on screen
+        Image {
+            id: cur
+            anchors.fill: parent
+            anchors.margins: -wallpaper.blurPad
+            fillMode: Image.PreserveAspectCrop
+            asynchronous: true
+            cache: false
+            sourceSize: Qt.size(wallpaper.decodeW, wallpaper.decodeH)   // decode at screen size, not at the file's (maybe 4K / 8K) size
+            layer.enabled: wallpaper.blurAmt > 0.001
+            layer.effect: MultiEffect { blurEnabled: true; blurMax: 64; blur: wallpaper.blurAmt; autoPaddingEnabled: false }
+            opacity: (wallpaper.shown && wallpaper.wpOn) ? 1 : 0
+            Behavior on opacity { NumberAnimation { duration: 600; easing.type: Easing.OutCubic } }
+            onStatusChanged: {
+                if (status !== Image.Ready) return
+                wallpaper.shown = true
+                if (wallpaper.swapping) wallpaper.settle()
+            }
+        }
+
+        // ---- the new wallpaper, loaded in the background and shown through a growing circle
+        Image {
+            id: inc
+            anchors.fill: parent
+            anchors.margins: -wallpaper.blurPad
+            visible: false
+            fillMode: Image.PreserveAspectCrop
+            asynchronous: true
+            cache: false
+            sourceSize: Qt.size(wallpaper.decodeW, wallpaper.decodeH)
+            onStatusChanged: if (status === Image.Ready && wallpaper.waiting) wallpaper.beginReveal()
+        }
+        Item {
+            id: maskItem
+            anchors.fill: parent
+            visible: false
+            layer.enabled: wallpaper.revealing || wallpaper.swapping     // the full-screen mask texture only exists during a change
+            Rectangle {
+                anchors.centerIn: parent
+                width: wallpaper.maskSize
+                height: width
+                radius: width / 2
+                color: "black"
+            }
+        }
+        MultiEffect {
+            id: reveal
+            anchors.fill: parent
+            anchors.margins: -wallpaper.blurPad
+            visible: wallpaper.revealing || wallpaper.swapping
+            source: inc
+            blurEnabled: wallpaper.blurAmt > 0.001
+            blurMax: 64
+            blur: wallpaper.blurAmt
+            autoPaddingEnabled: false
+            maskEnabled: true
+            maskSource: maskItem
+            transformOrigin: Item.Center
+        }
+        // thin ring riding the edge of the circle
         Rectangle {
             anchors.centerIn: parent
             width: wallpaper.maskSize
             height: width
             radius: width / 2
-            color: "black"
+            color: "transparent"
+            border.width: 2
+            border.color: "#ffffff"
+            visible: wallpaper.revealing
+            opacity: 0.4 * (1 - Math.min(1, wallpaper.maskSize / wallpaper.diag))
         }
-    }
-    MultiEffect {
-        id: reveal
-        anchors.fill: parent
-        anchors.margins: -wallpaper.blurPad
-        visible: wallpaper.revealing || wallpaper.swapping
-        source: inc
-        blurEnabled: wallpaper.blurAmt > 0.001
-        blurMax: 64
-        blur: wallpaper.blurAmt
-        autoPaddingEnabled: false
-        maskEnabled: true
-        maskSource: maskItem
-        transformOrigin: Item.Center
-    }
-    // thin ring riding the edge of the circle
-    Rectangle {
-        anchors.centerIn: parent
-        width: wallpaper.maskSize
-        height: width
-        radius: width / 2
-        color: "transparent"
-        border.width: 2
-        border.color: "#ffffff"
-        visible: wallpaper.revealing
-        opacity: 0.4 * (1 - Math.min(1, wallpaper.maskSize / wallpaper.diag))
     }
 
     // ---- the live wallpaper; it stops drawing whenever nobody can see it (the same rules as the moving stars)
@@ -166,36 +172,10 @@ PanelWindow {
         }
     }
 
-    // ---- time-of-day grade (Settings > Splash, sky & time of day): a soft colour wash and a little dimming over the picture that follow
-    // the sun (TimeOfDay.js: blue night, rose dawn, clear noon, amber golden hour, magenta dusk). It is only a rectangle: the picture and
-    // its colours (palette, terminals, app themes) are untouched, so switching it off gives the plain wallpaper back at once. The clock
-    // ticks once a minute, and only while the grade is on.
-    readonly property bool todOn: !!opt && opt.todOn === true
-    readonly property real todStrength: Math.max(0, Math.min(1, (opt && opt.todStrength !== undefined ? Number(opt.todStrength) : 60) / 100))
-    property real todHour: TOD.hourOf(new Date())          // refreshed by todClock while the grade is on
-    readonly property var todNow: TOD.at(todHour, todStrength)
-    readonly property string todPhase: todNow.name
-    SystemClock {
-        id: todClock
-        enabled: wallpaper.todOn
-        precision: SystemClock.Minutes
-        onDateChanged: wallpaper.todHour = TOD.hourOf(todClock.date)
-    }
-    onTodOnChanged: if (todOn) todHour = TOD.hourOf(new Date())
-    Item {
-        anchors.fill: parent
-        opacity: wallpaper.todOn ? 1 : 0
-        visible: opacity > 0.001
-        Behavior on opacity { NumberAnimation { duration: 900; easing.type: Easing.OutCubic } }
-        Rectangle {
-            anchors.fill: parent
-            color: Qt.rgba(wallpaper.todNow.r, wallpaper.todNow.g, wallpaper.todNow.b, wallpaper.todNow.tint)
-        }
-        Rectangle {
-            anchors.fill: parent
-            color: Qt.rgba(0, 0, 0, wallpaper.todNow.dim)
-        }
-    }
+    // ---- time-of-day grade (TimeWash.qml); shell.qml reads todOn and todNow
+    readonly property alias todOn: wash.active
+    readonly property alias todNow: wash.now
+    TimeWash { id: wash; anchors.fill: parent; opt: wallpaper.opt }
 
     // moving stars (Desktop builder): above the picture, so they work on a wallpaper and on the plain background alike
     DesktopStars {

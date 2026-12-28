@@ -1,4 +1,6 @@
 import QtQuick
+import QtQuick.Shapes
+import "Rubber.js" as Rubber
 import QtQuick.Layouts
 import QtQuick.Shapes
 import Quickshell
@@ -383,7 +385,7 @@ Scope {
                 color: root.dnd ? root.pal.muted : root.pal.accent
                 border.width: badge ? 1.5 : 0
                 border.color: badge ? Qt.alpha(root.pal.line, 0.7) : Qt.alpha(root.pal.bg, 0.35)
-                opacity: (!root.centerOpen && (root.unread > 0 || root.dnd || root.clickMode)) ? (root.dnd ? 0.55 : (root.unread > 0 ? 0.95 : 0.22)) : 0
+                opacity: (!root.centerOpen && root.toasts.length === 0 && (root.unread > 0 || root.dnd || root.clickMode)) ? (root.dnd ? 0.55 : (root.unread > 0 ? 0.95 : 0.22)) : 0
                 Behavior on opacity { NumberAnimation { duration: root.pal.dMed; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
                 Behavior on width { NumberAnimation { duration: root.pal.dMed; easing.type: Easing.BezierSpline; easing.bezierCurve: root.pal.curve } }
                 Behavior on height { NumberAnimation { duration: root.pal.dMed; easing.type: Easing.BezierSpline; easing.bezierCurve: root.pal.curve } }
@@ -405,21 +407,38 @@ Scope {
         Item {
             id: stack
             // with the border: the box sits against it (and flares into it)
-            x: root.pal.frameOn ? (root.atR ? (win.width - root.cardW - root.pal.frameT) : root.pal.frameT)
+            // with the border: tucked into the corner, hanging from the top (or bottom) border and joined to the side one
+            x: root.pal.frameOn ? (root.atR ? (win.width - root.cardW - Math.max(root.pal.frameT, root.pal.insR)) : Math.max(root.pal.frameT, root.pal.insL))
                                 : (root.atR ? (win.width - root.cardW - 30) : 30)
-            y: root.atB ? (win.height - height - (root.pal.cornerOut ? root.pal.frameT : root.pal.frameOn ? root.pal.frameT + 16 : 30))
-                        : (root.pal.cornerOut ? root.pal.frameT : root.pal.frameOn ? root.pal.frameT + 16 : root.topY)
+            y: root.pal.frameOn ? (root.atB ? win.height - height - Math.max(root.pal.frameT, root.pal.insB) : Math.max(root.pal.frameT, root.pal.insT))
+                                : (root.atB ? win.height - height - 30 : root.topY)
+            // how far the card that is arriving / leaving has got (1 = everything at rest): it sets how hard the rubber is pulled
+            readonly property real pull: {
+                var list = col.children
+                for (var i = 0; i < list.length; i++)
+                    if (list[i] && list[i].moving === true) return list[i].grow
+                return 1
+            }
             width: root.cardW
             height: col.height
 
+            // the border pulled out like a rubber band with the popups' weight on it (Rubber.js, as under the bar's status icons)
+            Shape {
+                anchors.fill: parent
+                visible: root.pal.frameOn && col.height > 0.5
+                preferredRendererType: Shape.CurveRenderer
+                ShapePath {
+                    fillColor: root.pal.frameCol
+                    strokeColor: "transparent"
+                    PathSvg { path: root.pal.frameOn ? Rubber.corner(stack.width, stack.height, stack.pull, root.pal.rLg, !root.atR, root.atB) : "" }
+                }
+            }
+            // without the border: an ordinary floating pane
             Glass {
                 anchors.fill: parent
-                visible: col.height > 1
+                visible: !root.pal.frameOn && col.height > 1
                 pal: root.pal
                 jellyOn: false          // the cards on it deform themselves (NotifCard.qml); the plate behind them must stay as wide as they are
-                joinH: root.pal.frameOn ? (root.atR ? "r" : "l") : ""
-                joinV: root.pal.cornerOut ? (root.atB ? "b" : "t") : ""
-                earR: 10
                 radius: root.pal.rLg
                 opacityBody: root.pal.glassSolid - 0.06
             }
@@ -434,8 +453,7 @@ Scope {
                     delegate: NotifCard {
                         required property var modelData
                         readonly property var grp: root.toastPlan.byId[modelData.id] || ({ folded: false, more: 0, open: false })
-                        // out of the corner: the card next to the screen corner (the first / last one that is showing, folded ones do not count) slides in from / out to that corner's border
-                        cornerJoin: root.pal.cornerOut ? (root.atB ? (modelData.id === root.toastPlan.last ? "b" : "") : (modelData.id === root.toastPlan.first ? "t" : "")) : ""
+                        fromBottom: root.atB
                         notif: modelData
                         arrivedAt: root.arrived[modelData.id] || 0
                         folded: grp.folded

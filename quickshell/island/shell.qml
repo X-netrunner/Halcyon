@@ -399,11 +399,11 @@ ShellRoot {
     property bool micMuted: false
     property bool gaming: false
     // ---- game launcher (hgl): `hgl run` tells the island through IPC (gamestart / gameend); the pill and the lean mode follow it
-    property string gameId: ""          // the running game ("" = none)
-    property string gameName: ""
-    property double gameSince: 0        // unix seconds
-    property bool lean: false           // lean island: the feeds, desktop widgets and animations rest while a game runs (setLean)
-    property double leanAt: 0           // when lean last changed: a feed that exits right after being paused is not a broken feed
+    readonly property alias gameId: games.gameId   // the running game ("" = none)
+    readonly property alias gameName: games.gameName
+    readonly property alias gameSince: games.gameSince   // unix seconds
+    readonly property alias lean: games.lean   // lean island: the feeds, desktop widgets and animations rest while a game runs (setLean)
+    readonly property alias leanAt: games.leanAt   // when lean last changed: a feed that exits right after being paused is not a broken feed
     property bool caffeine: false       // keep the screen awake (scripts/caffeine.sh); the unit is the truth, polled every 5 s
     property double caffeineGuard: 0
     property bool numLock: false        // Num Lock (scripts/numlock.sh); only watched while the Num Lock widget is on the custom bar
@@ -589,7 +589,7 @@ ShellRoot {
         gaming: root.gaming
         profileStars: root.profileStars
         starData: root.starData
-        onFocusOptionsChanged: focusConfProc.running = true
+        onFocusOptionsChanged: focusMode.reloadConf()
         glassShift: root.glassShift
         motion: root.motion
         rounding: root.rounding
@@ -2027,50 +2027,20 @@ ShellRoot {
         if (!on) { hyprKick.interval = 1200; hyprKick.restart() }   // the script reloads Hyprland; put our tweaks back on top
         gamingCheck.restart()
     }
-    // ---- game launcher (hgl). `hgl run` calls gamestart when the game starts and gameend once everything is put back (also when the
-    // game crashed or hgl itself was killed: the watchdog does it). Lean = the island rests while the game runs: the stats / net
-    // feeds stop, the desktop widgets are hidden (their timers stop with them), the visualizer and animations are off. Only the pill stays.
-    function setLean(on) {
-        if (lean === on) return
-        leanAt = Date.now()
-        lean = on
-    }
-    function gameStarted(id, name, since, lean) {
-        gameId = id
-        gameName = name
-        gameSince = since > 0 ? since : Date.now() / 1000
-        setLean(lean === true)
-        gamingCheck.restart()                    // gamemode.sh was run by hgl just before: show the Gaming chip as it is
-    }
-    function gameEnded() {
-        gameId = ""
-        gameName = ""
-        setLean(false)
-        gamingCheck.restart()
-        hyprKick.interval = 1200; hyprKick.restart()     // gamemode.sh off reloads Hyprland: put our tweaks back on top
-    }
-    function gameLaunch(id) {
-        if (gameId !== "") {
-            Quickshell.execDetached(["notify-send", "-a", "Halcyon", "-i", "applications-games", gameName + " is already running", "Stop it first (the pill, or >games stop)"])
-            return
-        }
-        // its own process group and a scope-less detach: the game must not die with the shell
-        // its output (and any error before the game starts) goes to a file the Game Center reads to say what is happening
-        Quickshell.execDetached(["sh", "-c", "unset VK_DRIVER_FILES VK_ICD_FILENAMES __EGL_VENDOR_LIBRARY_FILENAMES; exec \"$1\" run \"$2\" >\"$3\" 2>&1", "sh", root.hgl, id, Quickshell.env("XDG_RUNTIME_DIR") + "/hgl-launch.out"])
-    }
-    // the island restarted while a game runs (a reload, a crash): hgl knows
-    Process {
-        running: true
-        command: ["sh", "-c", "[ -x \"$1\" ] && \"$1\" status", "sh", root.hgl]
-        stdout: StdioCollector {
-            onStreamFinished: {
-                try {
-                    var j = JSON.parse(text)
-                    if (j.running === true && root.gameId === "") root.gameStarted(j.id, j.name, j.since, j.lean === true)
-                } catch (e) {}
-            }
+    // ---- game launcher (GameLauncher.qml)
+    GameLauncher {
+        id: games
+        hgl: root.hgl
+        onGameBegan: gamingCheck.restart()       // gamemode.sh was run by hgl just before: show the Gaming chip as it is
+        onGameOver: {
+            gamingCheck.restart()
+            hyprKick.interval = 1200; hyprKick.restart()     // gamemode.sh off reloads Hyprland: put our tweaks back on top
         }
     }
+    function setLean(on) { games.setLean(on) }
+    function gameStarted(id, name, since, lean) { games.gameStarted(id, name, since, lean) }
+    function gameEnded() { games.gameEnded() }
+    function gameLaunch(id) { games.gameLaunch(id) }
     GamePill {
         pal: pal
         env: root
@@ -2145,54 +2115,20 @@ ShellRoot {
         stdout: StdioCollector { onStreamFinished: { if (Date.now() > root.numLockGuard) root.numLock = text.trim() === "on" } }
     }
 
-    // ---- Focus mode (scripts/focus.sh): an advanced do-not-disturb for studying / work. A timer (optionally Pomodoro), Do not
-    // disturb + Caffeine while it runs, and the apps in the block list are closed when they open. The helper process owns the
-    // session; this only shows it and sends commands. The countdown is computed here from the end time, so nothing is polled per second.
-    property var focusState: ({ on: false })
-    property double focusNow: Date.now() / 1000
-    readonly property int focusLeft: !focusState.on ? 0 : (focusState.paused ? focusState.left : Math.max(0, Math.round(focusState.end - focusNow)))
-    // Focus work phase (not a Pomodoro break, not paused) with "Quiet visuals during Focus" on: the visualizer feeds and a video wallpaper rest
-    readonly property bool focusQuiet: opt.focusQuiet === true && focusState.on === true && focusState.paused !== true && focusState.phase !== "break"
+    // ---- Focus mode (FocusMode.qml); the rest of the island reads it under the same names
+    FocusMode { id: focusMode; opt: root.opt }
+    property alias focusState: focusMode.focusState
+    property alias focusNow: focusMode.focusNow
+    readonly property alias focusLeft: focusMode.focusLeft
+    readonly property alias focusQuiet: focusMode.focusQuiet
+    readonly property alias focusText: focusMode.focusText
+    readonly property alias focusConf: focusMode.focusConf
+    function focusRun(args) { focusMode.focusRun(args) }
+    function focusSet(mins, pomo) { focusMode.focusSet(mins, pomo) }
+    function focusToggle() { focusMode.focusToggle() }
     Process { id: fxPause; property string sig: "-CONT"; command: ["pkill", sig, "-x", "gslapper"] }
     readonly property bool fxQuiet: focusQuiet || batQuiet          // Focus work phase, or Strict battery mode on battery: a video wallpaper rests
     onFxQuietChanged: { fxPause.sig = fxQuiet ? "-STOP" : "-CONT"; fxPause.running = true }
-    readonly property string focusText: {
-        var s = focusLeft, m = Math.floor(s / 60), r = s % 60
-        return (m < 10 ? "0" : "") + m + ":" + (r < 10 ? "0" : "") + r
-    }
-    readonly property string focusScript: Quickshell.env("HOME") + "/.config/Halcyon/scripts/focus.sh"
-    function focusRun(args) {
-        Quickshell.execDetached(["bash", focusScript].concat(args))
-        focusKick.restart()
-    }
-    property var focusConf: ({ LENGTH: 25, POMODORO: false, apps: [] })
-    function focusSet(mins, pomo) {
-        var c = JSON.parse(JSON.stringify(focusConf))
-        c.LENGTH = mins; c.POMODORO = pomo
-        focusConf = c                                   // show it at once
-        Quickshell.execDetached(["bash", "-c", "bash \"$0\" set LENGTH " + mins + " && bash \"$0\" set POMODORO " + (pomo ? 1 : 0), focusScript])
-    }
-    Process {
-        id: focusConfProc
-        command: ["bash", root.focusScript, "conf"]
-        running: true
-        stdout: StdioCollector { onStreamFinished: { try { root.focusConf = JSON.parse(text) } catch (e) {} } }
-    }
-    function focusToggle() { focusRun(focusState.on ? ["stop"] : ["start"]) }
-    Timer { id: focusKick; interval: 700; onTriggered: if (!focusProc.running) focusProc.running = true }
-    Timer {
-        // ticks only while a session runs; when the phase is over it asks the helper what comes next (break / done)
-        interval: 1000; running: root.focusState.on; repeat: true
-        onTriggered: {
-            root.focusNow = Date.now() / 1000
-            if (root.focusState.on && !root.focusState.paused && root.focusNow >= root.focusState.end + 0.5 && !focusProc.running) focusProc.running = true
-        }
-    }
-    Process {
-        id: focusProc
-        command: ["bash", root.focusScript, "status"]
-        stdout: StdioCollector { onStreamFinished: { try { root.focusState = JSON.parse(text); root.focusNow = Date.now() / 1000 } catch (e) {} } }
-    }
 
     // ---- special workspaces: music / communication start their app the first time (scripts/special.sh)
     property double specialGuardUntil: 0
@@ -2709,7 +2645,7 @@ ShellRoot {
         onExited: code => { if (code !== 0) root.statesLegacy = true }
     }
     Timer { interval: 20000; running: !root.statesLegacy && !root.statesSeen; onTriggered: root.statesLegacy = true }   // hx missing / silent
-    Timer { interval: 15000; running: true; repeat: true; triggeredOnStart: true; onTriggered: { if (!root.statesLegacy) { if (!statesProc.running) statesProc.running = true } else { gamingProc.running = true; caffeineProc.running = true; profProc.running = true; if (!focusProc.running) focusProc.running = true } } }
+    Timer { interval: 15000; running: true; repeat: true; triggeredOnStart: true; onTriggered: { if (!root.statesLegacy) { if (!statesProc.running) statesProc.running = true } else { gamingProc.running = true; caffeineProc.running = true; profProc.running = true; focusMode.refresh() } } }
     Timer { id: profKick; interval: 3500; onTriggered: profProc.running = true }
 
     // volume / brightness, only polled while the bottom-right panel is open
@@ -2948,93 +2884,12 @@ ShellRoot {
         }
     }
 
-    // ---- the desktop is hidden under windows (Hyprland's window list for the wallpaper's screen: its workspace and an open special
-    // workspace cover >= 92 % of it). The moving stars and the desktop widgets stop drawing then; nobody sees them, and every star
-    // tick or widget update also made Hyprland re-blur the windows above. Re-checked after window events and every 5 s while they
-    // are on (a floating window's drag or resize sends no event). An event that can uncover it shows them again at once, before
-    // the check: a closed window never leaves an empty desktop for a moment.
-    property bool deskCovered: false
-    property string coverFocus: ""          // the focused window's address at the last activewindowv2
-    property bool coverDirty: false         // an event came in after the running check started
-    property real coverHoldUntil: 0         // after a workspace / special-workspace event nothing counts as "covered" for a moment (the widgets must not flash and vanish)
-    property int coverStreak: 0             // "covered" has to be seen twice in a row before the widgets are hidden
-    readonly property bool deskCoverWatch: (opt.deskStars === true || opt.deskLive === "on" || opt.deskLive === "sky" || (opt.deskWidgetsOn !== false && opt.deskCoverPause === true)) && !gaming && !lockScreen.locked
-    Connections {
-        target: Hyprland
-        enabled: root.deskCoverWatch
-        function onRawEvent(event) {
-            var n = event.name
-            // activewindowv2 also comes on every title change of the focused window (a terminal's spinner: once a second);
-            // only a focus change to another window counts
-            if (n === "activewindowv2") { if (event.data === root.coverFocus) return; root.coverFocus = event.data }
-            if (n === "openwindow" || n === "closewindow" || n === "movewindowv2" || n === "changefloatingmode" || n === "fullscreen"
-                || n === "workspacev2" || n === "activespecial" || n === "activespecialv2" || n === "focusedmonv2" || n === "activewindowv2") {
-                if (n !== "openwindow" && n !== "activewindowv2") root.deskCovered = false
-                if (n === "workspacev2" || n === "activespecial" || n === "activespecialv2" || n === "focusedmonv2") { root.coverHoldUntil = Date.now() + 1500; root.coverStreak = 0 }
-                root.coverDirty = true          // a check that is running right now read the state from before this event: its answer is dropped
-                coverT.restart()
-            }
-        }
-    }
-    Timer { id: coverLate; interval: 1600; onTriggered: coverT.restart() }          // looks again once the hold after a workspace switch is over
-    Timer { id: coverT; interval: 300; onTriggered: { if (!coverProc.running) { root.coverDirty = false; coverProc.running = true } } }
-    // the 5 s re-check is only for floating windows (dragging or resizing one sends no event); with none on screen it stops
-    property bool coverFloating: true        // true until the first check: that check is what starts the watch
-    Timer { interval: 5000; repeat: true; running: root.deskCoverWatch && root.coverFloating; triggeredOnStart: true; onTriggered: coverT.restart() }
-    onDeskCoverWatchChanged: { if (!deskCoverWatch) deskCovered = false; else coverT.restart() }
-    // "covered" can never stay stuck: while it is on, it is checked again every 2 s (the same way fsQuiet re-checks), so widgets come back
-    // by themselves after a switch from a special workspace to a new one, even if an event was missed or read stale state
-    Timer { interval: 2000; repeat: true; running: root.deskCovered; onTriggered: coverT.restart() }
-    Process {
-        id: coverProc
-        command: ["sh", "-c", "hyprctl -j monitors; echo; echo @@; hyprctl -j clients"]
-        stdout: StdioCollector {
-            onStreamFinished: {
-                var cov = false
-                try {
-                    var parts = text.split("@@")
-                    var mons = JSON.parse(parts[0]), wins = JSON.parse(parts[1])
-                    var want = wallpaperLayer.screen ? wallpaperLayer.screen.name : ""
-                    var m = null
-                    for (var i = 0; i < mons.length; i++) if (mons[i].name === want || (!m && want === "")) m = mons[i]
-                    if (m) {
-                        var sc = m.scale || 1, mw = m.width / sc, mh = m.height / sc
-                        if (m.transform % 2 === 1) { var tmp = mw; mw = mh; mh = tmp }
-                        // only the normal workspace counts: a special workspace (music, tasks, scratchpad) floats over the desktop, which stays visible
-                        // around it (and is back as soon as it closes), so it must never switch the widgets off
-                        var ws = [m.activeWorkspace ? m.activeWorkspace.id : -999]
-                        var rects = [], floating = false
-                        for (var j = 0; j < wins.length; j++) {
-                            var c = wins[j]
-                            if (!c.mapped || c.hidden || !c.workspace || ws.indexOf(c.workspace.id) < 0) continue
-                            rects.push([c.at[0] - m.x, c.at[1] - m.y, c.size[0], c.size[1]])
-                            if (c.floating) floating = true
-                        }
-                        root.coverFloating = floating
-                        // sample a 24 x 15 grid of the screen: the share of points under some window
-                        var hit = 0, tot = 0
-                        for (var gy = 0; gy < 15; gy++) for (var gx = 0; gx < 24; gx++) {
-                            var px = (gx + 0.5) * mw / 24, py = (gy + 0.5) * mh / 15
-                            tot++
-                            for (var r = 0; r < rects.length; r++) {
-                                var q = rects[r]
-                                if (px >= q[0] && px < q[0] + q[2] && py >= q[1] && py < q[1] + q[3]) { hit++; break }
-                            }
-                        }
-                        cov = hit / tot >= 0.92
-                    }
-                } catch (e) {}
-                // an event (workspace switch ...) arrived while this check ran: it describes the old workspace, so it must not hide the
-                // widgets of the new one (they showed for a moment and then vanished); check again instead
-                if (root.coverDirty) { coverT.restart(); return }
-                if (!cov || !root.deskCoverWatch) { root.coverStreak = 0; root.deskCovered = false; return }
-                // covered: not while a workspace switch is still settling, and only when two checks in a row agree
-                if (Date.now() < root.coverHoldUntil) { root.coverStreak = 0; coverLate.restart(); return }
-                root.coverStreak = Math.min(3, root.coverStreak + 1)
-                if (root.coverStreak >= 2) root.deskCovered = true
-                else coverT.restart()
-            }
-        }
+    // ---- is the desktop hidden under windows? (DeskCover.qml)
+    readonly property alias deskCovered: deskCover.covered
+    DeskCover {
+        id: deskCover
+        screenName: wallpaperLayer.screen ? wallpaperLayer.screen.name : ""
+        watching: (root.opt.deskStars === true || root.opt.deskLive === "on" || root.opt.deskLive === "sky" || (root.opt.deskWidgetsOn !== false && root.opt.deskCoverPause === true)) && !root.gaming && !lockScreen.locked
     }
 
     readonly property var compactEvents: ({ workspace: 1, workspacev2: 1, focusedmon: 1, focusedmonv2: 1, openwindow: 1, closewindow: 1, movewindow: 1, movewindowv2: 1, destroyworkspace: 1, destroyworkspacev2: 1 })

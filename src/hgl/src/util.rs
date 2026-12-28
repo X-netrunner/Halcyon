@@ -27,8 +27,9 @@ fn xdg(var: &str, rel: &str) -> PathBuf {
 pub fn config_dir() -> PathBuf {
     xdg("XDG_CONFIG_HOME", ".config").join("Halcyon")
 }
+/// The library lives with your data, not inside the Halcyon folder, so installing a new Halcyon cannot reset play time.
 pub fn games_dir() -> PathBuf {
-    config_dir().join("games")
+    data_dir().join("games")
 }
 pub fn data_dir() -> PathBuf {
     xdg("XDG_DATA_HOME", ".local/share").join("Halcyon")
