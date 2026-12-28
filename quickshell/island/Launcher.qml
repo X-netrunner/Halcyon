@@ -376,6 +376,8 @@ Item {
         return (ci < 0 ? 9 : ci) * 1000 + (oi < 0 ? 999 : oi)
     }
 
+    MyCommands { id: mine; open: root.active; onChanged: if (root.mode === "cmd") root.refresh() }
+
     // ---- commands (">" mode). confirm = needs Enter twice.
     readonly property var commands: [
         // ---- group rows: a few commands folded into one row. Enter on it opens the bar on that group (">builders ", like ">game ");
@@ -419,6 +421,15 @@ Item {
         { id: "display", name: "Display & Projector Manager", desc: "Mirror screen to projector, extend right/left, or external-only (Super + P)", glyph: 0xF021F, kw: "monitor display screen projector mirror clone extend dual second presentation", cat: "system" },
         { id: "wifi", name: "Toggle Wi-Fi", desc: "", glyph: 0xF0928, kw: "network wireless", cat: "system", grp: "toggles" },
         { id: "bluetooth", name: "Toggle Bluetooth", desc: "", glyph: 0xF00AF, kw: "bt", cat: "system", grp: "toggles" },
+        { id: "startupview", name: "Startup & processes", desc: "What starts with the desktop and what is running", glyph: 0xF0493, kw: "startup autostart boot processes running services", cat: "system" },
+        { id: "multidl", name: "Download copied link", desc: "Split the copied link across every connected network", glyph: 0xF01DA, kw: "download url network", cat: "tools", hide: true },
+        { id: "tool-vpn", name: "VPN", desc: "Turn the VPN on or off", glyph: 0xF0582, kw: "network privacy", cat: "tools", hide: true },
+        { id: "tool-wifi-qr", name: "Wi-Fi QR code", desc: "A QR code for the network you are on", glyph: 0xF0432, kw: "wifi share password", cat: "tools", hide: true },
+        { id: "tool-measure", name: "Measure on screen", desc: "Measure pixels between two points", glyph: 0xF046D, kw: "ruler pixels", cat: "tools", hide: true },
+        { id: "tool-zoom", name: "Magnifier", desc: "Zoom in on part of the screen", glyph: 0xF0349, kw: "zoom magnify accessibility", cat: "tools", hide: true },
+        { id: "tool-snippets", name: "Paste a snippet", desc: "Your saved text snippets", glyph: 0xF014C, kw: "snippet text paste", cat: "tools", hide: true },
+        { id: "tool-updates-now", name: "Check for updates", desc: "Look for Halcyon and system updates", glyph: 0xF06B0, kw: "update upgrade", cat: "tools", hide: true },
+        { id: "do", name: "Do it in plain English", desc: "Describe a task and let the AI do it", glyph: 0xF06A9, kw: "ai assistant", cat: "tools", hide: true },
         { id: "lock", name: "Lock screen", desc: "", glyph: 0xF033E, kw: "", cat: "power", hide: true },
         { id: "suspend", name: "Sleep", desc: "", glyph: 0xF04B2, kw: "suspend", cat: "power", hide: true },
         { id: "logout", name: "Log out", desc: "", glyph: 0xF0343, kw: "exit", confirm: true, cat: "power", hide: true },
@@ -739,8 +750,10 @@ Item {
                 if (cq.indexOf(groupKeys[gi] + " ") === 0) { gk = groupKeys[gi]; mq = cq.substring(gk.length + 1).trim(); break }
             var gscore = {}
             for (var gc = 0; gc < commands.length; gc++) if (commands[gc].grp) gscore[commands[gc].grp] = Math.max(gscore[commands[gc].grp] || 0, score("cmd:" + commands[gc].id))
-            for (var c = 0; c < commands.length; c++) {
-                var cm = commands[c]
+            var all = commands.concat(mine.list)
+            for (var c = 0; c < all.length; c++) {
+                var cm = all[c]
+                if (mine.hidden[cm.id] === true) continue
                 if (gk !== "") { if (cm.grp !== gk) continue }
                 else if (cq === "" && (cm.grp || cm.hide === true)) continue       // folded into a group row, or only found by typing
                 if (root.cmdCategory !== "all" && cm.cat !== root.cmdCategory) continue
@@ -753,6 +766,7 @@ Item {
                     var us = cm.group ? (gscore[cm.group] || 0) : score("cmd:" + cm.id), ci = cmdCore.indexOf(cm.id)
                     if (root.cmdFavs[cm.id] === true) { nfav++; outc.push({ c: cm, r: 2000, i: c }) }          // starred: always first
                     else if (cm.id === "games-stop") outc.push({ c: cm, r: 1000, i: c })
+                    else if (cm.id.indexOf("my:") === 0) outc.push({ c: cm, r: 500 + Math.max(0, us), i: c })     // your own: always in the short list
                     else if (us >= 0.3) outc.push({ c: cm, r: 100 + us, i: c })
                     else if (ci >= 0) outc.push({ c: cm, r: 1 - ci / 100, i: c })
                     continue
@@ -762,7 +776,7 @@ Item {
                 if (mq !== "") {
                     if (nm.indexOf(mq) === 0) r = 4
                     else if (nm.indexOf(mq) >= 0) r = 3
-                    else if ((cm.kw + " " + cm.desc + " " + (cm.cat || "")).toLowerCase().indexOf(mq) >= 0) r = 2
+                    else if ((cm.kw + " " + (mine.words[cm.id] || "") + " " + cm.desc + " " + (cm.cat || "")).toLowerCase().indexOf(mq) >= 0) r = 2
                     else if (mq.length > 1 && fuzzy(mq, nm)) r = 1
                     else continue
                 }
@@ -920,7 +934,8 @@ Item {
             openGames()
             return
         }
-        commandRequested(c.id)
+        if (c.run) mine.run(c)
+        else commandRequested(c.id)
         closeRequested()
     }
 

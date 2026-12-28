@@ -406,8 +406,6 @@ ShellRoot {
     readonly property alias leanAt: games.leanAt   // when lean last changed: a feed that exits right after being paused is not a broken feed
     property bool caffeine: false       // keep the screen awake (scripts/caffeine.sh); the unit is the truth, polled every 5 s
     property double caffeineGuard: 0
-    property bool numLock: false        // Num Lock (scripts/numlock.sh); only watched while the Num Lock widget is on the custom bar
-    property double numLockGuard: 0
 
     // app routing: Spotify / Discord ... go to their special workspace when they open (Routes.js)
     property bool routeApps: true
@@ -628,103 +626,23 @@ ShellRoot {
         avAiOn: root.avAiOn
         onSetting: (k, v) => root.setSetting(k, v)
         onWallpaperSet: path => root.setWallpaper(path)
-        onAction: id => {
-            if (id === "wallpaper") root.randomWallpaper()
-            else if (id === "wallpaper-back") wallpaperLayer.back()
-            else if (id === "wallpaper-keep") wallpaperLayer.keep()
-            else if (id === "config") root.editConfig()
-            else if (id === "cheatsheet") root.runCommand("cheatsheet")
-            else if (id === "reload") fullReloadProc.running = true
-            else if (id === "hypr-reload") bindsReload.restart()        // Settings > Touchpad gestures / Mouse buttons: Hyprland reads the new choices (batched like the shortcuts)
-            else if (id === "nightlight") Quickshell.execDetached(["bash", Quickshell.env("HOME") + "/.config/Halcyon/scripts/toggle_nightlight.sh"])
-            else if (id === "touchpad") Quickshell.execDetached(["bash", Quickshell.env("HOME") + "/.config/Halcyon/scripts/toggle_touchpad.sh"])
-            else if (id === "gestures") Quickshell.execDetached(["bash", Quickshell.env("HOME") + "/.config/Halcyon/scripts/toggle_gestures.sh"])
-            else if (id === "wifi-powersave") Quickshell.execDetached(["bash", Quickshell.env("HOME") + "/.config/Halcyon/scripts/toggle_wifi_powersave.sh"])
-            else if (id === "termcolors") Quickshell.execDetached(["bash", Quickshell.env("HOME") + "/.config/Halcyon/scripts/term-colors.sh", "--now"])
-            else if (id === "layout") { Quickshell.execDetached(["bash", Quickshell.env("HOME") + "/.config/Halcyon/scripts/toggle_layout.sh"]); hyReadAgain.restart() }
-            else if (id === "reset-look") root.resetLook()
-            else if (id === "startup-view") settingsWin.openStartup()
-            else if (id === "splash-preview") splashPreview.play()
-            else if (id === "login-apply") { var gs = Quickshell.env("HOME") + "/.config/Halcyon/scripts"; Quickshell.execDetached(["bash", gs + "/apps.sh", "term-exec", "bash", "-c", "bash \"$1/halcyon-greeter.sh\" apply; echo; read -n1 -r -p 'Press any key to close '", "x", gs]) }
-            else if (id.indexOf("login-mgr:") === 0) {                   // Settings > Login screen > Installed login managers: sudo in a console
-                var dm = id.substring(10)
-                if (/^[A-Za-z0-9._-]+$/.test(dm)) {
-                    var lgs = Quickshell.env("HOME") + "/.config/Halcyon/scripts"
-                    Quickshell.execDetached(["bash", lgs + "/apps.sh", "term-exec", "bash", "-c", "bash \"$1/login-manager-select.sh\" use \"$2\"; echo; read -n1 -r -p 'Press any key to close '", "x", lgs, dm])
-                }
-            }
-            else if (id === "rice-add") settingsWin.openRice("add", "")                     // Settings > System > Switch rice: windows inside Halcyon (a file chooser or terminal would open under Settings)
-            else if (id === "rice-back") settingsWin.openRice("back", "")
-            else if (id.indexOf("rice-use:") === 0) {
-                var rid = id.substring(9)
-                if (/^[A-Za-z0-9._-]+$/.test(rid)) settingsWin.openRice("use", rid)
-            }
-            else if (id === "greeter-preview") Quickshell.execDetached(["bash", Quickshell.env("HOME") + "/.config/Halcyon/scripts/halcyon-greeter.sh", "preview"])
-            else if (id === "splash-unlock-preview") splashPreview.playMode("unlock")
-            else if (id === "splash-shutdown-preview") splashPreview.playMode("shutdown")
-            else if (id === "plymouth-install" || id === "plymouth-remove") { var pm = Quickshell.env("HOME") + "/.config/Halcyon/scripts"; Quickshell.execDetached(["bash", pm + "/apps.sh", "term-exec", "bash", "-c", "bash \"$1/halcyon-plymouth.sh\" $2; echo; read -n1 -r -p 'Press any key to close '", "x", pm, id === "plymouth-install" ? "install" : "remove"]) }
-            else if (id === "sky-open") weeklySky.show()
-            else if (id === "splash-sound-preview") Quickshell.execDetached(["bash", Quickshell.env("HOME") + "/.config/Halcyon/scripts/splash-sound.sh", "login"])
-            else if (id === "pm-reset") { Quickshell.execDetached(["bash", Quickshell.env("HOME") + "/.config/Halcyon/scripts/power-conf.sh", "reset"]); settingsWin.pmReload() }
-            else if (id.indexOf("cmd:") === 0) { settingsWin.hide(); root.runCommand(id.substring(4)) }
-            else if (id === "tour-replay") { settingsWin.hide(); root.tourReplay() }
-            else if (id === "greeting-paste") Quickshell.execDetached(["bash", Quickshell.env("HOME") + "/.config/Halcyon/scripts/greeting-conf.sh", "paste"])
-            else if (id === "greeting-edit") Quickshell.execDetached(["bash", Quickshell.env("HOME") + "/.config/Halcyon/scripts/greeting-conf.sh", "edit"])
-            else if (id === "greeting-preview") quickTerm.run("bash " + Quickshell.env("HOME") + "/.config/Halcyon/scripts/greeting-conf.sh preview")
-            else if (id === "rec-open") Quickshell.execDetached(["bash", Quickshell.env("HOME") + "/.config/Halcyon/scripts/screen-record.sh", "open"])
-            else if (id === "rec-last") Quickshell.execDetached(["bash", Quickshell.env("HOME") + "/.config/Halcyon/scripts/screen-record.sh", "last"])
-            else if (id === "rec-toggle") root.toggleRecording()
-            else if (id === "mem-report") quickTerm.run("bash " + Quickshell.env("HOME") + "/.config/Halcyon/scripts/halcyon-mem.sh")
-            else if (id === "dbg-doctor" || id === "dbg-doctor-fix") { settingsWin.hide(); quickTerm.run("bash " + Quickshell.env("HOME") + "/.config/Halcyon/scripts/halcyon-doctor.sh" + (id === "dbg-doctor-fix" ? " --fix" : "")) }
-            else if (id === "dbg-selftest" || id === "dbg-selftest-quick") { settingsWin.hide(); quickTerm.run("bash " + Quickshell.env("HOME") + "/.config/Halcyon/scripts/halcyon-selftest.sh" + (id === "dbg-selftest-quick" ? " --quick" : "")) }
-            else if (id === "dbg-memwhere") quickTerm.run("bash " + Quickshell.env("HOME") + "/.config/Halcyon/scripts/halcyon-mem-where.sh")
-            else if (id === "dbg-log") { settingsWin.hide(); quickTerm.run("bash -c \"(qs log 2>/dev/null || quickshell log 2>/dev/null) | tail -n 300; echo; read -n1 -r -p 'Press any key to close'\"") }
-            else if (id === "restore-device" || id === "restore-home") { var rh = Quickshell.env("HOME") + "/.config/Halcyon/scripts"; Quickshell.execDetached(["bash", rh + "/apps.sh", "term-exec", "bash", "-c", "bash \"$1\" $2; echo; read -n1 -r -p 'Press any key to close '", "x", rh + "/restore-device.sh", id === "restore-home" ? "--home" : ""]) }
-            else if (id === "backup-device" || id === "backup-home") { var bh = Quickshell.env("HOME") + "/.config/Halcyon/scripts"; Quickshell.execDetached(["bash", bh + "/apps.sh", "term-exec", "bash", "-c", "bash \"$1\" $2; echo; read -n1 -r -p 'Press any key to close '", "x", bh + "/backup-device.sh", id === "backup-home" ? "--home" : ""]) }
-            else if (id === "safety-check") { var sc = Quickshell.env("HOME") + "/.config/Halcyon/scripts"; Quickshell.execDetached(["bash", sc + "/apps.sh", "term-exec", "bash", "-c", "if [ -x /usr/local/bin/safety-check ]; then sudo /usr/local/bin/safety-check && bash \"$1/remind.sh\" done safety; else echo 'The safety check is not installed: ./install.sh --safety-check'; fi; echo; read -n1 -r -p 'Press any key to close '", "x", sc]) }
-            else if (id === "versions-open") { settingsWin.hide(); versionCenter.show() }
-            else if (id === "security-overview" || id === "security-firewall" || id === "security-antivirus" || id === "security-exceptions") { settingsWin.hide(); securityCenter.show(id.substring(9)) }
-            else if (id.indexOf("firewall-select:") === 0) {            // Settings > Security > Firewall: on | off, with sudo in the console
-                var fwm = id.substring(16)
-                if (fwm === "on" || fwm === "off") { settingsWin.hide(); quickTerm.run("bash " + Quickshell.env("HOME") + "/.config/Halcyon/scripts/firewall-select.sh " + fwm) }
-            }
-            else if (id.indexOf("antivirus-select:") === 0) {          // Settings > Security > Antivirus: ai | clamav | off, with sudo in the console
-                var avm = id.substring(17)
-                if (avm === "ai" || avm === "clamav" || avm === "off") { settingsWin.hide(); quickTerm.run("bash " + Quickshell.env("HOME") + "/.config/Halcyon/scripts/antivirus-select.sh " + avm) }
-            }
-            else if (id === "fw-center") { settingsWin.hide(); root.runCommand("firewall") }            // Settings > Security > ai-firewall: these five had no handler, so the buttons did nothing
-            else if (id === "fw-page") { settingsWin.hide(); root.runCommand("firewall-page") }
-            else if (id === "fw-top") root.runCommand("firewall-dashboard")
-            else if (id === "fw-doctor") { settingsWin.hide(); quickTerm.run("sudo ai-firewall doctor --fix") }
-            else if (id === "fw-config") { settingsWin.hide(); quickTerm.run("sudo -e /etc/ai-firewall/config.toml") }
-            else if (id.indexOf("antivirus-ai:") === 0) {                // Settings > Security > AI review of alerts: on | off, with sudo in the console
-                var avi = id.substring(13)
-                if (avi === "on" || avi === "off") { settingsWin.hide(); quickTerm.run("bash " + Quickshell.env("HOME") + "/.config/Halcyon/scripts/antivirus-ai.sh " + avi) }
-            }
-            else if (id === "fx-safe-on") root.fxRun(["safe-mode", "on"])
-            else if (id === "fx-safe-off") root.fxRun(["safe-mode", "back"])
-            else if (id === "adapt-reset") Quickshell.execDetached([Quickshell.env("HOME") + "/.config/Halcyon/bin/hx", "adapt-reset"])
-            else if (id === "netlearn-reset") Quickshell.execDetached(["rm", "-f", Quickshell.env("HOME") + "/.local/state/island/adaptive-net.tsv"])
-            else if (id === "detect-ram") { Quickshell.execDetached(["bash", Quickshell.env("HOME") + "/.config/Halcyon/scripts/refresh-ram.sh", "--gui"]); specsAgain.restart() }
-            else if (id === "opt-sweet-spot") {
-                root.applyResMode("medium")
-                root.setHy("blurPasses", 2)
-                root.setHy("blurSize", 5)
-                root.setSetting("opt:starsBar", false)
-                root.setSetting("opt:fps", 60)
-                root.setSetting("opt:lazyLoad", true)
-                trimGc.restart()
-            }
-            else if (id === "opt-trim-mem") {
-                gc()
-                trimGc.restart()
-            }
-            else if (id === "opt-adaptive-advisor") quickTerm.run("python3 " + Quickshell.env("HOME") + "/.config/Halcyon/scripts/adaptive-advisor.py")
-            else if (id === "opt-llm-advisor") quickTerm.run("python3 " + Quickshell.env("HOME") + "/.config/Halcyon/scripts/adaptive-advisor.py --llm")
-            else if (id === "login-status") quickTerm.run("bash " + Quickshell.env("HOME") + "/.config/Halcyon/scripts/login-status.sh status")
-            else if (id === "login-enable-lock") Quickshell.execDetached(["bash", Quickshell.env("HOME") + "/.config/Halcyon/scripts/login-status.sh", "enable-lock"])
-            else if (id === "login-remove-lock") Quickshell.execDetached(["bash", Quickshell.env("HOME") + "/.config/Halcyon/scripts/login-status.sh", "remove-lock"])
-        }
+        onAction: id => settingsActions.run(id)
+    }
+    SettingsActions {
+        id: settingsActions
+        shell: root
+        prefs: settingsWin
+        wallLayer: wallpaperLayer
+        term: quickTerm
+        splash: splashPreview
+        skyView: weeklySky
+        versions: versionCenter
+        security: securityCenter
+        bindsTimer: bindsReload
+        reloadAll: fullReloadProc
+        hyTimer: hyReadAgain
+        specsTimer: specsAgain
+        gcTimer: trimGc
     }
     // the shortcut tree: every bind, gesture and command; click one to change it, add your own at the bottom
     Cheatsheet {
@@ -1844,7 +1762,7 @@ ShellRoot {
         case "shadows": shadows = v; hyprTouched = true; break
         case "hyprAnim": hyprAnim = v; hyprTouched = true; break
         case "theme": setTheme(v); return
-        case "compactWs": compactWs = v; if (v) compactT.restart(); break
+        case "compactWs": compactWs = v; if (v) compactor.schedule(); break
         case "hoverAction": hoverAction = v; hoverOpened = false; break
         case "barScroll": barScroll = v; break
         case "barPadding": barPadding = v; break
@@ -2083,37 +2001,9 @@ ShellRoot {
         // an instance key may carry a copy number ("numlock#2", BarLayout.js)
         return [].concat(l.left || [], l.center || [], l.right || []).some(function (k) { return BL.baseOf(k) === "numlock" })
     }
-    property string numLockLed: ""          // /sys/class/leds/...::numlock/brightness ("" = none, or not looked for yet)
-    property bool numLockProbed: false
-    function toggleNumLock() {
-        numLock = !numLock
-        numLockGuard = Date.now() + 1500
-        Quickshell.execDetached(["bash", Quickshell.env("HOME") + "/.config/Halcyon/scripts/numlock.sh", "toggle"])
-        numLockCheck.restart()
-    }
-    function pollNumLock() {
-        if (numLockLed !== "") numLedFile.reload()
-        else if (numLockProbed && !numLockProc.running) numLockProc.running = true
-    }
-    Timer { id: numLockCheck; interval: 900; onTriggered: root.pollNumLock() }
-    Timer { interval: 1000; running: root.numLockShown && !root.lean; repeat: true; triggeredOnStart: true; onTriggered: root.pollNumLock() }
-    Process {
-        id: numLedProbe
-        running: root.numLockShown && !root.numLockProbed
-        command: ["bash", "-c", "for f in /sys/class/leds/*::numlock/brightness; do [ -r \"$f\" ] && { echo \"$f\"; break; }; done"]
-        stdout: SplitParser { onRead: d => { if (d.trim() !== "") root.numLockLed = d.trim() } }
-        onExited: root.numLockProbed = true
-    }
-    FileView {
-        id: numLedFile
-        path: root.numLockLed
-        onLoaded: { if (Date.now() > root.numLockGuard) root.numLock = text().trim() !== "0" }
-    }
-    Process {
-        id: numLockProc
-        command: ["bash", Quickshell.env("HOME") + "/.config/Halcyon/scripts/numlock.sh", "status"]
-        stdout: StdioCollector { onStreamFinished: { if (Date.now() > root.numLockGuard) root.numLock = text.trim() === "on" } }
-    }
+    NumLock { id: numKey; wanted: root.numLockShown; resting: root.lean }
+    readonly property alias numLock: numKey.on
+    function toggleNumLock() { numKey.toggleNumLock() }
 
     // ---- Focus mode (FocusMode.qml); the rest of the island reads it under the same names
     FocusMode { id: focusMode; opt: root.opt }
@@ -2907,69 +2797,12 @@ ShellRoot {
             else if (event.name === "openwindow")
                 root.routeSoon()
             if (root.compactEvents[event.name] === 1)
-                compactT.restart()
+                compactor.schedule()
         }
     }
 
-    // ---- compact workspaces: you are on workspace 3, nothing is on 1 or 2 -> the windows of 3 move to workspace 1.
-    // Looked at a moment after things settle; not while a special workspace, the tree, Gaming mode or the first seconds of the session.
-    Timer { id: compactT; interval: 800; onTriggered: root.checkCompact() }
-    function checkCompact() {
-        if (!compactWs || gaming || overviewOpen || activeSpecial !== "" || (Date.now() - startedAt) < 6000) return
-        if (!compactProc.running) compactProc.running = true
-    }
-    Process {
-        id: compactProc
-        command: ["hyprctl", "clients", "-j"]
-        stdout: StdioCollector {
-            onStreamFinished: {
-                if (!root.compactWs || root.activeSpecial !== "") return
-                var f = Hyprland.focusedWorkspace ? Hyprland.focusedWorkspace.id : 1
-                var cl = []
-                try { cl = JSON.parse(text) } catch (e) { return }
-
-                // Group mapped window addresses by normal numeric workspace (> 0)
-                var wsMap = {}
-                for (var i = 0; i < cl.length; i++) {
-                    var c = cl[i]
-                    if (!c.mapped) continue
-                    var w = c.workspace ? Number(c.workspace.id) : 0
-                    if (!(w > 0)) continue                  // special (negative) or no id (a window mid-move): not ours to renumber
-                    if (!wsMap[w]) wsMap[w] = []
-                    wsMap[w].push(c.address)
-                }
-
-                // Sorted list of occupied numeric workspaces
-                var occupied = Object.keys(wsMap).map(Number).sort(function (a, b) { return a - b })
-                if (occupied.length === 0) return
-
-                var cmds = []
-                var changed = false
-                var newFocused = f
-
-                for (var k = 0; k < occupied.length; k++) {
-                    var curWs = occupied[k]
-                    var targetWs = k + 1
-                    if (curWs !== targetWs) {
-                        changed = true
-                        var addrs = wsMap[curWs] || []
-                        for (var j = 0; j < addrs.length; j++) {
-                            cmds.push("dispatch hl.dsp.window.move({ workspace = " + targetWs + ", window = \"address:" + addrs[j] + "\" })")
-                        }
-                        if (f === curWs) newFocused = targetWs
-                    }
-                }
-
-                if (!changed) return
-
-                if (newFocused !== f && newFocused > 0) {
-                    cmds.push("dispatch hl.dsp.focus({ workspace = " + newFocused + " })")
-                }
-
-                Quickshell.execDetached(["hyprctl", "--batch", cmds.join(" ; ")])
-            }
-        }
-    }
+    // ---- compact workspaces (CompactWorkspaces.qml)
+    CompactWorkspaces { id: compactor; on: root.compactWs; gaming: root.gaming; overviewOpen: root.overviewOpen; special: root.activeSpecial; startedAt: root.startedAt }
 
     // the wallpaper layer (circular reveal) lives in this same Quickshell process: one Qt/QML/GL stack instead of two.
     // `quickshell ipc -p ~/.config/Halcyon/quickshell/island call wallpaper next` still works (target "wallpaper" in Wallpaper.qml)

@@ -1,3 +1,11 @@
+- **Cleanup: compact workspaces** (2026-12-28). Moved from `shell.qml` into `CompactWorkspaces.qml`; no intended change in behaviour. Not tested on screen.
+
+- **Your own commands** (2026-12-28). `>Edit my commands` opens `~/.config/island/commands.json`: add commands, hide built-ins, add search words (`MyCommands.qml`). Startup & processes and the other Extra tools can now be typed after `>`. Not tested on screen.
+
+- **Cleanup: Settings button actions** (2026-12-28). The `onAction` chain moved from `shell.qml` into `SettingsActions.qml`; no intended change in behaviour. Not tested on screen.
+
+- **Cleanup: Num Lock** (2026-12-28). Watching and toggling moved from `shell.qml` into `NumLock.qml`; no intended change in behaviour. Not tested on screen.
+
 - **Cleanup: game launcher** (2026-12-28). Game state and start / stop moved from `shell.qml` into `GameLauncher.qml`; no intended change in behaviour. Not tested on screen.
 
 - **Cleanup: Focus mode** (2026-12-28). Session state, timers and commands moved from `shell.qml` into `FocusMode.qml`; no intended change in behaviour. Not tested on screen.
