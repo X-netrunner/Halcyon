@@ -2980,7 +2980,7 @@ Item {
                                 text: thumb.appClass
                                 color: Theme.subtext
                                 font.family: Theme.fontFamily
-                                font.pixelSize: Theme.fs(10)
+                                font.pixelSize: Theme.fs(12)
                                 font.variableAxes: Theme.axes(Theme.fs(10), 420, 0)
                                 elide: Text.ElideRight
                                 horizontalAlignment: Text.AlignHCenter

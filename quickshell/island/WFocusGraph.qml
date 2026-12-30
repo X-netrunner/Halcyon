@@ -81,8 +81,8 @@ WBase {
             spacing: root.sz(8)
             Row {
                 width: parent.width
-                WLbl { b: root; text: "Focus streak"; color: root.accent; font.pixelSize: root.fz(11); font.letterSpacing: 0; font.weight: Font.Medium; width: parent.width - st.implicitWidth }
-                WLbl { id: st; b: root; color: root.dim; font.pixelSize: root.fz(11)
+                WLbl { b: root; text: "Focus streak"; color: root.accent; font.pixelSize: root.fz(12); font.letterSpacing: 0; font.weight: Font.Medium; width: parent.width - st.implicitWidth }
+                WLbl { id: st; b: root; color: root.dim; font.pixelSize: root.fz(12)
                     text: !root.tracked ? "" : (root.streak > 0 && root.streak >= root.best ? "Your best" : (root.streak > 0 ? "On a streak" : "No streak")) }
             }
             Item {
@@ -121,7 +121,7 @@ WBase {
             }
             WLbl {
                 visible: root.showDetail && root.tracked
-                b: root; width: parent.width; wrapMode: Text.WordWrap; color: root.dim; font.pixelSize: root.fz(11)
+                b: root; width: parent.width; wrapMode: Text.WordWrap; color: root.dim; font.pixelSize: root.fz(12)
                 text: "Today: " + root.todayMin + " / " + root.goal + " min" + (root.streak > 0 && root.todayMin < root.goal ? "  \u00b7  " + (root.goal - root.todayMin) + " more keeps the streak" : "")
             }
         }
@@ -134,8 +134,8 @@ WBase {
             spacing: root.sz(6)
             Row {
                 width: parent.width
-                WLbl { b: root; text: "Focus, 14 days"; color: root.accent; font.pixelSize: root.fz(11); font.letterSpacing: 0; font.weight: Font.Medium; width: parent.width - sk.implicitWidth }
-                WLbl { id: sk; b: root; color: root.dim; font.pixelSize: root.fz(11); text: root.streak > 0 ? root.plural(root.streak) + " streak" : "" }
+                WLbl { b: root; text: "Focus, 14 days"; color: root.accent; font.pixelSize: root.fz(12); font.letterSpacing: 0; font.weight: Font.Medium; width: parent.width - sk.implicitWidth }
+                WLbl { id: sk; b: root; color: root.dim; font.pixelSize: root.fz(12); text: root.streak > 0 ? root.plural(root.streak) + " streak" : "" }
             }
             Item {
                 id: plot
@@ -162,10 +162,10 @@ WBase {
             Row {
                 Repeater {
                     model: root.last14
-                    delegate: WLbl { required property var modelData; b: root; width: root.bw / 14; horizontalAlignment: Text.AlignHCenter; text: modelData.day; color: modelData.today ? root.fg : root.dim; font.pixelSize: root.fz(10) }
+                    delegate: WLbl { required property var modelData; b: root; width: root.bw / 14; horizontalAlignment: Text.AlignHCenter; text: modelData.day; color: modelData.today ? root.fg : root.dim; font.pixelSize: root.fz(12) }
                 }
             }
-            WLbl { visible: root.showDetail; b: root; width: parent.width; color: root.dim; font.pixelSize: root.fz(11); text: "Today: " + root.todayMin + " / " + root.goal + " min" }
+            WLbl { visible: root.showDetail; b: root; width: parent.width; color: root.dim; font.pixelSize: root.fz(12); text: "Today: " + root.todayMin + " / " + root.goal + " min" }
         }
     }
 }

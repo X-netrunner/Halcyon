@@ -76,7 +76,9 @@ Scope {
             BarStars { anchors.fill: parent; anchors.margins: 12; pal: root.pal; count: root.flyCount; loopMs: root.flyLoop; sizeScale: 1.3; active: root.open; visible: (root.open || fade.opacity > 0.01) && root.flyCount > 0 }
 
             Column {
+                id: choices
                 anchors.centerIn: parent
+                transform: GrowFrom { pal: root.pal; shown: root.open; ox: choices.width / 2; oy: choices.height / 2 }
                 spacing: 32
                 Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                     anchors.horizontalCenter: parent.horizontalCenter
@@ -104,7 +106,7 @@ Scope {
                                 scale: ma.pressed ? 0.95 : (hot ? 1.06 : 1)
                                 Behavior on scale { NumberAnimation { duration: root.pal.dFast; easing.type: Easing.BezierSpline; easing.bezierCurve: root.pal.curve } }
                                 // new: soft tiles, the one under the pointer lifts into the accent wash; "sure?" is solid accent
-                                color: root.pal.zen ? (sure ? root.pal.primary : hot ? root.pal.chosenFill : Qt.alpha(root.pal.text, 0.07))
+                                color: root.pal.zen ? (sure ? root.pal.primary : hot ? root.pal.chosenFill : root.pal.wash2)
                                      : sure ? Qt.alpha(root.pal.accent, 0.30) : Qt.alpha(root.pal.surface, 0.95)
                                 border.width: root.pal.zen ? 0 : 1.5
                                 border.color: Qt.alpha(root.pal.accent, hot ? 0.95 : 0.35)
@@ -117,22 +119,37 @@ Scope {
                                     font.family: root.pal.font
                                     font.pixelSize: 36
                                 }
+                                // hold to confirm: the bar fills while the mouse is down; letting go early empties it
+                                Rectangle {
+                                    visible: held.progress > 0
+                                    x: 20; y: parent.height - 16
+                                    width: (parent.width - 40) * held.progress; height: 4; radius: 2
+                                    color: root.pal.zen && sure ? root.pal.primaryText : root.pal.accent
+                                }
                             }
                             Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                 anchors.top: node.bottom
                                 anchors.topMargin: 14
                                 anchors.horizontalCenter: parent.horizontalCenter
-                                text: sure ? "Sure?" : modelData.label
+                                text: sure ? "Sure?" : held.progress > 0 ? "Keep holding" : (modelData.confirm && ma.containsMouse) ? "Hold: " + modelData.label : modelData.label
                                 color: sure ? root.pal.accent : root.pal.muted
                                 font.family: root.pal.uiFont
                                 font.pixelSize: root.pal.tBody
                                 font.weight: sure ? Font.Medium : Font.Normal
                             }
+                            QtObject { id: held; property real progress: 0 }
+                            NumberAnimation { id: fill; target: held; property: "progress"; from: 0; to: 1; duration: 900
+                                onFinished: { held.progress = 0; root.pick(modelData.id, false) } }
+                            NumberAnimation { id: drain; target: held; property: "progress"; to: 0; duration: 160 }
                             MouseArea {
                                 id: ma
                                 anchors.fill: parent
                                 hoverEnabled: true
-                                onClicked: root.pick(modelData.id, modelData.confirm)
+                                onClicked: if (!modelData.confirm) root.pick(modelData.id, false)     // keys still use press twice (root.pick)
+                                onPressed: if (modelData.confirm) { drain.stop(); fill.restart() }
+                                onReleased: if (fill.running) { fill.stop(); drain.restart() }
+                                onCanceled: { fill.stop(); drain.restart() }
+                                onExited: if (fill.running) { fill.stop(); drain.restart() }
                             }
                         }
                     }
@@ -140,7 +157,7 @@ Scope {
                 Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                     anchors.horizontalCenter: parent.horizontalCenter
                     text: "Esc to cancel"
-                    color: Qt.alpha(root.pal.muted, 0.7)
+                    color: root.pal.mutedSoft
                     font.family: root.pal.uiFont
                     font.pixelSize: root.pal.tCap
                 }

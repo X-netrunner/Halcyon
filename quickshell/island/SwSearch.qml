@@ -15,8 +15,15 @@ Rectangle {
     implicitWidth: 240
     implicitHeight: 32
     radius: 10
-    color: Qt.alpha(sb.pal.text, field.activeFocus || sbHover.hovered ? 0.085 : 0.055)
-    Behavior on color { enabled: !sb.still; SwCol { pal: sb.pal } }
+    color: "transparent"
+    SearchExpand {
+        id: searchFx
+        pal: sb.pal
+        input: field
+        still: sb.still
+        color: (field.activeFocus || sbHover.hovered ? sb.pal.wash2 : sb.pal.wash1)
+        Behavior on color { enabled: !sb.still; SwCol { pal: sb.pal } }
+    }
     HoverHandler { id: sbHover }
     onQueryChanged: if (field.text !== sb.query) field.text = sb.query
     RowLayout {
@@ -26,6 +33,7 @@ Rectangle {
         SwText { pal: sb.pal; text: "\uf002"; font.family: sb.pal.font; font.pixelSize: sb.pal.tCap; color: sb.pal.muted }
         TextInput {
             id: field
+            opacity: searchFx.t
             Layout.fillWidth: true
             color: sb.pal.text
             selectionColor: Qt.alpha(sb.pal.accent, 0.4)
@@ -49,5 +57,9 @@ Rectangle {
             SwText { pal: sb.pal; anchors.centerIn: parent; text: String.fromCodePoint(0xF0156); font.family: sb.pal.font; font.pixelSize: sb.pal.tCap; color: clearMa.containsMouse ? sb.pal.text : sb.pal.muted }
             MouseArea { id: clearMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: field.text = "" }
         }
+    }
+    Rectangle {          // focus outline, over the fill
+        anchors.fill: parent; radius: sb.radius; color: "transparent"
+        border.width: field.activeFocus ? 2 : 0; border.color: Qt.alpha(sb.pal.accent, 0.55)
     }
 }

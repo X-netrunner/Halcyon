@@ -76,7 +76,7 @@ Item {
                     text: root.status
                     color: root.tone
                     font.family: root.pal.uiFont
-                    font.pixelSize: 10
+                    font.pixelSize: 12
                     font.weight: Font.Medium
                     font.letterSpacing: 0
                 }
@@ -99,7 +99,7 @@ Item {
                 text: root.todayText !== "" ? root.todayText : (root.since === 0 ? "Today" : "Today  \u00b7  day " + root.since)
                 color: root.pal.muted
                 font.family: root.pal.uiFont
-                font.pixelSize: 10
+                font.pixelSize: 12
                 font.letterSpacing: 0
                 y: 0
                 x: Math.max(0, Math.min(track.width - width, track.x0 + track.railW * root.shown - width / 2))
@@ -127,7 +127,7 @@ Item {
                     x: track.x0 + track.railW * at - 0.5
                     y: track.cy - 5
                     width: 1; height: 10
-                    color: at <= root.shown ? Qt.alpha(root.tone, 0.55) : Qt.alpha(root.pal.text, 0.16)
+                    color: at <= root.shown ? Qt.alpha(root.tone, 0.55) : root.pal.wash3
                 }
             }
 
@@ -143,12 +143,12 @@ Item {
                 width: 15; height: 15; radius: 8
                 color: root.reached ? root.tone : (root.due && !root.plain ? root.pal.warn : root.pal.bg)
                 border.width: 2
-                border.color: root.reached ? root.tone : (root.scheduled ? (root.due ? root.pal.warn : Qt.alpha(root.pal.text, 0.5)) : Qt.alpha(root.pal.text, 0.2))
+                border.color: root.reached ? root.tone : (root.scheduled ? (root.due ? root.pal.warn : root.pal.textDim) : root.pal.wash3)
                 Rectangle {
                     anchors.centerIn: parent
                     width: 5; height: 5; radius: 3
                     visible: root.scheduled && !root.due && !root.reached
-                    color: Qt.alpha(root.pal.text, 0.5)
+                    color: root.pal.textDim
                 }
             }
 
@@ -205,7 +205,7 @@ Item {
             text: root.detail
             color: root.pal.muted
             font.family: root.pal.uiFont
-            font.pixelSize: 11
+            font.pixelSize: 12
             lineHeight: 1.3
             wrapMode: Text.WordWrap
         }

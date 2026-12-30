@@ -186,7 +186,7 @@ Item {
         }
     }
 
-    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
+    Text { font.features: ({ "zero": 1 }); font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
         id: pctText
         visible: root.pctShown
         x: root.size + Math.round(root.size * 0.2)

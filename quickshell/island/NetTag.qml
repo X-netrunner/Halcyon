@@ -19,7 +19,7 @@ Rectangle {
         text: tag.tagText
         color: tag.pal ? (tag.off ? tag.pal.bad : tag.pal.accent) : "white"
         font.family: tag.pal ? tag.pal.uiFont : ""
-        font.pixelSize: 9
+        font.pixelSize: 12
         font.weight: Font.DemiBold
         font.letterSpacing: 0.6
     }

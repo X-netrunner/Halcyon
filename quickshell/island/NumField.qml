@@ -34,7 +34,7 @@ Item {
         border.color: f.pal.accent
         Behavior on color { ColorAnimation { duration: f.pal.dFast } }
     }
-    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
+    Text { font.features: ({ "zero": 1 }); font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
         anchors.centerIn: parent
         opacity: inp.activeFocus ? 0 : 1
         text: (f.zeroText !== "" && f.value === 0) ? f.zeroText : f.fmt(f.value) + f.unit

@@ -21,7 +21,7 @@ Item {
     Rectangle {
         anchors.fill: parent
         radius: 12
-        color: b.armed ? Qt.alpha(b.pal.accent, 0.16) : (ma.containsMouse && b.ok ? Qt.alpha(b.pal.text, 0.07) : "transparent")
+        color: b.armed ? Qt.alpha(b.pal.accent, 0.16) : (ma.containsMouse && b.ok ? b.pal.wash2 : "transparent")
         border.width: b.armed ? 1 : 0
         border.color: Qt.alpha(b.pal.accent, 0.55)
         scale: ma.pressed && b.ok ? 0.94 : 1

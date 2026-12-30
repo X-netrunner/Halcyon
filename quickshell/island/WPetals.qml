@@ -10,7 +10,7 @@ Item {
     property real open: 1
     property real lit: 1
     property color color: b ? b.accent : "white"
-    property color base: b ? b.track : "#26ffffff"
+    property color base: b ? b.track : "transparent"
     property bool glow: true
     readonly property real r: Math.min(width, height) / 2
 

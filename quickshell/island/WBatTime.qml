@@ -54,7 +54,7 @@ WBase {
         id: cardC
         Column {
             spacing: root.sz(1)
-            WLbl { b: root; text: root.charging ? "Charging" : "Battery"; color: root.lit; font.pixelSize: root.fz(11); font.letterSpacing: 0; font.weight: Font.Medium }
+            WLbl { b: root; text: root.charging ? "Charging" : "Battery"; color: root.lit; font.pixelSize: root.fz(12); font.letterSpacing: 0; font.weight: Font.Medium }
             Row {
                 spacing: root.sz(8)
                 WLbl { b: root; text: root.headline; font.pixelSize: root.fz(34); font.weight: Font.Light }
@@ -124,7 +124,7 @@ WBase {
                 width: parent.width; height: root.sz(6); radius: height / 2; color: root.track
                 Rectangle { width: Math.max(parent.height, parent.width * root.clamp01(root.pct / 100)); height: parent.height; radius: height / 2; color: root.lit }
             }
-            WLbl { b: root; visible: text !== ""; text: root.extra; color: root.dim; font.pixelSize: root.fz(11) }
+            WLbl { b: root; visible: text !== ""; text: root.extra; color: root.dim; font.pixelSize: root.fz(12) }
         }
     }
     // minimal: just the time

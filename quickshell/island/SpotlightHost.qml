@@ -2,6 +2,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Wayland
 import "GlassThemes.js" as GT
+import "Greys.js" as Greys
 
 // The "Glass search" launcher (Settings > Keyboard & launcher > Launcher style > Glass search).
 //
@@ -120,7 +121,7 @@ Scope {
                         radius: card.radius
                         color: "transparent"
                         border.width: 1
-                        border.color: root.th.border === "light" ? Qt.alpha("#ffffff", root.pal.light ? 0.9 : root.th.borderA) : Qt.alpha(root.pal.accent, root.th.borderA)
+                        border.color: root.th.border === "light" ? Qt.alpha(Greys.white, root.pal.light ? 0.9 : root.th.borderA) : Qt.alpha(root.pal.accent, root.th.borderA)
                     }
 
                     RoundClip {

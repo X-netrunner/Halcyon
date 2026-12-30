@@ -103,7 +103,7 @@ Item {
                         radius: dd.multi ? 5 : 8
                         color: opt.modelData.on ? dd.pal.accent : "transparent"
                         border.width: 1.5
-                        border.color: opt.modelData.on ? dd.pal.accent : Qt.alpha(dd.pal.text, 0.35)
+                        border.color: opt.modelData.on ? dd.pal.accent : dd.pal.textFaint
                         Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                             visible: dd.multi && opt.modelData.on
                             anchors.centerIn: parent
@@ -125,7 +125,7 @@ Item {
                         width: parent.width - 48
                         text: opt.modelData.t + ((opt.modelData.hint || "") !== "" ? "   " : "")
                         elide: Text.ElideRight
-                        color: opt.modelData.on ? dd.pal.text : Qt.alpha(dd.pal.text, 0.82)
+                        color: opt.modelData.on ? dd.pal.text : dd.pal.textSoft
                         font.family: dd.pal.uiFont
                         font.pixelSize: dd.pal.tBody
                         font.weight: opt.modelData.on ? Font.Medium : Font.Normal
@@ -138,7 +138,7 @@ Item {
                         text: opt.modelData.hint || ""
                         color: dd.pal.muted
                         font.family: dd.pal.uiFont
-                        font.pixelSize: dd.pal.tBody - 2
+                        font.pixelSize: dd.pal.tBody - 1
                     }
                     MouseArea {
                         id: optMa

@@ -13,7 +13,7 @@ Item {
     property bool current: false
     property bool last: false
     default property alias extra: slot.data
-    readonly property color tone: (done || current) ? pal.accent : Qt.alpha(pal.muted, 0.8)
+    readonly property color tone: (done || current) ? pal.accent : pal.mutedHi
     height: sc.implicitHeight + 20
 
     property real glow: 0
@@ -27,10 +27,10 @@ Item {
         x: 0; y: 3; width: 38
         horizontalAlignment: Text.AlignRight
         text: st.done ? "✓" : String(st.num)
-        color: st.current ? st.pal.accent : Qt.alpha(st.pal.muted, 0.9)
+        color: st.current ? st.pal.accent : st.pal.mutedHi
         font.family: st.pal.uiFont; font.pixelSize: st.pal.tCap
     }
-    Rectangle { visible: !st.last; x: 52; y: 20; width: 1; height: Math.max(0, st.height - 20); color: Qt.alpha(st.pal.text, 0.10) }
+    Rectangle { visible: !st.last; x: 52; y: 20; width: 1; height: Math.max(0, st.height - 20); color: st.pal.fillHover }
     Rectangle {
         x: 52.5 - width / 2; y: 8 + 5.5 - height / 2
         width: 19; height: 19; radius: 9.5
@@ -52,7 +52,7 @@ Item {
             width: parent.width
             visible: st.body !== ""
             text: st.body
-            color: Qt.alpha(st.pal.text, 0.72)
+            color: st.pal.textSoft
             font.family: st.pal.uiFont; font.pixelSize: st.pal.tBody
             lineHeight: 1.1
             wrapMode: Text.WordWrap

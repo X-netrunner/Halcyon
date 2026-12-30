@@ -9,11 +9,11 @@ Rectangle {
     property int glyphSize: 18
     signal clicked()
     radius: pal.rSm
-    color: on ? Qt.alpha(pal.accent, 0.18) : (ma.containsMouse ? Qt.alpha(pal.text, 0.10) : Qt.alpha(pal.text, 0.06))
+    color: on ? Qt.alpha(pal.accent, 0.18) : (ma.containsMouse ? pal.wash2 : pal.wash1)
     Behavior on color { ColorAnimation { duration: root.pal.dFast; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
-    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
+    GlyphFade { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
         anchors.centerIn: parent
-        text: root.glyph
+        glyph: root.glyph
         color: root.on ? root.pal.accent : root.pal.muted
         font.family: root.pal.font
         font.pixelSize: root.glyphSize

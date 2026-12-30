@@ -29,9 +29,9 @@ Rectangle {
     Column {
         anchors.centerIn: parent
         spacing: 4
-        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
+        GlyphFade { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
             anchors.horizontalCenter: parent.horizontalCenter
-            text: root.glyph
+            glyph: root.glyph
             color: root.on ? (root.pal.zen ? root.pal.chosenText : root.pal.accent) : root.pal.muted
             font.family: root.pal.font
             font.pixelSize: 21
@@ -53,7 +53,7 @@ Rectangle {
                 text: root.caption
                 color: root.pal.muted
                 font.family: root.pal.uiFont
-                font.pixelSize: 11
+                font.pixelSize: 12
             }
         }
     }

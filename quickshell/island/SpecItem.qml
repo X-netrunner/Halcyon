@@ -63,7 +63,7 @@ Item {
                         elide: Text.ElideRight
                         color: root.pal.muted
                         font.family: root.pal.uiFont
-                        font.pixelSize: 10
+                        font.pixelSize: 12
                     }
                     Rectangle {
                         width: parent.width; height: 4; radius: 2

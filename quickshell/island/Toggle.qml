@@ -18,7 +18,7 @@ Item {
         anchors.fill: parent
         radius: height / 2
         color: root.on ? Qt.alpha(root.pal.accent, root.pal.calm ? 0.95 : 0.88)
-             : root.pal.calm ? Qt.alpha(root.pal.text, ma.containsMouse ? 0.20 : 0.14)
+             : root.pal.calm ? (ma.containsMouse ? root.pal.wash4 : root.pal.wash3)
              : (ma.containsMouse ? root.pal.surfaceHi : Qt.alpha(root.pal.surfaceHi, 0.75))
         border.width: root.pal.calm ? 0 : 1
         border.color: root.on ? root.pal.accent : root.pal.line
@@ -29,10 +29,11 @@ Item {
 
         Rectangle {
             id: knob
-            y: 3
+            anchors.verticalCenter: parent.verticalCenter
             width: ma.pressed ? 24 : 20
-            height: 20
-            radius: 10
+            height: ma.pressed ? 17 : 20          // squash: wider and flatter while held
+            radius: height / 2
+            Behavior on height { NumberAnimation { duration: root.pal.dFast; easing.type: Easing.OutCubic } }
             x: root.on ? track.width - width - 3 : 3
             color: root.on ? root.pal.bg : root.pal.text
             opacity: root.on ? 1 : 0.85

@@ -112,7 +112,9 @@ def main():
     if problems:
         print("\n".join(problems), file=sys.stderr)
         return 1
-    targets = [(QML_OUT, render_qml(tokens)), (RUST_OUT, render_rust(tokens))]
+    targets = [(QML_OUT, render_qml(tokens))]
+    if os.path.isdir(os.path.dirname(RUST_OUT)):      # Halcyon Music is its own repository: not in every copy
+        targets.append((RUST_OUT, render_rust(tokens)))
     targets += [(os.path.abspath(p), render_rust(tokens)) for p in args.also_rust]
     stale = []
     for path, text in targets:

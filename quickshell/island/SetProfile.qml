@@ -25,6 +25,8 @@ ColumnLayout {
         Layout.fillWidth: true
         implicitHeight: 38
         radius: height / 2
+        property bool focused: false
+        border.width: focused ? 2 : 0; border.color: Qt.alpha(pal.accent, 0.55)
         color: pal.zen ? pal.field : Qt.alpha(pal.bg, 0.55)
         Item { id: inner; anchors { fill: parent; leftMargin: 16; rightMargin: 16 } }
     }
@@ -34,6 +36,7 @@ ColumnLayout {
         spacing: 12
         Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; Layout.preferredWidth: 110; text: "Name"; color: pf.pal.muted; font.family: pf.pal.uiFont; font.pixelSize: pf.pal.tBody }
         Field {
+            focused: nameIn.activeFocus
             pal: pf.pal
             TextInput { font.hintingPreference: Font.PreferNoHinting;
                 id: nameIn
@@ -53,6 +56,7 @@ ColumnLayout {
         spacing: 12
         Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; Layout.preferredWidth: 110; text: "Picture"; color: pf.pal.muted; font.family: pf.pal.uiFont; font.pixelSize: pf.pal.tBody }
         Field {
+            focused: avIn.activeFocus
             pal: pf.pal
             TextInput { font.hintingPreference: Font.PreferNoHinting;
                 id: avIn

@@ -26,9 +26,11 @@ RowLayout {
         Layout.fillWidth: true
         text: f.value
         color: f.tone
-        wrapMode: Text.WrapAnywhere
-        maximumLineCount: 2
-        elide: Text.ElideRight
+        // an address stays on one line, shortened in the middle
+        readonly property bool link: f.value.indexOf("://") > 0
+        wrapMode: link ? Text.NoWrap : Text.WrapAnywhere
+        maximumLineCount: link ? 1 : 2
+        elide: link ? Text.ElideMiddle : Text.ElideRight
         font.family: f.mono ? f.pal.mono : f.pal.uiFont
         font.pixelSize: f.pal.tCap + 1
         renderType: Text.QtRendering

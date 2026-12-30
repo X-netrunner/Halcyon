@@ -16,7 +16,7 @@ Rectangle {
         text: pill.text
         color: pill.tone
         font.family: pill.pal.uiFont
-        font.pixelSize: 10
+        font.pixelSize: 12
         font.weight: Font.Medium
     }
 }

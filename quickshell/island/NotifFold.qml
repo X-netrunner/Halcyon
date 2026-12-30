@@ -67,7 +67,7 @@ Item {
         x: f.nodeX - 1
         y: f.first ? f.nodeY + 6 : 0
         height: Math.max(0, (f.last ? f.nodeY - 6 : f.height) - y)
-        color: Qt.alpha(f.pal.text, 0.09)
+        color: f.pal.fillHover
     }
     StarNode {
         x: f.nodeX - size / 2
@@ -108,7 +108,7 @@ Item {
                 Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                     visible: !f.expanded && text !== ""
                     text: f.lead ? f.rel(f.lead.id) : ""
-                    color: Qt.alpha(f.pal.muted, 0.7)
+                    color: f.pal.mutedSoft
                     font.family: f.pal.uiFont
                     font.pixelSize: f.pal.tCap
                 }
@@ -123,10 +123,10 @@ Item {
                 }
                 Rectangle {
                     implicitWidth: 20; implicitHeight: 20; radius: 10
-                    color: xHead.containsMouse ? Qt.alpha(f.pal.text, 0.12) : "transparent"
+                    color: xHead.containsMouse ? f.pal.wash2 : "transparent"
                     opacity: hh.hovered ? 1 : 0
                     Behavior on opacity { NumberAnimation { duration: f.pal.dFast; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
-                    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; anchors.centerIn: parent; text: "✕"; color: xHead.containsMouse ? f.pal.text : f.pal.muted; font.pixelSize: 10 }
+                    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; anchors.centerIn: parent; text: "✕"; color: xHead.containsMouse ? f.pal.text : f.pal.muted; font.pixelSize: 12 }
                     MouseArea { id: xHead; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: { if (f.multi) f.dismissAll(); else f.dismissItem(f.lead) } }
                 }
             }
@@ -145,7 +145,7 @@ Item {
                 visible: !f.expanded && text !== ""
                 text: f.lead && f.lead.body ? f.lead.body.replace(/\n/g, " ") : ""
                 textFormat: Text.StyledText
-                color: Qt.alpha(f.pal.text, 0.66)
+                color: f.pal.textSoft
                 font.family: f.pal.uiFont
                 font.pixelSize: f.pal.tBody
                 elide: Text.ElideRight
@@ -200,7 +200,7 @@ Item {
                     Rectangle {
                         anchors.fill: parent
                         anchors.topMargin: 1; anchors.bottomMargin: 1
-                        radius: f.pal.rSm
+                        radius: subBox.radius - subCol.anchors.margins
                         color: Qt.alpha(f.pal.surfaceHi, ihov.hovered ? 0.55 : 0)
                         Behavior on color { ColorAnimation { duration: f.pal.dFast; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
                     }
@@ -227,7 +227,7 @@ Item {
                             }
                             Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                 text: f.rel(it.n ? it.n.id : 0)
-                                color: Qt.alpha(f.pal.muted, 0.7)
+                                color: f.pal.mutedSoft
                                 font.family: f.pal.uiFont
                                 font.pixelSize: f.pal.tCap
                                 opacity: ihov.hovered ? 0 : 1
@@ -239,7 +239,7 @@ Item {
                             visible: text !== ""
                             text: it.n && it.n.body ? it.n.body.replace(/\n/g, "<br>") : ""
                             textFormat: Text.StyledText
-                            color: Qt.alpha(f.pal.text, 0.7)
+                            color: f.pal.textSoft
                             font.family: f.pal.uiFont
                             font.pixelSize: f.pal.tBody
                             lineHeight: 1.18
@@ -268,10 +268,10 @@ Item {
                     Rectangle {
                         anchors { right: parent.right; top: parent.top; rightMargin: 8; topMargin: 8 }
                         implicitWidth: 20; implicitHeight: 20; radius: 10
-                        color: xIt.containsMouse ? Qt.alpha(f.pal.text, 0.12) : "transparent"
+                        color: xIt.containsMouse ? f.pal.wash2 : "transparent"
                         opacity: ihov.hovered ? 1 : 0
                         Behavior on opacity { NumberAnimation { duration: f.pal.dFast } }
-                        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; anchors.centerIn: parent; text: "✕"; color: xIt.containsMouse ? f.pal.text : f.pal.muted; font.pixelSize: 10 }
+                        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; anchors.centerIn: parent; text: "✕"; color: xIt.containsMouse ? f.pal.text : f.pal.muted; font.pixelSize: 12 }
                         MouseArea { id: xIt; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: f.dismissItem(it.n) }
                     }
                 }

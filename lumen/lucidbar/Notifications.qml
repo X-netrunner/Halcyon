@@ -657,7 +657,7 @@ BarPill {
                                 color: Theme.subtext
                                 font.family: Theme.fontFamily
                                 font.bold: true
-                                font.pixelSize: Theme.fs(10)
+                                font.pixelSize: Theme.fs(12)
                                 font.variableAxes: Theme.axes(Theme.fs(10), 640, 0)
                             }
 
@@ -758,7 +758,7 @@ BarPill {
                         text: root.statusLine
                         color: (Notifs.dnd || Notifs.quietNow) ? Theme.accent : Theme.subtext
                         font.family: Theme.fontFamily
-                        font.pixelSize: Theme.fs(11)
+                        font.pixelSize: Theme.fs(12)
                         font.variableAxes: Theme.axes(Theme.fs(11), (Notifs.dnd || Notifs.quietNow) ? 560 : 440, 0)
                         elide: Text.ElideRight
 
@@ -862,7 +862,7 @@ BarPill {
                             text: Notifs.dnd ? I18n.tr("Notifications are being held back") : I18n.tr("New notifications will show up here")
                             color: Theme.subtext
                             font.family: Theme.fontFamily
-                            font.pixelSize: Theme.fs(11)
+                            font.pixelSize: Theme.fs(12)
                             font.variableAxes: Theme.axes(Theme.fs(11), 420, 0)
                         }
 

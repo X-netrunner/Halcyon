@@ -162,11 +162,13 @@ Item {
     // Every change lands in `layout` (from here or from the Settings rows), so the history just watches what is saved.
     property var undoStack: []
     property var redoStack: []
+    Pending { id: pend }
     property string lastJson: ""
     property bool rewinding: false
     onBaseCurChanged: {
         var j = JSON.stringify(baseCur)
         if (j === lastJson) return
+        pend.flush()                 // another change: the take-off's Undo bar goes (Ctrl+Z still works)
         if (open && lastJson !== "" && !rewinding) { undoStack = undoStack.concat([lastJson]).slice(-60); redoStack = [] }
         lastJson = j
     }
@@ -206,7 +208,10 @@ Item {
         armed = ""; hoverZone = ""
         if (apply(BS.addSmart(cur, id), BL.nameOf(id) + " added")) selId = k
     }
-    function takeOff(key) { apply(BL.remove(cur, key), BL.nameOf(key) + " taken off  ·  Ctrl+Z brings it back") }
+    function takeOff(key) {
+        if (apply(BL.remove(cur, key), BL.nameOf(key) + " taken off  ·  Ctrl+Z brings it back"))
+            pend.ask("off", BL.nameOf(key) + " taken off", function () {}, function () { root.rewind(true) })
+    }
     function saveSlot(i) {
         var a = [0, 1, 2].map(function (n) { return slots && slots[n] ? slots[n] : null })
         a[i] = BL.copy(baseCur)
@@ -415,6 +420,7 @@ Item {
 
     // ---------------------------------------------------------------- the window
     opacity: open ? 1 : 0
+    layer.enabled: opacity > 0.01 && opacity < 0.99      // fades as one, not piece by piece
     visible: opacity > 0.01
     focus: open
     Behavior on opacity { NumberAnimation { duration: root.pal.dMed; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
@@ -900,7 +906,7 @@ Item {
                     id: mainCol
                     Layout.fillWidth: true
                     Layout.fillHeight: true
-                    spacing: 14
+                    spacing: 12
 
                     // ---- 1. how it will look on the screen: the top strip of your wallpaper with the bar on it
                     Item {
@@ -1220,21 +1226,21 @@ Item {
                                 text: root.nameL
                                 x: root.cur.side === "left" ? vZoom.x + vZoom.width + 12 : vZoom.x - 12 - width
                                 y: vZoom.y + (zoneT.y + 6) * root.zoomV
-                                color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: 10
+                                color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: 12
                             }
                             Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                 visible: root.aiming
                                 text: BL.zoneTitle(root.cur, "center")
                                 x: root.cur.side === "left" ? vZoom.x + vZoom.width + 12 : vZoom.x - 12 - width
                                 y: vZoom.y + (zoneM.y + zoneM.height / 2) * root.zoomV - height / 2
-                                color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: 10
+                                color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: 12
                             }
                             Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                 visible: root.aiming
                                 text: root.nameR
                                 x: root.cur.side === "left" ? vZoom.x + vZoom.width + 12 : vZoom.x - 12 - width
                                 y: vZoom.y + (zoneB.y + zoneB.height - 6) * root.zoomV - height
-                                color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: 10
+                                color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: 12
                             }
                             // the exact middle of the screen's height, while an element is carried
                             Rectangle {
@@ -1312,6 +1318,8 @@ Item {
             }
         }
 
+        UndoBar { anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: 12 } width: Math.min(300, parent.width - 24); z: 30; pal: root.pal; pending: pend }
+
         // a few stars flying over everything on the card (Settings > Look > Moving stars)
         BarStars { z: 20; anchors.fill: parent; anchors.margins: 14; pal: root.pal; count: 10; loopMs: 140000; sizeScale: 1.4; active: root.open; visible: root.open && root.movingStars }
     }
@@ -1353,7 +1361,7 @@ Item {
                 Column {
                     id: fineCol
                     width: fineFlick.width
-                    spacing: 6
+                    spacing: 4
 
                     Column {
                         visible: root.fineSec === "bar"; width: parent.width; spacing: 8
@@ -1379,7 +1387,7 @@ Item {
                             options: [["show", "Show"], ["hide", "Hide"]]
                             current: root.cur.statusBt === "hide" ? "hide" : "show"; onPicked: id => root.edited(BL.setStatusBt(root.cur, id)) }
                     }
-                    Column { visible: root.fineSec === "spacing"; width: parent.width; spacing: 6
+                    Column { visible: root.fineSec === "spacing"; width: parent.width; spacing: 4
                     // spacing
                     Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; text: root.pal.cap("SPACING"); color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: root.pal.calm ? 12 : 10; font.letterSpacing: root.pal.calm ? 0.2 : 0.8; bottomPadding: 2 }
                     BbRow { bb: root; labelW: 100; label: "From the edge"; BbNumBox { bb: root; value: root.cur.edge; shown: root.sp.edge; maxV: BL.padMax.edge; onCommit: v => root.edited(BL.setNum(root.cur, "edge", v)) } }
@@ -1403,7 +1411,7 @@ Item {
                     Item { width: 1; height: 8 }
 
                     }
-                    Column { visible: root.fineSec === "balance"; width: parent.width; spacing: 6
+                    Column { visible: root.fineSec === "balance"; width: parent.width; spacing: 4
                     // balance: the sizes of the three places and what would even the sides out
                     Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; text: root.pal.cap("BALANCE"); color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: root.pal.calm ? 12 : 10; font.letterSpacing: root.pal.calm ? 0.2 : 0.8; bottomPadding: 2 }
                     Row {
@@ -1416,7 +1424,7 @@ Item {
                                 width: (fineCol.width - 16) / 3
                                 height: 50
                                 radius: root.pal.rSm
-                                color: Qt.alpha(root.pal.text, 0.05)
+                                color: root.pal.fill
                                 border.width: 1
                                 border.color: root.pal.lineSoft
                                 Column {
@@ -1449,7 +1457,7 @@ Item {
                     Item { width: 1; height: 8 }
 
                     }
-                    Column { visible: root.fineSec === "element"; width: parent.width; spacing: 6
+                    Column { visible: root.fineSec === "element"; width: parent.width; spacing: 4
                     // the picked element: its room, per side
                     Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; visible: root.sel === ""; width: parent.width; wrapMode: Text.WordWrap; text: "Click an element on the grid, or press Tab to step through them."; color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: root.pal.tBody }
                     Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; visible: root.sel !== ""; text: root.sel !== "" ? root.pal.cap(BL.nameOf(root.sel).toUpperCase()) : ""; color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: root.pal.calm ? 12 : 10; font.letterSpacing: root.pal.calm ? 0.2 : 0.8; bottomPadding: 2; elide: Text.ElideRight; width: parent.width }
@@ -1474,7 +1482,7 @@ Item {
                     BbDoctor { visible: root.fineSec === "check"; width: parent.width; bb: root }
                     BbLayouts { visible: root.fineSec === "layouts"; width: parent.width; bb: root }
                     BbAi { visible: root.fineSec === "ai"; width: parent.width; bb: root }
-                    Column { visible: root.fineSec === "border"; width: parent.width; spacing: 6
+                    Column { visible: root.fineSec === "border"; width: parent.width; spacing: 4
                     // the border around the screen
                     Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; text: root.pal.cap("SCREEN BORDER"); color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: root.pal.calm ? 12 : 10; font.letterSpacing: root.pal.calm ? 0.2 : 0.8; bottomPadding: 2 }
                     BbRow { bb: root; labelW: 100; label: "Border"; Toggle { pal: root.pal; on: root.frameOn; onToggled: root.frameEdited("opt:frame", !root.frameOn) } }
@@ -1503,7 +1511,7 @@ Item {
         color: Qt.alpha(root.pal.surfaceHi, 0.98)
         border.width: 1.5
         border.color: root.pal.accent
-        Rectangle { anchors.fill: parent; anchors.margins: -6; radius: parent.radius + 6; color: root.pal.accent; opacity: 0.1; z: -1 }
+        DragLift { pal: root.pal; up: root.dragId !== ""; radius: parent.radius }
         BbMock { id: gm; bb: root; wid: root.dragId; flat: true; anchors.centerIn: parent; scale: ghost.k }
     }
 }

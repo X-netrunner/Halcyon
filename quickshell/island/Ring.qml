@@ -54,7 +54,7 @@ Item {
             text: root.label
             color: root.pal.muted
             font.family: root.pal.uiFont
-            font.pixelSize: 10
+            font.pixelSize: 12
             font.letterSpacing: 0
         }
     }

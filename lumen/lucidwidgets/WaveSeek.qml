@@ -217,7 +217,7 @@ Item {
             text: seek.fmt(seek.dragging ? seek.dragProgress * seek.length : seek.position)
             color: seek.labelColor
             font.family: Theme.fontFamily
-            font.pixelSize: Theme.dp(11)
+            font.pixelSize: Theme.dp(12)
             font.variableAxes: Theme.axes(11, 420, 0)
         }
 
@@ -229,7 +229,7 @@ Item {
             text: seek.showRemaining ? "-" + seek.fmt(seek.length - seek.position) : seek.fmt(seek.length)
             color: lenArea.containsMouse ? Theme.text : seek.labelColor
             font.family: Theme.fontFamily
-            font.pixelSize: Theme.dp(11)
+            font.pixelSize: Theme.dp(12)
             font.variableAxes: Theme.axes(11, 420, 0)
 
             MouseArea {

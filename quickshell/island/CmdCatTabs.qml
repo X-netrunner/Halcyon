@@ -2,12 +2,24 @@ import QtQuick
 
 // The command groups of the ">" list: All / Desktop / System / Security / Tools / Games / Power (it used to be an inline component of
 // Launcher.qml). Security only shows while the firewall or the antivirus is installed.
-Row {
+Item {
     id: tabs
     property var pal
     property string category: "all"
     property bool securityOn: false
     signal picked(string id)
+    implicitWidth: strip.implicitWidth
+    implicitHeight: strip.implicitHeight
+    GlidePill {
+        id: glide
+        pal: tabs.pal
+        radius: height / 2
+        color: tabs.pal.zen ? tabs.pal.chosenFill : Qt.alpha(tabs.pal.accent, 0.20)
+        border.width: tabs.pal.bw
+        border.color: Qt.alpha(tabs.pal.accent, 0.45)
+    }
+    Row {
+    id: strip
     spacing: 4
     Repeater {
         model: [
@@ -24,12 +36,15 @@ Row {
             required property var modelData
             readonly property bool activeCat: tabs.category === modelData.id
             visible: modelData.id !== "security" || tabs.securityOn
+            function claim() { if (activeCat) glide.target = tab }
+            onActiveCatChanged: claim()
+            Component.onCompleted: claim()
             height: tabs.pal.zen ? 22 : 20
             width: catText.implicitWidth + (tabs.pal.zen ? 20 : 16)
             radius: height / 2
-            color: activeCat ? (tabs.pal.zen ? tabs.pal.chosenFill : Qt.alpha(tabs.pal.accent, 0.20)) : (catMa.containsMouse ? Qt.alpha(tabs.pal.text, 0.08) : Qt.alpha(tabs.pal.text, tabs.pal.zen ? 0.04 : 0.03))
+            color: activeCat ? "transparent" : (catMa.containsMouse ? tabs.pal.wash2 : (tabs.pal.zen ? tabs.pal.wash1 : tabs.pal.wash1))
             border.width: tabs.pal.bw
-            border.color: activeCat ? Qt.alpha(tabs.pal.accent, 0.45) : Qt.alpha(tabs.pal.lineSoft, 0.4)
+            border.color: activeCat ? "transparent" : Qt.alpha(tabs.pal.lineSoft, 0.4)
             Behavior on color { ColorAnimation { duration: 120; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
             Behavior on border.color { ColorAnimation { duration: 120; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
 
@@ -51,5 +66,6 @@ Row {
                 onClicked: tabs.picked(modelData.id)
             }
         }
+    }
     }
 }

@@ -467,11 +467,12 @@ Scope {
         property string label: ""
         property bool primary: false
         property bool disabled: false
+        property bool busy: false
         signal clicked()
         implicitWidth: bTxt.implicitWidth + 26
         implicitHeight: 32
         radius: 10
-        opacity: disabled ? 0.4 : 1
+        opacity: disabled && !busy ? 0.4 : 1
         color: primary ? (bMa.containsMouse && !disabled ? Qt.lighter(root.pal.accent, 1.08) : root.pal.accent)
                        : (bMa.containsMouse && !disabled ? root.pal.fillHover : root.pal.fill)
         scale: bMa.pressed && !disabled ? 0.97 : 1
@@ -480,6 +481,8 @@ Scope {
         Behavior on scale { NumberAnimation { duration: root.pal.dFast; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
         Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
             id: bTxt
+            transform: Magnet { pal: root.pal; area: bMa; on: b.primary && !b.disabled }
+            z: 1
             anchors.centerIn: parent
             text: b.label
             color: b.primary ? root.pal.bg : root.pal.text
@@ -487,6 +490,7 @@ Scope {
             font.pixelSize: root.pal.tBody - 1
             font.weight: Font.Normal
         }
+        BusySweep { pal: root.pal; active: b.busy; outerRadius: b.radius }
         MouseArea { id: bMa; anchors.fill: parent; hoverEnabled: true; cursorShape: b.disabled ? Qt.ArrowCursor : Qt.PointingHandCursor; onClicked: if (!b.disabled) b.clicked() }
     }
     component Tag: Rectangle {
@@ -568,8 +572,8 @@ Scope {
                             Rectangle { anchors.bottom: parent.bottom; width: parent.width; height: 1; color: root.pal.lineSoft }
                             RowLayout {
                                 anchors { fill: parent; leftMargin: 26; rightMargin: 14 }
-                                spacing: 10
-                                Text { text: "Version Center"; color: root.pal.text; font.family: root.pal.uiFont; font.pixelSize: root.pal.tTitle; font.weight: Font.Medium; renderType: Text.QtRendering }
+                                spacing: 8
+                                DecodeText { pal: root.pal; text: "Version Center"; color: root.pal.text; font.family: root.pal.uiFont; font.pixelSize: root.pal.tTitle; font.weight: Font.Medium }
                                 Rectangle {
                                     id: stDot
                                     Layout.preferredWidth: 9; Layout.preferredHeight: 9
@@ -612,6 +616,10 @@ Scope {
                         spacing: 16
 
                         // an "Update all" run is summed up here
+                        CheckDraw {
+                            visible: !root.busy && !!root.opResult && !!root.opResult.results && !!root.opResult.ok
+                            pal: root.pal; color: root.pal.good
+                        }
                         Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                             visible: !root.busy && root.opResult !== null && !!root.opResult.results
                             Layout.fillWidth: true
@@ -736,13 +744,12 @@ Scope {
                                         }
                                     }
                                 }
-                                Text {
-                                    visible: !root.loaded
+                                Skeleton {
+                                    pal: root.pal
+                                    loading: !root.loaded
                                     anchors.centerIn: parent
-                                    text: "Checking versions…"
-                                    color: root.pal.muted
-                                    font.family: root.pal.uiFont
-                                    font.pixelSize: root.pal.tBody
+                                    width: parent.width * 0.6; height: parent.height * 0.8
+                                    radius: root.pal.rXl
                                 }
                             }
                             VersionBtn { pal: root.pal; label: "›"; onClicked: root.step(1) }
@@ -756,16 +763,18 @@ Scope {
                             Rectangle { anchors.top: parent.top; width: parent.width; height: 1; color: root.pal.lineSoft }
                             RowLayout {
                                 anchors { fill: parent; leftMargin: 22; rightMargin: 22; topMargin: 1 }
-                                spacing: 10
+                                spacing: 8
                                 Btn {
                                     Layout.fillWidth: true
                                     label: statusProc.running ? "Checking…" : "Check now"
+                                    busy: statusProc.running
                                     disabled: root.working || root.extBusy !== null
                                     onClicked: root.checkNow()
                                 }
                                 Btn {
                                     Layout.fillWidth: true
-                                    label: "Update all"
+                                    label: root.isBusyFor("all") && root.opFor === "all" ? "Updating…" : "Update all"
+                                    busy: root.busy && root.opFor === "all"
                                     primary: root.anyBehind
                                     disabled: root.working || root.extBusy !== null
                                     onClicked: root.askAll()
@@ -943,7 +952,7 @@ Scope {
                                     font.family: root.pal.uiFont
                                     font.pixelSize: root.pal.tCap + 1
                                 }
-                                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
+                                Text { font.features: ({ "zero": 1 }); font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                     visible: !!(dcol.d && dcol.d.kind !== "updateall" && dcol.d.kind !== "install-new" && dcol.d.kind !== "unpin" && dcol.d.kind !== "restore" && dcol.d.kind !== "snapshot")
                                     Layout.fillWidth: true
                                     wrapMode: Text.WordWrap
@@ -996,7 +1005,7 @@ Scope {
                                 RowLayout {
                                     Layout.fillWidth: true
                                     Layout.topMargin: 4
-                                    spacing: 10
+                                    spacing: 8
                                     Item { Layout.fillWidth: true }
                                     Btn { label: "Cancel"; onClicked: root.closeDialog() }
                                     Btn {

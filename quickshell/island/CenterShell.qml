@@ -179,7 +179,7 @@ Item {
                 maximumLineCount: 2
                 elide: Text.ElideRight
                 text: cs.footnote
-                color: Qt.alpha(cs.pal.muted, 0.8)
+                color: cs.pal.mutedHi
                 font.family: cs.pal.uiFont
                 font.pixelSize: cs.pal.tCap
                 lineHeight: 1.2
@@ -217,7 +217,7 @@ Item {
             spacing: 2
             clip: true
             interactive: contentWidth > width
-            boundsBehavior: Flickable.StopAtBounds
+            RubberBand { pal: cs.pal }
             model: cs.tabs
             onCountChanged: positionViewAtIndex(Math.max(0, currentIndexOf(cs.activeTab)), ListView.Contain)
             Connections { target: cs; function onActiveTabChanged() { tabList.positionViewAtIndex(Math.max(0, tabList.currentIndexOf(cs.activeTab)), ListView.Contain) } }
@@ -240,7 +240,7 @@ Item {
                         width: parent.width
                         height: parent.height + 14
                         radius: 14
-                        color: td.on ? cs.contentColor : (tMa.containsMouse ? Qt.alpha(cs.pal.text, 0.05) : "transparent")
+                        color: td.on ? cs.contentColor : (tMa.containsMouse ? cs.pal.wash1 : "transparent")
                         Behavior on color { ColorAnimation { duration: cs.pal.dFast; easing.type: Easing.BezierSpline; easing.bezierCurve: cs.pal.curveCalm } }
                     }
                 }
@@ -271,6 +271,11 @@ Item {
                     font.pixelSize: cs.pal.tBody
                     font.weight: td.on ? Font.Medium : Font.Medium
                 }
+                Rectangle {          // focus outline of the rename field
+                    anchors { fill: renIn; margins: -4 }
+                    visible: renIn.visible && renIn.activeFocus; radius: cs.pal.rSm - 4
+                    color: "transparent"; border.width: cs.pal.focusRing; border.color: cs.pal.lineFocus
+                }
                 TextInput { font.hintingPreference: Font.PreferNoHinting;
                     id: renIn
                     visible: td.ren
@@ -299,7 +304,7 @@ Item {
                     }
                     Rectangle {
                         width: 36; height: 36; radius: 18
-                        color: xMa.containsMouse ? Qt.alpha(cs.pal.text, 0.1) : "transparent"
+                        color: xMa.containsMouse ? cs.pal.wash2 : "transparent"
                         Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; anchors.centerIn: parent; text: String.fromCodePoint(0xF0156); color: xMa.containsMouse ? cs.pal.text : cs.pal.muted; font.family: cs.pal.font; font.pixelSize: 15 }
                         MouseArea { id: xMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: cs.tabClosed(td.modelData.id) }
                     }

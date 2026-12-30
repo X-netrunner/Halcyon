@@ -20,7 +20,7 @@ ColumnLayout {
         text: "Parts, stars, size and position."
         color: nb.pal.muted
         font.family: nb.pal.uiFont
-        font.pixelSize: 10
+        font.pixelSize: 12
         lineHeight: 1.3
         wrapMode: Text.WordWrap
     }

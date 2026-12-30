@@ -46,9 +46,9 @@ Item {
                 anchors.verticalCenter: parent.verticalCenter
                 width: 30; height: 30; radius: 10
                 color: Qt.alpha(hd.pal.accent, 0.11)
-                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
+                GlyphFade { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                     anchors.centerIn: parent
-                    text: String.fromCodePoint(hd.glyph)
+                    glyph: String.fromCodePoint(hd.glyph)
                     color: hd.pal.accent
                     font.family: hd.pal.font
                     font.pixelSize: 16

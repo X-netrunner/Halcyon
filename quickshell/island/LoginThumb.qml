@@ -13,8 +13,8 @@ Rectangle {
     border.width: on ? 2 : 1
     border.color: on ? pal.accent : (ma.containsMouse ? pal.lineFocus : pal.line)
     Behavior on border.color { ColorAnimation { duration: pal.dFast } }
-    readonly property color ink: Qt.alpha(pal.text, 0.7)
-    readonly property color dim: Qt.alpha(pal.muted, 0.55)
+    readonly property color ink: pal.textSoft
+    readonly property color dim: pal.mutedFaint
     readonly property color acc: pal.accent
     component Bar: Rectangle { radius: height / 2 }
 

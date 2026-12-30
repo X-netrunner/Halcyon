@@ -6,7 +6,7 @@ off (Settings > AI > AI features). Nothing leaves this machine (`updates` only d
   halcyon-ai.py ask <question>                  one short answer (the launcher's  >ask ...). A question about Halcyon itself
                                                 ("how do I turn off the constellations") is answered by howto below
   halcyon-ai.py howto <question>                a step-by-step guide to a Halcyon setting or command. The entries that match are
-                                                looked up in Settings.qml and the launcher's commands, and only those are given to
+                                                looked up in SettingsRows.js and the launcher's commands, and only those are given to
                                                 the model, so it names real switches; --json adds "open" (the Settings group or
                                                 launcher command to go to). Works without the model too (the plain guide).
   halcyon-ai.py do <phrase> [--dry] [--yes]     plain English to one Halcyon action: "move this window to workspace 3", "gaming mode on"
@@ -468,7 +468,7 @@ def cmd_ask(args):
                 return ex
     if HOWTO_INTENT.search(q) and not general:
         hits = help_search(q)
-        if hits and hits[0][0] >= HOWTO_MIN:
+        if hits and hits[0][0] >= HOWTO_MIN and not foreign_thing(q, hits[0][1]):
             top = set(_words(hits[0][1]["label"]))
             # the Settings row / command must be named as fully as the UI item ("Switch window" is only "window" once
             # "switch" is dropped as a filler word, so it does not beat "Pin window")
@@ -2134,7 +2134,7 @@ def cmd_clamav(args):
 
 # ------------------------------------------------------------------------------------------------ howto: a guide to Halcyon itself
 # The model is small and knows nothing about Halcyon, so it is never asked to remember: the question is matched against the real
-# Settings rows (Settings.qml: group, label, description, the Advanced fold) and the launcher commands (Launcher.qml), and the model
+# Settings rows (SettingsRows.js: group, label, description, the Advanced fold) and the launcher commands (Launcher.qml), and the model
 # only picks the entry that answers and words the steps. Steps that do not name the entry's own label are thrown away and the plain
 # guide (built from the entry) is shown instead.
 HOWTO_INTENT = re.compile(r"\b(how|where|turn|switch|disable|enable|hide|show|change|set|stop|remove|get rid|make|can i|toggle|"
@@ -2170,10 +2170,13 @@ def _words(t):
 def help_index():
     """Every Settings row and launcher command as {kind, label, where, text, open, ...}."""
     out = []
-    try:
-        src = open(os.path.join(ISLAND_DIR, "Settings.qml"), encoding="utf-8").read()
-    except OSError:
-        src = ""
+    # the pages are listed in Settings.qml, the rows live in SettingsRows.js
+    src = ""
+    for name in ("Settings.qml", "SettingsRows.js"):
+        try:
+            src += open(os.path.join(ISLAND_DIR, name), encoding="utf-8").read() + "\n"
+        except OSError:
+            pass
     pages = {}
     for m in re.finditer(r'\{ id: "([^"]+)", sub: "[^"]*", groups: \[([^\]]*)\] \}', src):
         for g in re.findall(r'"(\w+)"', m.group(2)):
@@ -2229,6 +2232,16 @@ def help_search(q, limit=6):
         res.append((round(s, 1), e))
     res.sort(key=lambda x: -x[0])
     return res[:limit]
+
+
+def foreign_thing(q, top):
+    """True when the question names something no setting or command mentions ("numpy") and shares only one word with the
+    best label: "how do I install numpy" is not about "Install apps"."""
+    qw = set(_words(q))
+    known = set()
+    for e in help_index():
+        known |= set(_words(e["label"])) | set(_words(e["title"])) | set(_words(e["text"]))
+    return bool(qw - known) and len(qw & set(_words(top["label"]))) < 2
 
 
 def _where(e):

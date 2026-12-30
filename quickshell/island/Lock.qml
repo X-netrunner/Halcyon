@@ -95,6 +95,7 @@ Scope {
     // first click arms it for 3 s), so one stray click cannot switch the machine off. The session stays locked through all of them.
     property bool powerOpen: false
     property string powerArmed: ""
+    function powerHold(id) { powerArmed = id; powerAct(id) }
     function powerAct(id) {
         if (id !== "suspend" && powerArmed !== id) { powerArmed = id; powerArmT.restart(); return }
         powerOpen = false; powerArmed = ""
@@ -303,6 +304,14 @@ Scope {
                 }
                 // theme-colour sheet: this is the "opacity" of the lock screen
                 Rectangle { anchors.fill: parent; color: root.lp.bg; opacity: root.tint }
+                // faint accent wash toward the bottom, like the glass panes. Only over a picture: on a flat fill it would band.
+                Rectangle {
+                    anchors.fill: parent
+                    gradient: Gradient {
+                        GradientStop { position: 0.4; color: Qt.alpha(root.lp.accent, 0.0) }
+                        GradientStop { position: 1.0; color: Qt.alpha(root.lp.accent, 0.05) }
+                    }
+                }
             }
 
             // ---- Halcyon sky (Lock screen background: Halcyon sky): the splash's stars keep drifting behind the clock, so the login splash
@@ -426,6 +435,7 @@ Scope {
                     } else if (event.key === Qt.Key_Escape) { root.powerArmed = ""; root.switchOpen = false }
                 }
                 onPowerPress: w => root.powerAct(w === "Sleep" ? "suspend" : (w === "Restart" ? "reboot" : "shutdown"))
+                onPowerHeld: w => root.powerHold(w === "Restart" ? "reboot" : "shutdown")
             }
             LoginLayer { id: loginLayer; anchors.fill: parent; host: ls }
 
@@ -444,7 +454,7 @@ Scope {
                     anchors.horizontalCenter: parent.horizontalCenter
                     width: bigTime.implicitWidth
                     height: bigTime.implicitHeight
-                    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
+                    Text { font.features: ({ "zero": 1 }); font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                         id: bigTime
                         text: root.clock24 ? Qt.formatDateTime(clock.date, "HH:mm") : Qt.formatDateTime(clock.date, "h:mm AP").replace(/\s*[AP]M$/i, "")
                         color: root.lp.text
@@ -453,7 +463,7 @@ Scope {
                         font.weight: Font.Light
                         font.letterSpacing: 2
                     }
-                    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
+                    Text { font.features: ({ "zero": 1 }); font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                         visible: !root.clock24
                         anchors.left: bigTime.right
                         anchors.leftMargin: 10
@@ -466,7 +476,7 @@ Scope {
                         font.letterSpacing: 1
                     }
                 }
-                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
+                Text { font.features: ({ "zero": 1 }); font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                     anchors.horizontalCenter: parent.horizontalCenter
                     text: Qt.formatDateTime(clock.date, "dddd, d MMMM")
                     color: root.lp.muted
@@ -658,7 +668,7 @@ Scope {
                         anchors.centerIn: parent
                         visible: root.buffer === "" && !root.busy
                         text: "Password"
-                        color: Qt.alpha(root.lp.text, 0.35)
+                        color: root.lp.textFaint
                         font.family: root.lp.uiFont
                         font.pixelSize: root.lp.tBody + 1
                     }
@@ -719,7 +729,7 @@ Scope {
                         font.pixelSize: 15
                         anchors.verticalCenter: parent.verticalCenter
                     }
-                    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; text: root.batPct + "%"; color: parent.low ? root.lp.bad : root.lp.muted; font.family: root.lp.uiFont; font.pixelSize: root.lp.tCap + 2; anchors.verticalCenter: parent.verticalCenter }
+                    Text { font.features: ({ "zero": 1 }); font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; text: root.batPct + "%"; color: parent.low ? root.lp.bad : root.lp.muted; font.family: root.lp.uiFont; font.pixelSize: root.lp.tCap + 2; anchors.verticalCenter: parent.verticalCenter }
                 }
             }
 
@@ -901,12 +911,12 @@ Scope {
                                     IconGlyph { pal: root.lp; x: 10; anchors.verticalCenter: parent.verticalCenter; code: modelData.g; font.pixelSize: 16; color: armed ? root.lp.bad : root.lp.accent }
                                     Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                         x: 38; anchors.verticalCenter: parent.verticalCenter
-                                        text: armed ? "Click again to confirm" : modelData.t
+                                        text: armed ? "Press again to confirm" : pwMa.progress > 0 ? "Keep holding" : (pwMa.containsMouse && modelData.id !== "suspend") ? "Hold: " + modelData.t : modelData.t
                                         color: armed ? root.lp.bad : root.lp.text
                                         font.family: root.lp.uiFont
                                         font.pixelSize: root.lp.tBody
                                     }
-                                    MouseArea { id: pwMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.powerAct(modelData.id) }
+                                    HoldArea { id: pwMa; anchors.fill: parent; hold: modelData.id !== "suspend"; barColor: root.lp.bad; onTapped: root.powerAct(modelData.id); onConfirmed: root.powerHold(modelData.id) }
                                 }
                             }
                         }

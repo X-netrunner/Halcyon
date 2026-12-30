@@ -28,7 +28,7 @@ Item {
         Rectangle {
             anchors.horizontalCenter: parent.horizontalCenter
             width: 300; height: 46; radius: 23; color: m.host.boxFill; border.width: 1; border.color: m.pal.line
-            Text { renderType: Text.QtRendering; font.hintingPreference: Font.PreferNoHinting;  anchors.centerIn: parent; text: "Password"; color: Qt.alpha(m.pal.text, 0.35); font.family: m.pal.uiFont; font.pixelSize: m.pal.tBody + 1 }
+            Text { renderType: Text.QtRendering; font.hintingPreference: Font.PreferNoHinting;  anchors.centerIn: parent; text: "Password"; color: m.pal.textFaint; font.family: m.pal.uiFont; font.pixelSize: m.pal.tBody + 1 }
         }
     }
     Row {

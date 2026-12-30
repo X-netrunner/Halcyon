@@ -3574,6 +3574,38 @@ remove_ai_firewall() {
     log_info "ai-firewall removed (its config stays in /etc/ai-firewall)"
 }
 
+# ai-firewall replaces ufw / firewalld (two filters at once fight over the same traffic), but only once it has proved it stays up:
+# active at every one of 5 checks, 2 s apart, without systemd having restarted it. Otherwise it is switched off and the old
+# firewall is started again (the service's Conflicts= stopped it when ai-firewall started).
+aifw_take_over() {
+    [[ "$DRY_RUN" == "true" ]] && return 0
+    local fw i steady=true before after
+    before=$(systemctl show -p NRestarts --value ai-firewall.service 2>/dev/null || echo 0)
+    log_task "ai-firewall: checking that it stays up (10 s)"
+    for i in 1 2 3 4 5; do
+        sleep 2
+        systemctl is-active --quiet ai-firewall.service || { steady=false; break; }
+    done
+    after=$(systemctl show -p NRestarts --value ai-firewall.service 2>/dev/null || echo 0)
+    [[ "$before" == "$after" ]] || steady=false
+    if [[ "$steady" != "true" ]]; then
+        as_root systemctl disable --now ai-firewall.service >/dev/null 2>&1 || true
+        for fw in ufw firewalld; do
+            if systemctl is-enabled "$fw.service" >/dev/null 2>&1; then
+                as_root systemctl start "$fw.service" >/dev/null 2>&1 || warn_later "$fw did not start again: sudo systemctl start $fw"
+            fi
+        done
+        warn_later "ai-firewall did not stay up, so it was switched off and the old firewall kept (journalctl -u ai-firewall)"
+        return 1
+    fi
+    for fw in ufw firewalld; do
+        if systemctl is-enabled "$fw.service" >/dev/null 2>&1; then
+            [[ $fw == ufw ]] && { as_root ufw --force disable >/dev/null 2>&1 || warn_later "ufw could not be switched off: sudo ufw disable"; }
+            as_root systemctl disable --now "$fw.service" >/dev/null 2>&1 || warn_later "$fw could not be disabled: sudo systemctl disable --now $fw"
+        fi
+    done
+}
+
 install_ai_firewall() {
     local pin; pin=$(pin_of FIREWALL)
     if [[ -n "$pin" ]]; then log_success "ai-firewall: pinned at ${pin:0:7}, left as it is (unpin it in the Version Center to follow main)"; return 0; fi
@@ -3602,16 +3634,9 @@ install_ai_firewall() {
         /usr/local/bin/ai-firewall default-config | as_root install -Dm644 /dev/stdin /etc/ai-firewall/config.toml
     fi
     [[ "$DRY_RUN" == "true" ]] || as_root /usr/local/bin/ai-firewall check || { warn_later "ai-firewall: /etc/ai-firewall/config.toml does not check out"; return 1; }
-    # it replaces ufw / firewalld: two filters at once fight over the same traffic
-    local fw
-    for fw in ufw firewalld; do
-        if systemctl is-enabled "$fw.service" >/dev/null 2>&1; then
-            [[ $fw == ufw ]] && try run_cmd "ufw: switching it off" as_root ufw --force disable
-            try run_cmd "$fw: disabling the service" as_root systemctl disable --now "$fw.service"
-        fi
-    done
     try run_cmd "systemd: reloading units" as_root systemctl daemon-reload
-    run_cmd "ai-firewall: starting" as_root systemctl enable --now ai-firewall.service || return 1
+    try run_cmd "ai-firewall: starting" as_root systemctl enable --now ai-firewall.service
+    aifw_take_over || return 1
     [[ "$DRY_RUN" != "true" ]] && run_as_user rm -rf "$tgt" || true
     save_stamp "$stamp" "$now"
     log_success "ai-firewall installed: Security center (>security), or sudo ai-firewall top"

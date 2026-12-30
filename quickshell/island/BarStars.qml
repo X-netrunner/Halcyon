@@ -1,4 +1,5 @@
 import QtQuick
+import "Greys.js" as Greys
 
 // The moving stars of the bar (and of every panel that flies a few): a small sky that drifts slowly along the area it is given.
 //   - three depths: far stars are small, dim and slow, near ones are bigger, brighter, quicker and leave a short tail, so the row has
@@ -58,7 +59,7 @@ Item {
             readonly property real edge: Math.min(1, Math.min(px, 1 - px) * root.width / 30)    // fade in / out at the two ends
             readonly property real tw: 0.5 + 0.5 * Math.sin(6.2832 * (root.t * blink + fx * 3))
             readonly property color tone: root.rnd(index, 7) < 0.4 ? root.pal.accent
-                                          : (root.rnd(index, 7) < 0.8 ? root.pal.accent2 : (root.pal.light ? root.pal.accent : "#ffffff"))
+                                          : (root.rnd(index, 7) < 0.8 ? root.pal.accent2 : (root.pal.light ? root.pal.accent : "transparent"))
 
             x: px * root.width
             y: 2 + fy * Math.max(0, root.height - 4) + (0.8 + depth * 0.5) * Math.sin(6.2832 * (root.t * 2 + fx))
@@ -127,7 +128,7 @@ Item {
                 GradientStop { position: 1.0; color: Qt.alpha(root.pal ? root.pal.accent2 : "#81a1c1", 0.95) }
             }
         }
-        Rectangle { width: 2.2 * root.sizeScale; height: width; radius: width / 2; x: -width / 2; y: -height / 2; color: "#ffffff" }
+        Rectangle { width: 2.2 * root.sizeScale; height: width; radius: width / 2; x: -width / 2; y: -height / 2; color: Greys.white }
         NumberAnimation on prog { id: shotAnim; running: false; from: 0; to: 1; duration: 1300; easing.type: Easing.InOutSine }
     }
     Timer {

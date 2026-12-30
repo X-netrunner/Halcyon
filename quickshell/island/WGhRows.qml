@@ -40,7 +40,7 @@ Item {
                 visible: line.index < r.rows.length - 1
                 anchors.bottom: parent.bottom
                 width: parent.width; height: 1
-                color: Qt.alpha(r.b ? r.b.fg : "#ffffff", 0.07)
+                color: Qt.alpha(r.b ? r.b.fg : "transparent", 0.07)
             }
         }
     }

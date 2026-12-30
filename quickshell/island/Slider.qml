@@ -17,18 +17,18 @@ Item {
 
     implicitHeight: 34
 
-    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
+    GlyphFade { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
         id: ico
         anchors.left: parent.left
         anchors.verticalCenter: parent.verticalCenter
         width: 22
-        text: root.glyph
+        glyph: root.glyph
         color: root.dimmed ? root.pal.muted : root.pal.accent
         font.family: root.pal.font
         font.pixelSize: 17
-        MouseArea { anchors.fill: parent; anchors.margins: -4; onClicked: root.glyphClicked() }
+        MouseArea { anchors.fill: parent; anchors.margins: -8; onClicked: root.glyphClicked() }
     }
-    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
+    Text { font.features: ({ "zero": 1 }); font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
         id: pct
         anchors.right: parent.right
         anchors.verticalCenter: parent.verticalCenter
@@ -43,6 +43,7 @@ Item {
     // Lucid-style (MIT, Sn3akyy1): split track, gap, standing handle, hover grow
     Item {
         id: sl
+        transform: RubberStretch { pal: root.pal; over: area.over; length: sl.width; breadth: sl.height }
         anchors.left: ico.right
         anchors.leftMargin: 10
         anchors.right: pct.left
@@ -53,7 +54,7 @@ Item {
         readonly property real th: 18 + (hot ? 2 : 0)
         readonly property real hw: area.pressed ? 2 : (hot ? 6 : 4)
         readonly property real hx: hw / 2 + Math.min(1, Math.max(0, root.shown)) * (width - hw)
-        readonly property color on: root.dimmed ? Qt.alpha(root.pal.muted, 0.7) : root.pal.accent
+        readonly property color on: root.dimmed ? root.pal.mutedSoft : root.pal.accent
         readonly property real gap: 5
 
         Rectangle {
@@ -73,7 +74,7 @@ Item {
             width: Math.max(0, sl.width - x)
             height: sl.th
             visible: width > 0.5
-            color: Qt.alpha(root.pal.text, sl.hot ? 0.16 : 0.10)
+            color: (sl.hot ? root.pal.wash3 : root.pal.wash2)
             topRightRadius: height / 2; bottomRightRadius: height / 2
             topLeftRadius: 2; bottomLeftRadius: 2
             Behavior on height { NumberAnimation { duration: 120; easing.type: Easing.OutCubic } }
@@ -94,14 +95,16 @@ Item {
             id: area
             anchors.fill: parent
             hoverEnabled: true
+            property real over: 0
             function setFrom(x) {
+                over = x < 0 ? x : Math.max(0, x - width)
                 root.local = Math.max(0, Math.min(1, (x - sl.hw / 2) / Math.max(1, width - sl.hw)))
                 root.moved(root.local)
             }
             onPressed: m => { root.dragging = true; setFrom(m.x) }
             onPositionChanged: m => { if (pressed) setFrom(m.x) }
-            onReleased: root.dragging = false
-            onCanceled: root.dragging = false
+            onReleased: { root.dragging = false; over = 0 }
+            onCanceled: { root.dragging = false; over = 0 }
         }
     }
 }

@@ -6,6 +6,8 @@ import QtQuick
 Item {
     id: root
     property real radius: 20
+    property color tint: "transparent"   // accent or cover colour; transparent = a plain black shadow
+    readonly property color ink: Qt.tint("black", Qt.alpha(tint, tint.a * 0.4))
     property real spread: 22
     property real peak: 0.11
     readonly property int rings: 8
@@ -21,7 +23,7 @@ Item {
             radius: root.radius + grow
             color: "transparent"
             border.width: root.step + 0.6               // tiny overlap so no hairline gaps show between rings
-            border.color: Qt.alpha("black", root.peak * Math.pow(1 - (index + 0.5) / root.rings, 2.2))
+            border.color: Qt.alpha(root.ink, root.peak * Math.pow(1 - (index + 0.5) / root.rings, 2.2))
         }
     }
 }

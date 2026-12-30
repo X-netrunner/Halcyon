@@ -39,8 +39,8 @@ Item {
             strokeWidth: 0
             fillGradient: LinearGradient {
                 x1: 0; y1: 0; x2: 0; y2: Math.max(1, root.bh)
-                GradientStop { position: 0.0; color: Qt.alpha(root.pal.text, root.pal.frameOn ? 0 : 0.05) }
-                GradientStop { position: 0.45; color: Qt.alpha(root.pal.text, 0.0) }
+                GradientStop { position: 0.0; color: (root.pal.frameOn ? root.pal.wash0 : root.pal.wash1) }
+                GradientStop { position: 0.45; color: root.pal.fill }
             }
             startX: 0; startY: 0
             PathArc { x: root.r; y: root.r; radiusX: root.r; radiusY: root.r; direction: PathArc.Clockwise }

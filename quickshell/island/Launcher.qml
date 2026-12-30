@@ -355,7 +355,7 @@ Item {
     readonly property var catOrder: ["system", "security", "desktop", "tools", "games", "power"]
     readonly property var cmdOrder: [
         "builder", "grp:modes",
-        "settings", "display", "wifi", "bluetooth", "quickterm", "reload",
+        "settings", "display", "wifi", "bluetooth", "quickterm", "reload", "versions",
         "bartoggle", "wallgallery", "wardrobe", "wallpaper", "theme",
         "calendar", "notes", "luna", "clipboard", "screenshot", "capture", "music", "ask", "install", "calc", "tool-colorpick", "tool-updates-run", "tool-windows", "tool-mixer", "caffeine", "dnd", "notifications", "apps",
         "security", "firewall",
@@ -399,6 +399,7 @@ Item {
         { id: "firewall", name: "Firewall", desc: "Opens the Security center on its Firewall page: a live graph, bans, rules and profiles, blocklist feeds, history, and the network doctor", glyph: 0xF0565, kw: "firewall ai-firewall ufw security network ports blocked banned bans attack scan protect shield", cat: "security", hide: true },
         { id: "bartoggle", name: "Top bar on / off", desc: "Switch the top bar off (use desktop widgets instead) or back on", glyph: 0xF0208, kw: "bar top off hide disable remove widgets", cat: "desktop", hide: true },
         { id: "reload", name: "Reload", desc: "Reload Hyprland, the terminal colours and the island", glyph: 0xF0450, kw: "restart refresh apply config hyprland island quickshell", cat: "system" },
+        { id: "versions", name: "Version Center", desc: "Update Halcyon, LUNA, Halcyon Music, Halcyon Files, ai-antivirus and ai-firewall, or go back to an older version", glyph: 0xF06B0, kw: "update upgrade versions rollback halcyon luna", cat: "system" },
         { id: "wallpaper", name: "Random wallpaper", desc: "Switch to a new wallpaper now", glyph: 0xF02E9, kw: "background change image", cat: "desktop" },
         { id: "ask", name: "Ask the AI", desc: "Type >ask and a question for a quick answer from your local model. Ask how to change something in Halcyon (\"how do I turn off the constellations\") and you get the steps; Enter then takes you to that setting", glyph: 0xF0B79, kw: "ai ask question answer llm ollama chat quick help how guide setting where turn off", cat: "tools" },
         { id: "install", name: "Install apps", desc: "Search the repos, the AUR and Flathub and install in a terminal. Same as typing  +name  in the bar. Right-click any app (or Ctrl+K) to uninstall, debug or reset it", glyph: 0xF01DA, kw: "install add get software store package pacman aur flatpak flathub uninstall remove debug app manager", cat: "tools" },
@@ -427,6 +428,10 @@ Item {
         { id: "tool-wifi-qr", name: "Wi-Fi QR code", desc: "A QR code for the network you are on", glyph: 0xF0432, kw: "wifi share password", cat: "tools", hide: true },
         { id: "tool-measure", name: "Measure on screen", desc: "Measure pixels between two points", glyph: 0xF046D, kw: "ruler pixels", cat: "tools", hide: true },
         { id: "tool-zoom", name: "Magnifier", desc: "Zoom in on part of the screen", glyph: 0xF0349, kw: "zoom magnify accessibility", cat: "tools", hide: true },
+        { id: "tool-nightlight", name: "Night light on / off", desc: "Warm screen colours", glyph: 0xF0594, kw: "blue light warm", cat: "tools", hide: true, run: "bash ~/.config/Halcyon/scripts/toggle_nightlight.sh" },
+        { id: "tool-touchpad", name: "Touchpad on / off", desc: "Switch the touchpad", glyph: 0xF0A78, kw: "trackpad", cat: "tools", hide: true, run: "bash ~/.config/Halcyon/scripts/toggle_touchpad.sh" },
+        { id: "tool-gestures", name: "Gestures on / off", desc: "Switch touchpad gestures", glyph: 0xF0741, kw: "swipe", cat: "tools", hide: true, run: "bash ~/.config/Halcyon/scripts/toggle_gestures.sh" },
+        { id: "tool-wifips", name: "Wi-Fi power saving on / off", desc: "Save battery at some cost in speed", glyph: 0xF05A9, kw: "wireless battery", cat: "tools", hide: true, run: "bash ~/.config/Halcyon/scripts/toggle_wifi_powersave.sh" },
         { id: "tool-snippets", name: "Paste a snippet", desc: "Your saved text snippets", glyph: 0xF014C, kw: "snippet text paste", cat: "tools", hide: true },
         { id: "tool-updates-now", name: "Check for updates", desc: "Look for Halcyon and system updates", glyph: 0xF06B0, kw: "update upgrade", cat: "tools", hide: true },
         { id: "do", name: "Do it in plain English", desc: "Describe a task and let the AI do it", glyph: 0xF06A9, kw: "ai assistant", cat: "tools", hide: true },
@@ -753,7 +758,7 @@ Item {
             var all = commands.concat(mine.list)
             for (var c = 0; c < all.length; c++) {
                 var cm = all[c]
-                if (mine.hidden[cm.id] === true) continue
+                if (!mine.shown(cm.id)) continue
                 if (gk !== "") { if (cm.grp !== gk) continue }
                 else if (cq === "" && (cm.grp || cm.hide === true)) continue       // folded into a group row, or only found by typing
                 if (root.cmdCategory !== "all" && cm.cat !== root.cmdCategory) continue
@@ -1066,7 +1071,7 @@ Item {
             radius: root.glass ? root.th.pillR : 12
             // new: a soft pill, no outline and no glow. Glass search: the theme decides (field = the usual box, clear = a faint wash, none = no box)
             color: root.glass ? (root.th.pillFill === "field" ? Qt.alpha(root.pal.surface, 0.85)
-                                : root.th.pillFill === "clear" ? Qt.alpha(root.pal.text, root.pal.light ? 0.06 : 0.07) : "transparent")
+                                : root.th.pillFill === "clear" ? (root.pal.light ? root.pal.wash1 : root.pal.wash2) : "transparent")
                               : (root.pal.zen ? root.pal.field : Qt.alpha(root.pal.surface, 0.85))
             border.width: root.glass ? (root.th.pillFill === "none" ? 0 : 1) : root.pal.bw
             border.color: input.activeFocus ? root.pal.lineFocus : (root.glass && root.th.border === "glow" ? Qt.alpha(root.pal.accent, 0.45) : root.pal.line)
@@ -1092,12 +1097,12 @@ Item {
                 color: root.pal.line
             }
 
-            Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
+            GlyphFade { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                 id: mag
                 x: root.pal.zen ? 22 : 18
                 anchors.verticalCenter: parent.verticalCenter
                 color: root.glass ? (root.th.mag === "accent" ? root.pal.accent : root.pal.muted) : (root.pal.zen ? root.pal.muted : root.pal.accent)
-                text: String.fromCodePoint(root.aiMode ? (root.mode === "do" ? 0xF06A9 : 0xF0B79) : (root.mode === "install" ? 0xF01DA : root.mode === "cmd" ? 0xF0493 : (root.mode === "calc" ? 0xF00EB : (root.mode === "all" ? 0xF003B : 0xF0349))))
+                glyph: String.fromCodePoint(root.aiMode ? (root.mode === "do" ? 0xF06A9 : 0xF0B79) : (root.mode === "install" ? 0xF01DA : root.mode === "cmd" ? 0xF0493 : (root.mode === "calc" ? 0xF00EB : (root.mode === "all" ? 0xF003B : 0xF0349))))
                 font.family: root.pal.font
                 font.pixelSize: root.glass ? Math.round(root.th.pillPx * 1.1) : 18
             }
@@ -1301,7 +1306,7 @@ Item {
             spacing: 2
             model: root.instResults
             currentIndex: root.instSel
-            boundsBehavior: Flickable.StopAtBounds
+            RubberBand { pal: root.pal }
             onCurrentIndexChanged: if (currentIndex >= 0) positionViewAtIndex(currentIndex, ListView.Contain)
             delegate: Item {
                 id: irow
@@ -1313,7 +1318,7 @@ Item {
                 Rectangle {
                     anchors.fill: parent
                     radius: 14
-                    color: irow.cur ? Qt.alpha(root.pal.accent, 0.14) : (ima.containsMouse ? Qt.alpha(root.pal.text, 0.05) : "transparent")
+                    color: irow.cur ? Qt.alpha(root.pal.accent, 0.14) : (ima.containsMouse ? root.pal.wash1 : "transparent")
                 }
                 Rectangle {
                     visible: irow.cur
@@ -1325,7 +1330,7 @@ Item {
                 Column {
                     anchors { left: parent.left; leftMargin: 16; right: tag.left; rightMargin: 12; verticalCenter: parent.verticalCenter }
                     spacing: 2
-                    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
+                    Text { font.features: ({ "zero": 1 }); font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                         width: parent.width
                         elide: Text.ElideRight
                         text: irow.modelData.name + (irow.modelData.version ? "   " + irow.modelData.version : "")
@@ -1340,7 +1345,7 @@ Item {
                         text: irow.modelData.desc
                         color: root.pal.muted
                         font.family: root.pal.uiFont
-                        font.pixelSize: 11
+                        font.pixelSize: 12
                     }
                 }
                 Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
@@ -1349,7 +1354,7 @@ Item {
                     text: irow.modelData.installed ? "Installed" : (irow.modelData.source === "aur" ? "AUR" : (irow.modelData.source === "flatpak" ? "Flathub" : "Repo"))
                     color: irow.modelData.installed ? root.pal.muted : (irow.modelData.source === "aur" ? root.pal.warn : root.pal.accent)
                     font.family: root.pal.uiFont
-                    font.pixelSize: 11
+                    font.pixelSize: 12
                     font.weight: Font.Medium
                 }
                 MouseArea {
@@ -1373,6 +1378,13 @@ Item {
             elide: Text.ElideRight
             text: root.instArg.length < 2 ? "Type a name to search the repos, the AUR and Flathub"
                 : ((root.instBusy || instT.running || root.instFor !== root.instArg) ? "Searching…" : "Nothing found for " + root.instArg)
+            Skeleton {
+                z: -1
+                pal: root.pal
+                anchors { fill: parent; leftMargin: -10; topMargin: 6; bottomMargin: 6 }
+                radius: 12
+                loading: root.instArg.length >= 2 && (root.instBusy || instT.running || root.instFor !== root.instArg)
+            }
             color: root.pal.muted
             font.family: root.pal.uiFont
             font.pixelSize: 13
@@ -1389,7 +1401,7 @@ Item {
             layer.enabled: true         // curved edges: the content is cut by cmdListMask (RoundMask.qml), not by a straight line
             layer.effect: MultiEffect { maskEnabled: true; maskSource: cmdListMask; maskThresholdMin: 0.5; maskSpreadAtMin: 1.0 }
             model: root.cmdResults
-            boundsBehavior: Flickable.StopAtBounds
+            RubberBand { pal: root.pal }
             highlightFollowsCurrentItem: true
             highlightMoveDuration: 150
             onCurrentIndexChanged: if (currentIndex >= 0) positionViewAtIndex(currentIndex, ListView.Contain)
@@ -1398,7 +1410,7 @@ Item {
                 width: cmdList.width
                 height: 46
                 radius: root.pal.calm ? root.pal.rMd : 14
-                color: root.pal.zen ? Qt.alpha(root.pal.text, 0.07) : Qt.alpha(root.pal.accent, root.pal.calm ? 0.12 : 0.13)
+                color: root.pal.zen ? root.pal.wash2 : Qt.alpha(root.pal.accent, root.pal.calm ? 0.12 : 0.13)
                 border.width: root.pal.calm ? 0 : 1
                 border.color: root.pal.calm ? root.pal.line : Qt.alpha(root.pal.accent, 0.28)
             }
@@ -1479,7 +1491,7 @@ Item {
                         font.letterSpacing: root.pal.calm ? 0 : 0.6
                         color: {
                             var cat = crow.modelData.cat
-                            if (root.pal.calm) return Qt.alpha(root.pal.muted, 0.8)
+                            if (root.pal.calm) return root.pal.mutedHi
                             if (cat === "power") return root.pal.accent2
                             if (cat === "tools") return root.pal.good || root.pal.accent
                             if (cat === "system") return root.pal.warn || root.pal.accent
@@ -1496,7 +1508,7 @@ Item {
                     text: "press Enter again to confirm"
                     color: root.pal.accent2
                     font.family: root.pal.uiFont
-                    font.pixelSize: 11
+                    font.pixelSize: 12
                 }
                 MouseArea {
                     anchors.fill: parent
@@ -1516,14 +1528,14 @@ Item {
                     color: root.pal.zen ? root.pal.lineSoft : Qt.alpha(root.pal.accent, 0.22)
                 }
                 // the favourite star on every command and game (favourites are listed first; Ctrl + F on the selected row does the same)
-                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
+                GlyphFade { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                     id: favBtn
                     readonly property bool isFav: root.isFav(crow.modelData)
                     visible: isFav || crow.ListView.isCurrentItem
                     anchors.right: infoBtn.left
                     anchors.rightMargin: 8
                     anchors.verticalCenter: parent.verticalCenter
-                    text: String.fromCodePoint(isFav ? 0xF04CE : 0xF04D2)
+                    glyph: String.fromCodePoint(isFav ? 0xF04CE : 0xF04D2)
                     color: isFav ? root.pal.accent : (favMa.containsMouse ? root.pal.text : root.pal.muted)
                     font.family: root.pal.font
                     font.pixelSize: 16
@@ -1546,7 +1558,7 @@ Item {
                     anchors.rightMargin: 14
                     anchors.verticalCenter: parent.verticalCenter
                     width: 24; height: 24; radius: 12
-                    color: openNow ? Qt.alpha(root.pal.accent, 0.25) : (infoMa.containsMouse ? Qt.alpha(root.pal.text, 0.10) : "transparent")
+                    color: openNow ? Qt.alpha(root.pal.accent, 0.25) : (infoMa.containsMouse ? root.pal.wash2 : "transparent")
                     border.width: root.pal.zen && !openNow ? 0 : 1
                     border.color: openNow ? Qt.alpha(root.pal.accent, 0.55) : Qt.alpha(root.pal.lineSoft, 0.6)
                     Behavior on color { ColorAnimation { duration: 120; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
@@ -1612,7 +1624,7 @@ Item {
             Layout.preferredHeight: 52
             radius: 18
             color: Qt.alpha(root.pal.accent, 0.12)
-            Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
+            Text { font.features: ({ "zero": 1 }); font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                 anchors.left: parent.left
                 anchors.leftMargin: 20
                 anchors.verticalCenter: parent.verticalCenter
@@ -1630,7 +1642,7 @@ Item {
                 text: root.calcOut.kind === "timer" ? "Enter to start" : "Enter to copy"
                 color: root.pal.muted
                 font.family: root.pal.uiFont
-                font.pixelSize: 11
+                font.pixelSize: 12
             }
         }
 
@@ -1673,7 +1685,7 @@ Item {
                                       : (root.aiConfirm && root.aiFresh ? "⏎ again to do it   ·   esc cancels" : "⏎ does it   ·   clear phrases work without the AI")
             color: root.pal.muted
             font.family: root.pal.uiFont
-            font.pixelSize: 10
+            font.pixelSize: 12
         }
 
         // ---------- footer hints ----------
@@ -1694,7 +1706,7 @@ Item {
             text: "Enter to open   ·   > commands   ·   = calculate   ·   . all apps"
             color: root.pal.muted
             font.family: root.pal.uiFont
-            font.pixelSize: 11
+            font.pixelSize: 12
         }
         Row {
             visible: false && !root.pal.zen && root.mode !== "calc" && !root.aiMode && !(root.glass && root.gridMode)
@@ -1713,14 +1725,14 @@ Item {
                         text: modelData[0]
                         color: root.pal.accent
                         font.family: root.pal.uiFont
-                        font.pixelSize: 10
+                        font.pixelSize: 12
                         font.weight: Font.Medium
                     }
                     Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                         text: modelData[1]
                         color: root.pal.muted
                         font.family: root.pal.uiFont
-                        font.pixelSize: 10
+                        font.pixelSize: 12
                     }
                 }
             }
@@ -1740,6 +1752,7 @@ Item {
         armId: root.menuArm
         anchorRect: root.menuAnchor
         onChosen: i => root.menuRun(i)
+        onHeld: i => { root.menuArm = root.menuRows[i].id; root.menuRun(i) }
         onHovered: i => { root.menuSel = i; root.menuArm = "" }
         onDismissed: { root.closeMenu(); input.forceActiveFocus() }
     }

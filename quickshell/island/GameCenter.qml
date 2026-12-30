@@ -63,6 +63,7 @@ Scope {
     property var lastSession: null
     property bool confirmRemove: false
     property bool busy: false
+    readonly property string doing: busy && curAct ? curAct.ok : ""   // which action runs, by its done note
     property string note: ""
     property bool noteBad: false
 
@@ -382,14 +383,14 @@ Scope {
         command: [root.hgl, "epic", "list", "--json"]
         stdout: StdioCollector { onStreamFinished: { try { root.epicList = JSON.parse(text); root.epicListed = true } catch (e) { /* keep */ } } }
         stderr: StdioCollector { onStreamFinished: root.storeErr = text.trim() }
-        onExited: code => { root.storeBusy = false; if (code !== 0) root.flash(root.storeErr !== "" ? root.lastLine(root.storeErr) : "Could not read the Epic library", true) }
+        onExited: code => { root.storeBusy = false; if (code !== 0) root.flash(root.storeErr !== "" ? root.lastLine(root.storeErr) : "Could not read the Epic library. Sign in to Epic again, then retry.", true) }
     }
     Process {
         id: gogListProc
         command: [root.hgl, "gog", "list", "--json"]
         stdout: StdioCollector { onStreamFinished: { try { root.gogList = JSON.parse(text); root.gogListed = true } catch (e) { /* keep */ } } }
         stderr: StdioCollector { onStreamFinished: root.storeErr = text.trim() }
-        onExited: code => { root.storeBusy = false; if (code !== 0) root.flash(root.storeErr !== "" ? root.lastLine(root.storeErr) : "Could not read the GOG library", true) }
+        onExited: code => { root.storeBusy = false; if (code !== 0) root.flash(root.storeErr !== "" ? root.lastLine(root.storeErr) : "Could not read the GOG library. Sign in to GOG again, then retry.", true) }
     }
 
     // ---- changing things: one queue, then the library is read again
@@ -419,7 +420,7 @@ Scope {
         id: settleT
         interval: 160
         onTriggered: {
-            if (root.lastCode !== 0) root.flash(root.actErr !== "" ? root.lastLine(root.actErr) : "That did not work", true)
+            if (root.lastCode !== 0) root.flash(root.actErr !== "" ? root.lastLine(root.actErr) : "The game action failed. Try it again.", true)
             else if (root.curAct.ok !== "") root.flash(root.curAct.ok, false)
             if (root.curAct.triage) root.loadTriage()
             root.nextAct()
@@ -633,24 +634,27 @@ Scope {
         property string glyph: ""
         property bool danger: false
         property bool disabled: false
+        property bool busy: false
         signal clicked()
         implicitWidth: pbRow.implicitWidth + 32
         implicitHeight: 38
         radius: 10
-        opacity: disabled ? 0.45 : 1
+        opacity: disabled && !busy ? 0.45 : 1
         color: danger ? Qt.alpha(root.pal.bad, pbMa.containsMouse ? 0.30 : 0.18)
                       : (pbMa.containsMouse && !disabled ? Qt.lighter(root.pal.accent, 1.08) : root.pal.accent)
         scale: pbMa.pressed && !disabled ? 0.97 : 1
         Behavior on color { ColorAnimation { duration: root.pal.dFast; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
         Behavior on scale { NumberAnimation { duration: root.pal.dFast; easing.type: Easing.BezierSpline; easing.bezierCurve: root.pal.curve } }
+        BusySweep { pal: root.pal; active: pb.busy; outerRadius: pb.radius }
         Row {
             id: pbRow
+            transform: Magnet { pal: root.pal; area: pbMa; on: !pb.disabled }
             anchors.centerIn: parent
             spacing: 8
-            Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
+            GlyphFade { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                 visible: pb.glyph !== ""
                 anchors.verticalCenter: parent.verticalCenter
-                text: pb.glyph
+                glyph: pb.glyph
                 color: pb.danger ? root.pal.bad : root.pal.bg
                 font.family: root.pal.font
                 font.pixelSize: pb.height * 0.42
@@ -802,10 +806,16 @@ Scope {
                                             Layout.fillWidth: true
                                             Layout.preferredHeight: 38
                                             radius: 12
-                                            color: root.pal.zen ? root.pal.field : root.pal.box(Qt.alpha(root.pal.surface, 0.8))
-                                            border.width: root.pal.zen && !sin.activeFocus ? 0 : 1
-                                            border.color: sin.activeFocus ? Qt.alpha(root.pal.accent, 0.7) : root.pal.lineSoft
-                                            Behavior on border.color { ColorAnimation { duration: root.pal.dFast; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
+                                            color: "transparent"
+                                            SearchExpand {
+                                                id: searchFx
+                                                pal: root.pal
+                                                input: sin
+                                                color: root.pal.zen ? root.pal.field : root.pal.box(Qt.alpha(root.pal.surface, 0.8))
+                                                border.width: root.pal.zen && !sin.activeFocus ? 0 : 1
+                                                border.color: sin.activeFocus ? Qt.alpha(root.pal.accent, 0.7) : root.pal.lineSoft
+                                                Behavior on border.color { ColorAnimation { duration: root.pal.dFast; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
+                                            }
                                             Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                                 id: sGlyph
                                                 anchors { left: parent.left; leftMargin: 14; verticalCenter: parent.verticalCenter }
@@ -816,6 +826,7 @@ Scope {
                                             }
                                             TextInput { font.hintingPreference: Font.PreferNoHinting;
                                                 id: sin
+                                                opacity: searchFx.t
                                                 anchors { left: sGlyph.right; right: parent.right; top: parent.top; bottom: parent.bottom; leftMargin: 10; rightMargin: 14 }
                                                 verticalAlignment: TextInput.AlignVCenter
                                                 clip: true
@@ -1065,12 +1076,15 @@ Scope {
                                         startY: grid.height / 2
                                         PathAttribute { name: "sc"; value: 0.5 }
                                         PathAttribute { name: "op"; value: 0.0 }
+                                        PathAttribute { name: "tilt"; value: 35 }
                                         PathLine { x: grid.width / 2; y: grid.height / 2 }
                                         PathAttribute { name: "sc"; value: 1.0 }
                                         PathAttribute { name: "op"; value: 1.0 }
+                                        PathAttribute { name: "tilt"; value: 0 }
                                         PathLine { x: grid.width / 2 + grid.gap * grid.pathItemCount / 2; y: grid.height / 2 }
                                         PathAttribute { name: "sc"; value: 0.5 }
                                         PathAttribute { name: "op"; value: 0.0 }
+                                        PathAttribute { name: "tilt"; value: -35 }
                                     }
                                     // the chosen game follows what you do (keys, wheel, a settled drag, a click), never a reset of the list
                                     function pick() {
@@ -1122,6 +1136,11 @@ Scope {
                                         scale: PathView.sc
                                         opacity: PathView.op
                                         z: PathView.isCurrentItem ? 2 : 0
+                                        transform: Rotation {
+                                            origin.x: cell.width / 2; origin.y: cell.height / 2
+                                            axis { x: 0; y: 1; z: 0 }
+                                            angle: root.pal.motion <= 0.05 ? 0 : (cell.PathView.tilt || 0)
+                                        }
                                         readonly property bool playing: root.runningId === modelData.id
                                         readonly property bool hasArt: img.status === Image.Ready && !img.small
 
@@ -1172,6 +1191,7 @@ Scope {
                                                 font.pixelSize: 46
                                                 font.weight: Font.Medium
                                             }
+                                            Skeleton { pal: root.pal; anchors.fill: parent; radius: card.radius; loading: img.status === Image.Loading }
                                             Image {
                                                 id: img
                                                 // an icon taken out of an .exe is small and square: show it whole instead of stretching it
@@ -1217,7 +1237,7 @@ Scope {
                                                         text: cell.playing ? "Playing" : "Needs fix"
                                                         color: cell.playing ? root.pal.accent : root.pal.warn
                                                         font.family: root.pal.uiFont
-                                                        font.pixelSize: root.pal.tCap - 1
+                                                        font.pixelSize: root.pal.tCap
                                                         font.weight: Font.Medium
                                                     }
                                                 }
@@ -1228,10 +1248,10 @@ Scope {
                                                 width: 30; height: 30; radius: 15
                                                 visible: cell.cur && cardMa.containsMouse
                                                 color: root.pal.accent
-                                                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
+                                                GlyphFade { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                                     anchors.centerIn: parent
                                                     anchors.horizontalCenterOffset: cell.playing ? 0 : 1
-                                                    text: String.fromCodePoint(cell.playing ? 0xF04DB : 0xF040A)
+                                                    glyph: String.fromCodePoint(cell.playing ? 0xF04DB : 0xF040A)
                                                     color: root.pal.bg
                                                     font.family: root.pal.font
                                                     font.pixelSize: 15
@@ -1263,9 +1283,9 @@ Scope {
                                                 width: 30; height: 30; radius: 15
                                                 visible: cell.modelData.fav || (cell.cur && (cardMa.containsMouse || favMa.containsMouse))
                                                 color: Qt.alpha(root.pal.bg, favMa.containsMouse ? 0.92 : 0.72)
-                                                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
+                                                GlyphFade { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                                     anchors.centerIn: parent
-                                                    text: String.fromCodePoint(cell.modelData.fav ? 0xF04CE : 0xF04D2)
+                                                    glyph: String.fromCodePoint(cell.modelData.fav ? 0xF04CE : 0xF04D2)
                                                     color: cell.modelData.fav ? root.pal.accent : root.pal.text
                                                     font.family: root.pal.font
                                                     font.pixelSize: 15
@@ -1303,7 +1323,7 @@ Scope {
                                             font.weight: Font.Medium
                                             font.letterSpacing: -0.2
                                         }
-                                        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
+                                        Text { font.features: ({ "zero": 1 }); font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                             width: parent.width
                                             horizontalAlignment: Text.AlignHCenter
                                             elide: Text.ElideRight
@@ -1324,9 +1344,21 @@ Scope {
                                             label: starting ? "Starting" : (root.selRunning ? "Stop" : ((root.phase === "ended" || root.phase === "failed") && root.sel && root.launchId === root.sel.id ? "Try again" : "Play"))
                                             danger: !starting && root.selRunning
                                             disabled: starting
+                                            busy: starting
                                             onClicked: root.playSel()
                                         }
-                                        CalmIconBtn { pal: root.pal; size: 46; quiet: false; glyph: 0xF0493; tip: "Options for this game"; active: root.optsOpen; onClicked: root.optsOpen = !root.optsOpen }
+                                        CalmIconBtn { id: optBtn; pal: root.pal; size: 46; quiet: false; glyph: 0xF0493; tip: "Options for this game"; active: root.optsOpen; onClicked: { optGrow.take(optBtn); root.optsOpen = !root.optsOpen } }
+                                    }
+                                }
+
+                                // the library is still being read: three covers in outline
+                                Row {
+                                    anchors.centerIn: parent
+                                    visible: !root.gamesLoaded
+                                    spacing: 16
+                                    Repeater {
+                                        model: 3
+                                        Skeleton { pal: root.pal; loading: !root.gamesLoaded; width: 130; height: 190; radius: root.pal.rLg }
                                     }
                                 }
 
@@ -1350,7 +1382,7 @@ Scope {
                                             width: parent.width
                                             horizontalAlignment: Text.AlignHCenter
                                             wrapMode: Text.Wrap
-                                            text: !root.gamesLoaded ? "Reading library" : (root.games.length === 0 ? "No games yet" : "No match")
+                                            text: !root.gamesLoaded ? "" : (root.games.length === 0 ? "No games yet" : "No match")
                                             color: root.pal.text
                                             font.family: root.pal.uiFont
                                             font.pixelSize: root.pal.tTitle
@@ -1398,10 +1430,10 @@ Scope {
                             Flow {
                                 Layout.fillWidth: true
                                 spacing: 8
-                                ActionChip { pal: root.pal; label: "Install GE-Proton"; disabled: root.busy; onClicked: root.act([root.hgl, "proton", "install", "latest"], "GE-Proton installed") }
-                                ActionChip { pal: root.pal; label: "Install Proton-CachyOS"; disabled: root.busy; onClicked: root.act([root.hgl, "proton", "install", "latest", "--family", "cachyos"], "Proton-CachyOS installed") }
+                                ActionChip { pal: root.pal; label: "Install GE-Proton"; busy: root.doing === "GE-Proton installed"; disabled: root.busy; onClicked: root.act([root.hgl, "proton", "install", "latest"], "GE-Proton installed") }
+                                ActionChip { pal: root.pal; label: "Install Proton-CachyOS"; busy: root.doing === "Proton-CachyOS installed"; disabled: root.busy; onClicked: root.act([root.hgl, "proton", "install", "latest", "--family", "cachyos"], "Proton-CachyOS installed") }
                                 ActionChip { pal: root.pal; label: "Roll back the default"; disabled: root.busy || root.runtimes.length < 2; onClicked: root.act([root.hgl, "proton", "rollback"], "Default rolled back") }
-                                ActionChip { pal: root.pal; label: "Remove old versions"; disabled: root.busy; onClicked: root.act([root.hgl, "proton", "prune"], "Old versions removed") }
+                                ActionChip { pal: root.pal; label: "Remove old versions"; busy: root.doing === "Old versions removed"; disabled: root.busy; onClicked: root.act([root.hgl, "proton", "prune"], "Old versions removed") }
                                 Chip {
                                     pal: root.pal
                                     implicitHeight: 36
@@ -1415,7 +1447,7 @@ Scope {
                                 Layout.fillHeight: true
                                 clip: true
                                 spacing: 6
-                                boundsBehavior: Flickable.StopAtBounds
+                                RubberBand { pal: root.pal }
                                 model: root.runtimes
                                 delegate: Rectangle {
                                     id: rrow
@@ -1493,6 +1525,7 @@ Scope {
 
                                 // ---- Epic
                                 Rectangle {
+                                    id: epicCard
                                     Layout.fillWidth: true
                                     Layout.fillHeight: true
                                     radius: root.pal.rLg
@@ -1525,14 +1558,14 @@ Scope {
                                             Layout.fillHeight: true
                                             clip: true
                                             spacing: 6
-                                            boundsBehavior: Flickable.StopAtBounds
+                                            RubberBand { pal: root.pal }
                                             model: root.epicList
                                             delegate: Rectangle {
                                                 id: erow
                                                 required property var modelData
                                                 width: ListView.view.width
                                                 height: 44
-                                                radius: root.pal.rMd
+                                                radius: epicCard.radius - 14
                                                 color: Qt.alpha(root.pal.bg, 0.45)
                                                 RowLayout {
                                                     anchors { fill: parent; leftMargin: 12; rightMargin: 10 }
@@ -1556,6 +1589,7 @@ Scope {
 
                                 // ---- GOG
                                 Rectangle {
+                                    id: gogCard
                                     Layout.fillWidth: true
                                     Layout.fillHeight: true
                                     radius: root.pal.rLg
@@ -1589,7 +1623,7 @@ Scope {
                                             Rectangle {
                                                 Layout.fillWidth: true
                                                 Layout.preferredHeight: 34
-                                                radius: root.pal.rSm
+                                                radius: gogCard.radius - 14
                                                 color: root.pal.zen ? root.pal.field : Qt.alpha(root.pal.bg, 0.55)
                                                 border.width: root.pal.zen && !gogIn.activeFocus ? 0 : 1
                                                 border.color: gogIn.activeFocus ? root.pal.accent : root.pal.lineSoft
@@ -1618,14 +1652,14 @@ Scope {
                                             Layout.fillHeight: true
                                             clip: true
                                             spacing: 6
-                                            boundsBehavior: Flickable.StopAtBounds
+                                            RubberBand { pal: root.pal }
                                             model: root.gogList
                                             delegate: Rectangle {
                                                 id: grow
                                                 required property var modelData
                                                 width: ListView.view.width
                                                 height: 44
-                                                radius: root.pal.rMd
+                                                radius: gogCard.radius - 14
                                                 color: Qt.alpha(root.pal.bg, 0.45)
                                                 RowLayout {
                                                     anchors { fill: parent; leftMargin: 12; rightMargin: 10 }
@@ -1675,7 +1709,7 @@ Scope {
                                 Layout.fillHeight: true
                                 clip: true
                                 spacing: 6
-                                boundsBehavior: Flickable.StopAtBounds
+                                RubberBand { pal: root.pal }
                                 model: root.checks
                                 delegate: Rectangle {
                                     id: crow
@@ -1773,7 +1807,8 @@ Scope {
                         visible: opacity > 0.01 && root.sel !== null && root.tab === "library"
                         opacity: root.optsOpen ? 1 : 0
                         // beside the window it slides out from under it, to the right; over the window it slides in from the right
-                        transform: Translate { x: (optSide.beside ? -1 : 1) * (1 - drawer.opacity) * 36 }
+                        // grows out of the Options button
+                        transform: ExpandFrom { id: optGrow; target: drawer; t: root.pal.motion > 0.05 ? drawer.opacity : 1 }
                         Behavior on opacity { NumberAnimation { duration: root.folding ? root.pal.dFold : root.pal.dMed; easing.type: Easing.BezierSpline; easing.bezierCurve: root.folding ? root.pal.curveClose : root.pal.curve } }
                         radius: root.pal.rLg
                         // solid, not glass: the card has to stay readable over the dimmed desktop (pal.box() is see-through in the zen look)
@@ -1789,7 +1824,7 @@ Scope {
                                     contentWidth: width
                                     // dcol starts under the cover: without dcol.y the last rows (Wayland mode, Remove) could not be scrolled to
                                     contentHeight: dcol.y + dcol.implicitHeight + 18
-                                    boundsBehavior: Flickable.StopAtBounds
+                                    RubberBand { pal: root.pal }
 
                                     // the cover, faded into the drawer, with the name over it
                                     Rectangle {
@@ -1828,7 +1863,7 @@ Scope {
                                                 font.pixelSize: root.pal.tDisplay
                                                 font.weight: Font.Medium
                                             }
-                                            Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
+                                            Text { font.features: ({ "zero": 1 }); font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                                 width: parent.width
                                                 elide: Text.ElideRight
                                                 text: root.sel ? root.srcLabel(root.sel.source) + "  ·  " + root.fmtTime(root.sel.playtime) + (root.sel.lastPlayed ? "  ·  played " + root.fmtAgo(root.sel.lastPlayed) : "") : ""
@@ -1900,7 +1935,7 @@ Scope {
                                                             required property int index
                                                             x: fsTrack.px(index); y: 5
                                                             width: fsTrack.px(index + 1) - x; height: 1
-                                                            color: index < root.firstStage ? Qt.alpha(root.pal.accent, 0.7) : Qt.alpha(root.pal.text, 0.12)
+                                                            color: index < root.firstStage ? Qt.alpha(root.pal.accent, 0.7) : root.pal.wash2
                                                             Behavior on color { ColorAnimation { duration: root.pal.dMed; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
                                                         }
                                                     }
@@ -1914,7 +1949,7 @@ Scope {
                                                             Rectangle {
                                                                 width: fsStep.isCur ? 9 : (index < root.firstStage ? 7 : 5); height: width; radius: width / 2
                                                                 x: fsTrack.px(fsStep.index) - width / 2; y: 5.5 - height / 2
-                                                                color: fsStep.index < root.firstStage ? root.pal.good : (fsStep.isCur ? root.pal.accent : Qt.alpha(root.pal.text, 0.25))
+                                                                color: fsStep.index < root.firstStage ? root.pal.good : (fsStep.isCur ? root.pal.accent : root.pal.wash3)
                                                                 scale: fsStep.isCur ? 0.85 + 0.3 * Math.abs(Math.sin(lpulse.tp * Math.PI)) : 1
                                                                 Behavior on width { NumberAnimation { duration: root.pal.dMed; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
                                                             }
@@ -1942,7 +1977,7 @@ Scope {
                                                             id: dlTrack
                                                             anchors.verticalCenter: parent.verticalCenter
                                                             width: parent.width; height: 6; radius: 3
-                                                            color: Qt.alpha(root.pal.text, 0.10)
+                                                            color: root.pal.fillHover
                                                             clip: true
                                                             Rectangle {
                                                                 visible: root.dlTotal <= 0
@@ -1979,7 +2014,7 @@ Scope {
                                                             font.family: root.pal.uiFont
                                                             font.pixelSize: root.pal.tCap
                                                         }
-                                                        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
+                                                        Text { font.features: ({ "zero": 1 }); font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                                             id: pctTxt
                                                             visible: root.dlTotal > 0
                                                             text: Math.min(100, Math.floor(root.dlDone * 100 / Math.max(1, root.dlTotal))) + "%"
@@ -2003,7 +2038,7 @@ Scope {
                                                         text: root.launchLog
                                                         color: root.pal.muted
                                                         font.family: root.pal.font
-                                                        font.pixelSize: 10
+                                                        font.pixelSize: 12
                                                     }
                                                 }
                                                 Row {
@@ -2023,6 +2058,7 @@ Scope {
                                             label: starting ? "Starting" : (root.selRunning ? "Stop" : ((root.phase === "ended" || root.phase === "failed") && root.sel && root.launchId === root.sel.id ? "Try again" : "Play"))
                                             danger: !starting && root.selRunning
                                             disabled: starting
+                                            busy: starting
                                             onClicked: root.playSel()
                                         }
                                         // a known problem with this game (fixes.db)
@@ -2111,7 +2147,7 @@ Scope {
                                             }
                                         }
                                         // the last session, when it was this game
-                                        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
+                                        Text { font.features: ({ "zero": 1 }); font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                             width: parent.width
                                             visible: root.sel !== null && root.lastSession !== null && root.lastSession.id === root.sel.id
                                             elide: Text.ElideRight
@@ -2200,6 +2236,7 @@ Scope {
                                                         size: 28
                                                         glyph: 0xF01DA
                                                         tip: parent.tip.family === "cachyos" ? "Install Proton-CachyOS" : "Install GE-Proton"
+                                                        busy: root.doing === "Proton installed"
                                                         enabledBtn: !root.busy
                                                         onClicked: root.act([root.hgl, "proton", "install", "latest", "--family", parent.tip.family], "Proton installed")
                                                     }
@@ -2226,7 +2263,7 @@ Scope {
                                                     width: parent.width
                                                     height: 28
                                                     radius: root.pal.rSm
-                                                    color: tipsMa.containsMouse ? Qt.alpha(root.pal.text, 0.05) : "transparent"
+                                                    color: tipsMa.containsMouse ? root.pal.wash1 : "transparent"
                                                     Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                                         anchors { left: parent.left; verticalCenter: parent.verticalCenter }
                                                         text: "In-game settings"
@@ -2235,9 +2272,9 @@ Scope {
                                                         font.pixelSize: root.pal.tCap + 1
                                                         font.weight: Font.Medium
                                                     }
-                                                    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
+                                                    GlyphFade { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                                         anchors { right: parent.right; rightMargin: 4; verticalCenter: parent.verticalCenter }
-                                                        text: String.fromCodePoint(root.tipsOpen ? 0xF0143 : 0xF0140)
+                                                        glyph: String.fromCodePoint(root.tipsOpen ? 0xF0143 : 0xF0140)
                                                         color: root.pal.muted
                                                         font.family: root.pal.font
                                                         font.pixelSize: 14
@@ -2291,10 +2328,10 @@ Scope {
                                                     font.family: root.pal.uiFont
                                                     font.pixelSize: root.pal.tBody - 1
                                                 }
-                                                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
+                                                GlyphFade { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                                     id: chev
                                                     anchors { right: parent.right; verticalCenter: parent.verticalCenter; rightMargin: 12 }
-                                                    text: String.fromCodePoint(root.protonOpen ? 0xF0143 : 0xF0140)
+                                                    glyph: String.fromCodePoint(root.protonOpen ? 0xF0143 : 0xF0140)
                                                     color: root.pal.muted
                                                     font.family: root.pal.font
                                                     font.pixelSize: 14
@@ -2423,7 +2460,7 @@ Scope {
                                             width: parent.width
                                             height: 34
                                             radius: root.pal.rSm
-                                            color: advMa.containsMouse ? Qt.alpha(root.pal.text, 0.05) : "transparent"
+                                            color: advMa.containsMouse ? root.pal.wash1 : "transparent"
                                             Row {
                                                 anchors { left: parent.left; leftMargin: 2; verticalCenter: parent.verticalCenter }
                                                 spacing: 8
@@ -2436,9 +2473,9 @@ Scope {
                                                 }
                                                 SectionTitle { anchors.verticalCenter: parent.verticalCenter; text: "Advanced" }
                                             }
-                                            Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
+                                            GlyphFade { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                                 anchors { right: parent.right; rightMargin: 8; verticalCenter: parent.verticalCenter }
-                                                text: String.fromCodePoint(root.advOpen ? 0xF0143 : 0xF0140)
+                                                glyph: String.fromCodePoint(root.advOpen ? 0xF0143 : 0xF0140)
                                                 color: root.pal.muted
                                                 font.family: root.pal.font
                                                 font.pixelSize: 14
@@ -2593,7 +2630,7 @@ Scope {
                                                         clip: true
                                                         contentWidth: width
                                                         contentHeight: logTxt.implicitHeight
-                                                        boundsBehavior: Flickable.StopAtBounds
+                                                        RubberBand { pal: root.pal }
                                                         onContentHeightChanged: contentY = Math.max(0, contentHeight - height)
                                                         Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                                             id: logTxt
@@ -2602,7 +2639,7 @@ Scope {
                                                             text: root.logText !== "" ? root.logText : "No log yet."
                                                             color: root.pal.muted
                                                             font.family: root.pal.font
-                                                            font.pixelSize: 10
+                                                            font.pixelSize: 12
                                                         }
                                                     }
                                                 }
@@ -2613,6 +2650,7 @@ Scope {
                                         Item {
                                             width: parent.width
                                             height: 32
+                                            StageDim { pal: root.pal; shown: root.confirmRemove; corner: 10 }
                                             Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                                 anchors { left: parent.left; verticalCenter: parent.verticalCenter }
                                                 visible: root.confirmRemove
@@ -2647,7 +2685,7 @@ Scope {
                                     width: 3
                                     height: Math.max(24, dflick.visibleArea.heightRatio * (parent.height - 16))
                                     radius: 1.5
-                                    color: Qt.alpha(root.pal.text, dflick.moving ? 0.35 : 0.16)
+                                    color: (dflick.moving ? root.pal.textFaint : root.pal.wash3)
                                     Behavior on color { ColorAnimation { duration: 200; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
                                 }
                                 Rectangle { anchors.fill: parent; radius: drawer.radius; color: "transparent"; border.width: root.pal.bw; border.color: root.pal.lineSoft }

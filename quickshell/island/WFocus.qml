@@ -76,7 +76,7 @@ WBase {
                         border.width: modelData.today ? 2 : 0
                         border.color: root.fg
                     }
-                    WLbl { b: root; anchors.horizontalCenter: parent.horizontalCenter; text: modelData.day; color: root.dim; font.pixelSize: root.fz(10) }
+                    WLbl { b: root; anchors.horizontalCenter: parent.horizontalCenter; text: modelData.day; color: root.dim; font.pixelSize: root.fz(12) }
                 }
             }
         }
@@ -126,7 +126,7 @@ WBase {
                     anchors.centerIn: parent
                     spacing: 0
                     WLbl { b: root; anchors.horizontalCenter: parent.horizontalCenter; text: root.on ? root.timeLeft : root.goal + " min"; font.pixelSize: root.fz(root.on ? 26 : 20); font.weight: Font.Medium }
-                    WLbl { b: root; anchors.horizontalCenter: parent.horizontalCenter; text: root.phaseName; color: root.dim; font.pixelSize: root.fz(10); font.letterSpacing: 0 }
+                    WLbl { b: root; anchors.horizontalCenter: parent.horizontalCenter; text: root.phaseName; color: root.dim; font.pixelSize: root.fz(12); font.letterSpacing: 0 }
                 }
             }
             Row {
@@ -149,7 +149,7 @@ WBase {
                 spacing: root.sz(22)
                 Column {
                     spacing: 0
-                    WLbl { b: root; text: root.phaseName; color: root.accent; font.pixelSize: root.fz(11); font.letterSpacing: 0; font.weight: Font.Medium }
+                    WLbl { b: root; text: root.phaseName; color: root.accent; font.pixelSize: root.fz(12); font.letterSpacing: 0; font.weight: Font.Medium }
                     WLbl { b: root; text: root.on ? root.timeLeft : root.goal + ":00"; font.pixelSize: root.fz(48); font.weight: Font.Light }
                     Rectangle { width: root.sz(150); height: root.sz(4); radius: 2; color: root.track
                         Rectangle { width: parent.width * root.frac; height: parent.height; radius: 2; color: root.accent } }
@@ -160,7 +160,7 @@ WBase {
                     spacing: 0
                     WIco { b: root; anchors.horizontalCenter: parent.horizontalCenter; text: root.glyph(0xF0238); color: root.flame; font.pixelSize: root.fz(26) }
                     WLbl { b: root; anchors.horizontalCenter: parent.horizontalCenter; text: root.streak; font.pixelSize: root.fz(28); font.weight: Font.Medium }
-                    WLbl { b: root; anchors.horizontalCenter: parent.horizontalCenter; text: "Days"; color: root.dim; font.pixelSize: root.fz(10); font.letterSpacing: 0 }
+                    WLbl { b: root; anchors.horizontalCenter: parent.horizontalCenter; text: "Days"; color: root.dim; font.pixelSize: root.fz(12); font.letterSpacing: 0 }
                 }
             }
             Loader { visible: root.showWeek; sourceComponent: weekC }
@@ -201,7 +201,7 @@ WBase {
                 WIco { b: root; text: root.glyph(0xF0238); color: root.flame; font.pixelSize: root.fz(48); anchors.verticalCenter: parent.verticalCenter }
                 WLbl { b: root; text: root.streak; font.pixelSize: root.fz(72); font.weight: Font.Light; anchors.verticalCenter: parent.verticalCenter }
             }
-            WLbl { b: root; anchors.horizontalCenter: parent.horizontalCenter; text: root.streak === 1 ? "Day in a row" : "Days in a row"; color: root.dim; font.pixelSize: root.fz(11); font.letterSpacing: 0 }
+            WLbl { b: root; anchors.horizontalCenter: parent.horizontalCenter; text: root.streak === 1 ? "Day in a row" : "Days in a row"; color: root.dim; font.pixelSize: root.fz(12); font.letterSpacing: 0 }
             WLbl { b: root; anchors.horizontalCenter: parent.horizontalCenter; text: root.todayMin + " / " + root.goal + " min today"; color: root.todayMin >= root.goal ? root.accent : root.dim; font.pixelSize: root.fz(12) }
             Loader { visible: root.showWeek; anchors.horizontalCenter: parent.horizontalCenter; sourceComponent: weekC }
             Loader { visible: root.showBtn; anchors.horizontalCenter: parent.horizontalCenter; sourceComponent: btnC }

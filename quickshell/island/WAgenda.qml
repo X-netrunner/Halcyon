@@ -53,7 +53,7 @@ WBase {
         id: col
         width: parent.width
         spacing: root.sz(root.style === "compact" ? 6 : 12)
-        WLbl { b: root; text: "AGENDA"; color: root.dim; font.pixelSize: root.fz(10); font.letterSpacing: 1.6 }
+        WLbl { b: root; text: "AGENDA"; color: root.dim; font.pixelSize: root.fz(12); font.letterSpacing: 1.6 }
         Rectangle { width: parent.width; height: 1; color: root.track }
         Repeater {
             model: root.shown
@@ -69,18 +69,18 @@ WBase {
                     width: col.width - root.sz(root.style === "compact" ? 66 : 70)
                     spacing: root.sz(1)
                     WLbl { b: root; width: parent.width; text: modelData.title || "(no title)"; font.pixelSize: root.fz(root.style === "compact" ? 12 : 13); elide: Text.ElideRight }
-                    WLbl { b: root; visible: root.dayLine && root.style !== "compact"; text: root.dayName(modelData.start); color: root.dim; font.pixelSize: root.fz(10) }
+                    WLbl { b: root; visible: root.dayLine && root.style !== "compact"; text: root.dayName(modelData.start); color: root.dim; font.pixelSize: root.fz(12) }
                 }
             }
         }
         WLbl {
             b: root; visible: root.events.length > root.most
-            text: "+" + (root.events.length - root.most) + " more"; color: root.dim; font.pixelSize: root.fz(10)
+            text: "+" + (root.events.length - root.most) + " more"; color: root.dim; font.pixelSize: root.fz(12)
         }
         WLbl {
             b: root; visible: root.events.length === 0; width: parent.width; wrapMode: Text.WordWrap
             text: (pal && pal.hideHints) ? "Nothing coming up" : "Nothing coming up. Connect a calendar in Settings > Calendar."
-            color: root.dim; font.pixelSize: root.fz(11)
+            color: root.dim; font.pixelSize: root.fz(12)
         }
     }
 }

@@ -16,6 +16,7 @@ ListView {
     property int rowGap: 10                 // space between notifications (Stack and Grouped looks)
     property real now: Date.now()
     signal dismissRequested(var n)
+    signal dismissGroupRequested(var items)
 
     // which apps are folded open in the constellation look; kept here (not in the rows) so a refresh of the list keeps them open
     property var openApps: ({})
@@ -74,7 +75,7 @@ ListView {
 
     clip: true
     spacing: (look === "timeline" || look === "constellation") ? 0 : rowGap
-    boundsBehavior: Flickable.StopAtBounds
+    RubberBand { pal: list.pal }
     model: ScriptModel { values: list.entries; objectProp: "key" }
 
     delegate: Item {
@@ -99,7 +100,7 @@ ListView {
 
         // the entrance happens on the content, not on the cell, so the cell's own geometry stays entirely in the list's hands
         property real enter: list.pal.motion > 0.05 ? 0 : 1
-        Component.onCompleted: { Qt.callLater(function () { cell.live = true }); if (list.pal.motion > 0.05) enterAnim.start() }
+        Component.onCompleted: { Qt.callLater(function () { if (cell) cell.live = true }); if (list.pal.motion > 0.05) enterAnim.start() }
         NumberAnimation { id: enterAnim; target: cell; property: "enter"; to: 1; duration: list.pal.dSlow; easing.type: Easing.BezierSpline; easing.bezierCurve: list.pal.curveDecel }
         readonly property real contentX: (1 - enter) * 30
 
@@ -153,7 +154,7 @@ ListView {
                     iconMode: list.notifs.iconMode || "symbol"
                     now: list.now
                     onDismissItem: n => list.dismissRequested(n)
-                    onDismissAll: { var all = cell.modelData.items.slice(); for (var i = 0; i < all.length; i++) list.dismissRequested(all[i]) }
+                    onDismissAll: list.dismissGroupRequested(cell.modelData.items.slice())
                 }
             }
         }
@@ -194,7 +195,7 @@ ListView {
                     now: list.now
                     onToggled: list.toggleApp(cell.modelData.app)
                     onDismissItem: n => list.dismissRequested(n)
-                    onDismissAll: { var all = cell.modelData.items.slice(); for (var i = 0; i < all.length; i++) list.dismissRequested(all[i]) }
+                    onDismissAll: list.dismissGroupRequested(cell.modelData.items.slice())
                 }
             }
         }
@@ -212,7 +213,7 @@ ListView {
                         text: cell.modelData.label
                         color: list.pal.muted
                         font.family: list.pal.uiFont
-                        font.pixelSize: 11
+                        font.pixelSize: 12
                         font.weight: Font.DemiBold
                         font.letterSpacing: list.pal.calm ? 0.2 : 0.6
                         font.capitalization: list.pal.calm ? Font.MixedCase : Font.AllUppercase

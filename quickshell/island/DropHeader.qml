@@ -36,7 +36,7 @@ Item {
         width: 34
         height: 34
         radius: 17
-        color: lit ? Qt.alpha(pal.accent, 0.20) : Qt.alpha(pal.text, 0.05)
+        color: lit ? Qt.alpha(pal.accent, 0.20) : pal.wash1
         border.width: 1
         border.color: lit ? Qt.alpha(pal.accent, 0.45) : pal.line
         opacity: live ? 1 : 0.28
@@ -83,7 +83,7 @@ Item {
         width: root.pillW
         height: 38
         radius: height / 2
-        color: Qt.alpha(root.pal.text, 0.05)
+        color: root.pal.fill
         border.width: root.pal.calm ? 0 : 1
         border.color: root.pal.line
 
@@ -128,10 +128,10 @@ Item {
                         anchors.verticalCenter: parent.verticalCenter
                         width: 20
                         height: 20
-                        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
+                        GlyphFade { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                             anchors.centerIn: parent
                             // the bell shows "off" while Do not disturb is on
-                            text: (tab.index === 1 && root.dnd) ? String.fromCodePoint(0xF009B) : tab.modelData.glyph
+                            glyph: (tab.index === 1 && root.dnd) ? String.fromCodePoint(0xF009B) : tab.modelData.glyph
                             color: tab.ink
                             font.family: root.pal.font
                             font.pixelSize: 17

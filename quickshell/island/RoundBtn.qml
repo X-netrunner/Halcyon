@@ -19,9 +19,10 @@ Rectangle {
     Behavior on scale { NumberAnimation { duration: pal.dFast; easing.type: Easing.BezierSpline; easing.bezierCurve: pal.curve } }
     Behavior on color { ColorAnimation { duration: pal.dFast; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
 
-    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
+    GlyphFade { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
         anchors.centerIn: parent
-        text: root.glyph
+        transform: Magnet { pal: root.pal; area: ma; on: root.primary }
+        glyph: root.glyph
         color: root.primary ? root.pal.bg : root.pal.text
         font.family: root.pal.font
         font.pixelSize: root.primary ? 20 : 18
@@ -29,6 +30,7 @@ Rectangle {
     MouseArea {
         id: ma
         anchors.fill: parent
+        anchors.margins: Math.min(0, (root.width - 32) / 2)      // at least 32 px to hit
         hoverEnabled: true
         enabled: root.enabledBtn
         onClicked: root.clicked()

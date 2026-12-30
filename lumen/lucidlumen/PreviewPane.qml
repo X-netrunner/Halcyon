@@ -507,7 +507,7 @@ Item {
                 textFormat: Text.PlainText
                 wrapMode: Text.WrapAtWordBoundaryOrAnywhere
                 font.family: "monospace"
-                font.pixelSize: Theme.dp(11)
+                font.pixelSize: Theme.dp(12)
                 color: Theme.text
                 opacity: 0.9
             }

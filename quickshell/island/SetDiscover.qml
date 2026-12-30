@@ -54,7 +54,7 @@ ColumnLayout {
             Layout.fillWidth: true
             implicitHeight: rc.implicitHeight + 18
             radius: dv.pal ? dv.pal.rMd : 12
-            color: rowMa.containsMouse || expanded ? Qt.alpha(dv.pal.text, 0.05) : "transparent"
+            color: rowMa.containsMouse || expanded ? dv.pal.wash1 : "transparent"
             ColumnLayout {
                 id: rc
                 anchors { left: parent.left; right: parent.right; top: parent.top; margins: 8; leftMargin: 12; rightMargin: 12 }
@@ -78,10 +78,10 @@ ColumnLayout {
                             implicitWidth: kt.implicitWidth + 12
                             implicitHeight: 20
                             radius: 5
-                            color: Qt.alpha(dv.pal.text, 0.07)
+                            color: dv.pal.fill
                             border.width: dv.pal.bw
-                            border.color: Qt.alpha(dv.pal.text, 0.12)
-                            Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; id: kt; anchors.centerIn: parent; text: modelData; color: dv.pal.muted; font.family: dv.pal.mono || dv.pal.font; font.pixelSize: 10 }
+                            border.color: dv.pal.line
+                            Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; id: kt; anchors.centerIn: parent; text: modelData; color: dv.pal.muted; font.family: dv.pal.mono || dv.pal.font; font.pixelSize: 12 }
                         }
                     }
                     Rectangle {
@@ -90,7 +90,7 @@ ColumnLayout {
                         implicitHeight: 20
                         radius: 10
                         color: Qt.alpha(dv.pal.accent, 0.2)
-                        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; id: nt; anchors.centerIn: parent; text: "New"; color: dv.pal.accent; font.family: dv.pal.uiFont; font.pixelSize: 10; font.weight: Font.Medium }
+                        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; id: nt; anchors.centerIn: parent; text: "New"; color: dv.pal.accent; font.family: dv.pal.uiFont; font.pixelSize: 12; font.weight: Font.Medium }
                     }
                 }
                 Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;

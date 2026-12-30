@@ -92,6 +92,7 @@ QtObject {
     signal menuToggle(string kind)
     signal menuPick(int i)
     signal revealToggle()
+    signal powerHeld(string what)            // Restart / Shut down held with the mouse: no second ask
     signal powerPress(string what)           // "Sleep" | "Restart" | "Shut down": the host maps it to its own fixed command
     signal itemPick(string id)               // editing only: a piece was pressed ("" = the empty screen)
     signal itemMove(string id, real fx, real fy)   // editing only: a piece was dropped at its centre (fx, fy) as a share of the screen

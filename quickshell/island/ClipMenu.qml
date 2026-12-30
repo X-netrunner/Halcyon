@@ -19,6 +19,7 @@ import Quickshell.Wayland
 // scripts/halcyon-clip.py while the panel is open, and nothing at all while it is closed (LazyLoader, no surface, no timer).
 Scope {
     id: root
+    Pending { id: pend }
     property var pal
     property bool stars: true
     property string sysmode: ""
@@ -35,7 +36,6 @@ Scope {
     property bool loaded: false
     property string search: ""
     property string note: ""                // "Copied" / "Cleared", for a moment
-    property bool confirmClear: false       // the first press on Clear history only asks
 
     readonly property bool panelRight: spot.charAt(1) !== "r"
     readonly property bool panelBottom: spot.charAt(0) === "b"
@@ -50,7 +50,7 @@ Scope {
     readonly property bool followCursor: atCursor && curX >= 0 && curY >= 0
 
     function show() {
-        search = ""; kindFilter = "all"; note = ""; confirmClear = false; aiItem = null
+        search = ""; kindFilter = "all"; note = ""; aiItem = null
         load()
         if (atCursor) {
             curX = -1; curY = -1; pending = true
@@ -58,7 +58,7 @@ Scope {
             posGuard.restart()
         } else open = true
     }
-    function hide() { pending = false; open = false; confirmClear = false }
+    function hide() { pending = false; open = false }
     function close() { hide() }
     function toggle() { if (open || pending) hide(); else show() }
 
@@ -106,7 +106,7 @@ Scope {
             onStreamFinished: {
                 try {
                     var d = JSON.parse(text)
-                    root.items = d.items || []
+                    root.items = (d.items || []).filter(function (e) { return !pend.key || pend.key.indexOf(e.id) < 0 })
                     root.total = d.total || 0
                     root.available = d.available !== false
                     root.watching = d.watching !== false
@@ -137,12 +137,35 @@ Scope {
         // one-shot and detached: the panel can leave at once, the copy finishes by itself
         Quickshell.execDetached(["python3", root.script, "copy", String(it.id)])
         note = "Copied"
-        confirmClear = false
         leaveT.restart()
     }
     Timer { id: leaveT; interval: 380; onTriggered: root.hide() }
 
-    function deleteItem(it) { if (it) act(["python3", root.script, "delete", String(it.id)]) }
+    // one entry: the row closes up, then it can be taken back for 5 s before the script deletes it
+    property var leaving: null
+    signal keepScroll()          // the list lives in the lazy window, so it listens for these two
+    signal restoreScroll()
+    Timer { id: goneT; interval: 170; onTriggered: root.finishDelete() }
+    function deleteItem(it) {
+        if (!it) return
+        finishDelete()
+        leaving = it
+        if (pal.motion > 0.05) goneT.restart(); else finishDelete()
+    }
+    function finishDelete() {
+        var it = leaving
+        if (!it) return
+        goneT.stop()
+        var id = String(it.id)
+        keepScroll()
+        pend.ask([it.id], "Entry deleted",
+            function () { act(["python3", root.script, "delete", id]) },
+            function () { root.load() })
+        items = items.filter(function (e) { return e.id !== it.id })
+        total = Math.max(0, total - 1)
+        leaving = null
+        restoreScroll()
+    }
 
     // ---- AI on one entry (scripts/halcyon-ai.py clip summarise | rewrite | shorter | explain --id ID; explain: a copied error or log line)
     property var aiItem: null               // the entry the AI view is about (null = the list is shown)
@@ -176,13 +199,15 @@ Scope {
     }
     function pinItem(it) { if (it && !it.image) act(["python3", root.script, it.pin === true ? "unpin" : "pin", String(it.id)]) }
     function clearAll() {
-        if (!confirmClear) { confirmClear = true; confirmT.restart(); return }
-        confirmClear = false
+        finishDelete()
+        pend.flush()
+        var old = items, n = total
+        var gone = old.filter(function (e) { return e.pin !== true }).map(function (e) { return e.id })
         items = items.filter(function (e) { return e.pin === true }); total = 0     // pins stay
-        note = "Cleared"
-        act(["python3", root.script, "clear"])
+        pend.ask(gone, "History cleared",
+            function () { act(["python3", root.script, "clear"]) },
+            function () { root.items = old; root.total = n })
     }
-    Timer { id: confirmT; interval: 4000; onTriggered: root.confirmClear = false }
     function turnOn() {
         act(["bash", Quickshell.env("HOME") + "/.config/Halcyon/scripts/startup-conf.sh", "set", "CLIPBOARD", "1"])
         watching = true
@@ -260,10 +285,10 @@ Scope {
         property bool lit: false
         signal clicked()
         width: 26; height: 26; radius: 13
-        color: rbMa.containsMouse ? Qt.alpha(root.pal.text, 0.10) : "transparent"
+        color: rbMa.containsMouse ? root.pal.wash2 : "transparent"
         Behavior on color { ColorAnimation { duration: root.pal.dFast; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
         Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; anchors.centerIn: parent; text: String.fromCodePoint(rb.glyph); color: rb.lit ? root.pal.accent : (rbMa.containsMouse ? root.pal.text : root.pal.muted); font.family: root.pal.font; font.pixelSize: 14 }
-        MouseArea { id: rbMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: rb.clicked() }
+        MouseArea { id: rbMa; anchors.fill: parent; anchors.margins: -3; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: rb.clicked() }
     }
     component FilterChip: Rectangle {
         id: fc
@@ -273,7 +298,7 @@ Scope {
         implicitWidth: fcT.implicitWidth + 22
         implicitHeight: 26
         radius: 13
-        color: on ? Qt.alpha(root.pal.accent, 0.18) : (fcMa.containsMouse ? Qt.alpha(root.pal.text, 0.06) : "transparent")
+        color: on ? Qt.alpha(root.pal.accent, 0.18) : (fcMa.containsMouse ? root.pal.wash1 : "transparent")
         Behavior on color { ColorAnimation { duration: root.pal.dFast; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
         Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; id: fcT; anchors.centerIn: parent; text: fc.label; color: fc.on ? root.pal.accent : root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: root.pal.tCap; font.weight: fc.on ? Font.Medium : Font.Normal }
         MouseArea { id: fcMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.kindFilter = fc.key }
@@ -313,6 +338,8 @@ Scope {
 
                 Glass {
                     id: panel
+                    transform: GrowFrom { pal: root.pal; shown: root.open; ox: root.followCursor ? Math.max(0, Math.min(panel.width, root.curX - panel.x)) : (root.panelRight ? panel.width : 0); oy: root.followCursor ? Math.max(0, Math.min(panel.height, root.curY - panel.y)) : (root.panelBottom ? panel.height : 0) }
+                    UndoBar { pal: root.pal; pending: pend; z: 50; anchors { left: parent.left; right: parent.right; bottom: parent.bottom; margins: 8 } }
                     pal: root.pal
                     width: 480
                     height: root.followCursor ? Math.min(qp.height - 24, 560)
@@ -362,10 +389,11 @@ Scope {
                                 width: 36; height: 36; radius: 12
                                 color: Qt.alpha(root.note !== "" ? root.pal.good : root.pal.accent, 0.15)
                                 Behavior on color { ColorAnimation { duration: root.pal.dFast; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
-                                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
+                                GlyphFade { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                     anchors.centerIn: parent
-                                    text: String.fromCodePoint(root.note !== "" ? 0xF012C : 0xF0147)
-                                    color: root.note !== "" ? root.pal.good : root.pal.accent
+                                    glyph: String.fromCodePoint(root.note !== "" ? 0xF012C : 0xF0147)
+                                    color: root.note !== "" ? "transparent" : root.pal.accent
+                                    CheckDraw { anchors.centerIn: parent; width: 18; height: 18; visible: root.note !== ""; pal: root.pal; color: root.pal.good }
                                     font.family: root.pal.font
                                     font.pixelSize: 18
                                 }
@@ -385,10 +413,16 @@ Scope {
                             Layout.preferredHeight: 40
                             visible: !root.aiItem
                             radius: 12
-                            color: root.pal.zen ? root.pal.field : root.pal.box(Qt.alpha(root.pal.surface, 0.7))
-                            border.width: root.pal.zen && !sin.activeFocus ? 0 : 1
-                            border.color: sin.activeFocus ? root.pal.lineFocus : root.pal.lineSoft
-                            Behavior on border.color { ColorAnimation { duration: root.pal.dFast; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
+                            color: "transparent"
+                            SearchExpand {
+                                id: searchFx
+                                pal: root.pal
+                                input: sin
+                                color: root.pal.zen ? root.pal.field : root.pal.box(Qt.alpha(root.pal.surface, 0.7))
+                                border.width: root.pal.zen && !sin.activeFocus ? 0 : 1
+                                border.color: sin.activeFocus ? root.pal.lineFocus : root.pal.lineSoft
+                                Behavior on border.color { ColorAnimation { duration: root.pal.dFast; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
+                            }
                             Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                 id: sGlyph
                                 x: 14
@@ -400,6 +434,7 @@ Scope {
                             }
                             TextInput { font.hintingPreference: Font.PreferNoHinting;
                                 id: sin
+                                opacity: searchFx.t
                                 anchors { fill: parent; leftMargin: 38; rightMargin: 14 }
                                 verticalAlignment: TextInput.AlignVCenter
                                 clip: true
@@ -412,6 +447,8 @@ Scope {
                                 Keys.onPressed: e => {
                                     if (e.key === Qt.Key_Escape) { if (root.aiItem) root.aiItem = null; else root.hide(); e.accepted = true }
                                     else if (root.aiItem) { if (e.key === Qt.Key_Return || e.key === Qt.Key_Enter) { root.aiCopy(); e.accepted = true } }
+                                    else if (e.key === Qt.Key_Delete && (e.modifiers & Qt.ShiftModifier)) { root.deleteItem(root.shown[list.currentIndex]); e.accepted = true }
+                                    else if (e.key === Qt.Key_P && (e.modifiers & Qt.ControlModifier)) { root.pinItem(root.shown[list.currentIndex]); e.accepted = true }
                                     else if (e.key === Qt.Key_Down) { if (list.currentIndex < root.shown.length - 1) list.currentIndex++; e.accepted = true }
                                     else if (e.key === Qt.Key_Up) { if (list.currentIndex > 0) list.currentIndex--; e.accepted = true }
                                     else if (e.key === Qt.Key_Tab) {
@@ -476,6 +513,12 @@ Scope {
                         RoundMask { id: listMask; width: list.width; height: list.height; topRadius: root.pal.rMd; bottomRadius: root.pal.rMd }
                         ListView {
                             id: list
+                            property real keptY: 0
+                            Connections {
+                                target: root
+                                function onKeepScroll() { list.keptY = list.contentY }
+                                function onRestoreScroll() { list.forceLayout(); list.contentY = Math.max(list.originY, Math.min(list.keptY, list.originY + list.contentHeight - list.height)) }
+                            }
                             Layout.fillWidth: true
                             Layout.fillHeight: true
                             visible: root.shown.length > 0 && !root.aiItem
@@ -485,7 +528,7 @@ Scope {
                             spacing: 2
                             model: root.shown
                             currentIndex: 0
-                            boundsBehavior: Flickable.StopAtBounds
+                            RubberBand { pal: root.pal }
                             highlightMoveDuration: 120
                             onCurrentIndexChanged: positionViewAtIndex(currentIndex, ListView.Contain)
                             Connections { target: root; function onKindFilterChanged() { list.currentIndex = 0 } }
@@ -513,22 +556,31 @@ Scope {
                                 }
                                 width: ListView.view.width
                                 height: (group !== "" ? 26 : 0) + body.height
+                                readonly property bool going: !!root.leaving && root.leaving.id === modelData.id
 
                                 GroupLabel {
                                     visible: row.group !== ""
                                     x: 6; y: 6
                                     text: row.group
                                 }
+                                SwipeHint { pal: root.pal; swipe: sw; anchors.fill: body }
                                 Item {
                                     id: body
                                     y: row.group !== "" ? 26 : 0
                                     width: parent.width
-                                    height: row.hasThumb ? 70 : Math.max(44, txtCol.implicitHeight + 16)      // grows with the text (up to 4 lines), no more cut-off paths
+                                    // grows with the text (up to 4 lines); closes up when deleted
+                                    property real open: row.going ? 0 : 1
+                                    Behavior on open { enabled: root.pal.motion > 0.05; NumberAnimation { duration: 160; easing.type: Easing.InOutCubic } }
+                                    height: (row.hasThumb ? 70 : Math.max(44, txtCol.implicitHeight + 16)) * open
+                                    opacity: open
+                                    clip: open < 1
+                                    transform: Translate { x: sw.offset }
+                                    SwipeDrag { id: sw; pal: root.pal; canPin: !row.modelData.image; onRemove: root.deleteItem(row.modelData); onPin: root.pinItem(row.modelData) }
 
                                     Rectangle {
                                         anchors.fill: parent
                                         radius: root.pal.rMd
-                                        color: rowMa.containsMouse && !row.cur ? Qt.alpha(root.pal.text, 0.04) : "transparent"
+                                        color: rowMa.containsMouse && !row.cur ? root.pal.wash1 : "transparent"
                                     }
 
                                     // the tile: a tinted glyph, the colour itself, or the picture
@@ -543,11 +595,11 @@ Scope {
                                         color: row.kind === "colour" ? root.colourOf(row.modelData.text)
                                              : Qt.alpha(row.kind === "image" ? root.pal.accent2 : (row.pinned ? root.pal.accent : root.pal.text), row.pinned || row.kind === "image" ? 0.16 : 0.07)
                                         border.width: row.kind === "colour" ? 1 : 0
-                                        border.color: Qt.alpha(root.pal.text, 0.25)
-                                        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
+                                        border.color: root.pal.wash3
+                                        GlyphFade { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                             anchors.centerIn: parent
                                             visible: row.kind !== "colour" && !row.hasThumb
-                                            text: String.fromCodePoint(row.pinned ? 0xF0403 : root.kindGlyph(row.kind))
+                                            glyph: String.fromCodePoint(row.pinned ? 0xF0403 : root.kindGlyph(row.kind))
                                             color: row.pinned ? root.pal.accent : (row.kind === "image" ? root.pal.accent2 : root.pal.muted)
                                             font.family: root.pal.font
                                             font.pixelSize: 15
@@ -625,7 +677,7 @@ Scope {
                                 width: parent.width
                                 horizontalAlignment: Text.AlignHCenter
                                 text: String.fromCodePoint(0xF0147)
-                                color: Qt.alpha(root.pal.muted, 0.6)
+                                color: root.pal.mutedFaint
                                 font.family: root.pal.font
                                 font.pixelSize: 30
                             }
@@ -689,7 +741,7 @@ Scope {
                                         contentWidth: width
                                         contentHeight: aiTxt.implicitHeight
                                         clip: true
-                                        boundsBehavior: Flickable.StopAtBounds
+                                        RubberBand { pal: root.pal }
                                         TextEdit { font.hintingPreference: Font.PreferNoHinting;
                                             id: aiTxt
                                             width: aiFlick.width
@@ -723,14 +775,13 @@ Scope {
                                 pal: root.pal
                                 Layout.fillWidth: true
                                 text: "Enter copies  ·  Tab filters  ·  Esc closes"
-                                color: Qt.alpha(root.pal.muted, 0.8)
+                                color: root.pal.mutedHi
                                 fontFamily: root.pal.uiFont
-                                pixelSize: 10
+                                pixelSize: 12
                             }
                             ActionChip {
                                 pal: root.pal
-                                label: root.confirmClear ? "Click again to clear" : "Clear history"
-                                on: root.confirmClear
+                                label: "Clear history"
                                 disabled: root.total === 0
                                 implicitHeight: 30
                                 onClicked: root.clearAll()

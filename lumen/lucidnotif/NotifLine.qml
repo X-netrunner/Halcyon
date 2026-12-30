@@ -94,7 +94,7 @@ Item {
         text: (Prefs.notifTimestamps && line.notification) ? Notifs.relLabel(line.notification.id) : ""
         color: line.tones.dimInk
         font.family: Theme.fontFamily
-        font.pixelSize: Theme.fs(11)
+        font.pixelSize: Theme.fs(12)
         font.variableAxes: Theme.axes(Theme.fs(11), 450, 0)
     }
 

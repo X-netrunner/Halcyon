@@ -64,11 +64,13 @@ Scope {
                         return Math.max(gap, Math.min(catcher.height - height - gap, root.along - height / 2))
                     }
                     // grows out of the bar: the side it opens from sets where it scales from
-                    transformOrigin: root.side === "top" ? Item.Top : root.side === "bottom" ? Item.Bottom : root.side === "left" ? Item.Left : Item.Right
+                    transform: GrowFrom {
+                        pal: root.pal; shown: root.open
+                        ox: root.side === "left" ? 0 : root.side === "right" ? width : root.along - x
+                        oy: root.side === "top" ? 0 : root.side === "bottom" ? height : root.along - y
+                    }
                     opacity: root.open ? 1 : 0
-                    scale: root.open ? 1 : 0.94
                     Behavior on opacity { NumberAnimation { duration: root.pal.dMed; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
-                    Behavior on scale { NumberAnimation { duration: root.pal.dMed; easing.type: Easing.BezierSpline; easing.bezierCurve: root.pal.curve } }
                 }
             }
         }

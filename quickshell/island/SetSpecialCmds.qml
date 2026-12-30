@@ -15,7 +15,7 @@ ColumnLayout {
     Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
         Layout.fillWidth: true
         text: "Your own command, started whenever that special workspace is opened with no window in it (e.g. foot -e btop, firefox --new-window https://...). Empty = the default; music and communication then use the apps chosen in Default apps. Enter or Save applies it at once."
-        color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: 11; lineHeight: 1.3; wrapMode: Text.WordWrap
+        color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: 12; lineHeight: 1.3; wrapMode: Text.WordWrap
     }
     Repeater {
         model: [ { id: "special", name: "Scratch" }, { id: "music", name: "Music" }, { id: "communication", name: "Communication" },

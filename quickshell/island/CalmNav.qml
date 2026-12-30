@@ -23,19 +23,34 @@ Item {
         for (var i = 0; i < items.length; i++) if (items[i].key === current) return items[i]
         return null
     }
-    implicitWidth: row.implicitWidth + 10
+    implicitWidth: row.implicitWidth + 6
     implicitHeight: 46 + (caption ? 17 : 0)
 
     Rectangle {
         id: bar
         anchors.top: parent.top
         anchors.horizontalCenter: parent.horizontalCenter
-        width: row.implicitWidth + 10
+        width: row.implicitWidth + 6
         height: 46
         radius: 23
-        color: Qt.alpha(nav.pal.text, 0.045)
+        color: nav.pal.fill
         border.width: 1
         border.color: nav.pal.lineSoft
+    }
+
+    property bool moved: false
+    readonly property int curIndex: {
+        for (var i = 0; i < items.length; i++) if (items[i].key === current) return i
+        return -1
+    }
+    // one pill that glides to the picked segment (40 wide, 2 apart)
+    Rectangle {
+        visible: nav.curIndex >= 0
+        x: row.x + nav.curIndex * 42
+        y: 3
+        width: 40; height: 40; radius: bar.radius - 3
+        color: Qt.alpha(nav.pal.accent, nav.accent ? 0.20 : 0.14)
+        Behavior on x { enabled: nav.moved; NumberAnimation { duration: nav.pal.dMed; easing.type: Easing.OutCubic } }
     }
 
     Row {
@@ -58,8 +73,8 @@ Item {
 
                 Rectangle {
                     anchors.fill: parent
-                    radius: 20
-                    color: seg.on ? Qt.alpha(nav.pal.accent, nav.accent ? 0.20 : 0.14)
+                    radius: bar.radius - 3
+                    color: seg.on ? "transparent"
                                   : (sMa.containsMouse && !seg.off ? nav.pal.fillHover : "transparent")
                     Behavior on color { ColorAnimation { duration: nav.pal.dFast; easing.type: Easing.BezierSpline; easing.bezierCurve: nav.pal.curveCalm } }
                 }
@@ -86,7 +101,7 @@ Item {
                     anchors.fill: parent
                     hoverEnabled: true
                     cursorShape: seg.off ? Qt.ArrowCursor : Qt.PointingHandCursor
-                    onClicked: if (!seg.off) nav.picked(seg.modelData.key)
+                    onClicked: if (!seg.off) { nav.moved = true; nav.picked(seg.modelData.key) }
                 }
                 LazyLoader {
                     active: sMa.containsMouse && seg.modelData.label !== ""
@@ -127,9 +142,9 @@ Item {
         height: 13
         visible: nav.caption && nav.cur !== null
         text: nav.cur ? nav.cur.label : ""
-        color: Qt.alpha(nav.pal.muted, 0.85)
+        color: nav.pal.mutedHi
         font.family: nav.pal.uiFont
-        font.pixelSize: nav.pal.tCap - 1
+        font.pixelSize: nav.pal.tCap
         font.weight: Font.Medium
         font.letterSpacing: 0.4
     }

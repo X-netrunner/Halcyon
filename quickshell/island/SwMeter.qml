@@ -31,7 +31,7 @@ Item {
         id: track
         anchors.left: parent.left; anchors.right: parent.right; anchors.bottom: parent.bottom
         height: 6; radius: 3
-        color: Qt.alpha(mt.pal.text, 0.07)
+        color: mt.pal.fill
         Rectangle {
             height: parent.height; radius: 3
             width: parent.width * Math.max(0.01, Math.min(1, mt.value / (mt.limit * 1.5)))

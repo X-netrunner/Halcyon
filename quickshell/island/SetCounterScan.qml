@@ -87,7 +87,7 @@ ColumnLayout {
                 text: "Stealth mode only. When someone probes the decoys, nmap scans the address they came from (OS and open ports) and the result goes to the attacker-scans log. "
                     + "That address is often a hacked machine, a proxy or a VPN exit, and scanning other people's systems without permission is illegal in many places. "
                     + "Your gateway, DNS servers, this machine and the allow list are never scanned. Once you turn it on it stays on, through reboots and mode changes, until you turn it off here."
-                color: cs.root.pal.muted; font.family: cs.root.pal.uiFont; font.pixelSize: 11; lineHeight: 1.3; wrapMode: Text.WordWrap
+                color: cs.root.pal.muted; font.family: cs.root.pal.uiFont; font.pixelSize: 12; lineHeight: 1.3; wrapMode: Text.WordWrap
             }
         }
         Toggle {
@@ -128,14 +128,13 @@ ColumnLayout {
                 }
             }
         }
-        Chip { pal: cs.root.pal; maxLabel: 1000; label: cs.busy ? "Working…" : (cs.wanted === "off" ? "Turn off" : "Turn on"); on: true; onClicked: cs.go() }
+        Chip { pal: cs.root.pal; maxLabel: 1000; label: cs.busy ? "Working…" : (cs.wanted === "off" ? "Turn off" : "Turn on"); busy: cs.busy; on: true; onClicked: cs.go() }
         Chip { pal: cs.root.pal; maxLabel: 1000; label: "Cancel"; onClicked: { cs.wanted = ""; pwIn.text = ""; cs.msg = "" } }
     }
     Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
         Layout.fillWidth: true
-        visible: cs.msg !== ""
         text: cs.msg
         color: cs.bad ? cs.root.pal.bad : cs.root.pal.good
-        font.family: cs.root.pal.uiFont; font.pixelSize: 11; wrapMode: Text.WordWrap
+        font.family: cs.root.pal.uiFont; font.pixelSize: 12; wrapMode: Text.WordWrap
     }
 }

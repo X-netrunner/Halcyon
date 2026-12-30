@@ -138,7 +138,7 @@ WBase {
             spacing: root.sz(8)
             Rectangle { width: root.sz(7); height: width; radius: width / 2; color: root.accent; anchors.verticalCenter: parent.verticalCenter }
             WLbl { b: root; text: root.today; font.pixelSize: root.fz(13); font.weight: Font.Medium; anchors.verticalCenter: parent.verticalCenter }
-            WLbl { b: root; text: root.events ? "Calendar & notes" : "Quick notes"; color: root.dim; font.pixelSize: root.fz(10); anchors.verticalCenter: parent.verticalCenter }
+            WLbl { b: root; text: root.events ? "Calendar & notes" : "Quick notes"; color: root.dim; font.pixelSize: root.fz(12); anchors.verticalCenter: parent.verticalCenter }
         }
         Rectangle { width: parent.width; height: 1; color: root.track }
         Repeater {
@@ -189,7 +189,7 @@ WBase {
             color: addMa.containsMouse ? Qt.alpha(root.accent, 0.18) : Qt.alpha(root.fg, 0.05)
             border.width: 1
             border.color: Qt.alpha(root.accent, addMa.containsMouse ? 0.5 : 0.22)
-            WLbl { id: addTxt; b: root; anchors.centerIn: parent; text: root.quietHints ? "+" : "+  Add a note"; color: root.accent; font.pixelSize: root.fz(11) }
+            WLbl { id: addTxt; b: root; anchors.centerIn: parent; text: root.quietHints ? "+" : "+  Add a note"; color: root.accent; font.pixelSize: root.fz(12) }
             MouseArea {
                 id: addMa
                 anchors.fill: parent
@@ -199,7 +199,7 @@ WBase {
                 onClicked: root.env.deskAct("notes")
             }
         }
-        WLbl { b: root; visible: root.hiddenCount > 0; text: "+" + root.hiddenCount + " more"; color: root.dim; font.pixelSize: root.fz(10) }
-        WLbl { b: root; visible: root.lines.length === 0; width: parent.width; text: root.quietHints ? "Nothing to show" : "Nothing to show. Super + N adds a note."; color: root.dim; font.pixelSize: root.fz(11); wrapMode: Text.WordWrap }
+        WLbl { b: root; visible: root.hiddenCount > 0; text: "+" + root.hiddenCount + " more"; color: root.dim; font.pixelSize: root.fz(12) }
+        WLbl { b: root; visible: root.lines.length === 0; width: parent.width; text: root.quietHints ? "Nothing to show" : "Nothing to show. Super + N adds a note."; color: root.dim; font.pixelSize: root.fz(12); wrapMode: Text.WordWrap }
     }
 }

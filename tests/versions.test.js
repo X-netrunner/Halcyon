@@ -6,8 +6,8 @@ const rd = p => fs.readFileSync(path.join(root, p), 'utf8')
 let n = 0, bad = 0
 function ok(label, cond) { n++; if (!cond) { bad++; console.log('FAIL ' + label) } else console.log('ok   ' + label) }
 
-const vcMain = rd('quickshell/island/VersionCenter.qml'), vc = vcMain + ['Peek', 'Options', 'Hero', 'Log', 'Commits', 'Tile', 'Badge', 'Btn', 'Text'].map(n => rd('quickshell/island/Version' + n + '.qml')).join('\n'), auto = rd('quickshell/island/SetVersionsAuto.qml')
-const shell = rd('quickshell/island/shell.qml'), launcher = rd('quickshell/island/Launcher.qml'), settings = rd('quickshell/island/Settings.qml')
+const vcMain = rd('quickshell/island/VersionCenter.qml'), vc = vcMain + ['Options', 'Hero', 'Log', 'Commits', 'Tile', 'Badge', 'Btn', 'Text'].map(n => rd('quickshell/island/Version' + n + '.qml')).join('\n'), auto = rd('quickshell/island/SetVersionsAuto.qml')
+const shell = rd('quickshell/island/shell.qml'), launcher = rd('quickshell/island/Launcher.qml'), settings = rd('quickshell/island/Settings.qml') + '\n' + rd('quickshell/island/SettingsRows.js')
 const notch = rd('quickshell/island/NotchBar.qml')
 
 // ---- the files and their registration
@@ -15,7 +15,7 @@ ok('VersionCenter.qml and its Settings leaf exist', vc.length > 1000 && auto.len
 ok('shell.qml instantiates the window', /VersionCenter\s*\{\s*\n\s*id: versionCenter/.test(shell))
 ok('the launcher command runs it (runCommand "versions")', /case "versions":[^\n]*versionCenter\.toggle\(\)/.test(shell))
 ok('IPC: qs ipc call ... versions', /function versions\(\): void \{ root\.runCommand\("versions"\) \}/.test(shell))
-ok('Settings action "versions-open" opens it', /id === "versions-open"\) \{ settingsWin\.hide\(\); versionCenter\.show\(\) \}/.test(shell))
+ok('Settings action "versions-open" opens it', /id === "versions-open"\) \{ prefs\.hide\(\); versions\.show\(\) \}/.test(rd('quickshell/island/SettingsActions.qml')) && /versions: versionCenter/.test(shell))
 ok('Esc closes it like the other centres', /versionCenter\.open && !versionCenter\.asWindow/.test(shell))
 const cmd = launcher.match(/\{ id: "versions"[^\n]*\}/)
 ok('launcher lists >versions', !!cmd)
@@ -29,7 +29,7 @@ ok('the dot reads the daily check\'s file only', /halcyon-versions\/available\.j
 // ---- the rules from the brief
 ok('no background polling: no repeating or auto-running Timer', !/repeat:\s*true/.test(vc + auto) && !/running:\s*true/.test(vc + auto))
 ok('the commit list is read only when a card is opened (loadLog from toggleList, 30 per page)', /function toggleList[\s\S]{0,300}loadLog\(id, 0\)/.test(vc) && /Load 30 more/.test(vc))
-ok('one operation at a time: buttons are disabled while one runs', (vc.match(/(root|vc)\.locked/g) || []).length >= 6 && /disabled: opts\.blocked/.test(rd('quickshell/island/VersionOptions.qml')))
+ok('one operation at a time: buttons are disabled while one runs', (vc.match(/(root|vc)\.locked/g) || []).length >= 6 && (rd('quickshell/island/VersionOptions.qml').match(/off: no\b/g) || []).length === 4 && /disabled: parent\.action\.off === true/.test(rd('quickshell/island/VersionOptions.qml')))
 ok('the password goes to stdin once, then is cleared', /write\(root\.opPw \+ "\\n"\); root\.opPw = ""/.test(vc) && /--password-stdin/.test(vc))
 ok('the password is never put on a command line or in a file', !/command:[^\n]*dlgPw/.test(vc) && !/dlgPw[^\n]*(execDetached|writeFile)/.test(vc))
 ok('a confirm dialog comes before anything runs (plan first)', /"plan", id, ref/.test(vc) && /function confirmDialog/.test(vc))
@@ -40,12 +40,12 @@ ok('no emoji in the window or its Settings leaf', !/[\u{1F300}-\u{1FAFF}\u{2600}
 ok('slow, calm animations come from the palette (dMed / dSlow), no fixed fast ones', /pal\.dSlow/.test(vc) && !/duration: [0-9]{1,2}\b/.test(vc))
 
 // ---- the two-column layout with the star corner menu
-ok('one carousel: the big card in the middle, a smaller one on each side, all six components', /delegate: VersionHero/.test(vc) && (vc.match(/VersionPeek \{/g) || []).length === 2 && /companionIds: \["luna", "halcyon-music", "halcyon-fm", "ai-antivirus", "ai-firewall"\]/.test(vc) && /cardIds: \["halcyon"\]\.concat\(companionIds\)/.test(vc))
+ok('one carousel: a card per component, all the same VersionHero, smaller and turned beside the middle one', /model: root\.cardIds/.test(vc) && /sourceComponent: Component \{\s*VersionHero \{/.test(vc) && /scale: 1 - 0\.2 \* /.test(vc) && /companionIds: \["luna", "halcyon-music", "halcyon-fm", "ai-antivirus", "ai-firewall"\]/.test(vc) && /cardIds: \["halcyon"\]\.concat\(companionIds\)/.test(vc))
 ok('the options are hidden until the middle card is clicked, and Esc closes them first', /property bool optsOpen: false/.test(vc) && /onClicked: root\.optsOpen = !root\.optsOpen/.test(vc) && /else if \(root\.optsOpen\) root\.optsOpen = false/.test(vc))
-ok('the Halcyon card shows installed, latest, behind by, pin and the distance bar', ['"Installed"', '"Latest on main"', '"Behind by"', '"Pin"', 'lagPos'].every(x => vc.includes(x)))
+ok('the Halcyon card shows installed, latest and the distance bar', ['"Installed"', '"Latest on main"', 'lagPos'].every(x => vc.includes(x)))
 
 ok('the Halcyon card has no pointer-following light: the whole panels (the middle card) tip under the pointer with HoverTilt, the tiles inside stay flat', (() => { const h = rd('quickshell/island/VersionHero.qml'), t = rd('quickshell/island/VersionTile.qml'), c = '', l = rd('quickshell/island/HoverTilt.qml'); return !/WGlow|Behavior on gx|HoverLift/.test(h + t) && /HoverTilt/.test(h) && /Matrix4x4 \{ matrix: tilt\.matrix \}/.test(h) && !/HoverTilt|Matrix4x4/.test(t) && /HoverHandler/.test(l) && /Qt\.matrix4x4/.test(l) })())
-ok('Version Center is unslopped: no gradient, no tracked capitals, tags are rounded rectangles not pills, one accent', (() => { const all = ['Center', 'Peek', 'Options', 'Hero', 'Log', 'Commits', 'Tile', 'Badge', 'Btn', 'Text'].map(n => rd('quickshell/island/Version' + n + '.qml')).join('\n'); return !/Gradient|AllUppercase|letterSpacing|accent2/.test(all) && /Math\.min\(hgt \/ 2, 8\)/.test(rd('quickshell/island/VersionBadge.qml')) })())
+ok('Version Center is unslopped: no gradient, no tracked capitals, tags are rounded rectangles not pills, one accent', (() => { const all = ['Center', 'Options', 'Hero', 'Log', 'Commits', 'Tile', 'Badge', 'Btn', 'Text'].map(n => rd('quickshell/island/Version' + n + '.qml')).join('\n'); return !/Gradient|AllUppercase|letterSpacing|accent2/.test(all) && /Math\.min\(hgt \/ 2, 8\)/.test(rd('quickshell/island/VersionBadge.qml')) })())
 // ---- braces balance in the new QML (a cheap compile guard where Quickshell is not installed)
 function balanced(src) {
   let d = 0, inStr = null, esc = false, line = false, block = false
@@ -63,7 +63,7 @@ function balanced(src) {
   }
   return d === 0 && !inStr
 }
-ok('VersionCenter.qml and the Version*.qml pieces: brackets balance', ['Center', 'Peek', 'Options', 'Hero', 'Log', 'Commits', 'Tile', 'Badge', 'Btn', 'Text'].every(n => balanced(rd('quickshell/island/Version' + n + '.qml'))))
+ok('VersionCenter.qml and the Version*.qml pieces: brackets balance', ['Center', 'Options', 'Hero', 'Log', 'Commits', 'Tile', 'Badge', 'Btn', 'Text'].every(n => balanced(rd('quickshell/island/Version' + n + '.qml'))))
 ok('SetVersionsAuto.qml: brackets balance', balanced(auto))
 ok('every id used by the QML processes is declared once', ['statusProc', 'logProc', 'tagsProc', 'planProc', 'autoProc', 'opProc'].every(id => (vc.match(new RegExp('id: ' + id + '\\b', 'g')) || []).length === 1))
 

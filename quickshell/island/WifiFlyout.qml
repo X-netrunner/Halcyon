@@ -48,9 +48,13 @@ Item {
         joinH: root.attached ? (root.toLeft ? "r" : "l") : ""
         joinV: root.attached ? root.joinV : ""
         opacity: root.attached ? 1 : root.prog
-        transform: Translate {
+        // no growth while joined to the frame: it would open a seam
+        transform: [
+            Translate {
             x: (root.toLeft ? 1 : -1) * (1 - root.prog) * (root.attached ? root.cardW + 4 : 16)
-        }
+        },
+            GrowFrom { pal: root.pal; shown: root.shown || root.attached; ox: root.toLeft ? card.width : 0; oy: root.atBottom ? card.height : 0 }
+        ]
 
         MouseArea { anchors.fill: parent }       // swallow clicks
         HoverHandler { id: hov }
@@ -97,7 +101,7 @@ Item {
                 contentHeight: logCol.implicitHeight
                 clip: true
                 interactive: contentHeight > height
-                boundsBehavior: Flickable.StopAtBounds
+                RubberBand { pal: root.pal }
                 onContentHeightChanged: contentY = Math.max(0, contentHeight - height)      // follow the newest line
                 Column {
                     id: logCol
@@ -113,9 +117,9 @@ Item {
                                 width: 32
                                 horizontalAlignment: Text.AlignRight
                                 text: modelData.secs + "s"
-                                color: Qt.alpha(root.pal.muted, 0.7)
+                                color: root.pal.mutedSoft
                                 font.family: root.pal.mono
-                                font.pixelSize: 11
+                                font.pixelSize: 12
                             }
                             Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                 width: parent.width - 40
@@ -123,7 +127,7 @@ Item {
                                 text: (modelData.lvl === "o" ? "\u2713 " : (modelData.lvl === "e" ? "\u2717 " : (modelData.lvl === "w" ? "! " : "\u00b7 "))) + modelData.text
                                 color: modelData.lvl === "o" ? root.pal.good : (modelData.lvl === "e" ? root.pal.bad : (modelData.lvl === "w" ? root.pal.warn : root.pal.text))
                                 font.family: root.pal.mono
-                                font.pixelSize: 11
+                                font.pixelSize: 12
                             }
                         }
                     }

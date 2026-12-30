@@ -416,7 +416,7 @@ WidgetBody {
                     text: w.hasGpu ? I18n.tr("GRAPHICS") : I18n.tr("PROCESSOR")
                     color: Theme.accent
                     font.family: Theme.fontFamily
-                    font.pixelSize: Theme.dp(10)
+                    font.pixelSize: Theme.dp(12)
                     font.bold: true
                     font.letterSpacing: 1.4
                 }
@@ -445,7 +445,7 @@ WidgetBody {
                     text: I18n.tr("DRAW")
                     color: Theme.subtextDim
                     font.family: Theme.fontFamily
-                    font.pixelSize: Theme.dp(9)
+                    font.pixelSize: Theme.dp(12)
                     font.bold: true
                     font.letterSpacing: 0.9
                 }
@@ -551,7 +551,7 @@ WidgetBody {
                     text: ringCell.modelData.short
                     color: Theme.subtextDim
                     font.family: Theme.fontFamily
-                    font.pixelSize: Theme.dp(10)
+                    font.pixelSize: Theme.dp(12)
                     font.bold: true
                     font.letterSpacing: 1.2
                 }
@@ -584,7 +584,7 @@ WidgetBody {
                     text: compactCell.modelData.short
                     color: Theme.subtextDim
                     font.family: Theme.fontFamily
-                    font.pixelSize: Theme.dp(10)
+                    font.pixelSize: Theme.dp(12)
                     font.bold: true
                     font.letterSpacing: 1.2
                 }
@@ -624,7 +624,7 @@ WidgetBody {
                     text: stat.modelData.label
                     color: Theme.subtextDim
                     font.family: Theme.fontFamily
-                    font.pixelSize: Theme.dp(9)
+                    font.pixelSize: Theme.dp(12)
                     font.bold: true
                     font.letterSpacing: 0.9
                 }

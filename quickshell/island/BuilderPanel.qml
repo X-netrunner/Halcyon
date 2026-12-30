@@ -45,7 +45,7 @@ Item {
                     Layout.fillWidth: true
                     spacing: 2
                     Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; width: parent.width; elide: Text.ElideRight; text: p.title; color: p.pal.text; font.family: p.pal.uiFont; font.pixelSize: p.pal.tBody + 3; font.weight: Font.Medium }
-                    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; visible: p.sub !== "" && !(p.pal.zen && p.pal.hideHints); width: parent.width; elide: Text.ElideRight; text: p.sub; color: p.pal.muted; font.family: p.pal.uiFont; font.pixelSize: 11 }
+                    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; visible: p.sub !== "" && !(p.pal.zen && p.pal.hideHints); width: parent.width; elide: Text.ElideRight; text: p.sub; color: p.pal.muted; font.family: p.pal.uiFont; font.pixelSize: 12 }
                 }
                 Rectangle {
                     Layout.preferredWidth: 28; Layout.preferredHeight: 28
@@ -62,7 +62,7 @@ Item {
                 contentWidth: width
                 contentHeight: body.implicitHeight + 8
                 clip: true
-                boundsBehavior: Flickable.StopAtBounds
+                RubberBand { pal: root.pal }
                 ColumnLayout {
                     id: body
                     width: fl.width - 8

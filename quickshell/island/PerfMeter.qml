@@ -29,7 +29,8 @@ Item {
         font.family: root.pal.uiFont
         font.pixelSize: root.pal.tBody
     }
-    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
+    Odometer {
+        pal: root.pal
         anchors { right: parent.right; baseline: lbl.baseline }
         text: root.value
         color: root.pal.text
@@ -41,7 +42,7 @@ Item {
         id: track
         x: 0; y: 28
         width: parent.width; height: 4; radius: 2
-        color: Qt.alpha(root.pal.text, 0.08)
+        color: root.pal.fillHover
         Rectangle {
             width: Math.max(root.eased > 0.004 ? 4 : 0, parent.width * root.eased)
             height: parent.height; radius: 2

@@ -1,4 +1,5 @@
 import QtQuick
+import "Greys.js" as Greys
 
 // Moving stars for the notes panels (new note, all notes, clipboard, screenshot, lyrics and queue): the same stars as the desktop ones.
 // They slide across the pane at three depths (far and slow, near and quick), twinkle, the near ones have a small glint, and now and
@@ -67,9 +68,9 @@ Item {
                 var tw = 0.5 + 0.5 * Math.sin(6.2832 * (t * (0.1 + (i % 5) * 0.05) + fx * 7))
                 var op = ex * ey * (0.32 + 0.2 * depth) * (0.4 + 0.6 * tw)
                 if (op < 0.012) continue
-                var tint = tone === "white" ? (light ? a1 : "#ffffff")
+                var tint = tone === "white" ? (light ? a1 : Greys.white)
                          : tone === "accent" ? a1
-                         : (light ? (i % 2 === 0 ? a1 : a2) : (i % 3 === 0 ? a1 : (i % 3 === 1 ? a2 : "#ffffff")))
+                         : (light ? (i % 2 === 0 ? a1 : a2) : (i % 3 === 0 ? a1 : (i % 3 === 1 ? a2 : Greys.white)))
                 var cx = px * w, cy = py * h
                 ctx.fillStyle = tint
                 ctx.globalAlpha = op
@@ -110,7 +111,7 @@ Item {
                 GradientStop { position: 1.0; color: Qt.alpha(root.pal ? root.pal.accent2 : "#c2add8", 0.95) }
             }
         }
-        Rectangle { width: 3; height: 3; radius: 1.5; x: -1.5; y: -1.5; color: root.pal && root.pal.light ? root.pal.accent : "#ffffff" }
+        Rectangle { width: 3; height: 3; radius: 1.5; x: -1.5; y: -1.5; color: root.pal && root.pal.light ? root.pal.accent : "transparent" }
         NumberAnimation on prog { id: shotAnim; running: false; from: 0; to: 1; duration: 1100; easing.type: Easing.InOutSine }
     }
     Timer {

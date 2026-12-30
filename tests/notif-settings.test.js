@@ -115,8 +115,8 @@ ok("popup card: header line, urgent word, red tile", () => {
 })
 ok("popup card: the notification's own actions (not default) as chips, first one highlighted, click runs it and dismisses", () => {
   assert(/a\[i\]\.identifier !== "default"/.test(card))
-  assert(/model: card\.extraActions/.test(card) && /on: index === 0/.test(card))
-  assert(/modelData\.invoke\(\); .*card\.close\(false\)/.test(card))
+  assert(/actions: card\.extraActions/.test(card) && /on: i === 0/.test(card))
+  assert(/extraActions\[index\]\.invoke\(\); .*card\.close\(false\)/.test(card))
 })
 ok("popup card: X dismisses, left click = default action, right click = hide all, swipe, time-left line, hover pause", () => {
   assert(/onClicked: card\.close\(false\) \}/.test(card))
@@ -127,8 +127,8 @@ ok("popup card: X dismisses, left click = default action, right click = hide all
 })
 ok("the shared box is kept: one Glass, one Column, the slide / join / star hooks are still there", () => {
   assert((notifs.match(/Glass \{/g) || []).length >= 1 && /Column \{\s*id: col/.test(notifs))
-  ;[/cornerJoin/, /fromRight: root\.atR/, /stars: root\.stars && root\.cfg\.toastStars/, /pal\.frameOn/].forEach(re => assert(re.test(notifs), String(re)))
-  ;[/BarStars \{/, /hideX/, /hideY/, /id: enter/, /id: exit/, /id: collapse/].forEach(re => assert(re.test(card), String(re)))
+  ;[/Rubber\.corner\(/, /fromRight: root\.atR/, /stars: root\.stars && root\.cfg\.toastStars/, /pal\.frameOn/].forEach(re => assert(re.test(notifs), String(re)))
+  ;[/BarStars \{/, /id: enter/, /id: exit/, /id: collapse/].forEach(re => assert(re.test(card), String(re)))
 })
 ok("grouping: one card per popup stays (no model of groups), folded cards keep their height at 0", () => {
   assert(/model: ScriptModel \{ values: root\.toasts \}/.test(notifs))

@@ -193,7 +193,7 @@ Item {
             anchors.topMargin: Theme.dp(4)
             width: Math.min(implicitWidth, g.width - Theme.dp(4))
             role: "bodySmall"
-            size: Theme.fs(11)
+            size: Theme.fs(12)
             color: Theme.subtext
             text: g.extra
             elide: Text.ElideRight
@@ -464,7 +464,7 @@ Item {
                 anchors.horizontalCenter: parent.horizontalCenter
                 visible: text !== ""
                 role: "bodySmall"
-                size: Theme.fs(11)
+                size: Theme.fs(12)
                 color: Theme.subtext
                 text: g.extra
                 width: Math.min(implicitWidth, g.width - Theme.dp(4))

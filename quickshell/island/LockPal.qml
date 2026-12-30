@@ -34,6 +34,18 @@ QtObject {
         ? base.readableOnLight(hueOf(base.rawAccent2, h0), Math.max(0.26, Math.min(0.58, base.rawAccent2.hslSaturation + 0.10)), 0.41) : base.rawAccent2)
     readonly property color text: !flip ? base.text : (wantLight ? Qt.hsla(h0, 0.20, 0.13, 1) : base.rawText)
     readonly property color muted: !flip ? base.muted : (wantLight ? Qt.hsla(h0, 0.10, 0.35, 1) : base.rawMuted)
+    // the grey family: text and muted at fixed strengths. Use these, not a one-off Qt.alpha.
+    readonly property color wash1: Qt.alpha(text, 0.05)
+    readonly property color wash2: Qt.alpha(text, 0.08)
+    readonly property color wash0: Qt.alpha(text, 0)
+    readonly property color wash3: Qt.alpha(text, 0.16)
+    readonly property color wash4: Qt.alpha(text, 0.24)
+    readonly property color textFaint: Qt.alpha(text, 0.36)
+    readonly property color textDim: Qt.alpha(text, 0.52)
+    readonly property color textSoft: Qt.alpha(text, 0.74)
+    readonly property color mutedFaint: Qt.alpha(muted, 0.5)
+    readonly property color mutedSoft: Qt.alpha(muted, 0.72)
+    readonly property color mutedHi: Qt.alpha(muted, 0.9)
     readonly property color good: wantLight ? "#2e8a4d" : "#8fcfa0"
     readonly property color warn: wantLight ? "#a8730f" : "#e5c07b"
     readonly property color bad: wantLight ? "#c43e3e" : "#e58a8a"

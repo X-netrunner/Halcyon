@@ -238,6 +238,7 @@ PanelWindow {
             height: notch.bh + 60
             visible: win.shown
             HaloShadow {
+                tint: pal.accent
                 anchors.fill: parent
                 radius: notch.cr
                 spread: 20
@@ -274,8 +275,8 @@ PanelWindow {
                 strokeWidth: 0
                 fillGradient: LinearGradient {
                     x1: 0; y1: 0; x2: 0; y2: notch.bh
-                    GradientStop { position: 0.0; color: Qt.alpha(win.pal.text, win.pal.frameOn ? 0 : 0.05) }
-                    GradientStop { position: 0.55; color: Qt.alpha(win.pal.text, 0.0) }
+                    GradientStop { position: 0.0; color: (win.pal.frameOn ? win.pal.wash0 : win.pal.wash1) }
+                    GradientStop { position: 0.55; color: win.pal.fill }
                 }
                 startX: 0; startY: 0
                 PathArc { x: notch.r; y: notch.r; radiusX: notch.r; radiusY: notch.r; direction: PathArc.Clockwise }
@@ -377,7 +378,7 @@ PanelWindow {
                     Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                         anchors.centerIn: parent
                         text: String.fromCodePoint(spItem.modelData.glyph)
-                        color: spItem.lit ? win.ac : Qt.alpha(win.pal.text, spMa.containsMouse ? 0.8 : 0.5)
+                        color: spItem.lit ? win.ac : (spMa.containsMouse ? win.pal.textSoft : win.pal.textDim)
                         font.family: win.pal.font
                         font.pixelSize: win.icoH
                         Behavior on color { ColorAnimation { duration: win.pal.dFast; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
@@ -426,7 +427,7 @@ PanelWindow {
                             radius: width / 2
                             color: wsItem.cur ? win.ac
                                  : wsItem.occ ? Qt.alpha(win.ac, wsMa.containsMouse ? 0.55 : 0.36)
-                                 : Qt.alpha(win.pal.text, wsMa.containsMouse ? 0.28 : 0.14)
+                                 : (wsMa.containsMouse ? win.pal.wash4 : win.pal.wash3)
                             Behavior on height { NumberAnimation { duration: Math.round(win.pal.dSlow * 0.8); easing.type: Easing.BezierSpline; easing.bezierCurve: win.pal.curve } }
                             Behavior on color { ColorAnimation { duration: win.pal.dMed; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
                         }
@@ -599,7 +600,7 @@ PanelWindow {
                         border.width: 1.5; border.color: Qt.alpha(win.pal.bg, 0.9)
                     }
                 }
-                MouseArea { anchors.fill: parent; anchors.margins: -4; cursorShape: Qt.PointingHandCursor; onClicked: win.bgClicked() }
+                MouseArea { anchors.fill: parent; anchors.margins: -4; anchors.topMargin: -(win.frameT + (win.barH - parent.height) / 2); anchors.bottomMargin: -(win.barH - parent.height) / 2; cursorShape: Qt.PointingHandCursor; onClicked: win.bgClicked() }
             }
 
             // newer versions of Halcyon or its companions exist (the optional daily check in the Version Center; it never installs anything)
@@ -620,7 +621,7 @@ PanelWindow {
                         border.width: 1.5; border.color: Qt.alpha(win.pal.bg, 0.9)
                     }
                 }
-                MouseArea { anchors.fill: parent; anchors.margins: -4; cursorShape: Qt.PointingHandCursor; onClicked: win.versionsClicked() }
+                MouseArea { anchors.fill: parent; anchors.margins: -4; anchors.topMargin: -(win.frameT + (win.barH - parent.height) / 2); anchors.bottomMargin: -(win.barH - parent.height) / 2; cursorShape: Qt.PointingHandCursor; onClicked: win.versionsClicked() }
             }
 
             // Focus mode: the time left (the utilities box has the controls)
@@ -668,7 +669,7 @@ PanelWindow {
                     textFont: win.pal.uiFont
                     textPx: Math.max(10, win.textPx - 2)
                 }
-                MouseArea { anchors.fill: parent; anchors.margins: -4; cursorShape: Qt.PointingHandCursor; hoverEnabled: true; onContainsMouseChanged: win.hoverFor("wifi", parent, containsMouse); onClicked: win.popFor("wifi", parent) }
+                MouseArea { anchors.fill: parent; anchors.margins: -4; anchors.topMargin: -(win.frameT + (win.barH - parent.height) / 2); anchors.bottomMargin: -(win.barH - parent.height) / 2; cursorShape: Qt.PointingHandCursor; hoverEnabled: true; onContainsMouseChanged: win.hoverFor("wifi", parent, containsMouse); onClicked: win.popFor("wifi", parent) }
             }
 
             // Wi-Fi: bars, the classic symbol or dots (Settings > Bar style > Wi-Fi look)
@@ -686,7 +687,7 @@ PanelWindow {
                     offTint: Qt.alpha(win.ac, 0.3)
                     size: win.icoH
                 }
-                MouseArea { anchors.fill: parent; anchors.margins: -4; cursorShape: Qt.PointingHandCursor; hoverEnabled: true; onContainsMouseChanged: win.hoverFor("wifi", parent, containsMouse); onClicked: win.popFor("wifi", parent) }
+                MouseArea { anchors.fill: parent; anchors.margins: -4; anchors.topMargin: -(win.frameT + (win.barH - parent.height) / 2); anchors.bottomMargin: -(win.barH - parent.height) / 2; cursorShape: Qt.PointingHandCursor; hoverEnabled: true; onContainsMouseChanged: win.hoverFor("wifi", parent, containsMouse); onClicked: win.popFor("wifi", parent) }
             }
 
             // Bluetooth: see Settings > Bar style > Bluetooth (off / only when connected / whenever it is on)
@@ -702,7 +703,7 @@ PanelWindow {
                     font.family: win.pal.font
                     font.pixelSize: win.icoH
                 }
-                MouseArea { anchors.fill: parent; anchors.margins: -4; cursorShape: Qt.PointingHandCursor; hoverEnabled: true; onContainsMouseChanged: win.hoverFor("bt", parent, containsMouse); onClicked: win.popFor("bt", parent) }
+                MouseArea { anchors.fill: parent; anchors.margins: -4; anchors.topMargin: -(win.frameT + (win.barH - parent.height) / 2); anchors.bottomMargin: -(win.barH - parent.height) / 2; cursorShape: Qt.PointingHandCursor; hoverEnabled: true; onContainsMouseChanged: win.hoverFor("bt", parent, containsMouse); onClicked: win.popFor("bt", parent) }
             }
 
             // battery: a smooth pill with a pill-shaped fill (green while charging, red when low)
@@ -733,19 +734,19 @@ PanelWindow {
                         Behavior on width { NumberAnimation { duration: win.pal.dMed; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
                     }
                 }
-                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
+                Odometer {
                     id: pctText
+                    pal: win.pal
                     visible: win.showBatPct
                     x: bat.bw + 5
-                    height: notch.bh
-                    verticalAlignment: Text.AlignVCenter
+                    anchors.verticalCenter: parent.verticalCenter
                     text: (win.stats.bat || 0) + "%"
                     color: win.pal.text
                     font.family: win.pal.uiFont
                     font.pixelSize: Math.max(10, win.textPx - 2)
                     font.weight: Font.Medium
                 }
-                MouseArea { anchors.fill: parent; anchors.margins: -4; cursorShape: Qt.PointingHandCursor; hoverEnabled: true; onContainsMouseChanged: win.hoverFor("battery", parent, containsMouse); onClicked: win.popFor("battery", parent) }
+                MouseArea { anchors.fill: parent; anchors.margins: -4; anchors.topMargin: -(win.frameT + (win.barH - parent.height) / 2); anchors.bottomMargin: -(win.barH - parent.height) / 2; cursorShape: Qt.PointingHandCursor; hoverEnabled: true; onContainsMouseChanged: win.hoverFor("battery", parent, containsMouse); onClicked: win.popFor("battery", parent) }
             }
 
             }

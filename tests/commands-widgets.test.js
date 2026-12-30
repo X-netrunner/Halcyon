@@ -35,7 +35,9 @@ t("launcher: every id in the command order has an entry", () => {
   assert.deepStrictEqual(missing, [], "no launcher entry for: " + missing)
 })
 t("everyday tools: every launcher tool-* entry has its arguments in shell.qml, and every key has its Binds.js entry", () => {
-  const ids = [...launcher.matchAll(/\{ id: "tool-([\w-]+)", name:/g)].map(m => m[1])
+  // entries with their own `run` command need no arguments
+  const found = launcher.split("\n").filter(l => !/\brun: "/.test(l)).join("\n").matchAll(/\{ id: "tool-([\w-]+)", name:/g)
+  const ids = [...found].map(m => m[1])
   assert.ok(ids.length >= 4, "the tool entries are there")      // the rest moved to Settings > System > Extra tools
   const map = shell.match(/readonly property var toolArgs: \(\{([\s\S]*?)\}\)/)[1]
   const keys = [...map.matchAll(/"([\w-]+)":/g)].map(m => m[1])

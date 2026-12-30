@@ -30,14 +30,14 @@ ColumnLayout {
                 Layout.alignment: Qt.AlignTop
                 Layout.topMargin: 4
                 width: 8; height: 8; radius: 4
-                color: ac.on ? (ac.pal ? ac.pal.accent : "#88aaff") : (ac.pal ? ac.pal.muted : "#777777")
+                color: ac.on ? (ac.pal ? ac.pal.accent : "#88aaff") : (ac.pal ? ac.pal.muted : "transparent")
                 opacity: ac.on ? 1 : 0.5
             }
             Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                 Layout.fillWidth: true
                 wrapMode: Text.WordWrap
                 text: modelData.n + "  \u2014  " + modelData.d
-                color: ac.pal ? (ac.on ? ac.pal.text : ac.pal.muted) : "#ffffff"
+                color: ac.pal ? (ac.on ? ac.pal.text : ac.pal.muted) : "transparent"
                 font.family: ac.pal ? ac.pal.uiFont : "sans-serif"
                 font.pixelSize: ac.pal ? ac.pal.tBody : 13
             }
@@ -47,7 +47,7 @@ ColumnLayout {
         Layout.fillWidth: true
         wrapMode: Text.WordWrap
         text: ac.on ? "All of these are on." : "AI features are off: none of the above asks any model anything."
-        color: ac.pal ? ac.pal.muted : "#888888"
+        color: ac.pal ? ac.pal.muted : "transparent"
         font.family: ac.pal ? ac.pal.uiFont : "sans-serif"
         font.pixelSize: ac.pal ? ac.pal.tBody : 13
     }

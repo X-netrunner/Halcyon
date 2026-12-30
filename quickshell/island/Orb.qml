@@ -30,7 +30,7 @@ Item {
         anchors.fill: parent
         radius: width / 2
         color: o.primary ? Qt.alpha(o.pal.accent, ma.containsMouse && o.enabledBtn ? 0.34 : 0.24)
-                         : Qt.alpha(o.pal.text, ma.containsMouse && o.enabledBtn ? 0.11 : 0.06)
+                         : (ma.containsMouse && o.enabledBtn ? o.pal.wash2 : o.pal.wash1)
         border.width: 1
         border.color: o.primary ? Qt.alpha(o.pal.accent, 0.55) : (o.danger ? Qt.alpha(o.pal.bad, 0.6) : o.pal.lineSoft)
         scale: ma.pressed && o.enabledBtn ? 0.94 : 1

@@ -1,5 +1,6 @@
 import QtQuick
 import QtQuick.Shapes
+import "Greys.js" as Greys
 
 // The shared surface: translucent body (the compositor blurs behind it), a neutral hairline,
 // and a faint top sheen so it reads as a slightly curved pane of frosted glass rather than a flat fill.
@@ -62,7 +63,7 @@ Rectangle {
 
     // the light of the pane: on the dark theme it is the text colour (a soft light edge); on the light theme a dark edge would look like
     // a bruise, so the sheen and the top line are white there and a little stronger (white on pale needs more to show)
-    readonly property color sheenCol: pal.light ? "#ffffff" : pal.text
+    readonly property color sheenCol: pal.light ? Greys.white : pal.text
     readonly property real sheenA: pal.light ? 0.50 : 0.055
     readonly property real edgeA: pal.light ? 0.90 : 0.20
 
@@ -93,6 +94,18 @@ Rectangle {
             strokeColor: "transparent"
             strokeWidth: 0
             PathSvg { path: root.joined ? root.silhouette(root._pad) : "" }
+        }
+    }
+
+    // a soft wash of the accent towards the bottom of large panes; faint, so text keeps its contrast
+    Rectangle {
+        visible: !root.flat && !root.joined && !root.frameMatch && root.height >= 120 && root.width >= 200
+        anchors.fill: parent
+        anchors.margins: 1
+        radius: Math.max(0, root.radius - 1)
+        gradient: Gradient {
+            GradientStop { position: 0.4; color: Qt.alpha(root.pal.accent, 0.0) }
+            GradientStop { position: 1.0; color: Qt.alpha(root.pal.accent, 0.05) }
         }
     }
 
@@ -136,6 +149,7 @@ Rectangle {
     }
 
     Shadow {
+        tint: root.pal.accent
         visible: root.shadow && !root.joined && root.pal.boxShadow
         z: -1
         anchors.fill: parent

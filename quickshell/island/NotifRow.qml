@@ -149,7 +149,7 @@ Item {
                     Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                         Layout.fillWidth: true
                         text: row.rel()
-                        color: Qt.alpha(row.pal.muted, 0.7)
+                        color: row.pal.mutedSoft
                         font.family: row.pal.uiFont
                         font.pixelSize: row.pal.tCap
                         horizontalAlignment: Text.AlignRight
@@ -159,7 +159,7 @@ Item {
                         implicitWidth: 20
                         implicitHeight: 20
                         radius: 10
-                        color: xMa.containsMouse ? Qt.alpha(row.pal.text, 0.12) : "transparent"
+                        color: xMa.containsMouse ? row.pal.wash2 : "transparent"
                         opacity: hov.hovered ? 1 : 0
                         Behavior on opacity { NumberAnimation { duration: row.pal.dFast; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
                         Behavior on color { ColorAnimation { duration: row.pal.dFast; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
@@ -167,7 +167,7 @@ Item {
                             anchors.centerIn: parent
                             text: "✕"
                             color: xMa.containsMouse ? row.pal.text : row.pal.muted
-                            font.pixelSize: 10
+                            font.pixelSize: 12
                         }
                         MouseArea {
                             id: xMa
@@ -193,7 +193,7 @@ Item {
                     visible: text !== ""
                     text: row.notif && row.notif.body ? row.notif.body.replace(/\n/g, "<br>") : ""
                     textFormat: Text.StyledText
-                    color: Qt.alpha(row.pal.text, 0.72)
+                    color: row.pal.textSoft
                     font.family: row.pal.uiFont
                     font.pixelSize: row.pal.tBody
                     lineHeight: 1.18

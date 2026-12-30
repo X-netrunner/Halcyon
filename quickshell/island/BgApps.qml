@@ -67,7 +67,7 @@ Glass {
                 width: Math.min(implicitWidth, parent.width)
                 text: root.pal.cap("BACKGROUND")
                 color: root.pal.muted
-                font.family: root.pal.uiFont; font.pixelSize: 10; font.weight: Font.Medium; font.letterSpacing: 0
+                font.family: root.pal.uiFont; font.pixelSize: 12; font.weight: Font.Medium; font.letterSpacing: 0
             }
             Badge {
                 id: bgBadge
@@ -88,7 +88,7 @@ Glass {
                 Layout.fillWidth: true
                 horizontalAlignment: Text.AlignHCenter
                 text: "Nothing running"
-                color: Qt.alpha(root.pal.text, 0.7)
+                color: root.pal.textSoft
                 font.family: root.pal.uiFont; font.pixelSize: root.pal.tBody; font.weight: Font.Medium
             }
         }
@@ -102,7 +102,7 @@ Glass {
             contentWidth: width
             contentHeight: list.implicitHeight
             clip: true
-            boundsBehavior: Flickable.StopAtBounds
+            RubberBand { pal: root.pal }
             interactive: list.implicitHeight > 380
 
             ColumnLayout {
@@ -135,7 +135,7 @@ Glass {
 
                             RowLayout {
                                 anchors.fill: parent
-                                anchors.leftMargin: 12
+                                anchors.leftMargin: 11
                                 anchors.rightMargin: 10
                                 spacing: 12
 
@@ -146,7 +146,7 @@ Glass {
                                     Layout.alignment: Qt.AlignVCenter
                                     Rectangle {
                                         anchors.fill: parent
-                                        radius: 11
+                                        radius: card.radius - 11
                                         color: Qt.alpha(root.pal.bg, 0.55)
                                         border.width: root.flat || root.pal.calm ? 0 : 1
                                         border.color: root.pal.lineSoft
@@ -193,7 +193,7 @@ Glass {
                                         elide: Text.ElideRight
                                         visible: appRow.modelData.status === 2       // the list itself says they run in the background
                                         text: "Needs your attention"
-                                        color: appRow.modelData.status === 2 ? root.pal.accent2 : Qt.alpha(root.pal.muted, 0.95)
+                                        color: appRow.modelData.status === 2 ? root.pal.accent2 : root.pal.mutedHi
                                         font.family: root.pal.uiFont; font.pixelSize: root.pal.tCap
                                     }
                                 }

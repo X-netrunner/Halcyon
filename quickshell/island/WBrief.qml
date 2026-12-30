@@ -69,7 +69,7 @@ WBase {
             font.pixelSize: root.fz(13)
             lineHeight: 1.25
         }
-        WLbl { b: root; visible: root.showFacts && root.facts !== ""; width: col.width; text: root.facts; color: root.dim; font.pixelSize: root.fz(11); elide: Text.ElideRight }
+        WLbl { b: root; visible: root.showFacts && root.facts !== ""; width: col.width; text: root.facts; color: root.dim; font.pixelSize: root.fz(12); elide: Text.ElideRight }
     }
     // one line: the brief only
     Row {

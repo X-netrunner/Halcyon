@@ -15,6 +15,7 @@ import Quickshell.Wayland
 // The panel opens on the opposite side from the pop-out console (so the two never sit on top of each other), at the same height.
 Scope {
     id: root
+    Pending { id: pend }
     property var pal
     property bool stars: true
     property string sysmode: ""
@@ -109,7 +110,7 @@ Scope {
         command: ["python3", Quickshell.env("HOME") + "/.config/Halcyon/scripts/halcyon-notes.py", "json"]
         stdout: StdioCollector {
             onStreamFinished: {
-                try { root.notes = JSON.parse(text) }
+                try { root.notes = JSON.parse(text).filter(function (n) { return String(n.id) !== pend.key }) }
                 catch (e) { /* a failed read keeps the list that is shown instead of emptying it */ }
             }
         }
@@ -206,7 +207,24 @@ Scope {
         if (hasTitle(n)) return (n.think.why || "").split("\n").slice(1).join("\n")   // the first line is the title now: only the rest (bullets) goes under it
         return n.think.why || ""
     }
-    function delNote(id) { act(["del", String(id)]) }
+    // the row closes up, then the note can be taken back for 5 s before the script deletes it
+    property string leavingNote: ""
+    Timer { id: goneT; interval: 170; onTriggered: root.finishDelete() }
+    function delNote(id) {
+        finishDelete()
+        leavingNote = String(id)
+        if (pal.motion > 0.05) goneT.restart(); else finishDelete()
+    }
+    function finishDelete() {
+        var sid = leavingNote
+        if (sid === "") return
+        goneT.stop()
+        pend.flush()
+        var old = notes
+        pend.ask(sid, "Note deleted", function () { act(["del", sid]) }, function () { root.notes = old })
+        notes = notes.filter(function (n) { return String(n.id) !== sid })
+        leavingNote = ""
+    }
     function pinNote(id) { act(["pin", String(id)]) }
     function toggleDone(id) {
         // the box flips at once; the script then does the real work (repeating tasks, reminders) and the list is read again
@@ -394,7 +412,7 @@ Scope {
                 if (text.indexOf("REC_STARTED") < 0) {
                     root.isRecording = false
                     var m = text.match(/REC_FAILED:(.*)/)
-                    root.say(m ? m[1] : "The recording could not start")
+                    root.say(m ? m[1] : "The recording could not start. Check the microphone and try again.")
                 }
             }
         }
@@ -683,6 +701,8 @@ Scope {
 
             Glass {
                 id: panel
+                transform: GrowFrom { pal: root.pal; shown: root.open; ox: root.panelRight ? panel.width : 0; oy: root.panelBottom ? panel.height : 0 }
+                UndoBar { pal: root.pal; pending: pend; z: 50; anchors { left: parent.left; right: parent.right; bottom: parent.bottom; margins: 8 } }
                 pal: root.pal
                 width: 440
                 height: col.implicitHeight + 32
@@ -776,7 +796,7 @@ Scope {
                             contentWidth: width
                             contentHeight: Math.max(height, qin.contentHeight)
                             clip: true
-                            boundsBehavior: Flickable.StopAtBounds
+                            RubberBand { pal: root.pal }
                             function ensureVisible(r) {
                                 if (contentY >= r.y) contentY = r.y
                                 else if (contentY + height <= r.y + r.height) contentY = r.y + r.height - height
@@ -814,7 +834,7 @@ Scope {
                                     visible: qin.text.length === 0
                                     anchors.verticalCenter: parent.verticalCenter
                                     text: root.stagedImage !== "" ? "Add a few words for this picture" : "Write a note"
-                                    color: Qt.alpha(root.pal.muted, 0.9)
+                                    color: root.pal.mutedHi
                                     font: qin.font
                                 }
                             }
@@ -850,7 +870,7 @@ Scope {
                     Rectangle {
                         Layout.fillWidth: true
                         Layout.preferredHeight: 1
-                        color: Qt.alpha(root.pal.text, 0.08)
+                        color: root.pal.fillHover
                     }
 
                     // five doors into the full list, each on its own filter
@@ -889,7 +909,7 @@ Scope {
                         Layout.preferredWidth: 56
                         Layout.preferredHeight: 4
                         radius: 2
-                        color: Qt.alpha(root.pal.text, 0.12)
+                        color: root.pal.fillHover
                     }
                 }
             }
@@ -984,10 +1004,16 @@ Scope {
                         Layout.fillWidth: true
                         Layout.preferredHeight: 42
                         radius: height / 2
-                        color: root.pal.zen ? root.pal.field : Qt.alpha(root.pal.bg, 0.55)
-                        border.width: root.pal.zen && !sin.activeFocus ? 0 : 1
-                        border.color: sin.activeFocus ? root.pal.accent : root.pal.lineSoft
-                        Behavior on border.color { ColorAnimation { duration: root.pal.dFast; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
+                        color: "transparent"
+                        SearchExpand {
+                            id: searchFx
+                            pal: root.pal
+                            input: sin
+                            color: root.pal.zen ? root.pal.field : Qt.alpha(root.pal.bg, 0.55)
+                            border.width: root.pal.zen && !sin.activeFocus ? 0 : 1
+                            border.color: sin.activeFocus ? root.pal.accent : root.pal.lineSoft
+                            Behavior on border.color { ColorAnimation { duration: root.pal.dFast; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
+                        }
                         Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                             id: sGlyph
                             anchors { left: parent.left; leftMargin: 18; verticalCenter: parent.verticalCenter }
@@ -1006,6 +1032,7 @@ Scope {
                         }
                         TextInput { font.hintingPreference: Font.PreferNoHinting;
                             id: sin
+                            opacity: searchFx.t
                             anchors.fill: parent
                             anchors.leftMargin: 46
                             anchors.rightMargin: 40
@@ -1056,7 +1083,7 @@ Scope {
                                     Layout.fillWidth: true
                                     visible: root.orgChanges
                                     text: "Nothing changes until Apply. Duplicates are merged; a backup is kept."
-                                    color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: 10; wrapMode: Text.Wrap
+                                    color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: 12; wrapMode: Text.Wrap
                                 }
                                 Item { Layout.fillWidth: true; visible: !root.orgChanges }
                                 ActionChip { pal: root.pal; label: "Apply"; doneLabel: "Applied"; primary: true; implicitHeight: 28; visible: root.orgChanges; disabled: orgProc.running; onClicked: root.organiseApply() }
@@ -1086,7 +1113,7 @@ Scope {
                                 width: flRow.implicitWidth + 22
                                 height: 28
                                 radius: 14
-                                color: on ? Qt.alpha(root.pal.accent, 0.18) : (fma.containsMouse ? Qt.alpha(root.pal.text, 0.07) : "transparent")
+                                color: on ? Qt.alpha(root.pal.accent, 0.18) : (fma.containsMouse ? root.pal.wash2 : "transparent")
                                 Behavior on color { ColorAnimation { duration: root.pal.dFast; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
                                 Row {
                                     id: flRow
@@ -1103,9 +1130,9 @@ Scope {
                                     Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                         anchors.verticalCenter: parent.verticalCenter
                                         text: modelData.n
-                                        color: on ? Qt.alpha(root.pal.accent, 0.8) : Qt.alpha(root.pal.muted, 0.85)
+                                        color: on ? Qt.alpha(root.pal.accent, 0.8) : root.pal.mutedHi
                                         font.family: root.pal.uiFont
-                                        font.pixelSize: root.pal.tCap - 1
+                                        font.pixelSize: root.pal.tCap
                                     }
                                 }
                                 MouseArea {
@@ -1129,7 +1156,7 @@ Scope {
                         clip: true
                         spacing: 8
                         model: rowModel
-                        boundsBehavior: Flickable.StopAtBounds
+                        RubberBand { pal: root.pal }
                         reuseItems: false
                         // rows move smoothly when one is added, removed or re-sorted (a pin), instead of jumping
                         displaced: Transition { NumberAnimation { properties: "y"; duration: root.pal.dMed; easing.type: Easing.BezierSpline; easing.bezierCurve: root.pal.curve } }
@@ -1154,7 +1181,7 @@ Scope {
                                 height: visible ? 18 : 0
                                 x: 4
                                 text: wrap.sec
-                                color: wrap.sec === "Pinned" ? root.pal.accent : Qt.alpha(root.pal.muted, 0.9)
+                                color: wrap.sec === "Pinned" ? root.pal.accent : root.pal.mutedHi
                                 font.family: root.pal.uiFont
                                 font.pixelSize: root.pal.calm ? 11 : 10
                                 font.weight: Font.Medium
@@ -1167,8 +1194,14 @@ Scope {
                                 width: Math.max(0, wrap.width - x - 4); height: 1
                                 color: root.pal.lineSoft
                             }
+                        SwipeHint { pal: root.pal; swipe: sw; anchors.fill: noteRow }
                         Rectangle {
                             id: noteRow
+                            property real open: root.leavingNote === wrap.nid ? 0 : 1
+                            Behavior on open { enabled: root.pal.motion > 0.05; NumberAnimation { duration: 160; easing.type: Easing.InOutCubic } }
+                            opacity: open
+                            transform: Translate { x: sw.offset }
+                            SwipeDrag { id: sw; pal: root.pal; canPin: true; enabled: !noteRow.editing; onRemove: root.delNote(wrap.nid); onPin: root.pinNote(wrap.nid) }
                             y: wrap.firstOfSec ? secHead.height + 10 : 0
                             readonly property var modelData: wrap.modelData
                             readonly property bool hot: rowHover.hovered || aiOpen || picking
@@ -1181,7 +1214,7 @@ Scope {
                             Timer { id: ocrCopyT; interval: 1400; onTriggered: noteRow.copiedOcr = false }
                             function markCopied() { copied = true; copiedT.restart() }
                             width: listView.width
-                            height: Math.max(58, noteCol.implicitHeight + 28)
+                            height: Math.max(58, noteCol.implicitHeight + 28) * open
                             radius: root.pal.rMd
                             color: modelData.pinned ? Qt.alpha(root.pal.accent, hot ? 0.15 : 0.10)
                                    : (hot ? Qt.alpha(root.pal.surfaceHi, 0.60) : Qt.alpha(root.pal.bg, 0.42))
@@ -1301,7 +1334,7 @@ Scope {
                                         Layout.fillWidth: true
                                         Layout.preferredWidth: 0
                                         text: root.sttLine(noteRow.modelData)
-                                        color: root.sttBusy(noteRow.modelData) ? Qt.alpha(root.pal.muted, 0.95) : root.pal.bad
+                                        color: root.sttBusy(noteRow.modelData) ? root.pal.mutedHi : root.pal.bad
                                         font.family: root.pal.uiFont
                                         font.pixelSize: root.pal.tCap
                                         font.italic: true
@@ -1315,9 +1348,9 @@ Scope {
                                         Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                             visible: !!noteRow.modelData.audio && !!noteRow.modelData.transcript
                                             text: root.pal.cap("TRANSCRIPT")
-                                            color: Qt.alpha(root.pal.muted, 0.75)
+                                            color: root.pal.mutedSoft
                                             font.family: root.pal.uiFont
-                                            font.pixelSize: 10
+                                            font.pixelSize: 12
                                             font.letterSpacing: 0
                                             font.weight: Font.Medium
                                         }
@@ -1354,7 +1387,7 @@ Scope {
                                                 contentWidth: width
                                                 contentHeight: ied.contentHeight
                                                 clip: true
-                                                boundsBehavior: Flickable.StopAtBounds
+                                                RubberBand { pal: root.pal }
                                                 function ensure() {
                                                     var r = ied.cursorRectangle
                                                     if (r.y < contentY) contentY = r.y
@@ -1384,9 +1417,9 @@ Scope {
                                                     anchors.verticalCenter: parent.verticalCenter
                                                     rightPadding: 6
                                                     text: "Enter saves   \u00b7   Shift+Enter new line   \u00b7   Esc cancels"
-                                                    color: Qt.alpha(root.pal.muted, 0.85)
+                                                    color: root.pal.mutedHi
                                                     font.family: root.pal.uiFont
-                                                    font.pixelSize: 10
+                                                    font.pixelSize: 12
                                                 }
                                                 Repeater {
                                                     model: [ { k: "cancel", t: "Cancel" }, { k: "save", t: "Save" } ]
@@ -1400,7 +1433,7 @@ Scope {
                                                             text: modelData.t
                                                             color: modelData.k === "save" ? root.pal.accent : root.pal.muted
                                                             font.family: root.pal.uiFont
-                                                            font.pixelSize: 11
+                                                            font.pixelSize: 12
                                                             font.weight: Font.Medium
                                                         }
                                                         MouseArea {
@@ -1419,7 +1452,7 @@ Scope {
                                             text: noteRow.expanded ? "Show less" : "Show more"
                                             color: moreMa2.containsMouse ? root.pal.accent : root.pal.muted
                                             font.family: root.pal.uiFont
-                                            font.pixelSize: 10
+                                            font.pixelSize: 12
                                             font.weight: Font.Medium
                                             MouseArea {
                                                 id: moreMa2
@@ -1438,9 +1471,9 @@ Scope {
                                                 height: 18
                                                 verticalAlignment: Text.AlignVCenter
                                                 text: root.whenOf(noteRow.modelData)
-                                                color: Qt.alpha(root.pal.muted, 0.8)
+                                                color: root.pal.mutedHi
                                                 font.family: root.pal.uiFont
-                                                font.pixelSize: 10
+                                                font.pixelSize: 12
                                             }
                                             NotePill { visible: !!noteRow.modelData.task; pal: root.pal; text: "Task" }
                                             Repeater {
@@ -1521,7 +1554,7 @@ Scope {
                                         Layout.preferredWidth: 0
                                         implicitHeight: aiCol.implicitHeight + 22
                                         radius: root.pal.rSm
-                                        color: Qt.alpha(root.pal.text, 0.045)
+                                        color: root.pal.fill
                                         ColumnLayout {
                                             id: aiCol
                                             anchors.left: parent.left
@@ -1563,26 +1596,18 @@ Scope {
                                         text: root.foundIn(noteRow.modelData)
                                         color: root.pal.accent
                                         font.family: root.pal.uiFont
-                                        font.pixelSize: 10
+                                        font.pixelSize: 12
                                         font.weight: Font.Medium
                                     }
 
                                     // Remind: when to send the notification
-                                    Flow {
+                                    ActionRow {
                                         visible: noteRow.picking
                                         Layout.fillWidth: true
-                                        spacing: 6
-                                        topPadding: 4
-                                        Repeater {
-                                            model: noteRow.picking ? root.remindChoices() : []
-                                            delegate: ActionChip {
-                                                required property var modelData
-                                                pal: root.pal
-                                                label: modelData.t
-                                                implicitHeight: 26
-                                                onClicked: { root.setDue(noteRow.modelData.id, modelData.s); noteRow.picking = false }
-                                            }
-                                        }
+                                        Layout.topMargin: 4
+                                        actions: noteRow.picking ? root.remindChoices().map(c => ({ text: c.t, s: c.s })) : []
+                                        button: Component { ActionChip { pal: root.pal; label: parent.action.text; implicitHeight: 26 } }
+                                        onPicked: i => { root.setDue(noteRow.modelData.id, actions[i].s); noteRow.picking = false }
                                     }
 
                                     // the AI and picture actions: only while "AI" is open (the main actions float at the top right of the note)
@@ -1659,7 +1684,7 @@ Scope {
                                             text: modelData.t || ""
                                             color: ama.containsMouse || (modelData.k === "ai" && noteRow.aiOpen) ? (modelData.k === "del" ? root.pal.bad : root.pal.accent) : root.pal.muted
                                             font.family: root.pal.uiFont
-                                            font.pixelSize: 10
+                                            font.pixelSize: 12
                                             font.weight: Font.Medium
                                         }
                                         MouseArea {
@@ -1702,10 +1727,10 @@ Scope {
                             Column {
                                 anchors.centerIn: parent
                                 spacing: 10
-                                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
+                                GlyphFade { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                     anchors.horizontalCenter: parent.horizontalCenter
-                                    text: String.fromCodePoint(root.search || root.filter !== "all" ? 0xF0349 : 0xF09A8)
-                                    color: Qt.alpha(root.pal.muted, 0.55)
+                                    glyph: String.fromCodePoint(root.search || root.filter !== "all" ? 0xF0349 : 0xF09A8)
+                                    color: root.pal.mutedFaint
                                     font.family: root.pal.font
                                     font.pixelSize: 34
                                 }
@@ -1734,9 +1759,9 @@ Scope {
                         Layout.fillWidth: true
                         horizontalAlignment: Text.AlignHCenter
                         text: "Hover a note for its actions   \u00b7   From a terminal:  notes <text>"
-                        color: Qt.alpha(root.pal.muted, 0.8)
+                        color: root.pal.mutedHi
                         fontFamily: root.pal.uiFont
-                        pixelSize: 10
+                        pixelSize: 12
                     }
                 }
             }

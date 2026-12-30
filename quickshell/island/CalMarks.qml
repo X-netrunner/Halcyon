@@ -17,14 +17,14 @@ Row {
         visible: m.task
         width: 26; height: 26; radius: 13
         color: m.done ? m.pal.accent : (ca.containsMouse ? Qt.alpha(m.pal.surfaceHi, 0.95) : "transparent")
-        border.width: 1.5; border.color: m.done ? m.pal.accent : Qt.alpha(m.pal.text, 0.45)
+        border.width: 1.5; border.color: m.done ? m.pal.accent : m.pal.textFaint
         Behavior on color { ColorAnimation { duration: m.pal.dFast; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
         Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
             anchors.centerIn: parent; text: "✓"; visible: m.done || ca.containsMouse
-            color: m.done ? m.pal.bg : Qt.alpha(m.pal.text, 0.6)
+            color: m.done ? m.pal.bg : m.pal.textDim
             font.family: m.pal.uiFont; font.pixelSize: 14; font.weight: Font.DemiBold
         }
-        MouseArea { id: ca; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: m.cal.setDone(m.ev, !m.done) }
+        MouseArea { id: ca; anchors.fill: parent; anchors.margins: -3; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: m.cal.setDone(m.ev, !m.done) }
     }
     Rectangle {
         visible: !m.cal.tasksAll

@@ -372,7 +372,7 @@ Singleton {
         "bodySmall": [12, 420, 0],
         "labelLarge": [13, 560, 0],
         "labelMedium": [12, 560, 0],
-        "labelSmall": [11, 560, 0]
+        "labelSmall": [12, 560, 0]
     })
 
     function typeSize(role) {

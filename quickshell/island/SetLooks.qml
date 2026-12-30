@@ -13,11 +13,21 @@ ColumnLayout {
     property var root                  // the Settings scope (it hands itself in)
     width: parent ? parent.width : 0
     spacing: 12
+    Pending { id: pend }
+    UndoBar { Layout.fillWidth: true; pal: lk.pal; pending: pend }
 
     readonly property var shell: root ? root.env : null
     readonly property var pal: root ? root.pal : null
     readonly property string script: Quickshell.env("HOME") + "/.config/Halcyon/scripts/halcyon-looks.py"
     property var looks: []
+    Leaving { id: gone; pal: lk.pal; ms: lk.pal.dMed }
+    function removeLook(id) { gone.run(id, function () { lk.dropLook(id) }) }
+    function dropLook(id) {
+        pend.flush()
+        var old = looks
+        looks = looks.filter(function (l) { return l.id !== id })      // the card goes now, the files in 5 s
+        pend.ask(id, "Look deleted", function () { lk.runPlain(["look", "delete", id]) }, function () { lk.looks = old })
+    }
     property string current: ""
     property bool hasUndo: false
     property var partList: [["wallpaper", "Wallpaper"], ["widgets", "Widgets"], ["colours", "Colours"], ["bar", "Bar & panels"], ["effects", "Effects"]]
@@ -61,7 +71,7 @@ ColumnLayout {
             onStreamFinished: {
                 try {
                     var d = JSON.parse(text)
-                    lk.looks = d.looks || []
+                    lk.looks = (d.looks || []).filter(function (l) { return l.id !== pend.key })
                     lk.current = d.current || ""
                     lk.hasUndo = !!d.hasUndo
                 } catch (e) { /* keep the list that is shown */ }
@@ -90,7 +100,10 @@ ColumnLayout {
             readonly property bool isOn: lk.current === modelData.id
             readonly property bool menuOpen: lk.menuFor === modelData.id
             Layout.fillWidth: true
-            implicitHeight: cardCol.implicitHeight + 24
+            implicitHeight: gone.key === modelData.id ? 0 : cardCol.implicitHeight + 24
+            opacity: gone.key === modelData.id ? 0 : 1
+            clip: gone.key === modelData.id
+            Behavior on opacity { NumberAnimation { duration: 140 } }
             radius: 16
             color: lk.pal.zen ? lk.pal.fill : Qt.alpha(lk.pal.bg, 0.45)
             border.width: isOn ? 1 : 0
@@ -145,10 +158,9 @@ ColumnLayout {
                         Chip {
                             pal: lk.pal
                             danger: true
-                            label: lk.confirmDelete === card.modelData.id ? "Sure?" : "Delete"
+                            label: "Delete"
                             onClicked: {
-                                if (lk.confirmDelete === card.modelData.id) { lk.confirmDelete = ""; lk.menuFor = ""; lk.runPlain(["look", "delete", card.modelData.id]); lk.msg = "Deleted" }
-                                else lk.confirmDelete = card.modelData.id
+                                lk.menuFor = ""; lk.removeLook(card.modelData.id)
                             }
                         }
                     }
@@ -166,7 +178,6 @@ ColumnLayout {
         Chip { pal: lk.pal; label: "Undo last change"; visible: lk.hasUndo; onClicked: { lk.run(["look", "undo"]); lk.msg = "Went back" } }
     }
     Text {
-        visible: lk.msg !== ""
         Layout.fillWidth: true
         text: lk.msg
         color: lk.pal.accent; font.family: lk.pal.uiFont; font.pixelSize: lk.pal.tBody; elide: Text.ElideRight

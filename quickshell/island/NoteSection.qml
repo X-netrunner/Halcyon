@@ -21,7 +21,7 @@ ColumnLayout {
 
     Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
         text: (sec.pal.calm ? sec.label : sec.label.toUpperCase())
-        color: Qt.alpha(sec.pal.muted, 0.75)
+        color: sec.pal.mutedSoft
         font.family: sec.pal.uiFont
         font.pixelSize: sec.pal.calm ? 11 : 9
         font.letterSpacing: sec.pal.calm ? 0.2 : (1.3)
@@ -31,7 +31,7 @@ ColumnLayout {
         id: bodyText
         Layout.fillWidth: true
         text: sec.body
-        color: Qt.alpha(sec.pal.text, 0.88)
+        color: sec.pal.textSoft
         font.family: sec.pal.uiFont
         font.pixelSize: sec.pal.tCap
         font.italic: sec.italic
@@ -52,7 +52,7 @@ ColumnLayout {
         text: sec.expanded ? "Show less" : "Show all"
         color: moreMa.containsMouse ? sec.pal.accent : sec.pal.muted
         font.family: sec.pal.uiFont
-        font.pixelSize: 10
+        font.pixelSize: 12
         font.weight: Font.Medium
         MouseArea {
             id: moreMa

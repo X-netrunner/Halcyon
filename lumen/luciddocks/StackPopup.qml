@@ -248,7 +248,7 @@ Item {
                             text: entry.modelData.count
                             color: Theme.fgAccent
                             font.family: Theme.fontFamily
-                            font.pixelSize: Theme.fs(10)
+                            font.pixelSize: Theme.fs(12)
                             font.variableAxes: Theme.axes(Theme.fs(10), 600, 0)
                             font.weight: Font.DemiBold
                         }

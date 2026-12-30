@@ -4,9 +4,8 @@
 var version = 1
 var space = { xs: 4, sm: 8, md: 12, lg: 16, xl: 24 }
 var radius = { sm: 12, md: 16, lg: 20, xl: 28, pill: 999 }
-var type = { caption: 11, small: 12, body: 13, body_lg: 14, title: 18, display: 24 }
+var type = { caption: 12, small: 12, body: 13, body_lg: 14, title: 18, display: 24 }
 var size = { hit_min: 32, focus_ring: 2, icon_sm: 16, icon_md: 20, icon_lg: 24 }
-// one pace for everything (dashboard, island pages, media card, lists): ~20% quicker than before (was fast 200, base 400, slow 600, close 420)
 var motion = { fast: 160, base: 320, slow: 480, close: 340, ease_out: [0.2, 0.0, 0.0, 1.0], ease_in: [0.4, 0.0, 1.0, 1.0], ease_in_out: [0.4, 0.0, 0.2, 1.0] }
 var shadow = { sm: { y: 1, blur: 3, alpha: 0.24 }, md: { y: 4, blur: 12, alpha: 0.28 }, lg: { y: 12, blur: 32, alpha: 0.36 } }
 var dark = { bg: "#14161f", surface: "#1e2130", surface_hi: "#272b3d", accent: "#9aa9d4", accent2: "#c2add8", text: "#dcdde8", muted: "#9496a8", good: "#8fcfa0", warn: "#e5c07b", bad: "#e58a8a" }

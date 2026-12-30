@@ -23,6 +23,8 @@ Item {
     MouseArea { anchors.fill: parent; onClicked: pl.close(); onWheel: w => w.accepted = true }
 
     Rectangle {
+        id: card
+        transform: GrowFrom { pal: pl.bb.pal; shown: pl.shown; ox: card.width / 2; oy: 0 }
         width: Math.min(460, parent.width - 40)
         height: 56 + Math.max(36, list.height) + 10
         anchors.horizontalCenter: parent.horizontalCenter
@@ -62,7 +64,7 @@ Item {
             id: list
             x: 8; y: 56
             width: parent.width - 16
-            height: Math.min(count, 8) * 34
+            height: Math.min(count, 7) * 34
             clip: true
             model: pl.found
             currentIndex: pl.pick

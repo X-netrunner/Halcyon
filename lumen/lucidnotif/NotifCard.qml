@@ -195,7 +195,7 @@ Item {
                     text: "·"
                     color: card.tones.dimInk
                     font.family: Theme.fontFamily
-                    font.pixelSize: Theme.fs(11)
+                    font.pixelSize: Theme.fs(12)
                 }
 
                 Text {
@@ -207,7 +207,7 @@ Item {
                     text: ageText.age
                     color: card.tones.dimInk
                     font.family: Theme.fontFamily
-                    font.pixelSize: Theme.fs(11)
+                    font.pixelSize: Theme.fs(12)
                     font.variableAxes: Theme.axes(Theme.fs(11), 450, 0)
                 }
 

@@ -3,6 +3,7 @@ import QtQuick.Effects
 import Quickshell
 import Quickshell.Io
 import Quickshell.Wayland
+import "Greys.js" as Greys
 
 // The Wardrobe: every saved look hangs here as a card (its wallpaper, its name, what it holds). Left / Right (or the wheel, or a
 // click on a side card) moves along the rail, Enter or a click on the middle card wears it, and the first card saves how the
@@ -14,6 +15,7 @@ import Quickshell.Wayland
 //   SUPER + ALT + O, `quickshell ipc call island wardrobe`, or ">wardrobe" in the launcher.   Esc closes it.
 Scope {
     id: root
+    Pending { id: pend }
     property var pal
     property var env                         // the shell: its fxRun() starts the script after writing any waiting settings
     property bool blurOn: true
@@ -49,7 +51,7 @@ Scope {
             onStreamFinished: {
                 try {
                     var d = JSON.parse(text)
-                    root.looks = d.looks || []
+                    root.looks = (d.looks || []).filter(function (l) { return l.id !== pend.key })
                     root.current = d.current || ""
                     // first time: land on the look that is on now (or the first one); later: stay on the same card
                     if (root.placeOnNext) {
@@ -93,12 +95,14 @@ Scope {
     }
     function deleteMid() {
         if (!mid || mid.newCard) return
-        if (confirmDelete !== mid.id) { confirmDelete = mid.id; return }
-        confirmDelete = ""
-        env.fxRun(["look", "delete", mid.id])           // through the same door as save and apply (halcyon-looks.py takes the command itself, not "look")
-        msg = "Deleted"
+        var id = mid.id
+        pend.flush()
+        var old = looks
+        looks = looks.filter(function (l) { return l.id !== id })
         index = Math.max(0, index - 1); view = index
-        laterT.restart()
+        pend.ask(id, "Look deleted",
+            function () { env.fxRun(["look", "delete", id]); laterT.restart() },
+            function () { root.looks = old })
     }
 
     // ---- wearing a look: doors close -> the look goes on behind them -> doors open
@@ -166,6 +170,7 @@ Scope {
 
             Item {
                 id: stage
+                UndoBar { pal: root.pal; pending: pend; anchors.horizontalCenter: parent.horizontalCenter; anchors.bottom: parent.bottom; anchors.bottomMargin: 8; width: 320; z: 50 }
                 anchors.fill: parent
                 // the whole room fades with the box; while the doors are shut or opening it stays, so the reveal is seen
                 opacity: root.open ? 1 : 0
@@ -280,7 +285,7 @@ Scope {
                                 Column {
                                     visible: card.modelData.newCard
                                     anchors.centerIn: parent
-                                    spacing: 10
+                                    spacing: 8
                                     Text {
                                         anchors.horizontalCenter: parent.horizontalCenter
                                         text: "+"
@@ -323,7 +328,7 @@ Scope {
                     Column {
                         visible: !root.mid.newCard
                         width: parent.width
-                        spacing: 6
+                        spacing: 4
                         Text {
                             width: parent.width; horizontalAlignment: Text.AlignHCenter; elide: Text.ElideRight
                             text: root.mid.name
@@ -343,7 +348,7 @@ Scope {
                             topPadding: 8
                             Chip { pal: root.pal; label: "Wear it"; primary: true; onClicked: root.wear(root.mid) }
                             Chip { pal: root.pal; label: "Update"; tip: "Save the way it looks now over this look"; onClicked: root.updateMid() }
-                            Chip { pal: root.pal; danger: true; label: root.confirmDelete === root.mid.id ? "Sure?" : "Delete"; onClicked: root.deleteMid() }
+                            Chip { pal: root.pal; danger: true; label: "Delete"; onClicked: root.deleteMid() }
                         }
                     }
 
@@ -351,7 +356,7 @@ Scope {
                     Column {
                         visible: root.mid.newCard
                         width: parent.width
-                        spacing: 10
+                        spacing: 8
                         Text {
                             width: parent.width; horizontalAlignment: Text.AlignHCenter
                             text: root.looks.length === 0 ? "Your wardrobe is empty" : ""
@@ -362,7 +367,7 @@ Scope {
                         Rectangle {
                             width: Math.min(parent.width, 420); height: 40; radius: 20
                             anchors.horizontalCenter: parent.horizontalCenter
-                            color: Qt.alpha(root.pal.text, 0.08)
+                            color: root.pal.fillHover
                             border.width: nameIn.activeFocus ? 1 : 0
                             border.color: root.pal.accent
                             TextInput {
@@ -405,7 +410,6 @@ Scope {
                     }
 
                     Text {
-                        visible: root.msg !== ""
                         width: parent.width; horizontalAlignment: Text.AlignHCenter; elide: Text.ElideRight
                         text: root.msg
                         color: root.pal.accent
@@ -436,7 +440,7 @@ Scope {
                         fillMode: Image.PreserveAspectCrop
                         asynchronous: true
                     }
-                    Rectangle { anchors.fill: parent; gradient: Gradient { orientation: Gradient.Horizontal; GradientStop { position: 0.6; color: "transparent" } GradientStop { position: 1; color: Qt.alpha("#000000", 0.45) } } }
+                    Rectangle { anchors.fill: parent; gradient: Gradient { orientation: Gradient.Horizontal; GradientStop { position: 0.6; color: "transparent" } GradientStop { position: 1; color: Qt.alpha(Greys.black, 0.45) } } }
                     Rectangle { anchors { right: parent.right; top: parent.top; bottom: parent.bottom } width: 2; color: Qt.alpha(root.pal.accent, 0.85) }
                     Rectangle { anchors { right: parent.right; rightMargin: 22; verticalCenter: parent.verticalCenter } width: 5; height: 96; radius: 3; color: Qt.alpha(root.pal.accent, 0.9) }
                 }
@@ -455,29 +459,29 @@ Scope {
                         fillMode: Image.PreserveAspectCrop
                         asynchronous: true
                     }
-                    Rectangle { anchors.fill: parent; gradient: Gradient { orientation: Gradient.Horizontal; GradientStop { position: 0; color: Qt.alpha("#000000", 0.45) } GradientStop { position: 0.4; color: "transparent" } } }
+                    Rectangle { anchors.fill: parent; gradient: Gradient { orientation: Gradient.Horizontal; GradientStop { position: 0; color: Qt.alpha(Greys.black, 0.45) } GradientStop { position: 0.4; color: "transparent" } } }
                     Rectangle { anchors { left: parent.left; top: parent.top; bottom: parent.bottom } width: 2; color: Qt.alpha(root.pal.accent, 0.85) }
                     Rectangle { anchors { left: parent.left; leftMargin: 22; verticalCenter: parent.verticalCenter } width: 5; height: 96; radius: 3; color: Qt.alpha(root.pal.accent, 0.9) }
                 }
                 // the name, once the doors have met
                 Column {
                     anchors.centerIn: parent
-                    spacing: 6
+                    spacing: 4
                     opacity: Math.max(0, (root.doors - 0.85) / 0.15) * (root.phase === "opening" ? 0 : 1)
                     Behavior on opacity { NumberAnimation { duration: root.pal.dFast } }
                     Text {
                         anchors.horizontalCenter: parent.horizontalCenter
                         text: "Putting on"
-                        color: "#ffffff"; opacity: 0.8
+                        color: Greys.white; opacity: 0.8
                         font.family: root.pal.uiFont; font.pixelSize: root.pal.tBody
-                        style: Text.Outline; styleColor: Qt.alpha("#000000", 0.5)
+                        style: Text.Outline; styleColor: Qt.alpha(Greys.black, 0.5)
                     }
                     Text {
                         anchors.horizontalCenter: parent.horizontalCenter
                         text: root.wearName
-                        color: "#ffffff"
+                        color: Greys.white
                         font.family: root.pal.uiFont; font.pixelSize: 44; font.weight: Font.Light
-                        style: Text.Outline; styleColor: Qt.alpha("#000000", 0.5)
+                        style: Text.Outline; styleColor: Qt.alpha(Greys.black, 0.5)
                     }
                 }
             }

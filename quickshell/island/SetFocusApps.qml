@@ -90,7 +90,7 @@ ColumnLayout {
     Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
         Layout.fillWidth: true
         text: "Apps from the list are matched by the window class their launcher entry gives (plus the program name). If one still opens, click it under \"Open right now\" while it runs: that is its exact class. The class is what `hyprctl clients` shows; * works as a wildcard and case does not matter. Saved in ~/.config/Halcyon/focus-apps.conf."
-        color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: 10; wrapMode: Text.WordWrap
+        color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: 12; wrapMode: Text.WordWrap
     }
     component SChip: Chip { maxLabel: 1000 }
 }

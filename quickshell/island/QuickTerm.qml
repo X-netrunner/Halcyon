@@ -5,6 +5,7 @@ import Quickshell.Io
 import Quickshell.Hyprland
 import Quickshell.Wayland
 import "DeskSpots.js" as DS
+import "Greys.js" as Greys
 
 // Top-left pop-out console for one-shot commands (sysmode switches, ls, ip a, ...).
 //
@@ -742,7 +743,7 @@ Scope {
                     text: root.askPass ? "waiting for password" : "running · Ctrl+C stops"
                     color: root.pal.accent
                     font.family: root.mono
-                    font.pixelSize: 11
+                    font.pixelSize: 12
                 }
                 // the Bluetooth device you are connected to, just left of the mode (the Wi-Fi network is a row of the status list below) (hidden while a command runs: that line takes the middle)
                 Row {
@@ -763,7 +764,7 @@ Scope {
                         Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                             text: root.netBt
                             color: root.pal.muted
-                            font.family: root.mono; font.pixelSize: 11
+                            font.family: root.mono; font.pixelSize: 12
                             elide: Text.ElideRight
                             width: Math.min(implicitWidth, netRow.each)
                             anchors.verticalCenter: parent.verticalCenter
@@ -818,9 +819,9 @@ Scope {
                     Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                         topPadding: 6
                         text: "type a command · secure · stealth · relaxed · lockdown · help"
-                        color: Qt.alpha(root.pal.muted, 0.9)
+                        color: root.pal.mutedHi
                         font.family: root.mono
-                        font.pixelSize: 10
+                        font.pixelSize: 12
                     }
                 }
 
@@ -831,7 +832,7 @@ Scope {
                     model: out
                     opacity: body.idle ? 0 : 1
                     visible: opacity > 0.01
-                    boundsBehavior: Flickable.StopAtBounds
+                    RubberBand { pal: root.pal }
                     TapHandler { onTapped: root.takeFocus() }
                     Behavior on opacity { NumberAnimation { duration: root.pal.dMed; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
                     spacing: 0
@@ -881,7 +882,7 @@ Scope {
                                 text: "copy"
                                 color: hcopyMa.containsMouse ? root.pal.accent : root.pal.muted
                                 font.family: root.mono
-                                font.pixelSize: 11
+                                font.pixelSize: 12
                                 MouseArea { id: hcopyMa; anchors.fill: parent; anchors.margins: -4; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: { root.copyRun(ln.r); hcopy.text = "copied" } }
                             }
                             Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
@@ -898,7 +899,7 @@ Scope {
                                          + (ri.count > 4 ? (ri.open ? "   fold" : "   show all") : "")))
                                 color: running ? root.pal.accent : (!ri || ri.code === 0 ? root.pal.muted : (ri.code === 143 || ri.code === 15 ? root.pal.muted : root.pal.bad))
                                 font.family: root.mono
-                                font.pixelSize: 10
+                                font.pixelSize: 12
                             }
                             MouseArea {
                                 anchors.fill: parent
@@ -919,7 +920,7 @@ Scope {
                             color: ln.tone === "bad" ? root.pal.bad : ln.tone === "warn" ? root.pal.warn : ln.tone === "ask" ? root.pal.accent
                                  : (ln.k === "info" ? Qt.lighter(root.pal.muted, 1.35) : "#d7dae0")
                             font.family: root.mono
-                            font.pixelSize: 11
+                            font.pixelSize: 12
                         }
                     }
                 }
@@ -957,7 +958,7 @@ Scope {
                                 elide: Text.ElideRight
                                 text: modelData.t
                                 textFormat: Text.PlainText
-                                color: modelData.cur ? root.pal.text : (modelData.dim ? Qt.alpha(root.pal.muted, 0.8) : root.pal.muted)
+                                color: modelData.cur ? root.pal.text : (modelData.dim ? root.pal.mutedHi : root.pal.muted)
                                 font.family: root.mono
                                 font.pixelSize: 12
                                 font.weight: modelData.cur ? Font.Medium : Font.Normal
@@ -992,7 +993,7 @@ Scope {
                     anchors.leftMargin: 8
                     anchors.right: parent.right
                     anchors.verticalCenter: parent.verticalCenter
-                    color: "#ffffff"
+                    color: Greys.white
                     selectionColor: Qt.alpha(root.pal.accent, 0.45)
                     font.family: root.mono
                     font.pixelSize: 13
@@ -1044,7 +1045,7 @@ Scope {
                     visible: root.ghost !== "" && input.contentWidth < input.width - 24
                     text: root.ghost
                     textFormat: Text.PlainText
-                    color: Qt.alpha(root.pal.muted, 0.6)
+                    color: root.pal.mutedFaint
                     font.family: root.mono
                     font.pixelSize: 13
                 }
@@ -1054,9 +1055,9 @@ Scope {
                     anchors.verticalCenter: parent.verticalCenter
                     visible: input.text === "" && (!root.focused || (root.busy && !root.askPass))
                     text: root.focused ? "Enter sends a line to the command · Ctrl+C stops it" : "click here, or press SUPER+SHIFT+Enter, to type"
-                    color: Qt.alpha(root.pal.muted, 0.7)
+                    color: root.pal.mutedSoft
                     font.family: root.mono
-                    font.pixelSize: 11
+                    font.pixelSize: 12
                 }
             }
         }

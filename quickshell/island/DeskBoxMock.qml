@@ -16,15 +16,15 @@ Rectangle {
     property bool dragging: false
 
     readonly property real u: Math.max(2.4, width / 40)           // one unit of the drawing
-    readonly property color ink: Qt.alpha(pal.text, 0.30)         // the bars standing for text
-    readonly property color inkSoft: Qt.alpha(pal.text, 0.16)
-    readonly property color chipCol: Qt.alpha(pal.text, 0.10)
+    readonly property color ink: pal.wash3         // the bars standing for text
+    readonly property color inkSoft: pal.wash3
+    readonly property color chipCol: pal.wash2
     readonly property real bodyY: u * 6.4
 
     radius: Math.max(6, u * 2.4)
     color: dragging ? Qt.tint(Qt.alpha(pal.surface, 0.97), Qt.alpha(pal.accent, 0.22)) : Qt.alpha(pal.surface, 0.95)
     border.width: lit ? 1.5 : 1
-    border.color: lit ? Qt.alpha(pal.accent, dragging ? 0.95 : 0.7) : Qt.alpha(pal.text, 0.16)
+    border.color: lit ? Qt.alpha(pal.accent, dragging ? 0.95 : 0.7) : pal.wash3
     Behavior on color { ColorAnimation { duration: 120 } }
 
     // ---- the title row: an accent dot and the name
@@ -59,7 +59,7 @@ Rectangle {
                 radius: m.u * 1.6
                 color: m.chipCol
                 Rectangle { x: m.u * 1.3; anchors.verticalCenter: parent.verticalCenter; width: m.u * 3.4; height: width; radius: width / 2; color: index === 0 ? Qt.alpha(m.pal.accent, 0.75) : m.ink }
-                Rectangle { x: m.u * 6; y: parent.height / 2 - m.u * 1.5; width: (parent.width - m.u * 8) * (index === 1 ? 0.5 : 0.62); height: m.u * 1.1; radius: height / 2; color: Qt.alpha(m.pal.text, 0.5) }
+                Rectangle { x: m.u * 6; y: parent.height / 2 - m.u * 1.5; width: (parent.width - m.u * 8) * (index === 1 ? 0.5 : 0.62); height: m.u * 1.1; radius: height / 2; color: m.pal.textDim }
                 Rectangle { x: m.u * 6; y: parent.height / 2 + m.u * 0.5; width: (parent.width - m.u * 8) * (index === 2 ? 0.7 : 0.88); height: m.u * 1.0; radius: height / 2; color: m.inkSoft }
             }
         }
@@ -112,7 +112,7 @@ Rectangle {
                 radius: m.u * 1.6
                 color: m.chipCol
                 Rectangle { x: m.u * 1.2; anchors.verticalCenter: parent.verticalCenter; width: m.u * 3.2; height: width; radius: m.u * 1; color: index === 0 ? Qt.alpha(m.pal.accent, 0.75) : m.ink }
-                Rectangle { x: m.u * 5.4; anchors.verticalCenter: parent.verticalCenter; width: (parent.width - m.u * 14) * (index === 1 ? 0.6 : 0.8); height: m.u * 1.1; radius: height / 2; color: Qt.alpha(m.pal.text, 0.5) }
+                Rectangle { x: m.u * 5.4; anchors.verticalCenter: parent.verticalCenter; width: (parent.width - m.u * 14) * (index === 1 ? 0.6 : 0.8); height: m.u * 1.1; radius: height / 2; color: m.pal.textDim }
                 Rectangle { anchors.right: parent.right; anchors.rightMargin: m.u * 1.2; anchors.verticalCenter: parent.verticalCenter; width: m.u * 4.4; height: m.u * 2.2; radius: height / 2; color: m.inkSoft }
             }
         }
@@ -128,7 +128,7 @@ Rectangle {
         Column {
             visible: m.mode === "terminal"
             spacing: m.u * 1.6
-            Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; text: "~ $"; color: m.pal.accent; font.family: m.pal.mono; font.pixelSize: Math.max(7, Math.round(m.u * 2.3)) }
+            Text { font.features: ({ "zero": 1 }); font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; text: "~ $"; color: m.pal.accent; font.family: m.pal.mono; font.pixelSize: Math.max(7, Math.round(m.u * 2.3)) }
             Repeater {
                 model: [0.78, 0.5, 0.64, 0.36]
                 delegate: Rectangle { required property real modelData; width: (m.width - m.u * 4.8) * modelData; height: m.u * 1.1; radius: height / 2; color: m.ink }
@@ -148,7 +148,7 @@ Rectangle {
             visible: m.mode === "music"
             anchors.fill: parent
             Rectangle { x: 0; y: 0; width: m.u * 10; height: width; radius: m.u * 2; color: Qt.alpha(m.pal.accent, 0.5) }
-            Rectangle { x: m.u * 12; y: m.u * 2; width: (parent.width - m.u * 12) * 0.8; height: m.u * 1.3; radius: height / 2; color: Qt.alpha(m.pal.text, 0.5) }
+            Rectangle { x: m.u * 12; y: m.u * 2; width: (parent.width - m.u * 12) * 0.8; height: m.u * 1.3; radius: height / 2; color: m.pal.textDim }
             Rectangle { x: m.u * 12; y: m.u * 5; width: (parent.width - m.u * 12) * 0.5; height: m.u * 1.0; radius: height / 2; color: m.inkSoft }
             Rectangle { y: m.u * 12; width: parent.width; height: m.u * 0.9; radius: height / 2; color: m.inkSoft }
             Rectangle { y: m.u * 12; width: parent.width * 0.4; height: m.u * 0.9; radius: height / 2; color: Qt.alpha(m.pal.accent, 0.85) }

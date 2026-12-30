@@ -120,7 +120,7 @@ Scope {
             onStreamFinished: {
                 var d = null
                 try { d = JSON.parse(text) } catch (e) { d = null }
-                if (d === null) d = { ok: false, state: "error", message: "The lyrics answer could not be read.", title: "", artist: "", lines: [] }
+                if (d === null) d = { ok: false, state: "error", message: "The lyrics answer could not be read. Reopen this tab to retry.", title: "", artist: "", lines: [] }
                 root.lyr = d
                 root.lyrLoaded = true
                 root.lyrStale = false
@@ -138,7 +138,7 @@ Scope {
         }
         onExited: {
             if (!root.lyrLoaded) {          // it could not even start (python missing ...): say so instead of loading for ever
-                root.lyr = { ok: false, state: "error", message: "The lyrics could not be read.", title: "", artist: "", lines: [] }
+                root.lyr = { ok: false, state: "error", message: "The lyrics could not be read. Reopen this tab to retry.", title: "", artist: "", lines: [] }
                 root.lyrLoaded = true
             }
             if (root.lyrAgain) { root.lyrAgain = false; root.lyrStale = true; if (root.open && root.tab === "lyrics") root.loadLyrics(false) }
@@ -158,7 +158,7 @@ Scope {
             onStreamFinished: {
                 var d = null
                 try { d = JSON.parse(text) } catch (e) { d = null }
-                if (d === null) d = { ok: false, state: "error", message: "The queue answer could not be read.", now: null, total: 0, items: [] }
+                if (d === null) d = { ok: false, state: "error", message: "The queue answer could not be read. Reopen this tab to retry.", now: null, total: 0, items: [] }
                 root.que = d
                 root.queLoaded = true
                 root.queStale = false
@@ -166,7 +166,7 @@ Scope {
         }
         onExited: {
             if (!root.queLoaded) {
-                root.que = { ok: false, state: "error", message: "The queue could not be read.", now: null, total: 0, items: [] }
+                root.que = { ok: false, state: "error", message: "The queue could not be read. Reopen this tab to retry.", now: null, total: 0, items: [] }
                 root.queLoaded = true
             }
             if (root.queAgain) { root.queAgain = false; root.queStale = true; if (root.open && root.tab === "queue") root.loadQueue() }
@@ -256,6 +256,7 @@ Scope {
 
                 Glass {
                     id: panel
+                    transform: GrowFrom { pal: root.pal; shown: root.open; ox: root.panelRight ? panel.width : 0; oy: root.panelBottom ? panel.height : 0 }
                     pal: root.pal
                     width: 520
                     height: Math.min(qp.height - root.pal.boxTop - root.pal.boxEdge, 620)
@@ -376,7 +377,7 @@ Scope {
                             contentWidth: width
                             contentHeight: aiTxt.implicitHeight
                             clip: true
-                            boundsBehavior: Flickable.StopAtBounds
+                            RubberBand { pal: root.pal }
                             Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                 id: aiTxt
                                 width: aiFlick.width - 12
@@ -399,7 +400,7 @@ Scope {
                             clip: true
                             spacing: 6
                             model: root.tab === "lyrics" && root.lyr.ok ? root.lyr.lines : []
-                            boundsBehavior: Flickable.StopAtBounds
+                            RubberBand { pal: root.pal }
                             interactive: !root.lyrSynced
                             currentIndex: root.lyrSynced ? Math.max(0, root.lyrCur) : -1
                             highlightRangeMode: root.lyrSynced ? ListView.StrictlyEnforceRange : ListView.NoHighlightRange
@@ -444,7 +445,7 @@ Scope {
                             clip: true
                             spacing: 4
                             model: root.tab === "queue" && root.que.ok ? root.que.items : []
-                            boundsBehavior: Flickable.StopAtBounds
+                            RubberBand { pal: root.pal }
                             delegate: Rectangle {
                                 id: qrow
                                 required property var modelData
@@ -462,7 +463,7 @@ Scope {
                                         Layout.preferredWidth: 22
                                         horizontalAlignment: Text.AlignRight
                                         text: qrow.index + 1
-                                        color: Qt.alpha(root.pal.muted, 0.85)
+                                        color: root.pal.mutedHi
                                         font.family: root.pal.uiFont
                                         font.pixelSize: root.pal.tCap
                                     }
@@ -545,9 +546,9 @@ Scope {
                                 horizontalAlignment: Text.AlignHCenter
                                 wrapMode: Text.Wrap
                                 text: "The first read can take a few seconds."
-                                color: Qt.alpha(root.pal.muted, 0.85)
+                                color: root.pal.mutedHi
                                 font.family: root.pal.uiFont
-                                font.pixelSize: 10
+                                font.pixelSize: 12
                             }
                             ActionChip {
                                 Layout.alignment: Qt.AlignHCenter
@@ -564,9 +565,9 @@ Scope {
                             pal: root.pal
                             Layout.fillWidth: true
                             text: "Tab switches   \u00b7   Up / Down scroll   \u00b7   R reads again   \u00b7   Esc closes"
-                            color: Qt.alpha(root.pal.muted, 0.85)
+                            color: root.pal.mutedHi
                             fontFamily: root.pal.uiFont
-                            pixelSize: 10
+                            pixelSize: 12
                         }
                     }
                 }

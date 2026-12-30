@@ -217,7 +217,37 @@ PanelWindow {
     WlrLayershell.layer: WlrLayer.Top
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
 
-    mask: Region { regions: [ Region { item: strip }, Region { item: win.hideOnPage ? null : notch } ] }
+    mask: Region { regions: [ Region { item: strip }, Region { item: win.hideOnPage ? null : notch }, Region { item: reach.visible ? reach : null } ] }
+
+    // A floating bar leaves a gap to the screen's edge. A click there counts for the widget beside it, so the edge and the corners
+    // are targets too (Fitts). Widgets that take such a click have edgeTap().
+    Item {
+        id: reach
+        z: 1
+        visible: win.shown && !win.hideOnPage && width > 0 && height > 0
+        x: !win.vert ? notch.x : (win.side === "left" ? 0 : notch.x + notch.width)
+        y: win.vert ? notch.y : (win.side === "top" ? 0 : notch.y + notch.height)
+        width: !win.vert ? notch.width : Math.max(0, win.side === "left" ? notch.x : win.width - notch.x - notch.width)
+        height: win.vert ? notch.height : Math.max(0, win.side === "top" ? notch.y : win.height - notch.y - notch.height)
+        function hit(px, py) {
+            var p = mapToItem(notch, px, py)
+            if (win.vert) p.x = notch.width / 2; else p.y = notch.height / 2
+            var it = notch, found = null
+            while (it) {
+                var c = it.childAt(p.x, p.y)
+                if (!c) break
+                p = it.mapToItem(c, p.x, p.y); it = c
+                if (typeof c.edgeTap === "function") found = c
+            }
+            return found
+        }
+        MouseArea {
+            anchors.fill: parent
+            hoverEnabled: true
+            cursorShape: containsMouse && reach.hit(mouseX, mouseY) ? Qt.PointingHandCursor : Qt.ArrowCursor
+            onClicked: e => { var w = reach.hit(e.x, e.y); if (w) w.edgeTap() }
+        }
+    }
 
     // the strip along the screen's edge that brings an auto-hidden bar back
     Item {
@@ -382,6 +412,7 @@ PanelWindow {
                 height: notch.bh + (win.isl ? 0 : 60)
                 visible: win.shown && !win.bareRail && !win.splitRail
                 HaloShadow {
+                    tint: pal.accent
                     anchors.fill: parent
                     radius: notch.cr
                     spread: 20
@@ -817,6 +848,7 @@ PanelWindow {
         Component { id: cStats
             Item {
                 id: stBox
+                function edgeTap() { win.statusTap(stBox) }
                 readonly property var items: [
                     { k: "CPU", v: Math.round(win.stats.cpu || 0) + "%", frac: (win.stats.cpu || 0) / 100 },
                     { k: "RAM", v: (win.stats.memGb || "0.0") + "G", frac: (win.stats.mem || 0) / 100 },
@@ -867,6 +899,7 @@ PanelWindow {
         Component { id: cStatus
             Item {
                 id: stsBox
+                function edgeTap() { win.popFor("wifi", ring) }
                 readonly property real aLen: win.stackOn ? (win.vert ? stsCol.implicitHeight : stsCol.implicitWidth) : (ring.any ? (win.vert ? ring.height : ring.width) : 0)
                 implicitWidth: win.vert ? notch.bh : aLen
                 implicitHeight: win.vert ? aLen : notch.bh
@@ -985,8 +1018,9 @@ PanelWindow {
                             fillColor: win.batCol
                             boltColor: win.pal.bg
                         }
-                        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
+                        Odometer {
                             id: stBatPct
+                            pal: win.pal
                             visible: stBat.pct
                             x: stBatIco.width + 5
                             anchors.verticalCenter: parent.verticalCenter
@@ -1009,6 +1043,7 @@ PanelWindow {
         Component { id: cWifi
             Item {
                 id: wfBox
+                function edgeTap() { win.popFor("wifi", wfBox) }
                 implicitWidth: win.vert ? notch.bh : wf.width
                 implicitHeight: win.vert ? wf.height : notch.bh
                 WifiIcon {
@@ -1030,6 +1065,7 @@ PanelWindow {
         Component { id: cBluetooth
             Item {
                 id: btBox
+                function edgeTap() { win.popFor("bt", btBox) }
                 readonly property real aLen: win.btShown ? (win.vert ? btText.implicitHeight : btText.implicitWidth) : 0
                 implicitWidth: win.vert ? notch.bh : aLen
                 implicitHeight: win.vert ? aLen : notch.bh
@@ -1054,6 +1090,7 @@ PanelWindow {
         Component { id: cBattery
             Item {
                 id: bat
+                function edgeTap() { win.popFor("battery", bat) }
                 readonly property bool has: win.stats.hasBat === true
                 implicitWidth: win.vert ? notch.bh : (has ? batIco.width + (win.showBatPct ? pctText.implicitWidth + 5 : 0) : 0)
                 implicitHeight: win.vert ? (has ? batIco.height + (win.showBatPct ? pctText.implicitHeight + 2 : 0) : 0) : notch.bh
@@ -1070,7 +1107,7 @@ PanelWindow {
                     boltColor: win.pal.bg
                     Breath { target: batIco; active: win.breathe && bat.has && (win.stats.charging === true || (win.stats.bat || 0) <= 10); low: win.stats.charging ? 0.5 : 0.35; period: win.stats.charging ? 3000 : 1600 }
                 }
-                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
+                Text { font.features: ({ "zero": 1 }); font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                     id: pctText
                     visible: win.showBatPct
                     x: win.vert ? Math.round((notch.bh - implicitWidth) / 2) : batIco.width + 5
@@ -1104,6 +1141,7 @@ PanelWindow {
         Component { id: cNumLock
             Item {
                 id: nlBox
+                function edgeTap() { win.numLockClicked() }
                 implicitWidth: win.vert ? notch.bh : (win.rail ? win.rm.icoCell + 6 : nlKey.width)
                 implicitHeight: win.vert ? (win.rail ? win.rm.icoCell + 6 : nlKey.height) : notch.bh
                 // a rail (Caelestia style): just an icon, lit while Num Lock is on
@@ -1195,6 +1233,7 @@ PanelWindow {
         Component { id: cBgApps
             Item {
                 id: bgBox
+                function edgeTap() { win.popBg(bgBox) }
                 readonly property real aLen: win.bgCount > 0 ? (win.vert ? bgIco.implicitHeight : bgIco.implicitWidth) : 0
                 implicitWidth: win.vert ? notch.bh : aLen
                 implicitHeight: win.vert ? aLen : notch.bh
@@ -1223,6 +1262,7 @@ PanelWindow {
         Component { id: cLogo
             Item {
                 id: logoBox
+                function edgeTap() { win.logoClicked() }
                 readonly property int lg: win.rail ? win.rm.logo : win.icoH       // the arch logo does not grow with the other rail icons
                 // a split rail: the box is as wide as the logo, so the space to the pill's end and to the next widget is the same everywhere
                 implicitWidth: win.vert ? notch.bh : lg + (win.splitRail ? 4 : (win.rail ? 14 : 8))
@@ -1258,6 +1298,7 @@ PanelWindow {
         Component { id: cPower
             Item {
                 id: pwrBox
+                function edgeTap() { win.powerClicked() }
                 readonly property color tone: win.ac
                 // a split rail: the box is only as wide as the symbol (centred by what is drawn), like the battery and the Wi-Fi icon next to
                 // it, so the gaps between them are all the same (it used to keep 14 px of slack, which put it too far from the battery)

@@ -1,6 +1,7 @@
 import QtQuick
 import Qt.labs.folderlistmodel
 import Quickshell
+import Quickshell.Widgets
 
 // An image browser that lives INSIDE the island, so it can open on top of the SUPER+TAB tree.
 // (A normal file-chooser window cannot do that: the tree is an overlay layer, a zenity / kdialog window is an ordinary
@@ -24,6 +25,7 @@ Item {
     readonly property string home: Quickshell.env("HOME")
 
     opacity: open ? 1 : 0
+    layer.enabled: opacity > 0.01 && opacity < 0.99      // fades as one, not piece by piece
     visible: opacity > 0.01
     focus: open
     Behavior on opacity { NumberAnimation { duration: root.pal ? root.pal.dMed : 300; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
@@ -91,7 +93,7 @@ Item {
         radius: root.pal ? root.pal.rXl : 28
         color: Qt.alpha(root.pal ? root.pal.bg : "black", root.pal ? root.pal.glassSolid : 0.95)
         border.width: root.pal && root.pal.zen ? 0 : 1
-        border.color: root.pal ? root.pal.line : "#22ffffff"
+        border.color: root.pal ? root.pal.line : "transparent"
         scale: root.open ? 1 : 0.97
         Behavior on scale { NumberAnimation { duration: root.pal ? root.pal.dSlow : 520; easing.type: Easing.BezierSpline; easing.bezierCurve: root.pal ? root.pal.curve : [0.22, 1, 0.36, 1, 1, 1] } }
 
@@ -176,7 +178,7 @@ Item {
             cellWidth: Math.floor(width / Math.max(3, Math.floor(width / 150)))
             cellHeight: 138
             model: fm
-            boundsBehavior: Flickable.StopAtBounds
+            RubberBand { pal: root.pal }
 
             delegate: Item {
                 id: cell
@@ -187,6 +189,7 @@ Item {
                 height: grid.cellHeight
 
                 Rectangle {
+                    id: cellBg
                     anchors.fill: parent
                     anchors.margins: 6
                     radius: root.pal.rMd
@@ -196,15 +199,16 @@ Item {
                     Behavior on color { ColorAnimation { duration: 120; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
 
                     // picture thumbnail (decoded small, so a big folder stays light)
-                    Rectangle {
+                    ClippingRectangle {
                         id: thumb
                         visible: !cell.fileIsDir
                         x: 8; y: 8
                         width: parent.width - 16; height: parent.height - 38
-                        radius: root.pal.rSm
+                        radius: cellBg.radius - 8
                         color: root.pal.surface
-                        clip: true
+                        Skeleton { pal: root.pal; anchors.fill: parent; loading: thumbImg.status === Image.Loading }
                         Image {
+                            id: thumbImg
                             anchors.fill: parent
                             source: cell.fileIsDir ? "" : root.urlOf(cell.filePath)
                             sourceSize: Qt.size(220, 220)
@@ -238,7 +242,7 @@ Item {
                         text: cell.fileName
                         color: cell.fileIsDir ? root.pal.text : root.pal.muted
                         font.family: root.pal.uiFont
-                        font.pixelSize: 11
+                        font.pixelSize: 12
                     }
                     MouseArea {
                         id: cellMa
@@ -271,7 +275,7 @@ Item {
             text: "click a picture to use it   ·   click a folder to open it   ·   Backspace = up   ·   Esc = cancel"
             color: root.pal.muted
             fontFamily: root.pal.uiFont
-            pixelSize: 11
+            pixelSize: 12
         }
     }
 }

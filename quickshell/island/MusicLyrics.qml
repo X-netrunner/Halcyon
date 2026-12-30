@@ -120,13 +120,20 @@ Item {
     }
 
     // nothing to light: say why, softly
+    SkeletonRows {
+        pal: root.pal
+        anchors.centerIn: parent
+        width: parent.width * 0.6
+        rowHeight: 14; rowRadius: 7; spacing: 14; count: 5
+        loading: root.note === "Reading the lyrics ..." && root.lines.length === 0
+    }
     Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
         visible: !root.synced
         anchors.centerIn: parent
         width: parent.width
         horizontalAlignment: Text.AlignHCenter
         wrapMode: Text.WordWrap
-        text: root.note
+        text: root.note === "Reading the lyrics ..." ? "" : root.note
         color: root.pal.muted
         opacity: 0.8
         font.family: root.pal.uiFont

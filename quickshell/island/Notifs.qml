@@ -165,15 +165,33 @@ Scope {
         toasts = without(toasts, n)
         retire(n)
     }
+    property Pending clearing: Pending {}
+    function dismissMany(items) {
+        clearing.flush()
+        var gone = function (n) { return items.indexOf(n) < 0 }
+        var was = history.filter(function (n) { return items.indexOf(n) >= 0 })
+        history = history.filter(gone); toasts = toasts.filter(gone)
+        clearing.ask("group", "Group cleared",
+            function () { for (var i = 0; i < items.length; i++) if (items[i]) dismiss(items[i]) },
+            function () { history = was.concat(history) })
+    }
     function clearAll() {
+        clearing.flush()
         var all = history.slice()
+        var was = { history: history, arrived: arrived, unread: unread }
+        if (!all.length && !toasts.length) return
         for (var i = 0; i < toasts.length; i++)
             if (all.indexOf(toasts[i]) < 0) all.push(toasts[i])
         history = []
         toasts = []
         arrived = ({})
         unread = 0                         // "clear all" from the keyboard while the centre was shut left the unread bar lit for nothing
-        for (var j = 0; j < all.length; j++) all[j].dismiss()
+        clearing.ask("notifs", "Notifications cleared",
+            function () { for (var j = 0; j < all.length; j++) if (all[j]) all[j].dismiss() },
+            function () {
+                history = history.concat(all.filter(function (n) { return n && history.indexOf(n) < 0 }))
+                arrived = Object.assign({}, was.arrived, arrived); unread += was.unread
+            })
     }
     // hover mode: touching the edge opens it, leaving closes it after a short grace period.
     // click mode: click the edge strip to open it, click it again (or Esc / the keybind) to close it.
@@ -422,6 +440,17 @@ Scope {
             width: root.cardW
             height: col.height
 
+            // several popups pile up behind the newest, their edges peeking out; pointing at the pile spreads it
+            HoverHandler { id: pileHov }
+            readonly property int tucked: {
+                if (pileHov.hovered) return 0
+                var n = 0, p = root.toastPlan
+                for (var i = 0; i < root.toasts.length; i++) {
+                    var t = root.toasts[i]
+                    if (t.id !== p.last && !root.isCrit(t) && !(p.byId[t.id] && p.byId[t.id].folded)) n++
+                }
+                return n
+            }
             // the border pulled out like a rubber band with the popups' weight on it (Rubber.js, as under the bar's status icons)
             Shape {
                 anchors.fill: parent
@@ -448,6 +477,7 @@ Scope {
                 width: parent.width
                 spacing: 0
 
+                PeekLayers { pal: root.pal; visible: root.atB; above: true; count: stack.tucked }
                 Repeater {
                     model: ScriptModel { values: root.toasts }
                     delegate: NotifCard {
@@ -456,7 +486,8 @@ Scope {
                         fromBottom: root.atB
                         notif: modelData
                         arrivedAt: root.arrived[modelData.id] || 0
-                        folded: grp.folded
+                        folded: grp.folded || (!pileHov.hovered && modelData.id !== root.toastPlan.last && !root.isCrit(modelData))
+                        held: pileHov.hovered
                         more: grp.more
                         groupOpen: grp.open
                         onGroupToggled: root.toggleGroup(modelData.appName)
@@ -475,6 +506,7 @@ Scope {
                         onHideAll: root.hideToasts()
                     }
                 }
+                PeekLayers { pal: root.pal; visible: !root.atB; count: stack.tucked }
             }
         }
 
@@ -531,6 +563,8 @@ Scope {
             onAirplaneRequested: root.airplaneRequested()
             onClearRequested: root.clearAll()
             onDismissRequested: n => root.dismiss(n)
+            onDismissGroupRequested: items => root.dismissMany(items)
+            pending: root.clearing
         }
     }
 }

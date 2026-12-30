@@ -21,11 +21,12 @@ Item {
     property bool quiet: true
     property bool enabledBtn: true
     property int size: 38
+    property bool busy: false
     signal clicked()
 
     implicitWidth: label !== "" ? row.implicitWidth + 26 : size
     implicitHeight: size
-    opacity: enabledBtn ? 1 : 0.32
+    opacity: enabledBtn || busy ? 1 : 0.32
 
     Rectangle {
         anchors.fill: parent
@@ -38,13 +39,14 @@ Item {
         Behavior on scale { NumberAnimation { duration: b.pal.dFast; easing.type: Easing.BezierSpline; easing.bezierCurve: b.pal.curve } }
     }
 
+    BusySweep { pal: b.pal; active: b.busy; outerRadius: b.height / 2 }
     Row {
         id: row
         anchors.centerIn: parent
         spacing: 8
-        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
+        GlyphFade { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
             anchors.verticalCenter: parent.verticalCenter
-            text: String.fromCodePoint(b.glyph)
+            glyph: String.fromCodePoint(b.glyph)
             color: b.primary ? b.pal.primaryText : b.danger ? b.pal.bad : b.active ? b.pal.accent : (ma.containsMouse ? b.pal.text : (b.quiet ? b.pal.muted : b.pal.text))
             font.family: b.pal.font
             font.pixelSize: Math.round(b.size * 0.45)
@@ -63,6 +65,7 @@ Item {
     MouseArea {
         id: ma
         anchors.fill: parent
+        anchors.margins: -2          // Fitts: a slightly bigger target than the circle
         hoverEnabled: true
         enabled: b.enabledBtn
         cursorShape: Qt.PointingHandCursor

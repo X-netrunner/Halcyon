@@ -26,7 +26,7 @@ ColumnLayout {
         text: "Wallpaper, stars and where the boxes open."
         color: db.pal.muted
         font.family: db.pal.uiFont
-        font.pixelSize: 10
+        font.pixelSize: 12
         lineHeight: 1.3
         wrapMode: Text.WordWrap
     }

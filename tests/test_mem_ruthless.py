@@ -67,8 +67,9 @@ ok("notes: 2 minutes with the old switch off", notes.keep_alive() == "2m")
 
 # ---- the shell and Settings know the option
 shell = open(os.path.join(Q, "shell.qml"), encoding="utf-8").read()
-sett = open(os.path.join(Q, "Settings.qml"), encoding="utf-8").read()
-ok("shell.qml has the memRuthless default (off)", re.search(r"memRuthless:\s*false", shell) is not None)
+defaults = open(os.path.join(Q, "OptDefaults.js"), encoding="utf-8").read()     # opt's defaults
+sett = open(os.path.join(Q, "SettingsRows.js"), encoding="utf-8").read()        # the Settings rows
+ok("memRuthless defaults to off", re.search(r"memRuthless:\s*false", defaults) is not None)
 ok("Settings has the toggle", 'key: "opt:memRuthless"' in sett and "def: false" in sett.split('key: "opt:memRuthless"')[1][:40])
 
 # ---- the Security center
@@ -82,7 +83,7 @@ ok("firewall page has the sub-pages", all(('{ k: "%s"' % k) in sc for k in ("liv
 ok("firewall and antivirus are greyed, not hidden", "disabled: noFw" in sc and "disabled: noAv" in sc and "if (hasFw || !detected) a.push" not in sc)
 ok("a missing module's page can not be opened", "function tabOff(t)" in sc and "if (tabOff(t)) return" in sc)
 nav = open(os.path.join(Q, "CalmNav.qml"), encoding="utf-8").read()
-ok("CalmNav greys and ignores a disabled item", "readonly property bool off: !!modelData.disabled" in nav and "if (!seg.off) nav.picked" in nav)
+ok("CalmNav greys and ignores a disabled item", "readonly property bool off: !!modelData.disabled" in nav and re.search(r"if \(!seg\.off\) \{[^}]*nav\.picked", nav) is not None)
 ok("FwCenter.qml is gone", not os.path.exists(os.path.join(Q, "FwCenter.qml")))
 ok("nothing references the old window", "fwCenter" not in shell and "FwCenter" not in shell)
 ok("the firewall command opens the Security center", 'securityCenter.toggleTo("firewall")' in shell)

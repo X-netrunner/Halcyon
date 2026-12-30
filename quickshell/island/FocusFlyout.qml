@@ -53,9 +53,13 @@ Item {
         joinH: root.attached ? (root.toLeft ? "r" : "l") : ""
         joinV: root.attached ? root.joinV : ""
         opacity: root.attached ? 1 : root.prog
-        transform: Translate {
+        // no growth while joined to the frame: it would open a seam
+        transform: [
+            Translate {
             x: (root.toLeft ? 1 : -1) * (1 - root.prog) * (root.attached ? root.cardW + 4 : 16)
-        }
+        },
+            GrowFrom { pal: root.pal; shown: root.shown || root.attached; ox: root.toLeft ? card.width : 0; oy: root.atBottom ? card.height : 0 }
+        ]
 
         MouseArea { anchors.fill: parent }       // swallow clicks
         HoverHandler { id: hov }

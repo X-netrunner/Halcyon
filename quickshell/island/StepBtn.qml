@@ -16,7 +16,7 @@ Rectangle {
         text: b.up ? "\u25B2" : "\u25BC"
         color: ma.containsMouse ? b.pal.accent : b.pal.muted
         font.family: b.pal.uiFont
-        font.pixelSize: 9
+        font.pixelSize: 12
     }
     MouseArea {
         id: ma

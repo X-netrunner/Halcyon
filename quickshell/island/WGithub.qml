@@ -124,6 +124,11 @@ WBase {
     }
 
     // ---- nothing to show yet
+    Loader {
+        y: root.hdrH + root.sec + root.sz(20)
+        active: !!root.pal && root.gh === null && root.user !== "" && root.err === ""
+        sourceComponent: SkeletonRows { pal: root.pal; width: root.contentW; rowHeight: root.sz(12); rowRadius: root.sz(6) }
+    }
     WLbl {
         visible: root.gh === null
         y: root.hdrH + root.sec
@@ -208,7 +213,7 @@ WBase {
                 WLbl {
                     b: root
                     y: sTotal.implicitHeight; width: parent.width; elide: Text.ElideRight
-                    text: "contributions in the last year"; color: root.dim; font.pixelSize: root.fz(9)
+                    text: "contributions in the last year"; color: root.dim; font.pixelSize: root.fz(12)
                 }
                 WGhRows {
                     b: root; rows: root.stats.slice(0, 4); rowH: root.rowH

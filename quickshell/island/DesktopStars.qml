@@ -1,4 +1,5 @@
 import QtQuick
+import "Greys.js" as Greys
 
 // Moving stars for the desktop (Settings > Appearance > Desktop builder). Lives inside Wallpaper.qml, ABOVE the picture, so it
 // works on a wallpaper, on a blurred one and on the plain background you get with the wallpaper switched off.
@@ -94,8 +95,8 @@ Item {
                 y: py * sky.height
                 opacity: Math.min(1, Math.min(px, 1 - px) * sky.width / 36) * Math.min(1, Math.min(py, 1 - py) * sky.height / 36)
                          * s.base * (root.twinkle ? (0.35 + 0.65 * tw) : 1)
-                readonly property color tint: root.tone === "white" ? "#ffffff" : root.tone === "accent" ? sky.cA
-                                              : (s.colorType === 0 ? sky.cA : (s.colorType === 1 ? sky.cB : "#ffffff"))
+                readonly property color tint: root.tone === "white" ? Greys.white : root.tone === "accent" ? sky.cA
+                                              : (s.colorType === 0 ? sky.cA : (s.colorType === 1 ? sky.cB : Greys.white))
                 Rectangle { width: st.s.size; height: width; x: -width / 2; y: -width / 2; color: st.tint }
                 Rectangle { visible: st.s.isCross; width: st.s.size * 4.5; height: 1; x: -width / 2; y: -0.5; color: st.tint; opacity: 0.45 }
                 Rectangle { visible: st.s.isCross; width: 1; height: st.s.size * 4.5; x: -0.5; y: -height / 2; color: st.tint; opacity: 0.45 }
@@ -123,7 +124,7 @@ Item {
                 GradientStop { position: 1.0; color: Qt.alpha(root.pal ? root.pal.accent2 : "#81a1c1", 0.95) }
             }
         }
-        Rectangle { width: 3 * root.previewScale + 1; height: width; radius: width / 2; x: -width / 2; y: -width / 2; color: "#ffffff" }
+        Rectangle { width: 3 * root.previewScale + 1; height: width; radius: width / 2; x: -width / 2; y: -width / 2; color: Greys.white }
         NumberAnimation on prog { id: shotAnim; running: false; from: 0; to: 1; duration: 950; easing.type: Easing.InOutSine }
     }
     Timer {

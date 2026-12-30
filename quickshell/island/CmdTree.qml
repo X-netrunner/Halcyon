@@ -211,7 +211,7 @@ Scope {
                         contentWidth: width
                         contentHeight: tree.height + 12
                         clip: true
-                        boundsBehavior: Flickable.StopAtBounds
+                        RubberBand { pal: root.pal }
 
                         Item {
                             id: tree
@@ -425,7 +425,7 @@ Scope {
                                                                     text: "sudo"
                                                                     color: root.pal.warn
                                                                     font.family: root.pal.mono
-                                                                    font.pixelSize: 10
+                                                                    font.pixelSize: 12
                                                                 }
                                                             }
                                                             MouseArea {

@@ -27,6 +27,6 @@ Rectangle {
         anchors { right: parent.right; bottom: parent.bottom; rightMargin: -3; bottomMargin: -3 }
         color: tile.dotColor
         border.width: 2
-        border.color: tile.pal ? tile.pal.bg : "#000000"
+        border.color: tile.pal ? tile.pal.bg : "transparent"
     }
 }

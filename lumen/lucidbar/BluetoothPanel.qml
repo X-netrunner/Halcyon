@@ -285,7 +285,7 @@ Item {
                 text: I18n.tr("Turn it on to see nearby devices")
                 color: Theme.outlineStrong
                 font.family: Theme.fontFamily
-                font.pixelSize: Theme.fs(10)
+                font.pixelSize: Theme.fs(12)
                 font.variableAxes: Theme.axes(Theme.fs(10), 420, 0)
             }
 
@@ -401,7 +401,7 @@ Item {
                     text: I18n.tr("Tap “Search for devices” to scan")
                     color: Theme.outlineStrong
                     font.family: Theme.fontFamily
-                    font.pixelSize: Theme.fs(10)
+                    font.pixelSize: Theme.fs(12)
                     font.variableAxes: Theme.axes(Theme.fs(10), 420, 0)
                 }
 
@@ -586,7 +586,7 @@ Item {
                             }
                             color: devItem.isConnected ? Theme.accent : Theme.subtext
                             font.family: Theme.fontFamily
-                            font.pixelSize: Theme.fs(10)
+                            font.pixelSize: Theme.fs(12)
                             font.variableAxes: Theme.axes(Theme.fs(10), 420, 0)
                         }
 
@@ -769,7 +769,7 @@ Item {
                             color: Theme.text
                             font.family: Theme.fontFamily
                             font.bold: true
-                            font.pixelSize: Theme.fs(11)
+                            font.pixelSize: Theme.fs(12)
                             font.variableAxes: Theme.axes(Theme.fs(11), 640, 0)
                         }
 
@@ -811,7 +811,7 @@ Item {
                     text: I18n.tr("Cancel pairing")
                     color: Theme.subtext
                     font.family: Theme.fontFamily
-                    font.pixelSize: Theme.fs(11)
+                    font.pixelSize: Theme.fs(12)
                     font.variableAxes: Theme.axes(Theme.fs(11), 420, 0)
                     font.underline: cancelPairArea.containsMouse
 
@@ -832,7 +832,7 @@ Item {
                     text: devItem.group === "nearby" ? I18n.tr("Pairing failed. Please try again.") : I18n.tr("Failed to connect. The device may be out of range.")
                     color: Theme.error
                     font.family: Theme.fontFamily
-                    font.pixelSize: Theme.fs(10)
+                    font.pixelSize: Theme.fs(12)
                     font.variableAxes: Theme.axes(Theme.fs(10), 420, 0)
                     wrapMode: Text.WordWrap
                 }
@@ -876,7 +876,7 @@ Item {
                             color: Theme.subtext
                             font.family: Theme.fontFamily
                             font.bold: true
-                            font.pixelSize: Theme.fs(11)
+                            font.pixelSize: Theme.fs(12)
                             font.variableAxes: Theme.axes(Theme.fs(11), 640, 0)
                             anchors.verticalCenter: parent.verticalCenter
 
@@ -925,7 +925,7 @@ Item {
                             color: Theme.subtext
                             font.family: Theme.fontFamily
                             font.bold: true
-                            font.pixelSize: Theme.fs(11)
+                            font.pixelSize: Theme.fs(12)
                             font.variableAxes: Theme.axes(Theme.fs(11), 640, 0)
                             anchors.verticalCenter: parent.verticalCenter
 
@@ -973,7 +973,7 @@ Item {
                             color: Theme.subtext
                             font.family: Theme.fontFamily
                             font.bold: true
-                            font.pixelSize: Theme.fs(11)
+                            font.pixelSize: Theme.fs(12)
                             font.variableAxes: Theme.axes(Theme.fs(11), 640, 0)
                             anchors.verticalCenter: parent.verticalCenter
 
@@ -1000,7 +1000,7 @@ Item {
                         text: I18n.tr("Send files")
                         color: Theme.subtext
                         font.family: Theme.fontFamily
-                        font.pixelSize: Theme.fs(11)
+                        font.pixelSize: Theme.fs(12)
                         font.variableAxes: Theme.axes(Theme.fs(11), 420, 0)
                         font.underline: sendArea.containsMouse
 
@@ -1024,7 +1024,7 @@ Item {
                         text: I18n.tr("Rename")
                         color: Theme.subtext
                         font.family: Theme.fontFamily
-                        font.pixelSize: Theme.fs(11)
+                        font.pixelSize: Theme.fs(12)
                         font.variableAxes: Theme.axes(Theme.fs(11), 420, 0)
                         font.underline: renameArea.containsMouse
 

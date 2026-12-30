@@ -46,7 +46,7 @@ ColumnLayout {
     RowLayout {
         Layout.fillWidth: true
         visible: row.m.type !== "custom"
-        spacing: 20
+        spacing: 16
 
         ColumnLayout {
             Layout.fillWidth: true
@@ -65,6 +65,7 @@ ColumnLayout {
                     font.weight: Font.Medium
                     font.letterSpacing: row.st.pal.calm ? 0.2 : (row.isDivider ? 1.6 : 0)
                     wrapMode: Text.WordWrap
+                    MouseArea { anchors.fill: parent; enabled: row.m.type === "toggle"; visible: enabled; cursorShape: Qt.PointingHandCursor; onClicked: row.flipIt() }      // the name flips it too
                 }
                 // the small "i" / "?" that opens a long explanation
                 Rectangle {
@@ -78,7 +79,7 @@ ColumnLayout {
                         anchors.centerIn: parent
                         text: row.infoInline ? "?" : "i"
                         color: row.descOpen ? row.st.pal.accent : row.st.pal.muted
-                        font.family: row.st.pal.uiFont; font.pixelSize: 11; font.weight: Font.Medium
+                        font.family: row.st.pal.uiFont; font.pixelSize: 12; font.weight: Font.Medium
                     }
                     MouseArea {
                         id: infoMa
@@ -160,7 +161,7 @@ ColumnLayout {
     Flow {
         Layout.fillWidth: true
         visible: row.wideChoice
-        spacing: 10
+        spacing: 8
         Repeater {
             model: row.wideChoice ? row.m.opts : []
             delegate: Chip {
@@ -191,7 +192,7 @@ ColumnLayout {
     Flow {
         Layout.fillWidth: true
         visible: row.m.type === "acts"
-        spacing: 10
+        spacing: 8
         Repeater {
             model: row.m.type === "acts" ? row.m.btns : []
             delegate: ActionChip {

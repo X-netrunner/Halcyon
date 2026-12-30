@@ -32,7 +32,7 @@ Rectangle {
             Layout.fillWidth: true
             implicitHeight: 3
             clip: true
-            Rectangle { anchors.fill: parent; radius: 1.5; color: Qt.alpha(vc.pal.text, 0.08) }
+            Rectangle { anchors.fill: parent; radius: 1.5; color: vc.pal.fillHover }
             Rectangle {
                 id: runKnob
                 width: runBar.width * 0.28
@@ -64,7 +64,7 @@ Rectangle {
             maximumLineCount: 7
             wrapMode: Text.NoWrap
         }
-        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
+        Text { font.features: ({ "zero": 1 }); font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
             visible: !card.mine && card.res !== null
             Layout.fillWidth: true
             wrapMode: Text.WordWrap
@@ -74,7 +74,7 @@ Rectangle {
             font.family: vc.pal.uiFont
             font.pixelSize: vc.pal.tBody - 1
         }
-        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
+        Text { font.features: ({ "zero": 1 }); font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
             visible: !card.mine && card.res !== null && !!card.res.restored
             Layout.fillWidth: true
             wrapMode: Text.WordWrap

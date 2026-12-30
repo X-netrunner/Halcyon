@@ -15,6 +15,7 @@ Item {
     signal chosen(int i)
     signal hovered(int i)
     signal dismissed()
+    signal held(int i)                      // a confirm row held with the mouse
 
     readonly property int rowH: 32
     readonly property int menuW: 208
@@ -35,6 +36,7 @@ Item {
 
     Glass {
         id: card
+        transform: GrowFrom { pal: m.pal; shown: card.visible; ox: m.anchorRect ? m.anchorRect.x + m.anchorRect.w / 2 - card.x : card.width / 2; oy: m.above ? card.height : 0 }
         pal: m.pal
         shadow: false
         jellyOn: false
@@ -87,11 +89,14 @@ Item {
                         text: row.modelData.label === "Less" ? "\u25B4" : "\u25BE"
                         color: m.pal.muted
                     }
-                    MouseArea {
+                    HoldArea {
                         anchors.fill: parent
-                        hoverEnabled: true
+                        cursorShape: Qt.ArrowCursor
+                        hold: row.modelData.confirm === true
+                        barColor: m.pal.bad
                         onPositionChanged: if (m.sel !== row.index) m.hovered(row.index)
-                        onClicked: m.chosen(row.index)
+                        onTapped: m.chosen(row.index)
+                        onConfirmed: m.held(row.index)
                     }
                 }
             }

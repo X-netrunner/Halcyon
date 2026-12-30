@@ -90,6 +90,14 @@ WBase {
                 border.width: root.bare ? 0 : (root.outlined ? 1.5 : 1)
                 border.color: lit ? Qt.alpha(root.accent, 0.8) : Qt.alpha(root.fg, root.outlined ? 0.38 : 0.10)
                 scale: bm.pressed ? 0.95 : 1
+                // the lit ones are switches: they squash like Toggle, wider and flatter while held
+                transform: Scale {
+                    origin.x: btn.width / 2; origin.y: btn.height / 2
+                    xScale: bm.pressed && !root.isShort ? 1.06 : 1
+                    yScale: bm.pressed && !root.isShort ? 0.94 : 1
+                    Behavior on xScale { NumberAnimation { duration: 90 } }
+                    Behavior on yScale { NumberAnimation { duration: 90 } }
+                }
                 Behavior on color { ColorAnimation { duration: 140; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
                 Behavior on scale { NumberAnimation { duration: 120; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
 

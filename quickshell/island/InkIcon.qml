@@ -20,8 +20,8 @@ Item {
         font.family: ic.fontFamily
         font.pixelSize: ic.px
     }
-    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
-        text: ic.glyph
+    GlyphFade { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
+        glyph: ic.glyph
         color: ic.color
         font.family: ic.fontFamily
         font.pixelSize: ic.px

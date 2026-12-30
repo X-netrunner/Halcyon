@@ -25,9 +25,9 @@ Rectangle {
         id: pbRow
         anchors.centerIn: parent
         spacing: 6
-        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
+        GlyphFade { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
             anchors.verticalCenter: parent.verticalCenter
-            text: String.fromCodePoint(pb.glyph)
+            glyph: String.fromCodePoint(pb.glyph)
             color: pb.active ? pb.pal.accent : (pbMa.containsMouse ? pb.pal.text : pb.pal.muted)
             font.family: pb.pal.font
             font.pixelSize: 20

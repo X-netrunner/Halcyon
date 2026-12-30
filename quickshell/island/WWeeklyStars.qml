@@ -52,8 +52,8 @@ WBase {
             spacing: root.sz(6)
             Row {
                 width: parent.width
-                WLbl { b: root; text: "My week in stars"; color: root.accent; font.pixelSize: root.fz(11); font.letterSpacing: 0; font.weight: Font.Medium; width: parent.width - rg.implicitWidth }
-                WLbl { id: rg; b: root; color: root.dim; font.pixelSize: root.fz(11); text: root.sky ? root.sky.range : "" }
+                WLbl { b: root; text: "My week in stars"; color: root.accent; font.pixelSize: root.fz(12); font.letterSpacing: 0; font.weight: Font.Medium; width: parent.width - rg.implicitWidth }
+                WLbl { id: rg; b: root; color: root.dim; font.pixelSize: root.fz(12); text: root.sky ? root.sky.range : "" }
             }
             Canvas {
                 id: sc
@@ -116,14 +116,14 @@ WBase {
                     delegate: WLbl {
                         required property string modelData
                         required property int index
-                        b: root; text: modelData; color: root.dim; font.pixelSize: root.fz(10)
+                        b: root; text: modelData; color: root.dim; font.pixelSize: root.fz(12)
                         x: parent.width * (0.07 + 0.86 * (index + 0.5) / 7) - width / 2
                     }
                 }
             }
             WLbl {
                 visible: root.showSummary
-                b: root; width: parent.width; wrapMode: Text.WordWrap; color: root.dim; font.pixelSize: root.fz(11)
+                b: root; width: parent.width; wrapMode: Text.WordWrap; color: root.dim; font.pixelSize: root.fz(12)
                 text: root.sky ? root.sky.summary : (root.err !== "" ? root.err : "Reading your week…")
             }
         }
@@ -134,7 +134,7 @@ WBase {
         id: countC
         Column {
             spacing: root.sz(8)
-            WLbl { b: root; text: "My week in stars"; color: root.accent; font.pixelSize: root.fz(11); font.letterSpacing: 0; font.weight: Font.Medium }
+            WLbl { b: root; text: "My week in stars"; color: root.accent; font.pixelSize: root.fz(12); font.letterSpacing: 0; font.weight: Font.Medium }
             Row {
                 spacing: root.sz(10)
                 WIco { b: root; text: root.glyph(0xF04CE); color: root.accent; font.pixelSize: root.fz(34); anchors.verticalCenter: parent.verticalCenter }
@@ -153,11 +153,11 @@ WBase {
                         required property var modelData
                         spacing: 0
                         WLbl { b: root; text: modelData.n; font.pixelSize: root.fz(15); font.weight: Font.Medium }
-                        WLbl { b: root; text: modelData.l; color: root.dim; font.pixelSize: root.fz(10); font.letterSpacing: 0 }
+                        WLbl { b: root; text: modelData.l; color: root.dim; font.pixelSize: root.fz(12); font.letterSpacing: 0 }
                     }
                 }
             }
-            WLbl { visible: root.err !== "" && root.sky === null; b: root; text: root.err; color: root.dim; font.pixelSize: root.fz(11) }
+            WLbl { visible: root.err !== "" && root.sky === null; b: root; text: root.err; color: root.dim; font.pixelSize: root.fz(12) }
         }
     }
 }

@@ -76,7 +76,7 @@ ColumnLayout {
         contentWidth: thumbRow.width
         contentHeight: height
         clip: true
-        boundsBehavior: Flickable.StopAtBounds
+        RubberBand { pal: root.pal }
         flickableDirection: Flickable.HorizontalFlick
         Row {
             id: thumbRow
@@ -104,7 +104,7 @@ ColumnLayout {
                         visible: th.now
                         anchors { right: parent.right; top: parent.top; margins: 6 }
                         width: 18; height: 18; radius: 9; color: root.pal.accent
-                        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; anchors.centerIn: parent; text: "✓"; color: root.pal.bg; font.pixelSize: 11; font.weight: Font.DemiBold }
+                        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; anchors.centerIn: parent; text: "✓"; color: root.pal.bg; font.pixelSize: 12; font.weight: Font.DemiBold }
                     }
                     MouseArea { id: thMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.pickWallpaper(th.modelData.path) }
                 }
@@ -115,12 +115,12 @@ ColumnLayout {
         Layout.fillWidth: true
         visible: !wpCol.onlineOnly
         text: root.wp.files && root.wp.files.length > 0 ? "Click one to use it. Drop more images into the folder (or Add wallpapers) and they show up here." : "No images in that folder yet. Use Add wallpapers, or open the folder and drop .jpg / .png / .webp files in."
-        color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: 10; wrapMode: Text.WordWrap
+        color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: 12; wrapMode: Text.WordWrap
     }
     Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
         Layout.fillWidth: true
         visible: wpCol.onlineOnly
         text: "Online: Next wallpaper fetches a new " + (root.opt.wpCat || "nature") + " picture. The next one is downloaded in the background, so it is instant. Keep this one saves the current picture into your folder. Switch Source to Local or Mixed to use your own folder again."
-        color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: 10; wrapMode: Text.WordWrap
+        color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: 12; wrapMode: Text.WordWrap
     }
 }

@@ -33,7 +33,7 @@ Item {
             width: clk.width + (ap.visible ? ap.width + 10 : 0); height: clk.height
             Text { renderType: Text.QtRendering; font.hintingPreference: Font.PreferNoHinting; 
                 id: clk
-                text: host.timeText
+                font.features: ({ "zero": 1 }); text: host.timeText
                 color: lay.pal.text
                 font.family: lay.pal.serifFont; font.italic: true; font.pixelSize: lay.clockPx
                 lineHeight: 0.86

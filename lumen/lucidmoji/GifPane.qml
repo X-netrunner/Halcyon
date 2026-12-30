@@ -578,7 +578,7 @@ Item {
             text: pane.errorText !== "" ? pane.errorText : (pane.mode === "results" ? pane.entries.length + "" : "")
             color: pane.errorText !== "" ? Theme.error : Theme.subtextDim
             font.family: Theme.fontFamily
-            font.pixelSize: Theme.fs(10)
+            font.pixelSize: Theme.fs(12)
             font.variableAxes: Theme.axes(Theme.fs(10), 640, 0)
             font.bold: true
         }
@@ -863,7 +863,7 @@ Item {
             text: I18n.tr("developers.giphy.com → config.json as \"giphyKey\"")
             color: Theme.subtextDim
             font.family: Theme.fontFamily
-            font.pixelSize: Theme.fs(10)
+            font.pixelSize: Theme.fs(12)
             font.variableAxes: Theme.axes(Theme.fs(10), 420, 0)
         }
 
@@ -920,7 +920,7 @@ Item {
             text: I18n.tr("Get one at developers.giphy.com (email only, no card),\nthen put it in lucidmoji/config.json as \"giphyKey\"")
             color: Theme.subtextDim
             font.family: Theme.fontFamily
-            font.pixelSize: Theme.fs(10)
+            font.pixelSize: Theme.fs(12)
             font.variableAxes: Theme.axes(Theme.fs(10), 420, 0)
         }
 

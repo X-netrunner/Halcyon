@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Layouts
 import "NotifLayout.js" as NL
+import "Greys.js" as Greys
 
 // The notification box builder window (Settings > Panels & notifications > Notification box builder > "Open ..."). A dimmed overlay
 // with one card on it.
@@ -67,6 +68,7 @@ Item {
 
     // ---------------------------------------------------------------- the window
     opacity: open ? 1 : 0
+    layer.enabled: opacity > 0.01 && opacity < 0.99      // fades as one, not piece by piece
     visible: opacity > 0.01
     focus: open
     Behavior on opacity { NumberAnimation { duration: root.pal.dMed; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
@@ -181,7 +183,7 @@ Item {
                             asynchronous: true
                             cache: false
                         }
-                        Rectangle { anchors.fill: parent; color: "#000000"; opacity: 0.25 }
+                        Rectangle { anchors.fill: parent; color: Greys.black; opacity: 0.25 }
                     }
                     Rectangle {
                         anchors.fill: parent
@@ -221,6 +223,7 @@ Item {
                             onDndRequested: on => root.sampleDnd = on
                             onClearRequested: { var m = {}; for (var i = 0; i < root.sampleAll.length; i++) m[root.sampleAll[i].id] = true; root.removed = m }
                             onDismissRequested: n => { var m = Object.assign({}, root.removed); m[n.id] = true; root.removed = m }
+                            onDismissGroupRequested: items => { var m = Object.assign({}, root.removed); for (var i = 0; i < items.length; i++) m[items[i].id] = true; root.removed = m }
                         }
                     }
                 }
@@ -258,7 +261,7 @@ Item {
         ColumnLayout {
             visible: root.sec === "look"
             Layout.fillWidth: true
-            spacing: 10
+            spacing: 8
             Flow {
                 Layout.fillWidth: true
                 spacing: 8
@@ -317,7 +320,7 @@ Item {
         ColumnLayout {
             visible: root.sec === "stars"
             Layout.fillWidth: true
-            spacing: 10
+            spacing: 8
             Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                 visible: !root.stars
                 Layout.fillWidth: true
@@ -339,7 +342,7 @@ Item {
         ColumnLayout {
             visible: root.sec === "spacing"
             Layout.fillWidth: true
-            spacing: 10
+            spacing: 8
             NbSlider { Layout.fillWidth: true; pal: root.pal; label: "Padding"; from: 8; to: 36; value: root.cur.pad; onPicked: v => root.edited(NL.edit(root.cur, "pad", v)) }
             NbSlider { Layout.fillWidth: true; pal: root.pal; label: "Between parts"; from: 4; to: 28; value: root.cur.gap; onPicked: v => root.edited(NL.edit(root.cur, "gap", v)) }
             NbSlider { Layout.fillWidth: true; pal: root.pal; label: "Between notifications"; from: 2; to: 24; value: root.cur.rowGap; onPicked: v => root.edited(NL.edit(root.cur, "rowGap", v)) }

@@ -26,6 +26,8 @@ Item {
         anchors.top: parent.top
         spacing: 12
 
+        UndoBar { Layout.fillWidth: true; pal: root.pal; pending: root.notifs ? root.notifs.clearing : null }
+
         NotifHeader {
             Layout.fillWidth: true
             pal: root.pal
@@ -59,6 +61,7 @@ Item {
                     look: root.notifs ? root.notifs.look : "grouped"
                     now: root.now
                     onDismissRequested: n => root.notifs.dismiss(n)
+                    onDismissGroupRequested: items => root.notifs.dismissMany(items)
                 }
             }
         }

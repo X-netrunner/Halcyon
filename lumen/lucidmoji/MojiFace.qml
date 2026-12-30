@@ -884,7 +884,7 @@ Item {
                         text: face.current && face.current.k !== "" ? face.current.k : I18n.tr("Right-click to favourite · Esc to close")
                         color: Theme.subtextDim
                         font.family: Theme.fontFamily
-                        font.pixelSize: Theme.fs(10)
+                        font.pixelSize: Theme.fs(12)
                         font.variableAxes: Theme.axes(Theme.fs(10), 420, 0)
                         elide: Text.ElideRight
                     }

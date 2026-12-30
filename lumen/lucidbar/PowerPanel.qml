@@ -82,7 +82,7 @@ Item {
                             text: Power.description(option.modelData)
                             color: option.selected ? Theme.accent : Theme.subtext
                             font.family: Theme.fontFamily
-                            font.pixelSize: Theme.fs(10)
+                            font.pixelSize: Theme.fs(12)
                             elide: Text.ElideRight
                         }
 
@@ -150,7 +150,7 @@ Item {
             text: Power.degradationText(Power.degradation)
             color: Theme.warning
             font.family: Theme.fontFamily
-            font.pixelSize: Theme.fs(10)
+            font.pixelSize: Theme.fs(12)
             wrapMode: Text.WordWrap
         }
 
@@ -170,7 +170,7 @@ Item {
             }
             color: Theme.subtext
             font.family: Theme.fontFamily
-            font.pixelSize: Theme.fs(10)
+            font.pixelSize: Theme.fs(12)
             wrapMode: Text.WordWrap
         }
 
@@ -183,7 +183,7 @@ Item {
             text: I18n.tr("Game mode is on, and may set a profile of its own when it turns off.")
             color: Theme.subtext
             font.family: Theme.fontFamily
-            font.pixelSize: Theme.fs(10)
+            font.pixelSize: Theme.fs(12)
             wrapMode: Text.WordWrap
         }
 

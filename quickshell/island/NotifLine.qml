@@ -58,13 +58,13 @@ Item {
         x: 0; y: 4; width: 38
         horizontalAlignment: Text.AlignRight
         text: row.rel()
-        color: Qt.alpha(row.pal.muted, 0.7)
+        color: row.pal.mutedSoft
         font.family: row.pal.uiFont
         font.pixelSize: row.pal.tCap
     }
     // the rail and a small plain dot (no ring, no glow); only an urgent one is coloured
-    Rectangle { x: 52; y: 18; width: 1; height: Math.max(0, row.height - 18); color: Qt.alpha(row.pal.text, 0.07) }
-    Rectangle { x: 52.5 - 4; y: 11 - 4; width: 8; height: 8; radius: 4; color: row.critical ? row.tone : Qt.alpha(row.pal.text, 0.45) }
+    Rectangle { x: 52; y: 18; width: 1; height: Math.max(0, row.height - 18); color: row.pal.fill }
+    Rectangle { x: 52.5 - 4; y: 11 - 4; width: 8; height: 8; radius: 4; color: row.critical ? row.tone : row.pal.textFaint }
 
     ColumnLayout {
         id: content
@@ -84,10 +84,10 @@ Item {
             }
             Rectangle {
                 implicitWidth: 20; implicitHeight: 20; radius: 10
-                color: xMa.containsMouse ? Qt.alpha(row.pal.text, 0.12) : "transparent"
+                color: xMa.containsMouse ? row.pal.wash2 : "transparent"
                 opacity: hov.hovered ? 1 : 0
                 Behavior on opacity { NumberAnimation { duration: row.pal.dFast; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
-                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; anchors.centerIn: parent; text: "✕"; color: xMa.containsMouse ? row.pal.text : row.pal.muted; font.pixelSize: 10 }
+                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; anchors.centerIn: parent; text: "✕"; color: xMa.containsMouse ? row.pal.text : row.pal.muted; font.pixelSize: 12 }
                 MouseArea { id: xMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: row.dismissRequested() }
             }
         }
@@ -107,7 +107,7 @@ Item {
             visible: text !== ""
             text: row.notif && row.notif.body ? row.notif.body.replace(/\n/g, "<br>") : ""
             textFormat: Text.StyledText
-            color: Qt.alpha(row.pal.text, 0.72)
+            color: row.pal.textSoft
             font.family: row.pal.uiFont
             font.pixelSize: row.pal.tBody
             lineHeight: 1.18

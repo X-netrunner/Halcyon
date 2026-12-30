@@ -144,7 +144,7 @@ Item {
         anchors.centerIn: parent
         visible: host.buffer === "" && !host.busy
         text: f.placeholder
-        color: Qt.alpha(f.pal.text, 0.35)
+        color: f.pal.textFaint
         font.family: f.family !== "" ? f.family : f.pal.uiFont
         font.pixelSize: f.fontSize > 0 ? f.fontSize : f.pal.tBody + 1
     }

@@ -47,6 +47,18 @@ FloatingWindow {
         property color accent2: "#c2add8"
         property color text: "#dcdde8"
         property color muted: "#9496a8"
+        // the grey family: text and muted at fixed strengths. Use these, not a one-off Qt.alpha.
+        readonly property color wash1: Qt.alpha(text, 0.05)
+        readonly property color wash2: Qt.alpha(text, 0.08)
+        readonly property color wash0: Qt.alpha(text, 0)
+        readonly property color wash3: Qt.alpha(text, 0.16)
+        readonly property color wash4: Qt.alpha(text, 0.24)
+        readonly property color textFaint: Qt.alpha(text, 0.36)
+        readonly property color textDim: Qt.alpha(text, 0.52)
+        readonly property color textSoft: Qt.alpha(text, 0.74)
+        readonly property color mutedFaint: Qt.alpha(muted, 0.5)
+        readonly property color mutedSoft: Qt.alpha(muted, 0.72)
+        readonly property color mutedHi: Qt.alpha(muted, 0.9)
         property color bad: "#e58a8a"
         property color boxFill: "#08ffffff"
         property color line: "#11ffffff"
@@ -346,7 +358,7 @@ FloatingWindow {
             if (fpFeature && !scanning && !awaiting) startScan()
             return
         }
-        if (curUser.name === "") { failure = "No user to log in"; shakeTick++; return }
+        if (curUser.name === "") { failure = "No user to log in. Check the accounts on this computer"; shakeTick++; return }
         reveal = false
         if (win.preview) {
             buffer = ""
@@ -385,7 +397,7 @@ FloatingWindow {
         }
     }
     // a conversation nobody answers is cancelled after a minute
-    Timer { id: idleT; interval: 60000; onTriggered: if (!win.leaving) { var quiet = !win.busy; win.resetAuth(); if (!quiet) win.failure = "Timed out" } }   // an idle fingerprint wait / password prompt ends quietly
+    Timer { id: idleT; interval: 60000; onTriggered: if (!win.leaving) { var quiet = !win.busy; win.resetAuth(); if (!quiet) win.failure = "Sign-in timed out. Try again" } }   // an idle fingerprint wait / password prompt ends quietly
     NumberAnimation { id: exitAnim; target: win; property: "exitT"; from: 0; to: 1; duration: 450; easing.type: Easing.InOutCubic }
     Timer {
         id: launchT
@@ -400,7 +412,7 @@ FloatingWindow {
             // So only plain words go over: the installed wrapper (root-owned, it logs to ~/.cache/island/greeter-session.log and
             // ends with the exit code), then the session's Exec split at whitespace. Never put a script or `sh -c "..."` in one argument.
             var words = String(win.curSess.exec).trim().split(/\s+/).filter(function (w) { return w !== "" })
-            if (words.length === 0) { win.failure = "This session has no command"; win.abortLeave(); win.busy = false; return }
+            if (words.length === 0) { win.failure = "This session cannot start. Pick another one"; win.abortLeave(); win.busy = false; return }
             Greetd.launch(["/usr/local/share/halcyon-greeter/halcyon-session"].concat(words), env, true)
         }
     }
@@ -430,7 +442,7 @@ FloatingWindow {
             win.startLeave()
         }
         function onError(error) {
-            idleT.stop(); win.busy = false; win.pending = ""; win.scanning = false; win.awaiting = false; win.failure = "Login service error"
+            idleT.stop(); win.busy = false; win.pending = ""; win.scanning = false; win.awaiting = false; win.failure = "Login service failed. Try again"
             if (win.leaving) win.abortLeave()      // greetd refused the launch: do not stay on the blank screen
         }
     }
@@ -583,6 +595,7 @@ FloatingWindow {
             color: pal.text
             font.family: pal.uiFont
             font.pixelSize: 112
+            font.features: { "zero": 1 }
             font.weight: Font.Light
             font.letterSpacing: 2
         }
@@ -836,7 +849,7 @@ FloatingWindow {
                 anchors.centerIn: parent
                 visible: win.buffer === "" && !win.busy
                 text: win.awaiting && win.notice !== "" ? "Answer" : "Password"
-                color: Qt.alpha(pal.text, 0.35)
+                color: pal.textFaint
                 font.family: pal.uiFont
                 font.pixelSize: pal.tBody + 1
             }
@@ -871,7 +884,7 @@ FloatingWindow {
         text: pal.zen ? "Sysmode · " + win.sysmode : "SYSMODE · " + win.sysmode.toUpperCase()
         color: Qt.alpha(pal.accent, 0.7)
         font.family: pal.uiFont
-        font.pixelSize: pal.zen ? 12 : 10
+        font.pixelSize: 12
         font.weight: pal.zen ? Font.Medium : Font.Medium
         font.letterSpacing: pal.zen ? 0.2 : 2
     }

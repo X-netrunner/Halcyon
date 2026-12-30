@@ -220,12 +220,12 @@ Scope {
                 root.syncing = false
                 var ok = false, err = ""
                 try { var r = JSON.parse(text.split("\n").filter(function (l) { return l.trim() !== "" }).pop()); ok = r.ok; err = r.error || "" } catch (e) { err = "something went wrong" }
-                root.setupMsg = ok ? "" : (err || "Could not read that calendar")
+                root.setupMsg = ok ? "" : (err || "Could not read that calendar. Check its address and try again.")
                 if (ok) root.setupOpen = false
                 if (root.fromWatcher) {
                     root.fromWatcher = false
                     if (ok) root.show()
-                    else Quickshell.execDetached(["notify-send", "-a", "Calendar", "-i", "x-office-calendar", "Could not connect the calendar", err || "That address did not work."])
+                    else Quickshell.execDetached(["notify-send", "-a", "Calendar", "-i", "x-office-calendar", "Could not connect the calendar", err || "That address did not work. Check it and try again."])
                 }
                 root.loadConf(); root.loadEvents()
             }
@@ -265,8 +265,8 @@ Scope {
                 try {
                     var r = JSON.parse(text.split("\n").filter(function(l){ return l.trim() !== "" }).pop())
                     if (r.ok) msg = "Imported " + r.count + " birthdays from " + r.file + (r.skipped > 0 ? " (" + r.skipped + " already in your list)" : "")
-                    else msg = r.error || "Could not import birthdays"
-                } catch(e) { msg = "Could not import birthdays" }
+                    else msg = r.error || "Could not import birthdays. Try the import again."
+                } catch(e) { msg = "Could not import birthdays. Try the import again." }
                 root.setupMsg = msg
                 root.holidayModalMsg = msg
                 root.bdayModalMsg = msg
@@ -321,9 +321,9 @@ Scope {
                         root.bdayModalMsg = "Saved birthday for " + (r.name || "contact") + "!"
                         root.loadConf(); root.loadEvents(); root.loadBdayList()
                     } else {
-                        root.bdayModalMsg = r.error || "Could not save birthday"
+                        root.bdayModalMsg = r.error || "Could not save the birthday. Try saving again."
                     }
-                } catch (e) { root.bdayModalMsg = "Could not save birthday" }
+                } catch (e) { root.bdayModalMsg = "Could not save the birthday. Try saving again." }
             }
         }
     }
@@ -387,8 +387,8 @@ Scope {
                         if (r.clashes && r.clashes.length > 0) msg += ". Different date than your list: " + r.clashes.join("; ")
                     } else if (/not logged in/i.test(r.error || "")) {
                         msg = "Google is not connected yet. Save your OAuth client JSON (client_secret_*.json) to Downloads and press Connect Google Birthdays."
-                    } else msg = r.error || "Could not sync Google birthdays"
-                } catch(e) { msg = "Could not sync Google birthdays" }
+                    } else msg = r.error || "Could not sync Google birthdays. Check the connection and sync again."
+                } catch(e) { msg = "Could not sync Google birthdays. Check the connection and sync again." }
                 root.gShow(msg)
                 root.loadConf()
                 root.loadEvents()
@@ -419,13 +419,13 @@ Scope {
                 try {
                     var r = JSON.parse(text.split("\n").filter(function(l){ return l.trim() !== "" }).pop())
                     ok = r.ok; err = r.error || ""; name = r.name || ""
-                } catch(e) { err = "Failed to parse response" }
+                } catch(e) { err = "The holiday reply could not be read. Try adding it again." }
                 if (ok) {
                     root.holidayModalMsg = "Holiday '" + name + "' added"
                     root.loadConf()
                     root.loadEvents()
                 } else {
-                    root.holidayModalMsg = err || "Failed to add holiday"
+                    root.holidayModalMsg = err || "Could not add the holiday. Try again."
                 }
             }
         }
@@ -567,7 +567,7 @@ Scope {
         border.width: primary ? 0 : 1; border.color: root.pal.line
         Behavior on color { ColorAnimation { duration: root.pal.dFast; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
         Behavior on scale { NumberAnimation { duration: root.pal.dFast; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
-        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; id: t; anchors.centerIn: parent; text: pl.label; color: pl.primary ? root.pal.bg : root.pal.text; font.family: root.pal.uiFont; font.pixelSize: root.pal.tBody; font.weight: Font.Medium }
+        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; id: t; anchors.centerIn: parent; text: pl.label; color: pl.primary ? root.pal.bg : root.pal.text; font.family: root.pal.uiFont; font.pixelSize: root.pal.tBody; font.weight: Font.Medium; transform: Magnet { pal: root.pal; area: ma2; on: pl.primary } }
         MouseArea { id: ma2; anchors.fill: parent; hoverEnabled: true; onClicked: pl.clicked() }
     }
 
@@ -634,7 +634,7 @@ Scope {
                         y: 22
                         spacing: 8
                         readonly property bool hot: titleMa.containsMouse || root.monthPick
-                        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
+                        Text { font.features: ({ "zero": 1 }); font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                             text: root.ready ? Qt.formatDate(new Date(root.viewY, root.viewM, 1), "MMMM yyyy") : "Calendar"
                             color: monthTitle.hot && root.pal.zen ? root.pal.chosenText : root.pal.text; font.family: root.pal.uiFont; font.pixelSize: 20; font.weight: Font.Medium
                         }
@@ -725,7 +725,7 @@ Scope {
                         anchors { left: parent.left; right: parent.right; top: parent.top; margins: 24; topMargin: 24 }   // one header row: the centred month, sync status and buttons share it
                         spacing: 10
                         Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; visible: !root.pal.zen; text: String.fromCodePoint(0xF00ED); color: root.pal.accent; font.family: root.pal.font; font.pixelSize: 22 }
-                        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
+                        Text { font.features: ({ "zero": 1 }); font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                             visible: !root.pal.centred
                             text: root.ready ? Qt.formatDate(new Date(root.viewY, root.viewM, 1), "MMMM yyyy") : "Calendar"
                             color: root.pal.text; font.family: root.pal.uiFont; font.pixelSize: 20; font.weight: Font.Medium
@@ -925,7 +925,7 @@ Scope {
                             Column {
                                 id: dayHead
                                 width: parent.width; spacing: 2
-                                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
+                                Text { font.features: ({ "zero": 1 }); font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                     text: Qt.formatDate(root.sel, "dddd d MMMM")
                                     color: root.pal.text; font.family: root.pal.uiFont; font.pixelSize: 18; font.weight: Font.Medium
                                 }
@@ -962,7 +962,7 @@ Scope {
                                 contentWidth: width
                                 contentHeight: list.height + 6
                                 clip: true
-                                boundsBehavior: Flickable.StopAtBounds
+                                RubberBand { pal: root.pal }
                                 Column {
                                     id: list
                                     width: agenda.width; spacing: 8
@@ -1017,7 +1017,7 @@ Scope {
                                                         width: parent.width
                                                         visible: modelData.desc !== ""
                                                         text: modelData.desc
-                                                        color: Qt.alpha(root.pal.text, 0.6); font.family: root.pal.uiFont; font.pixelSize: root.pal.tCap
+                                                        color: root.pal.textDim; font.family: root.pal.uiFont; font.pixelSize: root.pal.tCap
                                                         textFormat: Text.PlainText; wrapMode: Text.WordWrap
                                                     }
                                                 }
@@ -1043,7 +1043,8 @@ Scope {
                         Flickable {
                             anchors.fill: parent
                             contentWidth: width; contentHeight: sCol.implicitHeight + 8
-                            clip: true; boundsBehavior: Flickable.StopAtBounds
+                            clip: true
+                            RubberBand { pal: root.pal }
                             Column {
                                 id: sCol
                                 width: Math.min(parent.width, 600)
@@ -1207,7 +1208,8 @@ Scope {
                         Flickable {
                             anchors.fill: parent
                             contentWidth: width; contentHeight: hCol.implicitHeight + 20
-                            clip: true; boundsBehavior: Flickable.StopAtBounds
+                            clip: true
+                            RubberBand { pal: root.pal }
                             Column {
                                 id: hCol
                                 width: Math.min(parent.width, 680)
@@ -1469,7 +1471,8 @@ Scope {
                         Flickable {
                             anchors.fill: parent
                             contentWidth: width; contentHeight: bCol.implicitHeight + 20
-                            clip: true; boundsBehavior: Flickable.StopAtBounds
+                            clip: true
+                            RubberBand { pal: root.pal }
                             Column {
                                 id: bCol
                                 width: Math.min(parent.width, 680)

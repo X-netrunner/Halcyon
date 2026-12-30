@@ -47,7 +47,7 @@ Item {
         anchors.topMargin: 2
         anchors.bottomMargin: 2
         radius: height / 2
-        color: Qt.alpha(bb.pal.text, bb.pal.light ? 0.075 : 0.085)
+        color: (bb.pal.light ? bb.pal.wash2 : bb.pal.wash2)
     }
     // the element itself (the same drawing the preview and the ready row use)
     BbMock {
@@ -145,7 +145,7 @@ Item {
             text: "+" + BL.padCells(bb.cur, sl.wid) + (BL.padCells(bb.cur, sl.wid) === 1 ? " cell" : " cells")
             color: bb.pal.text
             font.family: bb.pal.uiFont
-            font.pixelSize: 10
+            font.pixelSize: 12
             font.weight: Font.Medium
         }
     }
@@ -156,7 +156,7 @@ Item {
         anchors.top: parent.top
         width: 12; height: 12; radius: 6
         color: xma.containsMouse ? bb.pal.accent : Qt.alpha(bb.pal.surfaceHi, 0.95)
-        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; anchors.centerIn: parent; text: "×"; color: xma.containsMouse ? bb.pal.bg : bb.pal.text; font.family: bb.pal.uiFont; font.pixelSize: 10 }
+        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; anchors.centerIn: parent; text: "×"; color: xma.containsMouse ? bb.pal.bg : bb.pal.text; font.family: bb.pal.uiFont; font.pixelSize: 12 }
         MouseArea { id: xma; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: bb.edited(BL.remove(bb.cur, sl.wid)) }
     }
 }

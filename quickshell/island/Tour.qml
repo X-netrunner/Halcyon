@@ -319,7 +319,7 @@ Scope {
                             x: hal.width - 4; y: -10
                             width: sayText.implicitWidth + 18; height: 24; radius: 12
                             color: root.pal.accent
-                            Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; id: sayText; anchors.centerIn: parent; text: speech.say; color: root.pal.bg; font.family: root.pal.uiFont; font.pixelSize: 11; font.weight: Font.Medium }
+                            Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; id: sayText; anchors.centerIn: parent; text: speech.say; color: root.pal.bg; font.family: root.pal.uiFont; font.pixelSize: 12; font.weight: Font.Medium }
                         }
                     }
 
@@ -371,7 +371,7 @@ Scope {
                                         text: root.mode === "new" ? "What's new" : "Tour"
                                         color: root.pal.accent
                                         font.family: root.pal.uiFont
-                                        font.pixelSize: 10
+                                        font.pixelSize: 12
                                         font.weight: Font.DemiBold
                                         font.letterSpacing: 0
                                     }
@@ -430,7 +430,7 @@ Scope {
                             visible: card.more && root.restOf(root.step) !== ""
                             width: parent.width
                             text: root.restOf(root.step)
-                            color: Qt.alpha(root.pal.text, 0.75)
+                            color: root.pal.textSoft
                             font.family: root.pal.uiFont
                             font.pixelSize: root.pal.tBody
                             lineHeight: 1.25
@@ -518,7 +518,7 @@ Scope {
                                     width: Math.sqrt(dx * dx + dy * dy); height: 1
                                     transformOrigin: Item.Left
                                     rotation: Math.atan2(dy, dx) * 180 / Math.PI
-                                    color: index < root.index ? Qt.alpha(root.pal.accent, 0.7) : Qt.alpha(root.pal.text, 0.12)
+                                    color: index < root.index ? Qt.alpha(root.pal.accent, 0.7) : root.pal.wash2
                                     Behavior on color { ColorAnimation { duration: root.pal.dMed; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
                                 }
                             }
@@ -530,7 +530,7 @@ Scope {
                                     readonly property bool won: root.isDone(root.steps[index] ? root.steps[index].id : "")
                                     width: isCur ? 8 : (won ? 6 : 4); height: width; radius: width / 2
                                     x: prog.px(index) - width / 2; y: prog.py(index) - height / 2
-                                    color: won ? root.pal.good : (index <= root.index ? root.pal.accent : Qt.alpha(root.pal.text, 0.25))
+                                    color: won ? root.pal.good : (index <= root.index ? root.pal.accent : root.pal.wash3)
                                     scale: isCur ? 0.85 + 0.3 * light.pulse : 1
                                     Behavior on width { NumberAnimation { duration: root.pal.dMed; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
                                 }
@@ -607,12 +607,12 @@ Scope {
                             width: capText.implicitWidth + 18
                             color: root.pal.box(Qt.alpha(root.pal.surface, 0.95))
                             border.width: 1
-                            border.color: Qt.alpha(root.pal.text, 0.18)
+                            border.color: root.pal.wash3
                             Rectangle {          // the lower edge of the key
                                 anchors.left: parent.left; anchors.right: parent.right; anchors.bottom: parent.bottom
                                 anchors.leftMargin: 4; anchors.rightMargin: 4
                                 height: 2; radius: 1
-                                color: Qt.alpha(root.pal.text, 0.12)
+                                color: root.pal.fillHover
                             }
                             Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                 id: capText
@@ -621,7 +621,7 @@ Scope {
                                 text: modelData
                                 color: root.pal.text
                                 font.family: root.pal.mono
-                                font.pixelSize: 11
+                                font.pixelSize: 12
                                 font.weight: Font.Medium
                             }
                         }

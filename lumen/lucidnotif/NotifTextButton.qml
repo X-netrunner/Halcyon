@@ -38,7 +38,7 @@ Item {
         color: btn.labelColor
         font.family: Theme.fontFamily
         font.bold: true
-        font.pixelSize: Theme.fs(11)
+        font.pixelSize: Theme.fs(12)
         font.variableAxes: Theme.axes(Theme.fs(11), 640, 0)
     }
 

@@ -106,7 +106,7 @@ function anyZone(opt) {
 
 // What "Reset the desktop" puts back (Settings > Desktop builder and the builder window use the same list; boxSpots is reset on its own)
 var resetValues = {
-    deskWall: true, deskBlur: 0, deskBreathe: 40, deskBg: "theme",
+    deskWall: true, deskBlur: 0, deskBreathe: 40, deskDepth: 0, deskAlive: false, deskAliveStrength: 50, deskAliveAuto: false, deskAliveDrift: false, deskAliveBehind: false, deskAliveLevel: "auto", deskAliveQuality: 0, deskAliveMotion: false, deskAliveOff: "", deskAliveBlink: false, deskAliveBreath: false, deskAliveRain: false, deskAliveFire: false, deskAliveSnow: false, deskAlivePetals: false, deskAliveFlies: false, deskAliveFog: false, deskAliveStars: false, deskAliveMusic: false, deskAliveEyesOff: "", deskBg: "theme",
     deskStars: false, deskStarCount: 70, deskStarSpeed: 1, deskStarSize: 1, deskStarDir: "right", deskStarTone: "mix", deskStarTwinkle: true, deskStarShoot: false,
     deskNotes: "off", notifSpot: "edge", boxOut: "corner"
 }

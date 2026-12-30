@@ -218,6 +218,11 @@ Glass {
     property var wifiLog: []
     property string wifiLogSsid: ""
     property bool wifiWorking: wifiConn.running
+    // the Bluetooth row just clicked: it sweeps until the device reaches the asked state (15 s at most)
+    property string btPendMac: ""
+    property string btPendName: ""
+    property bool btPendWant: false
+    Timer { id: btPendT; interval: 15000 }
     function connectWifi(ssid, pw) {
         if (wifiConn.running) return
         wifiLog = []
@@ -711,6 +716,7 @@ Glass {
             powered: root.wifi.on === true
             scanning: root.wifi.scanning === true
             items: root.wifiItems
+            busyTitle: root.wifiWorking ? root.wifiLogSsid : ""
             emptyText: "No networks in range"
             footer: "Network settings"
             onPowerToggled: { root.toggleWifi(); root.later("wifi", 1500) }
@@ -742,6 +748,7 @@ Glass {
             powered: root.bt.on === true
             scanning: root.bt.scanning === true
             items: root.btItems
+            busyTitle: btPendT.running && !(root.bt.devs || []).some(d => d.mac === root.btPendMac && d.connected === root.btPendWant) ? root.btPendName : ""
             emptyText: root.bt.scanning ? "Searching for devices..." : (root.bt.on ? "No devices found" : "Bluetooth is off")
             footer: "Bluetooth settings"
             onPowerToggled: { root.toggleBt(); root.later("bt", 1500) }
@@ -753,6 +760,7 @@ Glass {
                 var devIdx = (it.devIndex !== undefined) ? it.devIndex : i
                 var d = root.bt.devs[devIdx]
                 if (!d) return
+                root.btPendMac = d.mac; root.btPendWant = !d.connected; root.btPendName = it.title; btPendT.restart()
                 root.sh("bt-set.sh", [d.connected ? "disconnect" : "connect", d.mac, d.name])
                 root.later("bt", 2500)
             }

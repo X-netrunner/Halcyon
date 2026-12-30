@@ -24,6 +24,7 @@ Rectangle {
     HoverTilt { id: tilt; pal: vc.pal; lean: 10 }
     // a card on a table: a soft shadow below it at rest, deeper and lower while one side is lifted
     Shadow {
+        tint: vc.pal.accent
         visible: vc.pal.boxShadow
         z: -1
         anchors.fill: parent
@@ -41,7 +42,7 @@ Rectangle {
         clip: true
         contentWidth: width
         contentHeight: heroCol.height + 2 * hero.pad
-        boundsBehavior: Flickable.StopAtBounds
+        RubberBand { pal: vc.pal }
 
         MouseArea { width: hf.width; height: hf.contentHeight; cursorShape: Qt.PointingHandCursor; onClicked: hero.clicked() }
 
@@ -116,7 +117,7 @@ Rectangle {
                         Timer { id: shownT; interval: 260; onTriggered: track.shown = 1 }      // after the card has landed, the bar runs out to where it belongs
                         property real pos: vc.lagPos(hero.comp) * shown
                         Behavior on pos { NumberAnimation { duration: vc.pal.dSlow; easing.type: Easing.BezierSpline; easing.bezierCurve: vc.pal.curveSoft } }
-                        Rectangle { y: 5; width: track.width; height: 6; radius: 3; color: Qt.alpha(vc.pal.text, 0.08) }
+                        Rectangle { y: 5; width: track.width; height: 6; radius: 3; color: vc.pal.fillHover }
                         Rectangle {
                             y: 5
                             width: Math.max(6, track.width * track.pos)

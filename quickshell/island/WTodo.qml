@@ -67,8 +67,8 @@ WBase {
         spacing: root.sz(root.style === "cards" ? 8 : 10)
         Row {
             width: parent.width
-            WLbl { b: root; width: parent.width - cnt.implicitWidth; text: root.heading.toUpperCase(); color: root.dim; font.pixelSize: root.fz(10); font.letterSpacing: 1.6; elide: Text.ElideRight }
-            WLbl { id: cnt; b: root; text: root.openCount > 0 ? String(root.openCount) : ""; color: root.accent; font.pixelSize: root.fz(10) }
+            WLbl { b: root; width: parent.width - cnt.implicitWidth; text: root.heading.toUpperCase(); color: root.dim; font.pixelSize: root.fz(12); font.letterSpacing: 1.6; elide: Text.ElideRight }
+            WLbl { id: cnt; b: root; text: root.openCount > 0 ? String(root.openCount) : ""; color: root.accent; font.pixelSize: root.fz(12) }
         }
         Rectangle { width: parent.width; height: 1; color: root.track }
         Repeater {
@@ -114,7 +114,7 @@ WBase {
         WLbl {
             b: root; visible: root.lines.length === 0; width: parent.width; wrapMode: Text.WordWrap
             text: (pal && pal.hideHints) ? "All done" : "All done. Super + N adds a task."
-            color: root.dim; font.pixelSize: root.fz(11)
+            color: root.dim; font.pixelSize: root.fz(12)
         }
     }
     Timer { id: doneT; interval: 350; onTriggered: root.refresh() }       // the script needs a moment to save

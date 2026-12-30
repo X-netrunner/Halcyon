@@ -43,13 +43,13 @@ Item {
         width: 16; height: 16; radius: 8
         color: dotHover.hovered ? Qt.alpha(h.pal.accent, 0.22) : "transparent"
         border.width: 1
-        border.color: dotHover.hovered ? h.pal.accent : Qt.alpha(h.pal.muted, 0.55)
+        border.color: dotHover.hovered ? h.pal.accent : h.pal.mutedFaint
         Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
             anchors.centerIn: parent
             text: "?"
             color: dotHover.hovered ? h.pal.accent : h.pal.muted
             font.family: h.fontFamily
-            font.pixelSize: 10
+            font.pixelSize: 12
             font.weight: Font.DemiBold
         }
         HoverHandler { id: dotHover; cursorShape: Qt.WhatsThisCursor }
@@ -79,7 +79,7 @@ Item {
                     text: h.text
                     color: h.pal.text
                     font.family: h.fontFamily
-                    font.pixelSize: 11
+                    font.pixelSize: 12
                     wrapMode: Text.Wrap
                 }
                 TextMetrics { id: tm; font: tipTxt.font; text: h.text }

@@ -98,11 +98,11 @@ Item {
         pal.good,
         pal.warn,
         pal.muted,
-        Qt.tint(pal.good, Qt.alpha(pal.muted, 0.6)),
-        Qt.tint(pal.warn, Qt.alpha(pal.muted, 0.6)),
-        Qt.tint(pal.muted, Qt.alpha(pal.text, 0.55))
+        Qt.tint(pal.good, pal.mutedFaint),
+        Qt.tint(pal.warn, pal.mutedFaint),
+        Qt.tint(pal.muted, pal.textDim)
     ]
-    readonly property color dimDot: Qt.alpha(pal.muted, 0.4)
+    readonly property color dimDot: pal.mutedFaint
     function colorOf(id) {
         var h = 0, s = String(id)
         for (var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) % 9973
@@ -435,6 +435,7 @@ Item {
 
     // ---------------------------------------------------------------- the window
     opacity: open ? 1 : 0
+    layer.enabled: opacity > 0.01 && opacity < 0.99      // fades as one, not piece by piece
     visible: opacity > 0.01
     focus: open
     Behavior on opacity { NumberAnimation { duration: root.pal.dMed; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
@@ -482,17 +483,18 @@ Item {
             id: rail
             anchors.left: parent.left; anchors.top: parent.top; anchors.bottom: parent.bottom
             width: 56
-            Rectangle { anchors.right: parent.right; anchors.top: parent.top; anchors.bottom: parent.bottom; anchors.topMargin: 18; anchors.bottomMargin: 18; width: 1; color: Qt.alpha(root.pal.text, 0.07) }
+            Rectangle { anchors.right: parent.right; anchors.top: parent.top; anchors.bottom: parent.bottom; anchors.topMargin: 18; anchors.bottomMargin: 18; width: 1; color: root.pal.fill }
             SwRailBtn { pal: root.pal; still: root.still; id: closeBtn; anchors.top: parent.top; anchors.topMargin: 14; x: 8; glyph: 0xF0156; label: "Close"; onClicked: root.closed() }
+            GlidePill { id: railPill; pal: root.pal; still: root.still; radius: 12; color: Qt.alpha(root.pal.accent, 0.14) }
             Column {
                 anchors.top: closeBtn.bottom; anchors.topMargin: 22
                 x: 8
                 spacing: 6
-                SwRailBtn { pal: root.pal; still: root.still; glyph: 0xF0425; label: "Startup"; active: root.tab === "startup"; onClicked: root.tab = "startup" }
-                SwRailBtn { pal: root.pal; still: root.still; glyph: 0xF061A; label: "Processes"; active: root.tab === "procs"; onClicked: root.tab = "procs" }
-                SwRailBtn { pal: root.pal; still: root.still; glyph: 0xF05F6; label: "Health"; active: root.tab === "health"; flag: root.overAny; onClicked: root.tab = "health" }
-                SwRailBtn { pal: root.pal; still: root.still; glyph: 0xF0335; label: "Tips"; active: root.tab === "tips"; count: root.shownTips.length; onClicked: root.tab = "tips" }
-                SwRailBtn { pal: root.pal; still: root.still; glyph: 0xF003C; label: "Unused"; active: root.tab === "unused"; count: root.unused ? (root.unused.items || []).length : 0; onClicked: root.tab = "unused" }
+                SwRailBtn { pal: root.pal; still: root.still; glide: railPill; glyph: 0xF0425; label: "Startup"; active: root.tab === "startup"; onClicked: root.tab = "startup" }
+                SwRailBtn { pal: root.pal; still: root.still; glide: railPill; glyph: 0xF061A; label: "Processes"; active: root.tab === "procs"; onClicked: root.tab = "procs" }
+                SwRailBtn { pal: root.pal; still: root.still; glide: railPill; glyph: 0xF05F6; label: "Health"; active: root.tab === "health"; flag: root.overAny; onClicked: root.tab = "health" }
+                SwRailBtn { pal: root.pal; still: root.still; glide: railPill; glyph: 0xF0335; label: "Tips"; active: root.tab === "tips"; count: root.shownTips.length; onClicked: root.tab = "tips" }
+                SwRailBtn { pal: root.pal; still: root.still; glide: railPill; glyph: 0xF003C; label: "Unused"; active: root.tab === "unused"; count: root.unused ? (root.unused.items || []).length : 0; onClicked: root.tab = "unused" }
             }
             SwSmall { pal: root.pal;
                 anchors.bottom: parent.bottom; anchors.bottomMargin: 16
@@ -515,10 +517,11 @@ Item {
                 Layout.fillWidth: true
                 Layout.fillHeight: true
 
-                SwSmall { pal: root.pal;
-                    anchors.centerIn: parent
-                    visible: !root.loaded && root.tab !== "unused"
-                    text: "Reading what is running…"
+                SkeletonRows {
+                    pal: root.pal
+                    anchors { left: parent.left; right: parent.right; top: parent.top }
+                    count: 5
+                    loading: !root.loaded && root.tab !== "unused"
                 }
 
                 // ============================================================ Startup
@@ -535,7 +538,7 @@ Item {
                             Rectangle {
                                 id: barTrack
                                 width: parent.width; height: 14; radius: 7
-                                color: Qt.alpha(root.pal.text, 0.07)
+                                color: root.pal.fill
                                 clip: true
                                 Row {
                                     height: parent.height
@@ -590,7 +593,7 @@ Item {
                                 anchors.fill: parent
                                 clip: true
                                 spacing: 0
-                                boundsBehavior: Flickable.StopAtBounds
+                                RubberBand { pal: root.pal }
                                 model: itemModel
                                 delegate: Item {
                                     id: row
@@ -605,7 +608,7 @@ Item {
                                     Rectangle {
                                         anchors.fill: parent
                                         radius: 10
-                                        color: Qt.alpha(root.pal.text, rowHv.hovered || root.hotId === row.rowKey || row.opened ? 0.045 : 0)
+                                        color: (rowHv.hovered || root.hotId === row.rowKey || row.opened ? root.pal.wash1 : root.pal.wash0)
                                         Behavior on color { enabled: !root.still; SwCol { pal: root.pal;} }
                                     }
                                     SwHover { id: rowHv; key: row.rowKey; onPointerAt: p => root.pointerMoved(p); onRowHovered: (k, on) => root.rowHover(k, on) }
@@ -715,7 +718,7 @@ Item {
                                             SwSmall { pal: root.pal; visible: row.kids.length > 6; text: "+ " + (row.kids.length - 6) + " more (Processes tab)" }
                                         }
                                     }
-                                    Rectangle { height: 1; color: Qt.alpha(root.pal.text, 0.07); anchors.bottom: parent.bottom; anchors.left: parent.left; anchors.right: parent.right; anchors.leftMargin: 10; anchors.rightMargin: 10 }
+                                    Rectangle { height: 1; color: root.pal.fill; anchors.bottom: parent.bottom; anchors.left: parent.left; anchors.right: parent.right; anchors.leftMargin: 10; anchors.rightMargin: 10 }
                                 }
                             }
                             SwThumb { pal: root.pal; view: itemList }
@@ -749,7 +752,7 @@ Item {
                                 anchors.fill: parent
                                 clip: true
                                 spacing: 0
-                                boundsBehavior: Flickable.StopAtBounds
+                                RubberBand { pal: root.pal }
                                 model: procModel
                                 delegate: Item {
                                     id: prow
@@ -759,7 +762,7 @@ Item {
                                     Rectangle {
                                         anchors.fill: parent
                                         radius: 10
-                                        color: Qt.alpha(root.pal.text, procHv.hovered ? 0.045 : 0)
+                                        color: (procHv.hovered ? root.pal.wash1 : root.pal.wash0)
                                         Behavior on color { enabled: !root.still; SwCol { pal: root.pal;} }
                                     }
                                     HoverHandler { id: procHv }
@@ -805,7 +808,7 @@ Item {
                                             SwSmall { pal: root.pal; anchors.centerIn: parent; visible: prow.model.protected; text: "core" }
                                         }
                                     }
-                                    Rectangle { height: 1; color: Qt.alpha(root.pal.text, 0.07); anchors.bottom: parent.bottom; anchors.left: parent.left; anchors.right: parent.right; anchors.leftMargin: 10; anchors.rightMargin: 10 }
+                                    Rectangle { height: 1; color: root.pal.fill; anchors.bottom: parent.bottom; anchors.left: parent.left; anchors.right: parent.right; anchors.leftMargin: 10; anchors.rightMargin: 10 }
                                 }
                             }
                             SwThumb { pal: root.pal; view: procList }
@@ -827,7 +830,7 @@ Item {
                         clip: true
                         contentWidth: width
                         contentHeight: healthCol.implicitHeight
-                        boundsBehavior: Flickable.StopAtBounds
+                        RubberBand { pal: root.pal }
                         Column {
                             id: healthCol
                             width: healthView.width - 8
@@ -889,13 +892,13 @@ Item {
                                         var pad = (hi - lo) * 0.15, y0 = lo - pad, y1 = hi + pad
                                         function X(i) { return 2 + (width - 4) * i / (root.histMax - 1) + (width - 4) * (root.histMax - h.length) / (root.histMax - 1) }
                                         function Y(v) { return height - 4 - (height - 8) * (v - y0) / (y1 - y0) }
-                                        c.strokeStyle = String(Qt.alpha(root.pal.text, 0.07)); c.lineWidth = 1
+                                        c.strokeStyle = String(root.pal.wash2); c.lineWidth = 1
                                         c.beginPath(); c.moveTo(0, height - 0.5); c.lineTo(width, height - 0.5); c.stroke()
                                         c.beginPath()
                                         for (var j = 0; j < h.length; j++) { if (j === 0) c.moveTo(X(j), Y(h[j].total)); else c.lineTo(X(j), Y(h[j].total)) }
-                                        c.strokeStyle = String(Qt.alpha(root.pal.text, 0.7)); c.lineWidth = 1.5; c.lineJoin = "round"; c.stroke()
+                                        c.strokeStyle = String(root.pal.textSoft); c.lineWidth = 1.5; c.lineJoin = "round"; c.stroke()
                                         c.lineTo(X(h.length - 1), height); c.lineTo(X(0), height); c.closePath()
-                                        c.fillStyle = String(Qt.alpha(root.pal.text, 0.05)); c.fill()
+                                        c.fillStyle = String(root.pal.wash1); c.fill()
                                         c.fillStyle = String(root.pal.muted); c.font = "10px sans-serif"
                                         c.fillText(root.fmt(hi), 4, 11); c.fillText(root.fmt(lo), 4, height - 6)
                                     }
@@ -935,7 +938,7 @@ Item {
                                         width: parent.width
                                         height: fcol.implicitHeight + 28
 
-                                        Rectangle { height: 1; color: Qt.alpha(root.pal.text, 0.07); anchors.top: parent.top; width: parent.width }
+                                        Rectangle { height: 1; color: root.pal.fill; anchors.top: parent.top; width: parent.width }
                                         Column {
                                             id: fcol
                                             x: 0; y: 14
@@ -1043,7 +1046,7 @@ Item {
                                 anchors.fill: parent
                                 clip: true
                                 spacing: 0
-                                boundsBehavior: Flickable.StopAtBounds
+                                RubberBand { pal: root.pal }
                                 model: tipModel
                                 delegate: Item {
                                     id: trow
@@ -1057,7 +1060,7 @@ Item {
                                     Rectangle {
                                         anchors.fill: parent
                                         radius: 10
-                                        color: Qt.alpha(root.pal.text, tHv.hovered || trow.opened ? 0.045 : 0)
+                                        color: (tHv.hovered || trow.opened ? root.pal.wash1 : root.pal.wash0)
                                         Behavior on color { enabled: !root.still; SwCol { pal: root.pal;} }
                                     }
                                     SwHover { id: tHv; key: trow.rowKey; onPointerAt: p => root.pointerMoved(p); onRowHovered: (k, on) => root.rowHover(k, on) }
@@ -1093,7 +1096,7 @@ Item {
                                         Behavior on opacity { enabled: !root.still; SwNum { pal: root.pal; fast: true } }
                                         SwSmall { pal: root.pal; id: why; x: 30; width: parent.width - 30 - 10; wrapMode: Text.WordWrap; text: trow.model.why }
                                     }
-                                    Rectangle { height: 1; color: Qt.alpha(root.pal.text, 0.07); anchors.bottom: parent.bottom; anchors.left: parent.left; anchors.right: parent.right; anchors.leftMargin: 10; anchors.rightMargin: 10 }
+                                    Rectangle { height: 1; color: root.pal.fill; anchors.bottom: parent.bottom; anchors.left: parent.left; anchors.right: parent.right; anchors.leftMargin: 10; anchors.rightMargin: 10 }
                                 }
                             }
                             SwThumb { pal: root.pal; view: tipList }
@@ -1133,7 +1136,7 @@ Item {
                                 visible: root.unused !== null && !unusedProc.running
                                 clip: true
                                 spacing: 0
-                                boundsBehavior: Flickable.StopAtBounds
+                                RubberBand { pal: root.pal }
                                 model: root.unused ? root.unused.items : []
                                 delegate: Item {
                                     id: urow
@@ -1150,7 +1153,7 @@ Item {
                                     Rectangle {
                                         anchors.fill: parent
                                         radius: 10
-                                        color: Qt.alpha(root.pal.text, uHv.hovered || urow.opened ? 0.045 : 0)
+                                        color: (uHv.hovered || urow.opened ? root.pal.wash1 : root.pal.wash0)
                                         Behavior on color { enabled: !root.still; SwCol { pal: root.pal;} }
                                     }
                                     SwHover { id: uHv; key: urow.rowKey; onPointerAt: p => root.pointerMoved(p); onRowHovered: (k, on) => root.rowHover(k, on) }
@@ -1205,7 +1208,7 @@ Item {
                                             SwSmall { pal: root.pal; width: parent.width; wrapMode: Text.WordWrap; text: urow.modelData.why }
                                         }
                                     }
-                                    Rectangle { height: 1; color: Qt.alpha(root.pal.text, 0.07); anchors.bottom: parent.bottom; anchors.left: parent.left; anchors.right: parent.right; anchors.leftMargin: 10; anchors.rightMargin: 10 }
+                                    Rectangle { height: 1; color: root.pal.fill; anchors.bottom: parent.bottom; anchors.left: parent.left; anchors.right: parent.right; anchors.leftMargin: 10; anchors.rightMargin: 10 }
                                 }
                             }
                             SwThumb { pal: root.pal; view: unusedList }
@@ -1280,7 +1283,7 @@ Item {
                             readonly property bool usable: modelData.up && !netBox.noProc
                             readonly property bool cur: (netBox.mm.net === "" ? "default" : (netBox.mm.net === "off" ? "off" : netBox.mm.net)) === modelData.id
                             width: netCol.width; height: 46; radius: root.pal.rMd
-                            color: ncMa.containsMouse && nc.usable ? Qt.alpha(root.pal.text, 0.08) : (nc.cur ? Qt.alpha(root.pal.text, 0.05) : "transparent")
+                            color: ncMa.containsMouse && nc.usable ? root.pal.wash2 : (nc.cur ? root.pal.wash1 : "transparent")
                             opacity: nc.usable ? 1 : 0.4
                             Behavior on color { enabled: !root.still; SwCol { pal: root.pal;} }
                             Rectangle {      // the choice marker: a ring, filled for the current one
@@ -1288,7 +1291,7 @@ Item {
                                 anchors { left: parent.left; leftMargin: 12; verticalCenter: parent.verticalCenter }
                                 width: 16; height: 16; radius: 8
                                 color: "transparent"; border.width: 2
-                                border.color: nc.cur ? root.pal.text : Qt.alpha(root.pal.muted, 0.7)
+                                border.color: nc.cur ? root.pal.text : root.pal.mutedSoft
                                 Rectangle { anchors.centerIn: parent; width: 8; height: 8; radius: 4; color: root.pal.text; visible: nc.cur }
                             }
                             Column {
@@ -1309,7 +1312,7 @@ Item {
                     Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                         width: parent.width; leftPadding: 6; rightPadding: 6; topPadding: 6; bottomPadding: 6; wrapMode: Text.WordWrap
                         text: netBox.noProc ? "Start the program first." : "Needs your password. Open connections may reconnect."
-                        color: Qt.alpha(root.pal.muted, 0.9); font.family: root.pal.uiFont; font.pixelSize: 10
+                        color: root.pal.mutedHi; font.family: root.pal.uiFont; font.pixelSize: 12
                     }
                     Rectangle {      // End, for a single process
                         visible: netBox.mm.kind === "proc" && !netBox.mm.locked

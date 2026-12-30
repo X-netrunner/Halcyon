@@ -29,8 +29,8 @@ Row {
                     strokeColor: "transparent"
                     fillGradient: LinearGradient {
                         x1: 0; y1: 0; x2: sp.width; y2: sp.height
-                        GradientStop { position: 0; color: sp.on ? root.pal.accent : Qt.alpha(root.pal.text, 0.22); Behavior on color { ColorAnimation { duration: root.pal.dFast } } }
-                        GradientStop { position: 1; color: sp.on ? root.pal.accent2 : Qt.alpha(root.pal.text, 0.22); Behavior on color { ColorAnimation { duration: root.pal.dFast } } }
+                        GradientStop { position: 0; color: sp.on ? root.pal.accent : root.pal.wash3; Behavior on color { ColorAnimation { duration: root.pal.dFast } } }
+                        GradientStop { position: 1; color: sp.on ? root.pal.accent2 : root.pal.wash3; Behavior on color { ColorAnimation { duration: root.pal.dFast } } }
                     }
                     startX: sp.r; startY: sp.r - sp.rv
                     PathQuad { x: sp.r + sp.rh; y: sp.r; controlX: sp.r + sp.c; controlY: sp.r - sp.c }

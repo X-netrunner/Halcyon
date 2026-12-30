@@ -76,12 +76,12 @@ Scope {
             Behavior on y { NumberAnimation { duration: root.pal.dMed; easing.type: Easing.BezierSpline; easing.bezierCurve: root.pal.curve } }
             Behavior on opacity { NumberAnimation { duration: root.pal.dMed; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
 
-            Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
+            GlyphFade { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                 id: ic
                 anchors.left: parent.left
                 anchors.leftMargin: 20
                 anchors.verticalCenter: parent.verticalCenter
-                text: root.glyph
+                glyph: root.glyph
                 color: root.muted ? root.pal.muted : root.pal.accent
                 font.family: root.pal.font
                 font.pixelSize: 22
@@ -109,16 +109,16 @@ Scope {
                     visible: root.kind === "vol"
                     x: parent.width * (1 / 1.5) - 1
                     y: -2; width: 2; height: parent.height + 4
-                    color: Qt.alpha(root.pal.text, 0.35)
+                    color: root.pal.textFaint
                 }
             }
-            Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
+            Odometer {
+                pal: root.pal
                 id: pct
                 anchors.right: parent.right
                 anchors.rightMargin: 20
                 anchors.verticalCenter: parent.verticalCenter
                 width: 44
-                horizontalAlignment: Text.AlignRight
                 text: root.muted && root.kind === "vol" ? "mute" : Math.round(root.value * 100) + "%"
                 color: root.pal.text
                 font.family: root.pal.uiFont

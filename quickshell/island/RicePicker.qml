@@ -40,6 +40,7 @@ Item {
     readonly property string home: Quickshell.env("HOME")
 
     opacity: open ? 1 : 0
+    layer.enabled: opacity > 0.01 && opacity < 0.99      // fades as one, not piece by piece
     visible: opacity > 0.01
     Behavior on opacity { NumberAnimation { duration: root.pal.dFast; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
 
@@ -72,12 +73,18 @@ Item {
         actProc.command = c
         actProc.running = true
     }
+    Pending { id: pend }
     function removeNow() {
         if (busy || targetId === "") return
+        if (pend.active) return
         if (!delAsk) { delAsk = true; return }
-        busy = true; message = ""
-        rmProc.command = ["env", "RICE_QUIET=1", "bash", root.script, "remove", targetId, "--yes"]
-        rmProc.running = true
+        var id = targetId
+        delAsk = false
+        pend.ask(id, "Deleting " + id, function () {
+            root.busy = true; root.message = ""
+            rmProc.command = ["env", "RICE_QUIET=1", "bash", root.script, "remove", id, "--yes"]
+            rmProc.running = true
+        }, function () {})
     }
     function choose(path) { chosen = path; suggested = suggest(path); nameIn.text = suggested; message = ""; mode = "name"; Qt.callLater(function () { nameIn.forceActiveFocus(); nameIn.selectAll() }) }
     function back() {
@@ -123,7 +130,7 @@ Item {
         onExited: code => {
             root.busy = false
             if (code === 0) root.mode = "done"
-            else root.message = root.report !== "" ? root.report.split("\n").pop() : "That did not work."
+            else root.message = root.report !== "" ? root.report.split("\n").pop() : "The rice action failed. Try it again."
         }
     }
     Process {
@@ -137,7 +144,7 @@ Item {
         onExited: code => {
             root.busy = false
             if (code === 0) { root.added(""); root.closed() }
-            else if (root.message === "") root.message = "Could not delete it."
+            else if (root.message === "") root.message = "Could not delete the rice. Try again."
         }
     }
     Process {
@@ -151,7 +158,7 @@ Item {
         onExited: code => {
             root.busy = false
             if (code === 0) { root.added(nameIn.text.trim()); root.closed() }
-            else if (root.message === "") root.message = "Could not add it."
+            else if (root.message === "") root.message = "Could not add the rice. Check the source and try again."
         }
     }
 
@@ -167,6 +174,7 @@ Item {
 
         Rectangle {
             id: card
+            UndoBar { pal: root.pal; pending: pend; z: 50; anchors.horizontalCenter: parent.horizontalCenter; anchors.bottom: parent.bottom; anchors.bottomMargin: 8; width: 320 }
             visible: root.mode === "found" || root.mode === "name"
             anchors.centerIn: parent
             width: Math.min(parent.width - 80, root.mode === "name" ? 540 : 760)
@@ -272,7 +280,6 @@ Item {
                 }
                 Text { renderType: Text.QtRendering; font.hintingPreference: Font.PreferNoHinting
                     Layout.fillWidth: true; wrapMode: Text.WordWrap
-                    visible: root.message !== ""
                     text: root.message
                     color: root.pal.bad; font.family: root.pal.uiFont; font.pixelSize: root.pal.tCap + 1 }
                 Item { Layout.fillHeight: true }
@@ -282,7 +289,7 @@ Item {
                     ActionChip { pal: root.pal; primary: true; label: root.busy ? "Adding …" : "Add this rice"; onClicked: root.add() }
                     ActionChip { pal: root.pal; label: "Back"; onClicked: root.back() }
                     Item { Layout.fillWidth: true }
-                    Hint { pal: root.pal; text: "A config is kept with its modules. An install.sh runs in a terminal and asks you"; color: Qt.alpha(root.pal.muted, 0.8); fontFamily: root.pal.uiFont; pixelSize: root.pal.tCap }
+                    Hint { pal: root.pal; text: "A config is kept with its modules. An install.sh runs in a terminal and asks you"; color: root.pal.mutedHi; fontFamily: root.pal.uiFont; pixelSize: root.pal.tCap }
                 }
             }
         }
@@ -327,7 +334,6 @@ Item {
             }
             Text { renderType: Text.QtRendering; font.hintingPreference: Font.PreferNoHinting
                 Layout.fillWidth: true; wrapMode: Text.WordWrap
-                visible: root.message !== ""
                 text: root.message
                 color: root.pal.bad; font.family: root.pal.uiFont; font.pixelSize: root.pal.tCap + 1 }
             Text { renderType: Text.QtRendering; font.hintingPreference: Font.PreferNoHinting

@@ -208,7 +208,7 @@ WidgetBody {
             text: w.opt("order") === "name" ? I18n.tr("LIBRARY") : I18n.tr("RECENTLY PLAYED")
             color: Theme.accent
             font.family: Theme.fontFamily
-            font.pixelSize: Theme.dp(10)
+            font.pixelSize: Theme.dp(12)
             font.bold: true
             font.letterSpacing: 1.4
         }
@@ -219,7 +219,7 @@ WidgetBody {
             text: w.library.length === 0 ? "" : w.library.length + (w.library.length === 1 ? I18n.tr(" game") : I18n.tr(" games"))
             color: Theme.subtextDim
             font.family: Theme.fontFamily
-            font.pixelSize: Theme.dp(10)
+            font.pixelSize: Theme.dp(12)
             font.bold: true
         }
 
@@ -326,7 +326,7 @@ WidgetBody {
                 text: w.detail(shelf.focusGame)
                 color: Theme.subtextDim
                 font.family: Theme.fontFamily
-                font.pixelSize: Theme.dp(11)
+                font.pixelSize: Theme.dp(12)
                 elide: Text.ElideRight
             }
 
@@ -394,7 +394,7 @@ WidgetBody {
                 text: I18n.tr("LAST PLAYED")
                 color: Theme.accent
                 font.family: Theme.fontFamily
-                font.pixelSize: Theme.dp(10)
+                font.pixelSize: Theme.dp(12)
                 font.bold: true
                 font.letterSpacing: 1.4
             }
@@ -520,7 +520,7 @@ WidgetBody {
                 text: I18n.tr("GAMES")
                 color: Theme.accent
                 font.family: Theme.fontFamily
-                font.pixelSize: Theme.dp(10)
+                font.pixelSize: Theme.dp(12)
                 font.bold: true
                 font.letterSpacing: 1.4
             }
@@ -532,7 +532,7 @@ WidgetBody {
                 text: w.library.length === 0 ? "" : I18n.tr("%1 installed", w.library.length)
                 color: Theme.subtextDim
                 font.family: Theme.fontFamily
-                font.pixelSize: Theme.dp(10)
+                font.pixelSize: Theme.dp(12)
                 font.bold: true
             }
 
@@ -613,7 +613,7 @@ WidgetBody {
                                 text: w.launchingId === row.modelData.id ? I18n.tr("Starting…") : w.detail(row.modelData)
                                 color: w.launchingId === row.modelData.id ? Theme.accent : Theme.subtextDim
                                 font.family: Theme.fontFamily
-                                font.pixelSize: Theme.dp(11)
+                                font.pixelSize: Theme.dp(12)
                                 elide: Text.ElideRight
                             }
 

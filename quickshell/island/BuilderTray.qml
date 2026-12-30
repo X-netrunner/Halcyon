@@ -16,14 +16,15 @@ ListView {
     spacing: 6
     clip: true
     interactive: false
-    WheelHandler { onWheel: w => tray.contentX = Math.max(0, Math.min(Math.max(0, tray.contentWidth - tray.width), tray.contentX - (w.angleDelta.y || w.angleDelta.x))) }
+    RubberBand { pal: tray.pal }
+    WheelHandler { blocking: false; onWheel: w => tray.contentX = Math.max(0, Math.min(Math.max(0, tray.contentWidth - tray.width), tray.contentX - (w.angleDelta.y || w.angleDelta.x))) }
 
     delegate: Rectangle {
         id: chip
         required property var modelData
         width: chipT.implicitWidth + 22; height: 30; radius: 15
-        color: chipMa.containsMouse ? tray.pal.fillHover : Qt.alpha(tray.pal.text, 0.07)
-        Text { id: chipT; anchors.centerIn: parent; text: "+ " + chip.modelData.name; color: tray.pal.text; font.family: tray.pal.uiFont; font.pixelSize: 11 }
+        color: chipMa.containsMouse ? tray.pal.fillHover : tray.pal.wash2
+        Text { id: chipT; anchors.centerIn: parent; text: "+ " + chip.modelData.name; color: tray.pal.text; font.family: tray.pal.uiFont; font.pixelSize: 12 }
         MouseArea {
             id: chipMa
             anchors.fill: parent; hoverEnabled: true; preventStealing: true

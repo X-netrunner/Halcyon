@@ -3,6 +3,7 @@ import QtQuick.Layouts
 import Quickshell
 import Quickshell.Io
 import Quickshell.Wayland
+import "Greys.js" as Greys
 
 // Screenshot menu.   Super + Shift + S (the screen freezes first: `halcyon-shot.py panel`), >screenshot in the launcher, `halcyon screenshot`, or the IPC call `screenshot`.
 //
@@ -256,15 +257,15 @@ Scope {
                 }
 
                 // the dim: light over everything while nothing is picked, then only outside the picked area (below 0.25: no blur)
-                Rectangle { anchors.fill: parent; color: "#000000"; opacity: stage.hasSel ? 0 : 0.10 * stage.reveal }
+                Rectangle { anchors.fill: parent; color: Greys.black; opacity: stage.hasSel ? 0 : 0.10 * stage.reveal }
                 Item {
                     anchors.fill: parent
                     visible: stage.hasSel
                     opacity: stage.reveal
-                    Rectangle { x: 0; y: 0; width: parent.width; height: stage.sel.y; color: "#000000"; opacity: 0.22 }
-                    Rectangle { x: 0; y: stage.sel.y + stage.sel.h; width: parent.width; height: Math.max(0, parent.height - stage.sel.y - stage.sel.h); color: "#000000"; opacity: 0.22 }
-                    Rectangle { x: 0; y: stage.sel.y; width: stage.sel.x; height: stage.sel.h; color: "#000000"; opacity: 0.22 }
-                    Rectangle { x: stage.sel.x + stage.sel.w; y: stage.sel.y; width: Math.max(0, parent.width - stage.sel.x - stage.sel.w); height: stage.sel.h; color: "#000000"; opacity: 0.22 }
+                    Rectangle { x: 0; y: 0; width: parent.width; height: stage.sel.y; color: Greys.black; opacity: 0.22 }
+                    Rectangle { x: 0; y: stage.sel.y + stage.sel.h; width: parent.width; height: Math.max(0, parent.height - stage.sel.y - stage.sel.h); color: Greys.black; opacity: 0.22 }
+                    Rectangle { x: 0; y: stage.sel.y; width: stage.sel.x; height: stage.sel.h; color: Greys.black; opacity: 0.22 }
+                    Rectangle { x: stage.sel.x + stage.sel.w; y: stage.sel.y; width: Math.max(0, parent.width - stage.sel.x - stage.sel.w); height: stage.sel.h; color: Greys.black; opacity: 0.22 }
                 }
                 Rectangle {
                     visible: stage.hasSel
@@ -285,13 +286,13 @@ Scope {
                     color: Qt.alpha(root.pal.bg, 0.88)
                     border.width: 1
                     border.color: root.pal.line
-                    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
+                    Text { font.features: ({ "zero": 1 }); font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                         id: sizeTxt
                         anchors.centerIn: parent
                         text: Math.round(stage.sel.w * (win.modelData.devicePixelRatio || 1)) + " \u00d7 " + Math.round(stage.sel.h * (win.modelData.devicePixelRatio || 1))
                         color: root.pal.text
                         font.family: root.pal.uiFont
-                        font.pixelSize: 11
+                        font.pixelSize: 12
                     }
                 }
                 Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;          // Window mode with nothing under the pointer yet
@@ -343,6 +344,7 @@ Scope {
                 // the pill: icons only (what each one is, and its key, is in the tooltip). Bottom centre of the screen the pointer is on.
                 Glass {
                     id: panel
+                    transform: GrowFrom { pal: root.pal; shown: root.open && win.mine; ox: panel.width / 2; oy: panel.height }
                     visible: win.mine
                     pal: root.pal
                     width: pillRow.implicitWidth + 16

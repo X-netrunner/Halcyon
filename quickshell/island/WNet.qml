@@ -125,7 +125,7 @@ WBase {
         id: upCard
         Column {
             spacing: 0
-            WLbl { b: root; text: "Uptime"; color: root.accent; font.pixelSize: root.fz(11); font.letterSpacing: 0; font.weight: Font.Medium }
+            WLbl { b: root; text: "Uptime"; color: root.accent; font.pixelSize: root.fz(12); font.letterSpacing: 0; font.weight: Font.Medium }
             WLbl { b: root; text: root.upText; font.pixelSize: root.fz(34); font.weight: Font.Light }
         }
     }
@@ -151,7 +151,7 @@ WBase {
                     required property var modelData
                     spacing: 0
                     WLbl { b: root; text: root.pad2(parent.modelData[0]); color: root.accent; font.pixelSize: root.fz(34); font.weight: Font.Light; anchors.horizontalCenter: parent.horizontalCenter }
-                    WLbl { b: root; text: parent.modelData[1]; color: root.dim; font.pixelSize: root.fz(10); font.letterSpacing: 0; anchors.horizontalCenter: parent.horizontalCenter }
+                    WLbl { b: root; text: parent.modelData[1]; color: root.dim; font.pixelSize: root.fz(12); font.letterSpacing: 0; anchors.horizontalCenter: parent.horizontalCenter }
                 }
             }
         }
@@ -193,7 +193,7 @@ WBase {
             Column {
                 anchors.verticalCenter: parent.verticalCenter
                 spacing: 0
-                WLbl { b: root; text: "Uptime"; color: root.accent; font.pixelSize: root.fz(11); font.letterSpacing: 0; font.weight: Font.Medium }
+                WLbl { b: root; text: "Uptime"; color: root.accent; font.pixelSize: root.fz(12); font.letterSpacing: 0; font.weight: Font.Medium }
                 WLbl { b: root; text: root.upText; font.pixelSize: root.fz(16); font.weight: Font.Medium }
             }
         }
@@ -206,7 +206,7 @@ WBase {
             spacing: root.sz(6)
             Item {
                 width: parent.width; height: tl.implicitHeight
-                WLbl { b: root; id: tl; text: "Uptime"; color: root.accent; font.pixelSize: root.fz(11); font.letterSpacing: 0; font.weight: Font.Medium }
+                WLbl { b: root; id: tl; text: "Uptime"; color: root.accent; font.pixelSize: root.fz(12); font.letterSpacing: 0; font.weight: Font.Medium }
                 WLbl { b: root; text: root.upText; font.pixelSize: root.fz(15); font.weight: Font.Medium; anchors.right: parent.right }
             }
             Rectangle {
@@ -220,7 +220,7 @@ WBase {
         id: upBoot
         Column {
             spacing: root.sz(1)
-            WLbl { b: root; text: "Up since"; color: root.accent; font.pixelSize: root.fz(11); font.letterSpacing: 0; font.weight: Font.Medium }
+            WLbl { b: root; text: "Up since"; color: root.accent; font.pixelSize: root.fz(12); font.letterSpacing: 0; font.weight: Font.Medium }
             WLbl { b: root; text: root.bootText; font.pixelSize: root.fz(18); font.weight: Font.Medium }
             WLbl { b: root; text: root.upText; color: root.dim; font.pixelSize: root.fz(12) }
         }

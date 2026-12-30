@@ -15,13 +15,17 @@ Item {
     Rectangle {
         anchors.fill: parent
         radius: 10
-        color: sw.on ? sw.pal.accent : Qt.alpha(sw.pal.text, swMa.containsMouse ? 0.22 : 0.14)
+        color: sw.on ? sw.pal.accent : (swMa.containsMouse ? sw.pal.wash4 : sw.pal.wash3)
         opacity: sw.busy ? 0.55 : 1
         Behavior on color { enabled: !sw.still; ColorAnimation { duration: sw.pal.dFast; easing.type: Easing.BezierSpline; easing.bezierCurve: sw.pal.curveFx } }
         Behavior on opacity { enabled: !sw.still; NumberAnimation { duration: sw.pal.dFast; easing.type: Easing.BezierSpline; easing.bezierCurve: sw.pal.curveFx } }
         Rectangle {
-            y: 3
-            width: 14; height: 14; radius: 7
+            anchors.verticalCenter: parent.verticalCenter
+            width: swMa.pressed ? 17 : 14        // squash while held
+            height: swMa.pressed ? 12 : 14
+            radius: height / 2
+            Behavior on width { enabled: !sw.still; NumberAnimation { duration: sw.pal.dFast } }
+            Behavior on height { enabled: !sw.still; NumberAnimation { duration: sw.pal.dFast } }
             x: sw.on ? parent.width - width - 3 : 3
             color: sw.on ? sw.pal.bg : sw.pal.text
             opacity: sw.on ? 1 : 0.85

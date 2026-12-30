@@ -195,7 +195,7 @@ RowLayout {
                         radius: width / 2
                         color: cItem.cur ? row.pal.accent
                              : cItem.occ ? Qt.alpha(row.pal.accent, cMa.containsMouse ? 0.55 : 0.36)
-                             : Qt.alpha(row.pal.text, cMa.containsMouse ? 0.28 : 0.14)
+                             : (cMa.containsMouse ? row.pal.wash4 : row.pal.wash3)
                         Behavior on height { enabled: row.pal.motion > 0.01; NumberAnimation { duration: Math.round(row.pal.dMed * 1.1); easing.type: Easing.BezierSpline; easing.bezierCurve: row.pal.curve } }
                         Behavior on color { ColorAnimation { duration: row.pal.dMed; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
                     }
@@ -297,7 +297,7 @@ RowLayout {
         Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
             id: timeText
             visible: row.showTime
-            text: Qt.formatDateTime(clock.date, (row.clock24 ? "HH:mm" : "hh:mm") + (row.clockSeconds ? ":ss" : "") + (row.clock24 ? "" : " AP"))
+            font.features: ({ "zero": 1 }); text: Qt.formatDateTime(clock.date, (row.clock24 ? "HH:mm" : "hh:mm") + (row.clockSeconds ? ":ss" : "") + (row.clock24 ? "" : " AP"))
             color: row.pal.text
             font.family: row.pal.uiFont
             font.pixelSize: row.pal.tTitle
@@ -306,7 +306,7 @@ RowLayout {
             TapHandler { acceptedButtons: Qt.RightButton; onTapped: row.clockToggled("24h") }
             TapHandler { acceptedButtons: Qt.MiddleButton; onTapped: row.clockToggled("seconds") }
         }
-        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
+        Text { font.features: ({ "zero": 1 }); font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
             visible: !row.showTime && row.clockDate
             text: Qt.formatDateTime(clock.date, "ddd") + "  " + Qt.formatDateTime(clock.date, "d MMM")
             color: row.pal.text
@@ -330,7 +330,7 @@ RowLayout {
             anchors.verticalCenter: parent.verticalCenter
             x: Math.round((row.rightSlotW - row.statusW - width) / 2)
             spacing: 0
-            Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
+            Text { font.features: ({ "zero": 1 }); font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                 id: dateText
                 visible: row.clockDate && row.showTime
                 anchors.verticalCenter: parent.verticalCenter
@@ -505,12 +505,12 @@ RowLayout {
                                 height: parent.height - 4
                                 width: Math.max(2, (parent.width - 4) * row.stats.bat / 100)
                                 radius: 1.5
-                                color: row.stats.charging ? row.pal.good : (row.stats.bat <= 20 ? row.pal.bad : Qt.alpha(row.pal.text, 0.85))
+                                color: row.stats.charging ? row.pal.good : (row.stats.bat <= 20 ? row.pal.bad : row.pal.textSoft)
                             }
                         }
                         Rectangle { x: 21.5; y: 4; width: 2; height: 4; radius: 1; color: row.pal.text }
                     }
-                    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
+                    Text { font.features: ({ "zero": 1 }); font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                         visible: row.showBatPct
                         text: row.stats.bat + "%" + (row.stats.batEst ? " (" + row.stats.batEst + ")" : "")
                         color: row.pal.text

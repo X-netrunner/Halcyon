@@ -100,7 +100,7 @@ Item {
                 antialiasing: true
                 preferredRendererType: Shape.CurveRenderer
                 ShapePath {
-                    strokeColor: Qt.alpha(perfTab.pal.text, 0.08)
+                    strokeColor: perfTab.pal.wash2
                     strokeWidth: 7
                     fillColor: "transparent"
                     capStyle: ShapePath.RoundCap
@@ -119,7 +119,7 @@ Item {
                 anchors.verticalCenterOffset: -8
                 width: pctNum.width + pctSign.width + 2
                 height: pctNum.height
-                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
+                Text { font.features: ({ "zero": 1 }); font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                     id: pctNum
                     text: Math.round(perfTab.sCpu * 100)
                     color: perfTab.pal.text
@@ -127,7 +127,7 @@ Item {
                     font.pixelSize: 46
                     font.weight: Font.Medium
                 }
-                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
+                Text { font.features: ({ "zero": 1 }); font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                     id: pctSign
                     x: pctNum.width + 2; y: 11
                     text: "%"
@@ -144,7 +144,7 @@ Item {
                 font.pixelSize: perfTab.pal.tBody
             }
         }
-        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
+        Text { font.features: ({ "zero": 1 }); font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
             anchors { horizontalCenter: parent.horizontalCenter; top: ringBox.bottom; topMargin: 8 }
             text: (perfTab.temp > 0 ? Math.round(perfTab.temp) + " °C" : "") + (perfTab.specs.cores ? (perfTab.temp > 0 ? "  ·  " : "") + perfTab.specs.cores + " cores" : "")
             color: perfTab.pal.muted
@@ -194,7 +194,7 @@ Item {
             Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                 x: 0; y: -18
                 text: "Last minute"
-                color: Qt.alpha(perfTab.pal.muted, 0.8)
+                color: perfTab.pal.mutedHi
                 font.family: perfTab.pal.uiFont
                 font.pixelSize: perfTab.pal.tCap
             }
@@ -205,7 +205,7 @@ Item {
     Rectangle {
         x: 312; y: 6
         width: 1; height: perfTab.height - 12
-        color: Qt.alpha(perfTab.pal.text, 0.07)
+        color: perfTab.pal.fill
     }
 
     // ------------------------------------------------------------ right: four quiet lines
@@ -251,7 +251,7 @@ Item {
     Rectangle {
         x: 344; y: 246
         width: perfTab.width - x; height: 1
-        color: Qt.alpha(perfTab.pal.text, 0.07)
+        color: perfTab.pal.fill
         opacity: perfTab.part(5)
     }
     Item {
@@ -273,7 +273,7 @@ Item {
                 fillColor: perfTab.charging ? perfTab.pal.good : (perfTab.batLevel <= 20 ? perfTab.pal.bad : perfTab.pal.accent)
                 boltColor: perfTab.pal.text
             }
-            Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
+            Text { font.features: ({ "zero": 1 }); font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                 anchors.verticalCenter: parent.verticalCenter
                 text: Math.round(perfTab.batLevel) + "%" + (perfTab.charging ? "  ·  charging" : (perfTab.stats.batEst ? "  ·  " + perfTab.stats.batEst : ""))
                 color: perfTab.pal.text

@@ -168,14 +168,14 @@ PanelWindow {
             Rectangle {
                 x: (parent.width - width) / 2; y: parent.height * 0.16
                 width: 360; height: 170; radius: 16
-                color: "transparent"; border.width: 1; border.color: Qt.alpha(win.pal.text, 0.25)
-                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; anchors.centerIn: parent; text: "clock and date"; color: Qt.alpha(win.pal.text, 0.4); font.family: win.pal.uiFont; font.pixelSize: 12 }
+                color: "transparent"; border.width: 1; border.color: win.pal.wash3
+                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; anchors.centerIn: parent; text: "clock and date"; color: win.pal.textFaint; font.family: win.pal.uiFont; font.pixelSize: 12 }
             }
             Rectangle {
                 x: (parent.width - width) / 2; y: parent.height * 0.52
                 width: 340; height: 210; radius: 16
-                color: "transparent"; border.width: 1; border.color: Qt.alpha(win.pal.text, 0.25)
-                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; anchors.centerIn: parent; text: "your picture and the password box"; color: Qt.alpha(win.pal.text, 0.4); font.family: win.pal.uiFont; font.pixelSize: 12 }
+                color: "transparent"; border.width: 1; border.color: win.pal.wash3
+                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; anchors.centerIn: parent; text: "your picture and the password box"; color: win.pal.textFaint; font.family: win.pal.uiFont; font.pixelSize: 12 }
             }
         }
 
@@ -214,7 +214,7 @@ PanelWindow {
                 anchors.fill: parent; anchors.margins: 20
                 contentWidth: width; contentHeight: shelf.implicitHeight
                 clip: true
-                boundsBehavior: Flickable.StopAtBounds
+                RubberBand { pal: win.pal }
                 Column {
                     id: shelf
                     width: parent.width
@@ -372,7 +372,7 @@ PanelWindow {
                         width: helpCol.width
                         text: "·  " + modelData
                         wrapMode: Text.WordWrap
-                        color: win.pal.muted; font.family: win.pal.uiFont; font.pixelSize: 11
+                        color: win.pal.muted; font.family: win.pal.uiFont; font.pixelSize: 12
                     }
                 }
             }

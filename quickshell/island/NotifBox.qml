@@ -23,6 +23,7 @@ Item {
     signal airplaneRequested()
     signal clearRequested()
     signal dismissRequested(var n)
+    signal dismissGroupRequested(var items)
 
     readonly property var cfg: NL.normalize(layout)
     readonly property var history: src ? src.history : []
@@ -139,6 +140,7 @@ Item {
                         rowGap: box.cfg.rowGap
                         now: box.now
                         onDismissRequested: n => box.dismissRequested(n)
+                        onDismissGroupRequested: items => box.dismissGroupRequested(items)
                     }
                 }
             }

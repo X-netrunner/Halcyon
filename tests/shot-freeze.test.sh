@@ -85,7 +85,8 @@ python3 "$S" panel; python3 "$S" grab copy -g "-1920,0 100x100"; rc=$?; sleep .2
 b=$(python3 "$S" boxes)
 check "boxes: visible windows only (not another workspace, not hidden), floating first, then most recently used" "float tiled-new tiled-old" "$(echo "$b" | python3 -c 'import json,sys; print(" ".join(w["label"].split(" ")[0] for w in json.load(sys.stdin)))')"
 check "boxes: layout numbers" "300,300 400x300" "$(echo "$b" | python3 -c 'import json,sys; w=json.load(sys.stdin)[0]; print("%d,%d %dx%d" % (w["x"], w["y"], w["w"], w["h"]))')"
-mv "$T/bin/hyprctl" "$T/hyprctl.off"; check "boxes without hyprctl: an empty list, not an error" "[]" "$(python3 "$S" boxes)"; mv "$T/hyprctl.off" "$T/bin/hyprctl"
+mkdir "$T/nohypr"; ln -s "$(command -v python3)" "$T/nohypr/python3"      # a PATH where no hyprctl exists, this computer's included
+check "boxes without hyprctl: an empty list, not an error" "[]" "$(PATH="$T/nohypr" python3 "$S" boxes)"
 
 python3 "$S" unfreeze; python3 "$S" set start region
 echo; echo "$((n-fails))/$n passed"; [ "$fails" = 0 ]

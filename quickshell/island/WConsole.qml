@@ -1,6 +1,7 @@
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import "Greys.js" as Greys
 
 // "Console": a terminal-style box on the desktop. It shows what a command prints (run again every few seconds, only while the widget is
 // on screen) and a click opens the real console (QuickTerm). No keyboard focus is taken: it is a display, not a shell.
@@ -88,7 +89,7 @@ WBase {
         anchors.fill: parent; anchors.margins: -root.sz(6); clip: true
         Repeater {
             model: Math.ceil(parent.height / 3)
-            delegate: Rectangle { required property int index; y: index * 3; width: parent.width; height: 1; color: Qt.alpha("#000000", 0.28) }
+            delegate: Rectangle { required property int index; y: index * 3; width: parent.width; height: 1; color: Qt.alpha(Greys.black, 0.28) }
         }
     }
 
@@ -116,11 +117,11 @@ WBase {
                     width: root.sz(10); height: width; radius: width / 2
                     anchors.verticalCenter: parent.verticalCenter
                     color: index === 0 ? "#ff6b6b" : (index === 1 ? "#ffd166" : "#6bff95")
-                    border.width: 1; border.color: Qt.alpha("#000000", 0.35)
+                    border.width: 1; border.color: Qt.alpha(Greys.black, 0.35)
                 }
             }
             WIco { b: root; visible: root.style !== "window"; text: root.glyph(0xF018D); color: root.lit; font.pixelSize: root.fz(13); anchors.verticalCenter: parent.verticalCenter }
-            WLbl { b: root; text: root.title; color: root.txtDim; font.pixelSize: root.fz(10); font.letterSpacing: 0; anchors.verticalCenter: parent.verticalCenter }
+            WLbl { b: root; text: root.title; color: root.txtDim; font.pixelSize: root.fz(12); font.letterSpacing: 0; anchors.verticalCenter: parent.verticalCenter }
         }
         Rectangle { visible: root.style === "window" || root.style === "glass"; width: parent.width; height: 1; color: Qt.alpha(root.fg, 0.14) }
 

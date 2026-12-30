@@ -82,8 +82,8 @@ PanelWindow {
         anchors.rightMargin: appsWin.open ? 0 : root.insR
         anchors.bottomMargin: appsWin.open ? 0 : root.insB
         // a rail has the background-apps icon (BgPop): no corner spot for it
-        width: appsWin.open ? bgPanel.width + pal.boxEdge + 30 : ((root.fsQuiet || root.railOn || root.boxZones.apps) ? 0 : (root.appsClick ? 28 : 12))
-        height: appsWin.open ? bgPanel.height + pal.boxEdge + 30 : ((root.fsQuiet || root.railOn || root.boxZones.apps) ? 0 : (root.appsClick ? 28 : 12))
+        width: appsWin.open ? bgPanel.width + pal.boxEdge + 30 : ((root.fsQuiet || root.railOn || root.boxZones.apps) ? 0 : (root.appsClick ? 32 : 12))
+        height: appsWin.open ? bgPanel.height + pal.boxEdge + 30 : ((root.fsQuiet || root.railOn || root.boxZones.apps) ? 0 : (root.appsClick ? 32 : 12))
         HoverHandler { onHoveredChanged: { appsWin.zoneHover = hovered; appsWin.syncHover() } }
         Rectangle {
             visible: root.appsClick && !appsWin.open
@@ -100,7 +100,7 @@ PanelWindow {
             anchors.left: appsWin.atR ? undefined : parent.left
             anchors.bottom: appsWin.atB ? parent.bottom : undefined
             anchors.top: appsWin.atB ? undefined : parent.top
-            width: 20; height: 20
+            width: 32; height: 32
             TapHandler {
                 enabled: root.appsClick
                 gesturePolicy: TapHandler.ReleaseWithinBounds

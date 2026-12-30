@@ -1,4 +1,5 @@
 import QtQuick
+import "Greys.js" as Greys
 
 // Part of QuickChat.qml (the AI chatbox).
 Rectangle {
@@ -17,10 +18,10 @@ Rectangle {
     TextInput { font.hintingPreference: Font.PreferNoHinting;
         id: ti
         anchors { left: parent.left; right: parent.right; verticalCenter: parent.verticalCenter; leftMargin: 8; rightMargin: 8 }
-        color: "#ffffff"
+        color: Greys.white
         selectionColor: Qt.alpha(fd.pal.accent, 0.45)
         font.family: fd.pal.mono
-        font.pixelSize: 11
+        font.pixelSize: 12
         clip: true
         echoMode: fd.secret ? TextInput.Password : TextInput.Normal
         passwordCharacter: "•"
@@ -31,8 +32,8 @@ Rectangle {
         anchors { left: parent.left; verticalCenter: parent.verticalCenter; leftMargin: 8 }
         visible: ti.text === ""
         text: fd.placeholder
-        color: Qt.alpha(fd.pal.muted, 0.8)
+        color: fd.pal.mutedHi
         font.family: fd.pal.mono
-        font.pixelSize: 11
+        font.pixelSize: 12
     }
 }

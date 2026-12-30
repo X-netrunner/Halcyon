@@ -44,6 +44,7 @@ ColumnLayout {
         }
     }
     VersionText { pal: vc.pal; kind: "small"; visible: !!(card.lst && card.lst.offline); text: "You are offline, so this is the list saved last time." }
+    SkeletonRows { pal: vc.pal; loading: !!(card.lst && card.lst.loading && card.lst.commits.length === 0); Layout.fillWidth: true }
     Repeater {
         model: card.lst ? card.lst.commits : []
         delegate: Rectangle {

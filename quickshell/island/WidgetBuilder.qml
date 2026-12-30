@@ -35,7 +35,7 @@ ColumnLayout {
         Layout.fillWidth: true
         text: wb.lockT ? "Time, music, usage, battery, weather and more on the lock screen. They only show things; private ones are marked."
               : "Time, usage, music, notes and more, each with its own layouts and look."
-        color: wb.pal.muted; font.family: wb.pal.uiFont; font.pixelSize: 10; lineHeight: 1.3; wrapMode: Text.WordWrap
+        color: wb.pal.muted; font.family: wb.pal.uiFont; font.pixelSize: 12; lineHeight: 1.3; wrapMode: Text.WordWrap
     }
     Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
         Layout.fillWidth: true

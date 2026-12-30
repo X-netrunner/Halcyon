@@ -180,6 +180,8 @@ with open(os.path.join(out, "layout.script"), "w") as f:
     f.write(f"# rendered for {W}x{H}, font {fq or 'default'}\n")
     f.write(f"refS = {S};\nRm = {R:.3f};\nnmark = {NMARK};\nnword = {NWORD};\np0 = {P0};\np1 = {P1};\nnst = {NST};\n")
     f.write("stage_r = %.4f; stage_g = %.4f; stage_b = %.4f;\n" % tuple(v / 255 for v in stage))
+    low = tuple(s * 0.94 + a * 0.06 * (1 - dim) for s, a in zip(stage, a1))     # Splash.qml's accent wash, under the same veil
+    f.write("low_r = %.4f; low_g = %.4f; low_b = %.4f;\n" % tuple(v / 255 for v in low))
     for i, (c, s, base, v, al) in enumerate(stars):
         f.write(f"sc[{i}] = {c:.5f}; ss[{i}] = {s:.5f}; sb[{i}] = {base:.5f}; sv[{i}] = {v:.3f}; sa[{i}] = {al:.3f};\n")
 print(out)

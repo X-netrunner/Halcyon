@@ -33,6 +33,7 @@ Item {
     readonly property var layout: WD.normalizeFor(opt ? opt.lockDeskWidgets : null, "lock")
     property var sel: []                 // picked widget ids; the last one is the main one
     property var history: []
+    Pending { id: pend }
     property bool menuOpen: false
     property string menuUid: ""          // "" = the menu of the background
     property string page: ""
@@ -43,10 +44,12 @@ Item {
 
     function flag(key, d) { return opt && opt[key] !== undefined ? opt[key] === true : d }
     function commit(d) {
+        pend.flush()                 // another change: the delete's Undo bar goes (Ctrl+Z still works)
         history = history.concat([JSON.stringify(layout)]).slice(-30)
         changed("lockDeskWidgets", d)
     }
     function undo() {
+        pend.flush()
         if (!history.length) return
         var h = history.slice(), last = h.pop()
         history = h; sel = []; menuOpen = false
@@ -81,6 +84,7 @@ Item {
         for (var i = 0; i < sel.length; i++) d = WD.remove(d, sel[i])
         sel = []; menuOpen = false
         commit(d)
+        pend.ask("del", "Removed", function () {}, function () { lp.undo() })
     }
     function duplicateSel() {
         if (!sel.length) return
@@ -241,20 +245,20 @@ Item {
         }
 
         // where Lock.qml puts the clock and the password box (they always sit above your widgets)
-        Text {
+        Text { font.features: ({ "zero": 1 });
             visible: !lp.bare
             anchors.horizontalCenter: parent.horizontalCenter
             y: parent.height * 0.16 + 40 * lp.k
             text: Qt.formatTime(new Date(), "hh:mm")
-            color: Qt.alpha(lp.pal.text, 0.75); font.family: lp.pal.uiFont; font.pixelSize: Math.max(10, 64 * lp.k); font.weight: Font.Light
+            color: lp.pal.textSoft; font.family: lp.pal.uiFont; font.pixelSize: Math.max(10, 64 * lp.k); font.weight: Font.Light
         }
         Rectangle {
             visible: !lp.bare
             anchors.horizontalCenter: parent.horizontalCenter
             y: parent.height * 0.52
             width: 340 * lp.k; height: 52 * lp.k; radius: height / 2
-            color: "transparent"; border.width: 1; border.color: Qt.alpha(lp.pal.text, 0.35)
-            Text { anchors.centerIn: parent; text: "password"; color: Qt.alpha(lp.pal.text, 0.5); font.family: lp.pal.uiFont; font.pixelSize: Math.max(8, 13 * lp.k) }
+            color: "transparent"; border.width: 1; border.color: lp.pal.textFaint
+            Text { anchors.centerIn: parent; text: "password"; color: lp.pal.textDim; font.family: lp.pal.uiFont; font.pixelSize: Math.max(8, 13 * lp.k) }
         }
     }
 
@@ -275,7 +279,7 @@ Item {
             id: fl
             anchors.fill: parent; anchors.margins: 6
             contentHeight: col.height; clip: true
-            boundsBehavior: Flickable.StopAtBounds
+            RubberBand { pal: lp.pal }
             Column {
                 id: col
                 width: fl.width
@@ -286,7 +290,7 @@ Item {
                         required property int index
                         readonly property bool back: lp.page !== "" && index === 0
                         readonly property var d: back ? ({ t: "\u2039 Back" }) : (menu.list[index - (lp.page !== "" ? 1 : 0)] || ({ t: "" }))
-                        width: col.width; height: 28; radius: 7
+                        width: col.width; height: 28; radius: menu.radius - fl.anchors.margins
                         color: ma.containsMouse ? lp.pal.fillHover : "transparent"
                         Text {
                             anchors.verticalCenter: parent.verticalCenter
@@ -315,4 +319,5 @@ Item {
             }
         }
     }
+    UndoBar { anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: 12 } width: Math.min(280, parent.width - 24); z: 100; pal: lp.pal; pending: pend }
 }

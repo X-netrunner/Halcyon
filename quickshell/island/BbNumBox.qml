@@ -26,7 +26,7 @@ Row {
         color: mma.containsMouse ? Qt.alpha(bb.pal.surfaceHi, 0.9) : Qt.alpha(bb.pal.surface, 0.8)
         border.width: bb.pal.calm ? 0 : 1; border.color: bb.pal.lineSoft
         Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; anchors.centerIn: parent; text: "−"; color: bb.pal.text; font.family: bb.pal.uiFont; font.pixelSize: 14 }
-        MouseArea { id: mma; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: nb.commit(Math.max(0, nb.now() - 1)) }
+        MouseArea { id: mma; anchors.fill: parent; anchors.margins: -3; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: nb.commit(Math.max(0, nb.now() - 1)) }
     }
     Rectangle {
         width: 76; height: 28; radius: 8
@@ -67,7 +67,7 @@ Row {
         color: pma.containsMouse ? Qt.alpha(bb.pal.surfaceHi, 0.9) : Qt.alpha(bb.pal.surface, 0.8)
         border.width: bb.pal.calm ? 0 : 1; border.color: bb.pal.lineSoft
         Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; anchors.centerIn: parent; text: "+"; color: bb.pal.text; font.family: bb.pal.uiFont; font.pixelSize: 14 }
-        MouseArea { id: pma; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: nb.commit(Math.min(nb.maxV, nb.now() + 1)) }
+        MouseArea { id: pma; anchors.fill: parent; anchors.margins: -3; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: nb.commit(Math.min(nb.maxV, nb.now() + 1)) }
     }
     Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; anchors.verticalCenter: parent.verticalCenter; text: "px"; color: bb.pal.muted; font.family: bb.pal.uiFont; font.pixelSize: bb.pal.tCap }
     Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;

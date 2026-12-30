@@ -17,17 +17,19 @@ Rectangle {
     border.color: pal.line
     z: 30
     // pushed back inside whatever it is placed in, so no template can put it half off the screen
-    transform: Translate {
+    // grows from the edge nearest its button: upward when it sits in the lower half
+    transform: [ GrowFrom { pal: m.pal; shown: m.visible; ox: m.width / 2; oy: m.parent && m.y + m.height / 2 > m.parent.height / 2 ? m.height : 0 },
+    Translate {
         x: m.parent ? Math.max(12 - m.x, Math.min(0, m.parent.width - 12 - m.width - m.x)) : 0
         y: m.parent ? Math.max(12 - m.y, Math.min(0, m.parent.height - 12 - m.height - m.y)) : 0
-    }
+    } ]
     Flickable {
         anchors.fill: parent
         contentWidth: width
         contentHeight: col.height + 16
         clip: true
         interactive: contentHeight > height
-        boundsBehavior: Flickable.StopAtBounds
+        RubberBand { pal: host.pal }
     Column {
         id: col
         x: 8; y: 8
@@ -41,6 +43,12 @@ Rectangle {
                 required property var modelData
                 required property int index
                 width: col.width; height: 40; radius: 10
+                // several accounts fan out from the top one as the list opens
+                readonly property bool fans: modelData.showPic === true && host.menuItems.length > 1 && !(m.pal.motion <= 0.05)
+                property real fan: fans ? 0 : 1
+                NumberAnimation on fan { running: row.fans; to: 1; duration: 220 + Math.min(row.index, 6) * 30; easing.type: Easing.OutCubic }
+                transform: Translate { y: -row.index * 42 * (1 - row.fan) }
+                opacity: row.index === 0 ? 1 : row.fan
                 color: ma.containsMouse ? Qt.alpha(m.pal.accent, 0.2) : (modelData.current ? Qt.alpha(m.pal.accent, 0.1) : "transparent")
                 Rectangle {
                     id: pic

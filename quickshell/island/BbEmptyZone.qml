@@ -20,6 +20,6 @@ Rectangle {
         text: parent.title
         color: bb.pal.muted
         font.family: bb.pal.uiFont
-        font.pixelSize: 10
+        font.pixelSize: 12
     }
 }

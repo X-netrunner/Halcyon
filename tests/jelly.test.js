@@ -12,7 +12,7 @@ ok('Jelly does not pulse for what happened while it was off or while the box was
 
 // who must NOT deform twice or at all
 ok('the island keeps its own Jelly (halos follow it) and switches the built-in one off', /id: island[\s\S]{0,200}jellyOn: false/.test(rd('shell.qml')) && /Jelly \{ id: islandJelly/.test(rd('shell.qml')))
-ok('the toast plate, desktop widgets and the ticking game chip are off', /jellyOn: false/.test(rd('Notifs.qml')) && /jellyOn: false/.test(rd('WidgetHost.qml')) && /jellyOn: false/.test(rd('GamePill.qml')))
+ok('the toast plate, desktop widgets and the ticking game chip are off', /jellyOn: false/.test(rd('Notifs.qml')) && /jellyOn: false/.test(rd('WidgetHost.qml')) && !/Glass|Jelly/.test(rd('GameNotch.qml')))
 ok('the toast cards keep their swipe feel (their Translate is the drag)', /followTranslate: false/.test(rd('NotifCard.qml')))
 
 // plain Rectangle cards (not Glass) get their own Jelly
@@ -20,7 +20,7 @@ ok('StatusPop, ExePicker and ImagePicker cards have a Jelly', ['StatusPop.qml', 
 
 // no other box asks for a second Jelly on a Glass (that would deform twice)
 const dup = fs.readdirSync(path.join(__dirname, '..', 'quickshell', 'island')).filter(f => f.endsWith('.qml')).filter(f => {
-  const s = rd(f); return /Jelly \{ target: (\w+)/.test(s) && f !== 'shell.qml' && f !== 'NotifCard.qml' && !/^(StatusPop|ExePicker|ImagePicker)\.qml$/.test(f) && f !== 'Jelly.qml' && f !== 'Glass.qml'
+  const s = rd(f); return /Jelly \{ target: (\w+)/.test(s) && f !== 'shell.qml' && f !== 'NotifCard.qml' && !/^(StatusPop|ExePicker|ImagePicker|CustomBar)\.qml$/.test(f) && f !== 'Jelly.qml' && f !== 'Glass.qml'
 })
 ok('no file besides the known ones adds a second Jelly (' + dup.join(', ') + ')', dup.length === 0)
 

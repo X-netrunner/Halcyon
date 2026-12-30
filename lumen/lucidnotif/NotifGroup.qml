@@ -112,7 +112,7 @@ Item {
                     text: I18n.tr("%1 notifications", group.count)
                     color: headTones.dimInk
                     font.family: Theme.fontFamily
-                    font.pixelSize: Theme.fs(11)
+                    font.pixelSize: Theme.fs(12)
                     font.variableAxes: Theme.axes(Theme.fs(11), 450, 0)
                     elide: Text.ElideRight
                 }

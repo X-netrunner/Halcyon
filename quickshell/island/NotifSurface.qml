@@ -5,6 +5,8 @@ import "NotifLayout.js" as NL
 // builder's layout. The real panel (Notifs.qml) and the preview in the notification box builder both use this.
 Glass {
     id: surf
+    property var pending: null
+    UndoBar { pal: surf.pal; pending: surf.pending; z: 50; anchors.left: parent.left; anchors.right: parent.right; anchors.bottom: parent.bottom; anchors.margins: 8 }
     property var layout: null
     property var src
     property string look: "stack"
@@ -19,6 +21,7 @@ Glass {
     signal airplaneRequested()
     signal clearRequested()
     signal dismissRequested(var n)
+    signal dismissGroupRequested(var items)
 
     readonly property var cfg: NL.normalize(layout)
     width: cfg.width
@@ -80,5 +83,6 @@ Glass {
         onAirplaneRequested: surf.airplaneRequested()
         onClearRequested: surf.clearRequested()
         onDismissRequested: n => surf.dismissRequested(n)
+        onDismissGroupRequested: items => surf.dismissGroupRequested(items)
     }
 }

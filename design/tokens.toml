@@ -15,7 +15,7 @@ xl = 28
 pill = 999
 
 [type]
-caption = 11
+caption = 12
 small = 12
 body = 13
 body_lg = 14
@@ -23,10 +23,11 @@ title = 18
 display = 24
 
 [motion]
-fast = 200
-base = 400
-slow = 600
-close = 420
+# one pace for everything (dashboard, island pages, media card, lists): ~20% quicker than before (was fast 200, base 400, slow 600, close 420)
+fast = 160
+base = 320
+slow = 480
+close = 340
 ease_out = [0.2, 0.0, 0.0, 1.0]
 ease_in = [0.4, 0.0, 1.0, 1.0]
 ease_in_out = [0.4, 0.0, 0.2, 1.0]

@@ -19,6 +19,8 @@ import "WidgetData.js" as WD
 // scripts/halcyon-greeter.sh sync (what the Settings > Login screen choices do too).
 Item {
     id: root
+    property bool moreParts: false
+    property bool moreSpots: false
     property var pal
     property bool open: false
     property var opt: ({})
@@ -123,7 +125,17 @@ Item {
         put(src + "Active", id)
         root.pickId = ""; root.undoStack = []
     }
-    function deleteSaved(id) {
+    Pending { id: pend }
+    Leaving { id: gone; pal: root.pal }
+    function deleteSaved(id) { gone.run(id, function () { root.dropSaved(id) }) }
+    function dropSaved(id) {
+        var rec = LL.savedOf(opt, id); if (!rec) return
+        var onLogin = opt.loginActive === id, onLock = opt.lockActive === id
+        pend.ask(id, "Layout deleted", function () {}, function () {
+            put("loginSaved", LL.withRecord(opt, rec))
+            if (onLogin) put("loginActive", id)
+            if (onLock) put("lockActive", id)
+        })
         put("loginSaved", LL.withoutRecord(opt, id))
         if (opt.loginActive === id) put("loginActive", "")
         if (opt.lockActive === id) put("lockActive", "")
@@ -264,6 +276,7 @@ Item {
 
     // ---------------------------------------------------------------- the window
     opacity: open ? 1 : 0
+    layer.enabled: opacity > 0.01 && opacity < 0.99      // fades as one, not piece by piece
     visible: opacity > 0.01
     focus: open
     Behavior on opacity { NumberAnimation { duration: root.pal.dMed; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
@@ -300,6 +313,7 @@ Item {
     Glass {
         id: card
         pal: root.pal
+        UndoBar { pal: root.pal; pending: pend; anchors.horizontalCenter: parent.horizontalCenter; anchors.bottom: parent.bottom; anchors.bottomMargin: 8; width: 320; z: 50 }
         x: Math.round(root.cardX0 - root.cardShift * panel.prog)
         y: Math.round((parent.height - height) / 2)
         width: Math.min(parent.width - root.pal.bwSideGap * 2 - panel.panelW - root.sideGap, Math.max(root.pal.bwMaxW, 1500))      // the preview gets all the room the panel leaves
@@ -532,13 +546,13 @@ Item {
             }
             Flow {
                 Layout.fillWidth: true
-                spacing: 10
+                spacing: 8
                 Repeater {
                     model: LL.templateIds
                     delegate: Column {
                         id: lc
                         required property string modelData
-                        spacing: 5
+                        spacing: 4
                         LoginThumb { pal: root.pal; kind: lc.modelData; on: root.tplId === lc.modelData; onClicked: root.pickPreset(lc.modelData) }
                         Text { renderType: Text.QtRendering; font.hintingPreference: Font.PreferNoHinting;  text: LL.templateNames[lc.modelData]; color: root.tplId === lc.modelData ? root.pal.accent : root.pal.text; font.family: root.pal.uiFont; font.pixelSize: root.pal.tCap + 1; font.weight: Font.Medium }
                     }
@@ -580,14 +594,19 @@ Item {
             Text { renderType: Text.QtRendering; font.hintingPreference: Font.PreferNoHinting;  visible: root.savedList.length > 0; text: "Your layouts"; color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: root.pal.tCap + 1 }
             Flow {
                 Layout.fillWidth: true
-                spacing: 10
+                spacing: 8
                 Repeater {
                     model: root.savedList
                     delegate: Column {
                         id: sc
                         required property var modelData
                         readonly property bool cur: root.activeSaved === modelData.id
-                        spacing: 5
+                        spacing: 4
+                        property real open: gone.key === modelData.id ? 0 : 1
+                        Behavior on open { enabled: root.pal.motion > 0.05; NumberAnimation { duration: 160; easing.type: Easing.InOutCubic } }
+                        width: implicitWidth * open
+                        opacity: open
+                        clip: open < 1
                         Item {
                             width: thumb.width; height: thumb.height
                             LoginThumb { id: thumb; pal: root.pal; kind: sc.modelData.base; on: sc.cur; onClicked: root.useSaved(sc.modelData.id) }
@@ -595,8 +614,8 @@ Item {
                                 width: 22; height: 22; radius: 11
                                 anchors { right: parent.right; top: parent.top; margins: 5 }
                                 color: dl.containsMouse ? Qt.alpha(root.pal.bad, 0.9) : Qt.alpha(root.pal.bg, 0.8)
-                                Text { renderType: Text.QtRendering; font.hintingPreference: Font.PreferNoHinting;  anchors.centerIn: parent; text: "\u2715"; color: dl.containsMouse ? root.pal.bg : root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: 11 }
-                                MouseArea { id: dl; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.deleteSaved(sc.modelData.id) }
+                                Text { renderType: Text.QtRendering; font.hintingPreference: Font.PreferNoHinting;  anchors.centerIn: parent; text: "\u2715"; color: dl.containsMouse ? root.pal.bg : root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: 12 }
+                                MouseArea { id: dl; anchors.fill: parent; anchors.margins: -5; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.deleteSaved(sc.modelData.id) }
                             }
                         }
                         Text { renderType: Text.QtRendering; font.hintingPreference: Font.PreferNoHinting;  width: thumb.width; elide: Text.ElideRight; text: sc.modelData.name; color: sc.cur ? root.pal.accent : root.pal.text; font.family: root.pal.uiFont; font.pixelSize: root.pal.tCap + 1; font.weight: Font.Medium }
@@ -661,6 +680,8 @@ Item {
                 delegate: RowLayout {
                     id: pr
                     required property string modelData
+                    required property int index
+                    visible: root.moreParts || index < 6
                     Layout.fillWidth: true
                     spacing: 8
                     Text { renderType: Text.QtRendering; font.hintingPreference: Font.PreferNoHinting; 
@@ -673,6 +694,7 @@ Item {
                     Chip { pal: root.pal; implicitHeight: 28; label: root.parts[pr.modelData] ? "Shown" : "Hidden"; on: root.parts[pr.modelData]; onClicked: root.togglePart(pr.modelData) }
                 }
             }
+            Chip { pal: root.pal; implicitHeight: 28; label: root.moreParts ? "Less" : "More"; visible: !(root.layoutId === "classic" && root.lockSide) && LL.partIds.filter(k => LL.usesPart(root.layoutId, k) && !(root.lockSide && (k === "session" || k === "keyboard" || k === "fingerprint"))).length > 6; onClicked: root.moreParts = !root.moreParts }
         }
 
 
@@ -686,7 +708,7 @@ Item {
                 id: cur
                 visible: root.pickItem !== null
                 Layout.fillWidth: true
-                spacing: 10
+                spacing: 8
                 readonly property var it: root.pickItem ? root.pickItem : ({ kind: "", id: "" })
                 readonly property string k: it.kind
                 readonly property bool isText: ["clock", "date", "greeting", "name", "status", "session", "keyboard", "wifi", "battery", "label"].indexOf(k) >= 0
@@ -731,7 +753,7 @@ Item {
                     readonly property var ys: [0.1, 0.5, 0.9]
                     Grid {
                         anchors.fill: parent; anchors.margins: 10
-                        columns: 3; spacing: 6
+                        columns: 3; spacing: 4
                         Repeater {
                             model: 9
                             delegate: Rectangle {
@@ -740,10 +762,10 @@ Item {
                                 readonly property real sx: spotBox.xs[index % 3]
                                 readonly property real sy: spotBox.ys[Math.floor(index / 3)]
                                 readonly property bool here: cur.k !== "" && Math.abs(cur.it.x - sx) < 0.07 && Math.abs(cur.it.y - sy) < 0.07
-                                width: (240 - 20 - 12) / 3; height: (150 - 20 - 12) / 3; radius: 9
+                                width: (240 - 20 - 12) / 3; height: (150 - 20 - 12) / 3; radius: spotBox.radius - 10
                                 color: here ? Qt.alpha(root.pal.accent, 0.3) : (spm.containsMouse ? Qt.alpha(root.pal.accent, 0.25) : Qt.alpha(root.pal.surface, 0.55))
                                 border.width: 1; border.color: (here || spm.containsMouse) ? Qt.alpha(root.pal.accent, 0.6) : "transparent"
-                                Rectangle { anchors.centerIn: parent; width: 14; height: 6; radius: 3; color: (sp.here || spm.containsMouse) ? root.pal.accent : Qt.alpha(root.pal.muted, 0.6) }
+                                Rectangle { anchors.centerIn: parent; width: 14; height: 6; radius: 3; color: (sp.here || spm.containsMouse) ? root.pal.accent : root.pal.mutedFaint }
                                 MouseArea { id: spm; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.patchPiece(root.pickId, { x: sp.sx, y: sp.sy, align: "c" }) }
                             }
                         }
@@ -851,12 +873,12 @@ Item {
                     MouseArea { id: rma; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.pickId = (row.sel ? "" : row.modelData.id) }
                     Rectangle {
                         id: delBtn
-                        width: 26; height: 26; radius: 13
-                        anchors { right: parent.right; rightMargin: 4; verticalCenter: parent.verticalCenter }
+                        width: 26; height: 26; radius: row.radius - anchors.rightMargin
+                        anchors { right: parent.right; rightMargin: 3; verticalCenter: parent.verticalCenter }
                         visible: row.modelData.kind !== "password"
                         color: dma.containsMouse ? Qt.alpha(root.pal.bad, 0.18) : "transparent"
                         Text { renderType: Text.QtRendering; font.hintingPreference: Font.PreferNoHinting;  anchors.centerIn: parent; text: "\u2715"; color: dma.containsMouse ? root.pal.bad : root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: 12 }
-                        MouseArea { id: dma; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.removePiece(row.modelData.id) }
+                        MouseArea { id: dma; anchors.fill: parent; anchors.margins: -3; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.removePiece(row.modelData.id) }
                     }
                     Text { renderType: Text.QtRendering; font.hintingPreference: Font.PreferNoHinting; 
                         anchors { right: parent.right; rightMargin: 10; verticalCenter: parent.verticalCenter }
@@ -873,7 +895,7 @@ Item {
         ColumnLayout {
             visible: root.sec === "stars"
             Layout.fillWidth: true
-            spacing: 10
+            spacing: 8
             RowLayout {
                 Layout.fillWidth: true
                 Text { renderType: Text.QtRendering; font.hintingPreference: Font.PreferNoHinting;  Layout.fillWidth: true; text: "Stars"; color: root.pal.text; font.family: root.pal.uiFont; font.pixelSize: root.pal.tBody; font.weight: Font.Medium }
@@ -881,7 +903,7 @@ Item {
             }
             ColumnLayout {
                 Layout.fillWidth: true
-                spacing: 10
+                spacing: 8
                 visible: root.starsOn
                 NbSlider {
                     Layout.fillWidth: true; pal: root.pal; label: "Moving stars"; from: 0; to: 150; step: 1; unit: ""
@@ -931,7 +953,7 @@ Item {
         ColumnLayout {
             visible: root.sec === "typing"
             Layout.fillWidth: true
-            spacing: 10
+            spacing: 8
             Flow {
                 Layout.fillWidth: true
                 spacing: 8
@@ -985,14 +1007,14 @@ Item {
             spacing: 12
             RowLayout {
                 Layout.fillWidth: true
-                spacing: 10
+                spacing: 8
                 Text { renderType: Text.QtRendering; font.hintingPreference: Font.PreferNoHinting;  Layout.fillWidth: true; text: "Show my widgets"; color: root.pal.text; font.family: root.pal.uiFont; font.pixelSize: root.pal.tBody; font.weight: Font.Medium }
                 Toggle { pal: root.pal; on: root.lockWidgetsOn; onToggled: root.put("lockDeskWidgetsOn", !root.lockWidgetsOn) }
             }
             RowLayout {
                 visible: root.layoutId === "classic"
                 Layout.fillWidth: true
-                spacing: 10
+                spacing: 8
                 Text { renderType: Text.QtRendering; font.hintingPreference: Font.PreferNoHinting;  Layout.fillWidth: true; text: "Built-in row (battery, Wi-Fi, media)"; elide: Text.ElideRight; color: root.pal.text; font.family: root.pal.uiFont; font.pixelSize: root.pal.tBody; font.weight: Font.Medium }
                 Toggle { pal: root.pal; on: root.flag("lockWidgets", false); onToggled: root.put("lockWidgets", !root.flag("lockWidgets", false)) }
             }
@@ -1009,7 +1031,7 @@ Item {
         ColumnLayout {
             visible: root.sec === "look"
             Layout.fillWidth: true
-            spacing: 10
+            spacing: 8
             NbSlider {
                 Layout.fillWidth: true; pal: root.pal; label: "Clock size"; from: 60; to: 150; step: 5; unit: " %"
                 visible: root.newLayout && !root.isCustom
@@ -1028,8 +1050,9 @@ Item {
                 spacing: 8
                 Repeater {
                     model: LL.sysPosIds
-                    delegate: Chip { required property string modelData; pal: root.pal; implicitHeight: 28; label: LL.sysPosNames[modelData]; on: root.lookv.sysPos === modelData; onClicked: root.setLook("sysPos", modelData) }
+                    delegate: Chip { required property string modelData; required property int index; visible: root.moreSpots || index < 6 || on; pal: root.pal; implicitHeight: 28; label: LL.sysPosNames[modelData]; on: root.lookv.sysPos === modelData; onClicked: root.setLook("sysPos", modelData) }
                 }
+                Chip { pal: root.pal; implicitHeight: 28; label: root.moreSpots ? "Less" : "More"; visible: LL.sysPosIds.length > 6; onClicked: root.moreSpots = !root.moreSpots }
             }
             Flow {
                 visible: root.newLayout && root.lookv.dim >= 0
@@ -1069,21 +1092,21 @@ Item {
             RowLayout {
                 visible: root.lockSide
                 Layout.fillWidth: true
-                spacing: 10
+                spacing: 8
                 Text { renderType: Text.QtRendering; font.hintingPreference: Font.PreferNoHinting;  Layout.fillWidth: true; text: "Splash when it locks"; color: root.pal.text; font.family: root.pal.uiFont; font.pixelSize: root.pal.tBody }
                 Toggle { pal: root.pal; on: root.flag("splashLock", true); onToggled: root.put("splashLock", !root.flag("splashLock", true)) }
             }
             RowLayout {
                 visible: root.lockSide
                 Layout.fillWidth: true
-                spacing: 10
+                spacing: 8
                 Text { renderType: Text.QtRendering; font.hintingPreference: Font.PreferNoHinting;  Layout.fillWidth: true; text: "Splash when you unlock"; color: root.pal.text; font.family: root.pal.uiFont; font.pixelSize: root.pal.tBody }
                 Toggle { pal: root.pal; on: root.flag("splashUnlock", true); onToggled: root.put("splashUnlock", !root.flag("splashUnlock", true)) }
             }
             RowLayout {
                 visible: root.lockSide
                 Layout.fillWidth: true
-                spacing: 10
+                spacing: 8
                 Text { renderType: Text.QtRendering; font.hintingPreference: Font.PreferNoHinting;  Layout.fillWidth: true; text: "Switch user button"; color: root.pal.text; font.family: root.pal.uiFont; font.pixelSize: root.pal.tBody }
                 Toggle { pal: root.pal; on: root.flag("lockSwitch", false); onToggled: root.put("lockSwitch", !root.flag("lockSwitch", false)) }
             }

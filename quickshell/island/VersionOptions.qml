@@ -44,34 +44,21 @@ Rectangle {
         }
 
         // what can be done to this one
-        Flow {
+        ActionRow {
             visible: opts.own
             Layout.fillWidth: true
-            spacing: 8
-            VersionBtn {
-                pal: opts.vc.pal
-                label: opts.behind ? "Update" : "Up to date"
-                disabled: opts.blocked || !(opts.comp && (opts.comp.state === "behind" || opts.comp.state === "unreg"))
-                onClicked: opts.vc.askUpdate(opts.comp.id)
+            gap: 8
+            actions: {
+                var c = opts.comp, no = opts.blocked
+                return [
+                    { text: opts.behind ? "Update" : "Up to date", off: no || !(c && (c.state === "behind" || c.state === "unreg")), run: () => opts.vc.askUpdate(c.id) },
+                    { text: "Roll back", off: no || !(c && c.previous), run: () => opts.vc.askRollback(c.id) },
+                    { text: c && c.pinned ? "Unpin" : "Pin", off: no || !(c && (c.pinned || (c.installed && c.installed.sha))), run: () => opts.vc.pinToggle(c.id) },
+                    { text: "Put copy back", off: no, run: () => opts.vc.askRestore(c.id) }
+                ]
             }
-            VersionBtn {
-                pal: opts.vc.pal
-                label: "Roll back"
-                disabled: opts.blocked || !(opts.comp && opts.comp.previous)
-                onClicked: opts.vc.askRollback(opts.comp.id)
-            }
-            VersionBtn {
-                pal: opts.vc.pal
-                label: opts.comp && opts.comp.pinned ? "Unpin" : "Pin"
-                disabled: opts.blocked || !(opts.comp && (opts.comp.pinned || (opts.comp.installed && opts.comp.installed.sha)))
-                onClicked: opts.vc.pinToggle(opts.comp.id)
-            }
-            VersionBtn {
-                pal: opts.vc.pal
-                label: "Put copy back"
-                disabled: opts.blocked
-                onClicked: opts.vc.askRestore(opts.comp.id)
-            }
+            button: Component { VersionBtn { pal: opts.vc.pal; label: parent.action.text; disabled: parent.action.off === true } }
+            onPicked: i => actions[i].run()
         }
         VersionBtn {
             visible: opts.greyed
@@ -129,7 +116,7 @@ Rectangle {
             clip: true
             contentWidth: width
             contentHeight: opts.tab === 0 ? commitsCol.height : tagsCol.height
-            boundsBehavior: Flickable.StopAtBounds
+            RubberBand { pal: opts.vc.pal }
 
             VersionCommits {
                 id: commitsCol

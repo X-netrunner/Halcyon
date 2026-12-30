@@ -948,6 +948,8 @@ Item {
                     }
                 }
 
+                DragLift { pal: ov.pal; up: nd.beingDragged || (nd.isRoot && ov.held); radius: card.radius }
+
                 Rectangle {
                     id: card
                     anchors.fill: parent
@@ -1050,7 +1052,7 @@ Item {
                             text: String.fromCodePoint(0xF0322) + "  " + nd.d.sub
                             color: nd.tint
                             font.family: ov.pal.font
-                            font.pixelSize: 11
+                            font.pixelSize: 12
                         }
                         Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                             width: parent.width
@@ -1058,7 +1060,7 @@ Item {
                             text: ov.osName + (ov.model !== "" ? " · " + ov.model : "")
                             color: ov.pal.muted
                             font.family: ov.pal.uiFont
-                            font.pixelSize: 10
+                            font.pixelSize: 12
                         }
                     }
                 }
@@ -1091,7 +1093,7 @@ Item {
                             text: nd.d.sub + (nd.d.sub !== "empty" && ov.resOfWs(nd.d.key) !== "" ? "  ·  " + ov.resOfWs(nd.d.key) : "")
                             color: nd.d.focused ? Qt.alpha(ov.pal.bg, 0.75) : ov.pal.muted
                             font.family: ov.pal.uiFont
-                            font.pixelSize: 10
+                            font.pixelSize: 12
                         }
                     }
                 }
@@ -1132,7 +1134,7 @@ Item {
                             text: nd.d.sub + (ov.resOfWin(nd.d.address) !== "" ? "  ·  " + ov.resOfWin(nd.d.address) : "")
                             color: ov.pal.muted
                             font.family: ov.pal.uiFont
-                            font.pixelSize: 10
+                            font.pixelSize: 12
                         }
                     }
                 }
@@ -1300,7 +1302,7 @@ Item {
             color: ov.pal.muted
             opacity: 0.7
             font.family: ov.pal.uiFont
-            font.pixelSize: 11
+            font.pixelSize: 12
             font.letterSpacing: 0
         }
         HalRow { pal: ov.pal; label: "CPU"; value: ov.halRes.cpu.toFixed(1) + "%" }
@@ -1379,7 +1381,7 @@ Item {
               + (ov.totalRes !== "" ? "  ·  apps use " + ov.totalRes : "")
         color: ov.pal.muted
         font.family: ov.pal.uiFont
-        font.pixelSize: 11
+        font.pixelSize: 12
     }
 
     // ---- profile editor
@@ -1416,10 +1418,10 @@ Item {
                 text: "Shown on the laptop node. Leave empty to use your system name."
                 color: ov.pal.muted
                 font.family: ov.pal.uiFont
-                font.pixelSize: 11
+                font.pixelSize: 12
             }
 
-            Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; text: "Display name"; color: ov.pal.muted; font.family: ov.pal.uiFont; font.pixelSize: 11 }
+            Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; text: "Display name"; color: ov.pal.muted; font.family: ov.pal.uiFont; font.pixelSize: 12 }
             Rectangle {
                 width: parent.width; height: 38; radius: 19
                 color: ov.pal.surface
@@ -1444,7 +1446,7 @@ Item {
                 }
             }
 
-            Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; text: "Avatar image (default ~/.face)"; color: ov.pal.muted; font.family: ov.pal.uiFont; font.pixelSize: 11 }
+            Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; text: "Avatar image (default ~/.face)"; color: ov.pal.muted; font.family: ov.pal.uiFont; font.pixelSize: 12 }
             Row {
                 width: parent.width
                 spacing: 8
@@ -1490,7 +1492,7 @@ Item {
                     width: 78; height: 34; radius: 17
                     color: cancelMa.containsMouse ? Qt.alpha(ov.pal.surface, 1) : "transparent"
                     border.width: 1
-                    border.color: Qt.alpha(ov.pal.muted, 0.4)
+                    border.color: ov.pal.mutedFaint
                     Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; anchors.centerIn: parent; text: "Cancel"; color: ov.pal.muted; font.family: ov.pal.uiFont; font.pixelSize: 12 }
                     MouseArea { id: cancelMa; anchors.fill: parent; hoverEnabled: true; onClicked: ov.editing = false }
                 }

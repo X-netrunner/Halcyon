@@ -94,6 +94,7 @@ ColumnLayout {
 
     // ---- password prompt
     Rectangle {
+        id: askBox
         visible: root.askFor !== ""
         Layout.fillWidth: true
         implicitHeight: 48
@@ -127,7 +128,7 @@ ColumnLayout {
                 }
             }
             Rectangle {
-                implicitWidth: joinTxt.implicitWidth + 28; implicitHeight: 36; radius: 18
+                implicitWidth: joinTxt.implicitWidth + 28; implicitHeight: 36; radius: askBox.radius - 6
                 color: root.pal.chosenFill
                 Text { id: joinTxt; anchors.centerIn: parent; renderType: Text.QtRendering; text: "Join"; color: root.pal.chosenText; font.family: root.pal.uiFont; font.pixelSize: 13; font.weight: Font.Medium }
                 MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: root.passwordSubmitted(pwIn.text) }
@@ -186,7 +187,7 @@ ColumnLayout {
             contentHeight: logCol.implicitHeight
             clip: true
             interactive: contentHeight > height
-            boundsBehavior: Flickable.StopAtBounds
+            RubberBand { pal: root.pal }
             onContentHeightChanged: contentY = Math.max(0, contentHeight - height)
             Column {
                 id: logCol
@@ -203,8 +204,8 @@ ColumnLayout {
                             horizontalAlignment: Text.AlignRight
                             renderType: Text.QtRendering
                             text: modelData.secs + "s"
-                            color: Qt.alpha(root.pal.muted, 0.7)
-                            font.family: root.pal.mono; font.pixelSize: 11
+                            color: root.pal.mutedSoft
+                            font.family: root.pal.mono; font.pixelSize: 12
                         }
                         Text {
                             width: parent.width - 38
@@ -212,7 +213,7 @@ ColumnLayout {
                             renderType: Text.QtRendering
                             text: (modelData.lvl === "o" ? "\u2713 " : (modelData.lvl === "e" ? "\u2717 " : (modelData.lvl === "w" ? "! " : "\u00b7 "))) + modelData.text
                             color: modelData.lvl === "o" ? root.pal.good : (modelData.lvl === "e" ? root.pal.bad : (modelData.lvl === "w" ? root.pal.warn : root.pal.text))
-                            font.family: root.pal.mono; font.pixelSize: 11
+                            font.family: root.pal.mono; font.pixelSize: 12
                         }
                     }
                 }
@@ -242,7 +243,7 @@ ColumnLayout {
         contentHeight: list.implicitHeight
         clip: true
         interactive: contentHeight > height
-        boundsBehavior: Flickable.StopAtBounds
+        RubberBand { pal: root.pal }
 
         Column {
             id: list
@@ -311,12 +312,12 @@ ColumnLayout {
                                     font.family: root.pal.uiFont; font.pixelSize: 12
                                 }
                             }
-                            Text {
+                            GlyphFade {
                                 anchors.verticalCenter: parent.verticalCenter
                                 width: 24
                                 horizontalAlignment: Text.AlignRight
                                 renderType: Text.QtRendering
-                                text: row.modelData.active ? String.fromCodePoint(0xF012C) : ""
+                                glyph: row.modelData.active ? String.fromCodePoint(0xF012C) : ""
                                 color: root.pal.accent
                                 font.family: root.pal.font; font.pixelSize: 16
                             }

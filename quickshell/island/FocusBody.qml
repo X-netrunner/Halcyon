@@ -54,10 +54,11 @@ ColumnLayout {
 
                     // length: three tiles in one rounded track, the picked one filled
                     Rectangle {
+                        id: lenBar
                         Layout.fillWidth: true
                         Layout.preferredHeight: 40
                         radius: 14
-                        color: Qt.alpha(root.pal.text, 0.07)
+                        color: root.pal.fill
                         RowLayout {
                             anchors.fill: parent
                             anchors.margins: 4
@@ -70,8 +71,8 @@ ColumnLayout {
                                     readonly property bool sel: root.focusMins === modelData
                                     Layout.fillWidth: true
                                     Layout.fillHeight: true
-                                    radius: 10
-                                    color: sel ? root.pal.accent : (lenMa.containsMouse ? Qt.alpha(root.pal.text, 0.10) : "transparent")
+                                    radius: lenBar.radius - 4
+                                    color: sel ? root.pal.accent : (lenMa.containsMouse ? root.pal.wash2 : "transparent")
                                     Behavior on color { ColorAnimation { duration: root.pal.dFast; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
                                     Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                         anchors.centerIn: parent
@@ -188,7 +189,7 @@ ColumnLayout {
                                       + (root.focusInfo.blocking ? "apps blocked" : "apps allowed")
                                       + (root.focusInfo.closed > 0 ? " · " + root.focusInfo.closed + " closed" : "")
                                 color: root.pal.muted
-                                font.family: root.pal.uiFont; font.pixelSize: 11
+                                font.family: root.pal.uiFont; font.pixelSize: 12
                             }
                         }
                     }
@@ -197,7 +198,7 @@ ColumnLayout {
                     Rectangle {
                         Layout.fillWidth: true
                         height: 4; radius: 2
-                        color: Qt.alpha(root.pal.text, 0.10)
+                        color: root.pal.fillHover
                         Rectangle {
                             height: parent.height; radius: 2
                             color: root.pal.accent

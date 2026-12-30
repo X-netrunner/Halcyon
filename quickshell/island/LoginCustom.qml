@@ -81,6 +81,9 @@ Item {
             y: Math.round(Math.max(4, Math.min(lay.height - height - 4, fy * lay.height - height / 2)))
             z: ((hostsUser && lay.host.menu === "user") || (hostsSession && lay.host.menu === "session")) ? 50 : (picked ? 5 : 0)
 
+            // held in the builder: raised a little, over an accent shadow
+            transform: Translate { y: em.pressed ? -3 * lay.ed : 0 }
+            DragLift { pal: lay.pal; up: lay.edit && em.pressed; radius: 6 * lay.ed; unit: lay.ed }
             Loader {
                 id: ld
                 sourceComponent: it.kind === "password" ? cPass : (it.kind === "avatar" ? cAvatar : (it.kind === "power" ? cPower : (it.kind === "line" ? cLine : cText)))
@@ -109,6 +112,7 @@ Item {
             }
 
             // ---- editing: an outline, the whole piece is the handle, and a round grip to make it bigger or smaller
+            DragLift { pal: lay.pal; up: em.pressed && em.moved; radius: 6 * lay.ed; unit: lay.ed }
             Rectangle {
                 visible: lay.edit
                 anchors.fill: parent; anchors.margins: -6 * lay.ed

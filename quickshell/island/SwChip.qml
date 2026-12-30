@@ -15,8 +15,8 @@ Rectangle {
     implicitWidth: chipTxt.implicitWidth + 24
     radius: 9
     color: chip.primary ? Qt.alpha(chip.pal.accent, chipMa.containsMouse ? 0.24 : 0.16)
-         : chip.on ? Qt.alpha(chip.pal.text, 0.11)
-         : Qt.alpha(chip.pal.text, chipMa.containsMouse ? 0.07 : 0)
+         : chip.on ? chip.pal.wash2
+         : (chipMa.containsMouse ? chip.pal.wash2 : chip.pal.wash0)
     Behavior on color { enabled: !chip.still; SwCol { pal: chip.pal } }
     SwText {
         id: chipTxt

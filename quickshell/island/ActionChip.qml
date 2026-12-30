@@ -14,6 +14,7 @@ Rectangle {
     property bool disabled: false      // greyed out: no hover, no click (e.g. a tool that was not installed)
     property bool flashing: false
     property int maxLabel: 1000
+    property bool busy: false
     signal clicked()
 
     // natural (unsqueezed) width of the content; the label only shrinks (elides) when the chip is made narrower than this
@@ -40,6 +41,7 @@ Rectangle {
 
     Timer { id: doneT; interval: 1700; onTriggered: root.flashing = false }
 
+    BusySweep { pal: root.pal; active: root.busy; outerRadius: root.radius }
     Row {
         id: content
         anchors.centerIn: parent
@@ -48,19 +50,21 @@ Rectangle {
             id: glyphText
             visible: root.flashing || root.glyph !== ""
             text: root.flashing ? "✓" : root.glyph
-            color: root.solid ? root.pal.primaryText : root.flashing || root.on || root.primary ? (root.pal.zen ? root.pal.chosenText : root.pal.accent) : root.pal.muted
+            color: root.flashing ? "transparent" : root.solid ? root.pal.primaryText : root.on || root.primary ? (root.pal.zen ? root.pal.chosenText : root.pal.accent) : root.pal.muted
             font.family: root.flashing ? root.pal.uiFont : root.pal.font
             font.pixelSize: root.flashing ? 14 : 15
             font.weight: Font.DemiBold
             anchors.verticalCenter: parent.verticalCenter
+            CheckDraw { anchors.centerIn: parent; width: 14; height: 14; visible: root.flashing; pal: root.pal
+                        color: root.solid ? root.pal.primaryText : (root.pal.zen ? root.pal.chosenText : root.pal.accent) }
         }
         Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
             id: lbl
             text: root.flashing && root.doneLabel !== "" ? root.doneLabel : root.label
             width: Math.max(0, Math.min(implicitWidth, root.maxLabel, root.width - 32 - root.glyphW))
             elide: Text.ElideRight
-            color: root.disabled ? Qt.alpha(root.pal.muted, 0.55) : root.solid ? root.pal.primaryText
-                 : (root.flashing || root.on || root.primary ? (root.pal.zen ? root.pal.chosenText : root.pal.text) : Qt.alpha(root.pal.text, root.pal.zen ? 0.86 : 0.78))
+            color: root.disabled ? root.pal.mutedFaint : root.solid ? root.pal.primaryText
+                 : (root.flashing || root.on || root.primary ? (root.pal.zen ? root.pal.chosenText : root.pal.text) : (root.pal.zen ? root.pal.textSoft : root.pal.textSoft))
             font.family: root.pal.uiFont
             font.pixelSize: root.pal.tBody
             font.weight: Font.Medium

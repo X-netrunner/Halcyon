@@ -5,6 +5,7 @@ import Quickshell.Io
 import Quickshell.Hyprland
 import Quickshell.Wayland
 import "DeskSpots.js" as DS
+import "Greys.js" as Greys
 
 // The AI chatbox: what the console corner opens when Desktop builder > Top-left corner > AI chat.
 // It is drawn like the console (same glass box, constellation, mono type, `❯` prompt) and talks to one provider at a time:
@@ -474,24 +475,24 @@ Scope {
                                     id: dDot
                                     anchors { left: parent.left; leftMargin: 10; verticalCenter: parent.verticalCenter }
                                     width: 6; height: 6; radius: 3
-                                    color: root.ready[dRow.modelData.id] ? root.pal.good : Qt.alpha(root.pal.muted, 0.5)
+                                    color: root.ready[dRow.modelData.id] ? root.pal.good : root.pal.mutedFaint
                                 }
                                 Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                     anchors { left: dDot.right; leftMargin: 8; right: dNote.left; rightMargin: 6; verticalCenter: parent.verticalCenter }
                                     text: dRow.modelData.name
                                     elide: Text.ElideRight
-                                    color: dRow.cur ? root.pal.chosenText : ((dRow.modelData.id === "luna" && !root.luna.installed) ? Qt.alpha(root.pal.muted, 0.85) : root.pal.text)
+                                    color: dRow.cur ? root.pal.chosenText : ((dRow.modelData.id === "luna" && !root.luna.installed) ? root.pal.mutedHi : root.pal.text)
                                     font.family: root.mono
-                                    font.pixelSize: 11
+                                    font.pixelSize: 12
                                     font.weight: dRow.cur ? Font.Medium : Font.Normal
                                 }
                                 Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                     id: dNote
                                     anchors { right: parent.right; rightMargin: 10; verticalCenter: parent.verticalCenter }
                                     text: dRow.cur ? "in use" : (dRow.modelData.id === "luna" && !root.luna.installed ? "not installed" : (root.ready[dRow.modelData.id] ? "" : "needs setup"))
-                                    color: Qt.alpha(root.pal.muted, 0.9)
+                                    color: root.pal.mutedHi
                                     font.family: root.mono
-                                    font.pixelSize: 10
+                                    font.pixelSize: 12
                                 }
                                 HoverHandler { id: dHov }
                                 TapHandler { onTapped: { root.ddOpen = false; root.setProvider(dRow.modelData.id) } }
@@ -525,7 +526,7 @@ Scope {
                         text: root.phase + " · Esc stops"
                         color: root.pal.accent
                         font.family: root.mono
-                        font.pixelSize: 11
+                        font.pixelSize: 12
                     }
                     // setup for the provider in use (host, model, key)
                     QcBtn {
@@ -552,7 +553,7 @@ Scope {
                             text: root.curLabel
                             color: root.pal.accent
                             font.family: root.mono
-                            font.pixelSize: 11
+                            font.pixelSize: 12
                             font.weight: Font.Medium
                         }
                         Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
@@ -561,7 +562,7 @@ Scope {
                             text: root.ddOpen ? "▴" : "▾"
                             color: root.pal.accent
                             font.family: root.mono
-                            font.pixelSize: 10
+                            font.pixelSize: 12
                         }
                         HoverHandler { id: pillHov }
                         TapHandler { onTapped: { root.panelOpen = false; root.ddOpen = !root.ddOpen; if (root.ddOpen) root.refresh() } }
@@ -596,7 +597,7 @@ Scope {
                                     : "Luna answers here and keeps the chat in her own window too. Her tools, memory and models are in her settings."
                                 color: root.luna.installed && root.luna.blocked === "" ? root.pal.muted : root.pal.warn
                                 font.family: root.mono
-                                font.pixelSize: 11
+                                font.pixelSize: 12
                             }
                             Row {
                                 spacing: 16
@@ -615,7 +616,7 @@ Scope {
                             RowLayout {
                                 width: parent.width
                                 spacing: 8
-                                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; text: "host"; color: root.pal.muted; font.family: root.mono; font.pixelSize: 11; Layout.preferredWidth: 38 }
+                                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; text: "host"; color: root.pal.muted; font.family: root.mono; font.pixelSize: 12; Layout.preferredWidth: 38 }
                                 QcField {
                                     Layout.fillWidth: true
                                     pal: root.pal
@@ -632,7 +633,7 @@ Scope {
                                 text: "Ollama is not answering at " + root.ollamaHost + ". Start it: systemctl --user start ollama"
                                 color: root.pal.warn
                                 font.family: root.mono
-                                font.pixelSize: 11
+                                font.pixelSize: 12
                             }
                             Flow {
                                 width: parent.width
@@ -662,7 +663,7 @@ Scope {
                                 width: parent.width
                                 spacing: 8
                                 visible: root.provider === "custom"
-                                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; text: "endpoint"; color: root.pal.muted; font.family: root.mono; font.pixelSize: 11; Layout.preferredWidth: 52 }
+                                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; text: "endpoint"; color: root.pal.muted; font.family: root.mono; font.pixelSize: 12; Layout.preferredWidth: 52 }
                                 QcField {
                                     Layout.fillWidth: true
                                     pal: root.pal
@@ -691,7 +692,7 @@ Scope {
                                 width: parent.width
                                 spacing: 8
                                 visible: hosted.on
-                                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; text: "model"; color: root.pal.muted; font.family: root.mono; font.pixelSize: 11; Layout.preferredWidth: hosted.on && root.provider === "custom" ? 52 : 38 }
+                                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; text: "model"; color: root.pal.muted; font.family: root.mono; font.pixelSize: 12; Layout.preferredWidth: hosted.on && root.provider === "custom" ? 52 : 38 }
                                 QcField {
                                     Layout.fillWidth: true
                                     pal: root.pal
@@ -705,7 +706,7 @@ Scope {
                                 width: parent.width
                                 spacing: 8
                                 visible: hosted.on
-                                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; text: "key"; color: root.pal.muted; font.family: root.mono; font.pixelSize: 11; Layout.preferredWidth: hosted.on && root.provider === "custom" ? 52 : 38 }
+                                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; text: "key"; color: root.pal.muted; font.family: root.mono; font.pixelSize: 12; Layout.preferredWidth: hosted.on && root.provider === "custom" ? 52 : 38 }
                                 QcField {
                                     id: keyField
                                     Layout.fillWidth: true
@@ -748,15 +749,15 @@ Scope {
                             wrapMode: Text.WordWrap
                             text: "answered by " + root.curLabel + (root.chosen === "auto" && root.provider === "luna" ? "  (automatic: Luna is installed)" : "")
                             color: Qt.lighter(root.pal.muted, 1.35)
-                            font.family: root.mono; font.pixelSize: 11
+                            font.family: root.mono; font.pixelSize: 12
                         }
                         Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                             topPadding: 6
                             width: parent.width
                             wrapMode: Text.WordWrap
                             text: "Tab next provider  ·  Ctrl+P dropdown  ·  /help"
-                            color: Qt.alpha(root.pal.muted, 0.9)
-                            font.family: root.mono; font.pixelSize: 10
+                            color: root.pal.mutedHi
+                            font.family: root.mono; font.pixelSize: 12
                         }
                     }
 
@@ -767,7 +768,7 @@ Scope {
                         model: mm
                         spacing: 0
                         visible: mm.count > 0
-                        boundsBehavior: Flickable.StopAtBounds
+                        RubberBand { pal: root.pal }
                         TapHandler { onTapped: root.takeFocus() }
                         delegate: Item {
                             id: row
@@ -811,8 +812,8 @@ Scope {
                                     wrapMode: Text.WrapAtWordBoundaryOrAnywhere
                                     textFormat: Text.PlainText
                                     text: row.tools
-                                    color: Qt.alpha(root.pal.muted, 0.9)
-                                    font.family: root.mono; font.pixelSize: 10
+                                    color: root.pal.mutedHi
+                                    font.family: root.mono; font.pixelSize: 12
                                 }
                                 // the answer (plain text you can select and copy)
                                 SelText {
@@ -834,12 +835,12 @@ Scope {
                                         text: row.meta
                                         visible: row.meta !== ""
                                         color: root.pal.muted
-                                        font.family: root.mono; font.pixelSize: 10
+                                        font.family: root.mono; font.pixelSize: 12
                                     }
                                     QcBtn {
                                         id: cp
                                         pal: root.pal
-                                        font.pixelSize: 10
+                                        font.pixelSize: 12
                                         text: "copy"
                                         onClicked: { Quickshell.execDetached(["wl-copy", row.text]); text = "copied" }
                                     }
@@ -869,7 +870,7 @@ Scope {
                     TextInput { font.hintingPreference: Font.PreferNoHinting;
                         id: input
                         anchors { left: prompt.right; leftMargin: 8; right: act.left; rightMargin: 12; verticalCenter: parent.verticalCenter }
-                        color: "#ffffff"
+                        color: Greys.white
                         selectionColor: Qt.alpha(root.pal.accent, 0.45)
                         font.family: root.mono; font.pixelSize: 13; font.weight: Font.Medium
                         clip: true
@@ -902,7 +903,7 @@ Scope {
                         anchors { left: input.left; verticalCenter: parent.verticalCenter }
                         visible: input.text === "" && !root.busy
                         text: "ask " + root.curInfo.name.toLowerCase()
-                        color: Qt.alpha(root.pal.muted, 0.8)
+                        color: root.pal.mutedHi
                         font.family: root.mono; font.pixelSize: 13
                     }
                     QcBtn {

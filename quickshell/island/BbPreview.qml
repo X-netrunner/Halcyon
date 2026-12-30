@@ -77,7 +77,7 @@ Rectangle {
                 y: Math.round((parent.height - height) / 2)
                 height: ps.islands ? parent.height : pv.bb.rm.capW
                 radius: height / 2
-                color: Qt.alpha(pv.bb.pal.text, pv.bb.pal.light ? 0.075 : 0.085)
+                color: (pv.bb.pal.light ? pv.bb.pal.wash2 : pv.bb.pal.wash2)
             }
             BbMock { id: pm; bb: pv.bb; wid: ps.modelData; stretch: BL.stretchOf(pv.bb.cur, ps.modelData) * 2; x: ps.pad + ps.air }
         }
@@ -99,7 +99,7 @@ Rectangle {
                 anchors.topMargin: 2
                 anchors.bottomMargin: 2
                 radius: height / 2
-                color: Qt.alpha(pv.bb.pal.text, pv.bb.pal.light ? 0.075 : 0.085)
+                color: (pv.bb.pal.light ? pv.bb.pal.wash2 : pv.bb.pal.wash2)
             }
             BbMock { id: qm; bb: pv.bb; wid: qs.modelData; stretch: BL.stretchOf(pv.bb.cur, qs.modelData) * 2; x: 6; y: qs.pad }
         }

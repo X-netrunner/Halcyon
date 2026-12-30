@@ -23,13 +23,13 @@ Rectangle {
             visible: ch.dot > 0
             width: 6; height: 6; radius: 3
             anchors.verticalCenter: parent.verticalCenter
-            color: ch.dot === 1 ? ch.pal.good : Qt.alpha(ch.pal.muted, 0.5)
+            color: ch.dot === 1 ? ch.pal.good : ch.pal.mutedFaint
         }
         Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
             text: ch.label
-            color: ch.current ? ch.pal.chosenText : (ch.dim ? Qt.alpha(ch.pal.muted, 0.85) : ch.pal.text)
+            color: ch.current ? ch.pal.chosenText : (ch.dim ? ch.pal.mutedHi : ch.pal.text)
             font.family: ch.pal.mono
-            font.pixelSize: 11
+            font.pixelSize: 12
             font.weight: ch.current ? Font.Medium : Font.Normal
         }
     }

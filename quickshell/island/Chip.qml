@@ -14,6 +14,7 @@ Rectangle {
     property string tip: ""            // hover text (a calm icon-only chip says what it is here); shows after a short pause under the chip
     property string tipAlign: "center" // center | left | right: which edge of the chip the bubble lines up with (keeps it inside the box)
     property bool tipReady: false
+    property bool busy: false         // its work is running: a sweep inside
     signal clicked()
     signal rightClicked()
 
@@ -34,13 +35,19 @@ Rectangle {
     Behavior on border.color { ColorAnimation { duration: pal.dFast; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
     Behavior on scale { NumberAnimation { duration: pal.dFast; easing.type: Easing.BezierSpline; easing.bezierCurve: pal.curve } }
 
+    BusySweep { pal: root.pal; active: root.busy; outerRadius: root.radius }
     Row {
         id: content
         anchors.centerIn: parent
+        // magnetic: the main action's content leans towards the pointer, 3 px at most
+        anchors.horizontalCenterOffset: root.primary && ma.containsMouse ? (ma.mouseX / root.width - 0.5) * 6 : 0
+        anchors.verticalCenterOffset: root.primary && ma.containsMouse ? (ma.mouseY / root.height - 0.5) * 4 : 0
+        Behavior on anchors.horizontalCenterOffset { NumberAnimation { duration: 90 } }
+        Behavior on anchors.verticalCenterOffset { NumberAnimation { duration: 90 } }
         spacing: root.label !== "" && root.glyph !== "" ? 8 : 0       // an icon-only chip stays centred
-        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
+        GlyphFade { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
             visible: root.glyph !== ""
-            text: root.glyph
+            glyph: root.glyph
             color: root.solid ? root.pal.primaryText
                  : root.danger ? (ma.containsMouse ? root.pal.bad : root.pal.muted)
                  : (root.on || root.primary) ? (root.pal.zen ? root.pal.chosenText : root.pal.accent) : root.pal.muted
@@ -56,7 +63,7 @@ Rectangle {
             elide: Text.ElideRight
             color: root.solid ? root.pal.primaryText
                  : root.danger && ma.containsMouse ? root.pal.bad
-                 : (root.on || root.primary) ? (root.pal.zen ? root.pal.chosenText : root.pal.calm ? root.pal.accent : root.pal.text) : Qt.alpha(root.pal.text, root.pal.zen ? 0.86 : 0.78)
+                 : (root.on || root.primary) ? (root.pal.zen ? root.pal.chosenText : root.pal.calm ? root.pal.accent : root.pal.text) : (root.pal.zen ? root.pal.textSoft : root.pal.textSoft)
             font.family: root.pal.uiFont
             font.pixelSize: root.pal.tBody
             font.weight: Font.Medium

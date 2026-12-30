@@ -10,6 +10,10 @@ Item {
     property int glyph: 0
     property string label: ""
     property bool active: false
+    property Item glide: null             // the rail's shared pill; it then draws the highlight
+    function claim() { if (active && glide) glide.target = rb }
+    onActiveChanged: claim()
+    Component.onCompleted: claim()
     property bool flag: false            // a small dot on the icon (Health: over a limit)
     property int count: 0                // a small number on the icon, only when above 0
     property bool tipOn: false
@@ -18,7 +22,7 @@ Item {
     Rectangle {
         anchors.fill: parent
         radius: 12
-        color: rb.active ? Qt.alpha(rb.pal.accent, 0.14) : "transparent"
+        color: rb.active && !rb.glide ? Qt.alpha(rb.pal.accent, 0.14) : "transparent"
         Behavior on color { enabled: !rb.still; SwCol { pal: rb.pal } }
     }
     Text {
@@ -36,7 +40,7 @@ Item {
         visible: rb.count > 0
         x: 24; y: 3
         width: Math.max(15, cnt.implicitWidth + 8); height: 15; radius: 7.5
-        color: Qt.alpha(rb.pal.text, 0.16)
+        color: rb.pal.wash3
         SwText { pal: rb.pal; id: cnt; anchors.centerIn: parent; text: rb.count; font.pixelSize: rb.pal.tCap - 1; font.weight: Font.Medium }
     }
     MouseArea {

@@ -287,6 +287,18 @@ Scope {
     // the calm style's quiet fills: a resting control, and one under the pointer (no outline needed)
     readonly property color fill: Qt.alpha(text, light ? 0.06 : 0.055)
     readonly property color fillHover: Qt.alpha(text, light ? 0.10 : 0.095)
+    // the grey family: text and muted at fixed strengths. Use these, not a one-off Qt.alpha.
+    readonly property color wash1: Qt.alpha(text, 0.05)
+    readonly property color wash2: Qt.alpha(text, 0.08)
+    readonly property color wash0: Qt.alpha(text, 0)
+    readonly property color wash3: Qt.alpha(text, 0.16)
+    readonly property color wash4: Qt.alpha(text, 0.24)
+    readonly property color textFaint: Qt.alpha(text, 0.36)
+    readonly property color textDim: Qt.alpha(text, 0.52)
+    readonly property color textSoft: Qt.alpha(text, 0.74)
+    readonly property color mutedFaint: Qt.alpha(muted, 0.5)
+    readonly property color mutedSoft: Qt.alpha(muted, 0.72)
+    readonly property color mutedHi: Qt.alpha(muted, 0.9)
     readonly property color lineFocus: Qt.alpha(accent, 0.55)
     // the new style's pieces: a group of rows / a card inside a pane (a faint fill instead of an outline), a field (search box),
     // the chosen option (accent wash + a lighter accent label) and the one main action of a window (solid accent, dark label)

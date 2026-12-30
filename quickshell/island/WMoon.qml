@@ -100,8 +100,8 @@ WBase {
                 width: parent.width
                 spacing: root.sz(8)
                 Disc { anchors.horizontalCenter: parent.horizontalCenter; width: root.sz(96); height: width }
-                WLbl { b: root; visible: root.showName; anchors.horizontalCenter: parent.horizontalCenter; text: root.phaseName; color: root.dim; font.pixelSize: root.fz(10); font.letterSpacing: 0 }
-                WLbl { b: root; visible: root.showNext; anchors.horizontalCenter: parent.horizontalCenter; text: Math.round(root.illum * 100) + " %  ·  " + root.fullText; color: root.dim; font.pixelSize: root.fz(11) }
+                WLbl { b: root; visible: root.showName; anchors.horizontalCenter: parent.horizontalCenter; text: root.phaseName; color: root.dim; font.pixelSize: root.fz(12); font.letterSpacing: 0 }
+                WLbl { b: root; visible: root.showNext; anchors.horizontalCenter: parent.horizontalCenter; text: Math.round(root.illum * 100) + " %  ·  " + root.fullText; color: root.dim; font.pixelSize: root.fz(12) }
             }
         }
     }

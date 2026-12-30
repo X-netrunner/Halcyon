@@ -33,6 +33,7 @@ Item {
     property real arrivedAt: 0           // ms timestamp of the notification (Notifs.qml), for the "App · time" line
     property bool folded: false          // grouped behind a newer popup of the same app: shut (height 0) until the group is opened
     property int more: 0                 // > 0: this is the newest of a group, and this many older ones are folded behind it
+    property bool held: false             // the pointer is on the pile: every countdown waits
     property bool groupOpen: false       // the group is opened: every card shows, and the label says "Show less"
     signal groupToggled()                // the "+N more" label (or the folded layer) was clicked
     property real fold: folded ? 0 : 1   // 1 = open, 0 = folded shut by the group (animated)
@@ -140,7 +141,7 @@ Item {
         to: 0
         duration: card.dur
         running: card.dur > 0 && !card.closing
-        paused: hov.hovered
+        paused: hov.hovered || card.held
         onFinished: card.close(true)
     }
 
@@ -207,9 +208,9 @@ Item {
             y: card.fullH - card.layerH - 2
             height: 22
             radius: 10
-            color: Qt.alpha(card.pal.text, 0.07)
+            color: card.pal.fill
             border.width: 1
-            border.color: Qt.alpha(card.pal.text, 0.10)
+            border.color: card.pal.line
             MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: card.groupToggled() }
         }
 
@@ -245,9 +246,9 @@ Item {
                     Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                         Layout.maximumWidth: 170
                         text: (card.notif && card.notif.appName) ? card.notif.appName : ""
-                        color: Qt.alpha(card.pal.muted, 0.95)
+                        color: card.pal.mutedHi
                         font.family: card.pal.uiFont
-                        font.pixelSize: 11
+                        font.pixelSize: 12
                         elide: Text.ElideRight
                     }
                     Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
@@ -255,16 +256,16 @@ Item {
                         text: " · urgent"
                         color: card.pal.bad
                         font.family: card.pal.uiFont
-                        font.pixelSize: 11
+                        font.pixelSize: 12
                         font.weight: Font.Medium
                     }
                     Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                         visible: card.timeText !== ""
                         Layout.fillWidth: true
                         text: " · " + card.timeText
-                        color: Qt.alpha(card.pal.muted, 0.95)
+                        color: card.pal.mutedHi
                         font.family: card.pal.uiFont
-                        font.pixelSize: 11
+                        font.pixelSize: 12
                         elide: Text.ElideRight
                     }
                 }
@@ -284,7 +285,7 @@ Item {
                     visible: text !== ""
                     text: (card.notif && card.notif.body) ? card.notif.body.replace(/\n/g, "<br>") : ""
                     textFormat: Text.StyledText
-                    color: Qt.alpha(card.pal.text, 0.74)
+                    color: card.pal.textSoft
                     font.family: card.pal.uiFont
                     font.pixelSize: 13
                     lineHeight: 1.18
@@ -292,25 +293,13 @@ Item {
                 }
                 // the notification's own actions (everything but "default"): small chips, the first one highlighted.
                 // A chip runs its action and removes the popup (the action can remove the card itself first).
-                Flow {
+                ActionRow {
                     visible: card.extraActions.length > 0
                     Layout.fillWidth: true
                     Layout.topMargin: 6
-                    spacing: 6
-                    Repeater {
-                        model: card.extraActions
-                        delegate: Chip {
-                            required property var modelData
-                            required property int index
-                            pal: card.pal
-                            label: modelData.text
-                            maxLabel: 110
-                            padX: 11
-                            implicitHeight: 26
-                            on: index === 0
-                            onClicked: { modelData.invoke(); if (typeof card !== "undefined" && card) card.close(false) }     // the action can remove the card itself first
-                        }
-                    }
+                    pal: card.pal
+                    actions: card.extraActions.map((a, i) => ({ text: a.text, on: i === 0 }))
+                    onPicked: index => { card.extraActions[index].invoke(); if (typeof card !== "undefined" && card) card.close(false) }     // the action can remove the card itself first
                 }
                 // the group label: this is the newest of several popups from the app
                 Item {
@@ -326,13 +315,13 @@ Item {
                             text: card.groupOpen ? "Show less" : "+" + card.more + " more"
                             color: moreMa.containsMouse ? card.pal.text : card.tone
                             font.family: card.pal.uiFont
-                            font.pixelSize: 11
+                            font.pixelSize: 12
                             font.weight: Font.Medium
                         }
                         Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                             text: card.groupOpen ? "▴" : "▾"
                             color: moreMa.containsMouse ? card.pal.text : card.pal.muted
-                            font.pixelSize: 10
+                            font.pixelSize: 12
                             anchors.verticalCenter: parent.verticalCenter
                         }
                     }
@@ -349,15 +338,15 @@ Item {
             Rectangle {
                 anchors.fill: parent
                 radius: 11
-                color: xMa.containsMouse ? Qt.alpha(card.pal.text, 0.12) : "transparent"
+                color: xMa.containsMouse ? card.pal.wash2 : "transparent"
             }
             Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                 anchors.centerIn: parent
                 text: "✕"
-                color: xMa.containsMouse ? card.pal.text : Qt.alpha(card.pal.muted, hov.hovered ? 1 : 0.7)
-                font.pixelSize: 11
+                color: xMa.containsMouse ? card.pal.text : (hov.hovered ? card.pal.muted : card.pal.mutedSoft)
+                font.pixelSize: 12
             }
-            MouseArea { id: xMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: card.close(false) }
+            MouseArea { id: xMa; anchors.fill: parent; anchors.margins: -5; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: card.close(false) }
         }
 
         // time left (a lone popup only: with several the box stays calm)

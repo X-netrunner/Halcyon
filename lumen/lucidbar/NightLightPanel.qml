@@ -56,7 +56,7 @@ Item {
             color: NightLight.available ? (NightLight.active ? Theme.accent : Theme.subtext) : Theme.warning
             font.family: Theme.fontFamily
             font.bold: true
-            font.pixelSize: Theme.fs(11)
+            font.pixelSize: Theme.fs(12)
             wrapMode: Text.WordWrap
         }
 
@@ -142,7 +142,7 @@ Item {
                 text: I18n.tr("Cooler")
                 color: Theme.subtextDim
                 font.family: Theme.fontFamily
-                font.pixelSize: Theme.fs(10)
+                font.pixelSize: Theme.fs(12)
             }
 
             Text {
@@ -151,7 +151,7 @@ Item {
                 text: I18n.tr("Warmer")
                 color: Theme.subtextDim
                 font.family: Theme.fontFamily
-                font.pixelSize: Theme.fs(10)
+                font.pixelSize: Theme.fs(12)
             }
 
         }
@@ -197,7 +197,7 @@ Item {
                             text: option.modelData.desc
                             color: option.selected ? Theme.accent : Theme.subtext
                             font.family: Theme.fontFamily
-                            font.pixelSize: Theme.fs(10)
+                            font.pixelSize: Theme.fs(12)
                             elide: Text.ElideRight
                         }
 
@@ -267,7 +267,7 @@ Item {
             text: I18n.tr("Hours and more in Settings")
             color: settingsArea.containsMouse ? Theme.accent : Theme.subtext
             font.family: Theme.fontFamily
-            font.pixelSize: Theme.fs(10)
+            font.pixelSize: Theme.fs(12)
             font.underline: settingsArea.containsMouse
 
             MouseArea {

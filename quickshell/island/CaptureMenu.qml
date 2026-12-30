@@ -177,7 +177,11 @@ Scope {
                     x: root.followCursor ? cx : Math.round((qp.width - width) / 2)
                     y: root.followCursor ? cy + (1 - qp.reveal) * 10 : root.pal.boxTop + 18 + (1 - qp.reveal) * -12
                     opacity: qp.reveal
-                    scale: 0.96 + 0.04 * qp.reveal
+                    transform: Scale {
+                        origin.x: root.followCursor ? Math.max(0, Math.min(panel.width, cursor.x - panel.x)) : panel.width / 2
+                        origin.y: root.followCursor ? Math.max(0, Math.min(panel.height, cursor.y - panel.y)) : 0
+                        xScale: 0.9 + 0.1 * qp.reveal; yScale: xScale
+                    }
                     Behavior on width { NumberAnimation { duration: root.pal.dMed; easing.type: Easing.BezierSpline; easing.bezierCurve: root.pal.curve } }
                     Behavior on height { NumberAnimation { duration: root.pal.dMed; easing.type: Easing.BezierSpline; easing.bezierCurve: root.pal.curve } }
                     MouseArea { anchors.fill: parent; onPressed: m => { m.accepted = true } }
@@ -214,7 +218,7 @@ Scope {
                                 font.pixelSize: root.pal.tBody
                                 font.weight: Font.Medium
                             }
-                            Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
+                            Text { font.features: ({ "zero": 1 }); font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                 text: root.fmt(root.secs) + "  ·  click to stop"
                                 color: root.pal.muted
                                 font.family: root.pal.mono
@@ -284,9 +288,9 @@ Scope {
                                     Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                         anchors { right: parent.right; top: parent.top; margins: 8 }
                                         text: tile.modelData.cap
-                                        color: Qt.alpha(root.pal.muted, 0.8)
+                                        color: root.pal.mutedHi
                                         font.family: root.pal.mono
-                                        font.pixelSize: root.pal.tCap - 1
+                                        font.pixelSize: root.pal.tCap
                                     }
                                     MouseArea {
                                         id: tMa

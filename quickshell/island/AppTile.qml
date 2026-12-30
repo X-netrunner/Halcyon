@@ -84,7 +84,7 @@ Item {
             color: moreMa.containsMouse ? t.pal.text : t.pal.muted
             font.pixelSize: 16
         }
-        MouseArea { id: moreMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: t.menuRequested() }
+        MouseArea { id: moreMa; anchors.fill: parent; anchors.margins: -2; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: t.menuRequested() }
     }
 
     MouseArea {

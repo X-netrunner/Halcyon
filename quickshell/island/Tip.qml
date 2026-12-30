@@ -18,6 +18,11 @@ LazyLoader {
         color: "transparent"
         visible: true
         Rectangle {
+            id: bubble
+            property bool on: false
+            Component.onCompleted: Qt.callLater(function () { if (bubble) bubble.on = true })
+            // grows out of the side that faces its target
+            transform: GrowFrom { pal: tip.pal; shown: bubble.on; ox: tip.side === "right" ? 0 : bubble.width / 2; oy: tip.side === "right" ? bubble.height / 2 : 0 }
             anchors.fill: parent
             radius: 9
             color: Qt.alpha(tip.pal.surfaceHi, 0.97)

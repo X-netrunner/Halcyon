@@ -15,6 +15,7 @@ Item {
 
     property var st: null               // the parsed status, null = daemon not running
     property double readAt: 0
+    property bool read: false           // the first read has come back
     readonly property bool alive: st !== null && (Date.now() / 1000 - (st.updated_unix || 0)) < 30
     readonly property var bans: st ? (st.bans || []) : []
     readonly property var recent: st ? (st.recent || []).slice().reverse() : []
@@ -62,8 +63,9 @@ Item {
                 root.readAt = Date.now()
                 root.st = s
             } catch (e) { root.st = null }
+            root.read = true
         }
-        onLoadFailed: root.st = null
+        onLoadFailed: { root.st = null; root.read = true }
     }
     // the daemon replaces the file (write + rename), which a file watch would lose track of: just re-read it
     Timer {
@@ -81,6 +83,8 @@ Item {
         anchors.rightMargin: 32
         spacing: 12
 
+        SkeletonRows { pal: root.pal; Layout.fillWidth: true; loading: !root.read }
+
         // ---- state line
         RowLayout {
             Layout.fillWidth: true
@@ -88,9 +92,9 @@ Item {
             Rectangle {
                 Layout.preferredWidth: 36; Layout.preferredHeight: 36; radius: root.pal.rMd - 2
                 color: Qt.alpha(stateColor.color, 0.14)
-                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
+                GlyphFade { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                     anchors.centerIn: parent
-                    text: String.fromCodePoint(root.alive ? 0xF0565 : 0xF099D)     // shield-check / shield-off
+                    glyph: String.fromCodePoint(root.alive ? 0xF0565 : 0xF099D)     // shield-check / shield-off
                     color: stateColor.color
                     font.family: root.pal.font
                     font.pixelSize: 18
@@ -101,7 +105,8 @@ Item {
                 spacing: 1
                 Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                     id: stateColor
-                    text: !root.st ? "Firewall is not running"
+                    text: !root.read ? "Checking the firewall"
+                        : !root.st ? "Firewall is not running"
                         : !root.alive ? "Firewall is not responding"
                         : root.st.mode === "enforce" ? "Protecting" : "Monitoring only"
                     color: !root.alive ? root.pal.bad : (root.st.mode === "enforce" ? root.pal.good : root.pal.warn)
@@ -186,7 +191,7 @@ Item {
                         required property var modelData
                         Layout.fillWidth: true
                         spacing: 8
-                        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; text: banRow.modelData.ip; color: root.pal.text; font.family: root.pal.mono; font.pixelSize: root.pal.tCap; Layout.preferredWidth: 150; elide: Text.ElideRight }
+                        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; font.features: ({ "zero": 1 }); text: banRow.modelData.ip; color: root.pal.text; font.family: root.pal.mono; font.pixelSize: root.pal.tCap; Layout.preferredWidth: 150; elide: Text.ElideRight }
                         Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; text: root.dur(banRow.modelData.remaining_secs); color: root.pal.accent2; font.family: root.pal.uiFont; font.pixelSize: root.pal.tCap; Layout.preferredWidth: 48 }
                         Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; text: banRow.modelData.reason; color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: root.pal.tCap; Layout.fillWidth: true; elide: Text.ElideRight }
                         Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
@@ -215,8 +220,8 @@ Item {
                         required property var modelData
                         Layout.fillWidth: true
                         spacing: 8
-                        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; text: root.dur(Math.max(1, Math.round(Date.now() / 1000 - hitRow.modelData.at_unix))); color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: root.pal.tCap; Layout.preferredWidth: 40 }
-                        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; text: hitRow.modelData.ip; color: root.pal.text; font.family: root.pal.mono; font.pixelSize: root.pal.tCap; Layout.preferredWidth: 150; elide: Text.ElideRight }
+                        Text { font.features: ({ "zero": 1 }); font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; text: root.dur(Math.max(1, Math.round(Date.now() / 1000 - hitRow.modelData.at_unix))); color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: root.pal.tCap; Layout.preferredWidth: 40 }
+                        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; font.features: ({ "zero": 1 }); text: hitRow.modelData.ip; color: root.pal.text; font.family: root.pal.mono; font.pixelSize: root.pal.tCap; Layout.preferredWidth: 150; elide: Text.ElideRight }
                         Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                             Layout.fillWidth: true
                             elide: Text.ElideRight

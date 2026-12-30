@@ -6,7 +6,7 @@ Rectangle {
     property var pal
     property string value: "0"
     property string caption: ""
-    property color tone: pal ? pal.text : "#ffffff"
+    property color tone: pal ? pal.text : "transparent"
     implicitHeight: 64
     radius: 14
     color: Qt.alpha(tone, 0.10)
@@ -24,7 +24,7 @@ Rectangle {
         Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
             anchors.horizontalCenter: parent.horizontalCenter
             text: rt.caption
-            color: rt.pal ? rt.pal.muted : "#aaaaaa"
+            color: rt.pal ? rt.pal.muted : "transparent"
             font.family: rt.pal ? rt.pal.uiFont : "sans-serif"
             font.pixelSize: rt.pal ? rt.pal.tCap : 11
         }

@@ -52,7 +52,40 @@ Rectangle {
             Layout.fillWidth: true
             Layout.bottomMargin: 8
             spacing: 12
+            // different senders' pictures: a small fan that opens on hover (one picture or none: the app's icon as before)
+            Item {
+                id: faces
+                readonly property var list: {
+                    var seen = {}, out = []
+                    for (var i = 0; i < g.items.length && out.length < 3; i++) {
+                        var n = g.items[i], src = n ? String(n.image || "") : ""
+                        if (src !== "" && !seen[src]) { seen[src] = true; out.push(n) }
+                    }
+                    return out
+                }
+                property real step: ghov.hovered ? 24 : 12
+                Behavior on step { NumberAnimation { duration: g.pal.dMed; easing.type: Easing.BezierSpline; easing.bezierCurve: g.pal.curve } }
+                visible: list.length > 1
+                implicitWidth: 30 + step * Math.max(0, list.length - 1)
+                implicitHeight: 30
+                Repeater {
+                    model: faces.visible ? faces.list : []
+                    delegate: NotifIcon {
+                        required property var modelData
+                        required property int index
+                        x: index * faces.step
+                        z: -index
+                        pal: g.pal
+                        notif: modelData
+                        usePfp: false
+                        mode: "app"
+                        size: 30
+                        tone: g.tone
+                    }
+                }
+            }
             NotifIcon {
+                visible: !faces.visible
                 pal: g.pal
                 notif: g.items.length > 0 ? g.items[0] : null
                 usePfp: false
@@ -71,10 +104,10 @@ Rectangle {
             }
             Rectangle {
                 implicitWidth: 20; implicitHeight: 20; radius: 10
-                color: xAll.containsMouse ? Qt.alpha(g.pal.text, 0.12) : "transparent"
+                color: xAll.containsMouse ? g.pal.wash2 : "transparent"
                 opacity: ghov.hovered ? 1 : 0
                 Behavior on opacity { NumberAnimation { duration: g.pal.dFast; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
-                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; anchors.centerIn: parent; text: "✕"; color: xAll.containsMouse ? g.pal.text : g.pal.muted; font.pixelSize: 10 }
+                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; anchors.centerIn: parent; text: "✕"; color: xAll.containsMouse ? g.pal.text : g.pal.muted; font.pixelSize: 12 }
                 MouseArea { id: xAll; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: g.dismissAll() }
             }
         }
@@ -124,7 +157,7 @@ Rectangle {
                         }
                         Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                             text: g.rel(it.n ? it.n.id : 0)
-                            color: Qt.alpha(g.pal.muted, 0.7)
+                            color: g.pal.mutedSoft
                             font.family: g.pal.uiFont
                             font.pixelSize: g.pal.tCap
                         }
@@ -135,7 +168,7 @@ Rectangle {
                         visible: text !== ""
                         text: it.n && it.n.body ? it.n.body.replace(/\n/g, "<br>") : ""
                         textFormat: Text.StyledText
-                        color: Qt.alpha(g.pal.text, 0.72)
+                        color: g.pal.textSoft
                         font.family: g.pal.uiFont
                         font.pixelSize: g.pal.tBody
                         lineHeight: 1.18

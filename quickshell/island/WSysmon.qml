@@ -60,7 +60,7 @@ WBase {
                     required property string modelData
                     readonly property var r: root.row(modelData)
                     spacing: root.sz(10)
-                    WLbl { b: root; width: root.sz(40); text: r.n; color: root.dim; font.pixelSize: root.fz(11); font.letterSpacing: 0; anchors.verticalCenter: parent.verticalCenter }
+                    WLbl { b: root; width: root.sz(40); text: r.n; color: root.dim; font.pixelSize: root.fz(12); font.letterSpacing: 0; anchors.verticalCenter: parent.verticalCenter }
                     Rectangle {
                         visible: r.v >= 0
                         // (a very large text size used to leave this with a negative width)
@@ -102,7 +102,7 @@ WBase {
                             }
                             WLbl { b: root; anchors.centerIn: parent; text: r.t; font.pixelSize: root.fz(13); font.weight: Font.Medium }
                         }
-                        WLbl { b: root; anchors.horizontalCenter: parent.horizontalCenter; y: rr.height + root.sz(3); text: r.n; color: root.dim; font.pixelSize: root.fz(10); font.letterSpacing: 0 }
+                        WLbl { b: root; anchors.horizontalCenter: parent.horizontalCenter; y: rr.height + root.sz(3); text: r.n; color: root.dim; font.pixelSize: root.fz(12); font.letterSpacing: 0 }
                     }
                 }
             }
@@ -138,7 +138,7 @@ WBase {
                     required property string modelData
                     readonly property var r: root.row(modelData)
                     spacing: root.sz(5)
-                    WLbl { b: root; text: r.n; color: root.dim; font.pixelSize: root.fz(11); font.letterSpacing: 0; anchors.baseline: cv.baseline }
+                    WLbl { b: root; text: r.n; color: root.dim; font.pixelSize: root.fz(12); font.letterSpacing: 0; anchors.baseline: cv.baseline }
                     WLbl { id: cv; b: root; text: r.t; color: root.lit(r); font.pixelSize: root.fz(15); font.weight: Font.Medium }
                 }
             }

@@ -50,7 +50,7 @@ Item {
         bottomRightRadius: topRightRadius
         color: slot.bar.islands ? slot.host.fillCol : Qt.alpha(slot.bar.ac, slot.bar.pal.light ? 0.09 : 0.10)
         border.width: slot.bar.pal.calm ? 0 : 1
-        border.color: Qt.alpha(slot.bar.pal.text, 0.05)
+        border.color: slot.bar.pal.lineSoft
     }
 
     Loader {

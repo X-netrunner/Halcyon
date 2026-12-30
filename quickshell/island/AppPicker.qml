@@ -19,6 +19,11 @@ ColumnLayout {
 
     spacing: 6
 
+    property bool stage: true
+    readonly property bool staged: stage && apIn.activeFocus && (hover.hovered || apIn.text !== "")
+    z: staged ? 1 : 0
+    HoverHandler { id: hover }
+
     property string query: ""
     property var results: []
 
@@ -79,6 +84,7 @@ ColumnLayout {
         color: root.pal.zen ? root.pal.field : Qt.alpha(root.pal.bg, 0.55)
         border.width: root.pal.zen && !apIn.activeFocus ? 0 : 1
         border.color: apIn.activeFocus ? root.pal.lineFocus : root.pal.line
+        StageDim { pal: root.pal; shown: root.staged; corner: 10; below: box.height + root.spacing }
         Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
             anchors.left: parent.left; anchors.leftMargin: 10; anchors.verticalCenter: parent.verticalCenter
             visible: apIn.text === "" && !apIn.activeFocus
@@ -102,6 +108,7 @@ ColumnLayout {
 
     // the list
     Rectangle {
+        id: box
         Layout.fillWidth: true
         Layout.preferredHeight: root.rows * 34 + 8
         radius: 10
@@ -116,13 +123,13 @@ ColumnLayout {
             anchors.margins: 4
             model: root.results
             clip: true
-            boundsBehavior: Flickable.StopAtBounds
+            RubberBand { pal: root.pal }
             delegate: Rectangle {
                 id: row
                 required property var modelData
                 width: list.width
                 height: 34
-                radius: 8
+                radius: box.radius - list.anchors.margins
                 color: rowMa.containsMouse ? Qt.alpha(root.pal.surfaceHi, 0.8) : "transparent"
                 Behavior on color { ColorAnimation { duration: root.pal.dFast; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
                 Image {

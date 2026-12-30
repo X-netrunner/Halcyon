@@ -10,6 +10,7 @@ Item {
     signal flipped()
     width: parent ? parent.width : 0
     height: 34
+    MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: vr.flipped() }      // the whole row flips it
     Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; anchors.verticalCenter: parent.verticalCenter; text: vr.name; color: vr.pal.text; font.family: vr.pal.uiFont; font.pixelSize: vr.pal.tBody }
     Toggle { anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter; pal: vr.pal; on: vr.on; onToggled: vr.flipped() }
 }

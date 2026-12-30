@@ -100,7 +100,7 @@ Scope {
                         font.weight: Font.DemiBold
                         font.letterSpacing: 1.2
                     }
-                    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
+                    Text { font.features: ({ "zero": 1 }); font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                         anchors.verticalCenter: parent.verticalCenter
                         text: root.fmt(root.secs)
                         color: root.pal.text
@@ -110,7 +110,7 @@ Scope {
                     Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                         anchors.verticalCenter: parent.verticalCenter
                         text: String.fromCodePoint(0xF04DB)
-                        color: Qt.alpha(root.pal.muted, 0.9)
+                        color: root.pal.mutedHi
                         font.family: root.pal.font
                         font.pixelSize: 13
                     }

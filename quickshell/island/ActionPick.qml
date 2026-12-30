@@ -19,6 +19,7 @@ ColumnLayout {
     signal chosen(string action, string cmd)
 
     spacing: 6
+    z: unfolded ? 1 : 0
 
     function textOf(id) {
         for (var i = 0; i < actions.length; i++) if (actions[i].id === id) return actions[i].t
@@ -40,6 +41,7 @@ ColumnLayout {
     }
 
     RowLayout {
+        id: head
         Layout.fillWidth: true
         spacing: 10
         Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
@@ -78,7 +80,7 @@ ColumnLayout {
                 anchors.right: parent.right; anchors.rightMargin: 14
                 anchors.verticalCenter: parent.verticalCenter
                 text: root.unfolded ? "▴" : "▾"
-                color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: 11
+                color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: 12
             }
             MouseArea {
                 id: btnMa
@@ -108,6 +110,8 @@ ColumnLayout {
         color: Qt.alpha(root.pal.bg, 0.35)
         border.width: root.pal.calm ? 0 : 1
         border.color: root.pal.lineSoft
+
+        StageDim { pal: root.pal; shown: root.unfolded; above: head.height + root.spacing }
 
         ColumnLayout {
             id: pick
@@ -166,6 +170,7 @@ ColumnLayout {
                         AppPicker {
                             width: parent ? parent.width : 0
                             pal: root.pal
+                            stage: false      // this panel is staged already
                             placeholder: "Search apps"
                             onPicked: app => root.chosen("app", app.cmd)
                         }

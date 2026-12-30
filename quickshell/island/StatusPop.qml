@@ -301,14 +301,16 @@ Scope {
                         return Math.max(gap, Math.min(catcher.height - height - gap, root.along - height / 2))
                     }
                     // grows out of the bar: the side it opens from sets where it scales from
-                    transformOrigin: root.side === "top" ? Item.Top : root.side === "bottom" ? Item.Bottom : root.side === "left" ? Item.Left : Item.Right
+                    transform: GrowFrom {
+                        pal: root.pal; shown: root.open || slot.attached
+                        ox: root.side === "left" ? 0 : root.side === "right" ? width : root.along - x
+                        oy: root.side === "top" ? 0 : root.side === "bottom" ? height : root.along - y
+                    }
                     flat: root.grow                     // Grow draws the surface itself (the sheet above), the card is only the content
                     shadow: !root.grow
                     y: root.grow ? (Math.min(1, slot.t) - 1) * 40 : (slot.attached ? -radius : 0)     // the content rides the weight
                     opacity: root.grow ? Math.max(0, (slot.t - 0.35) / 0.65) : (slot.attached ? Math.min(1, slot.t * 1.8) : (root.open ? 1 : 0))
-                    scale: slot.attached ? 1 : (root.open ? 1 : 0.94)
                     Behavior on opacity { NumberAnimation { duration: root.pal.dMed; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
-                    Behavior on scale { NumberAnimation { duration: root.pal.dMed; easing.type: Easing.BezierSpline; easing.bezierCurve: root.pal.curve } }
                     MouseArea { anchors.fill: parent }          // clicks inside the card do not reach the catcher
                     // squash and stretch while it grows out of the bar (Jelly.qml), pinned to the side it opens from
                     Jelly { target: card; pal: root.pal; on: !root.grow; originX: root.side === "left" ? 0 : root.side === "right" ? 1 : 0.5; originY: root.side === "top" ? 0 : root.side === "bottom" ? 1 : 0.5 }
@@ -409,7 +411,7 @@ Scope {
                             RowLayout {
                                 Layout.fillWidth: true
                                 spacing: 10
-                                Text { renderType: Text.QtRendering; font.hintingPreference: Font.PreferNoHinting
+                                Text { font.features: ({ "zero": 1 }); renderType: Text.QtRendering; font.hintingPreference: Font.PreferNoHinting
                                     text: Math.round(barBat.pct) + "%"
                                     color: barBat.low ? root.pal.bad : root.pal.text
                                     font.family: root.pal.uiFont; font.pixelSize: 30; font.weight: Font.Medium }
@@ -422,7 +424,7 @@ Scope {
                                         color: root.pal.text; font.family: root.pal.uiFont; font.pixelSize: 13; font.weight: Font.Medium }
                                     Text { Layout.fillWidth: true; visible: barBat.est !== "" && !root.stats.ac; renderType: Text.QtRendering; font.hintingPreference: Font.PreferNoHinting; elide: Text.ElideRight
                                         text: barBat.est
-                                        color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: 11 }
+                                        color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: 12 }
                                 }
                             }
                             Rectangle {
@@ -462,7 +464,7 @@ Scope {
                                                 Text { Layout.fillWidth: true; renderType: Text.QtRendering; font.hintingPreference: Font.PreferNoHinting; elide: Text.ElideRight
                                                     text: mrow.modelData.label; color: root.pal.text; font.family: root.pal.uiFont; font.pixelSize: 13; font.weight: mrow.cur ? Font.DemiBold : Font.Medium }
                                                 Text { Layout.fillWidth: true; renderType: Text.QtRendering; font.hintingPreference: Font.PreferNoHinting; elide: Text.ElideRight
-                                                    text: mrow.modelData.hint; color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: 11 }
+                                                    text: mrow.modelData.hint; color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: 12 }
                                             }
                                             Rectangle { visible: mrow.cur; width: 8; height: 8; radius: 4; color: root.pal.accent }
                                         }

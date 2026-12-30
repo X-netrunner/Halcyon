@@ -200,7 +200,7 @@ Item {
                         text: netItem.isConnected ? I18n.tr("Connected · %1", root.strengthLabel(root.pct(netItem.modelData.signalStrength || 0))) : root.strengthLabel(root.pct(netItem.modelData.signalStrength || 0)) + (netItem.isSecured ? "" : I18n.tr(" · Open"))
                         color: netItem.isConnected ? Theme.accent : Theme.subtext
                         font.family: Theme.fontFamily
-                        font.pixelSize: Theme.fs(11)
+                        font.pixelSize: Theme.fs(12)
                         font.variableAxes: Theme.axes(Theme.fs(11), 420, 0)
                     }
 
@@ -282,7 +282,7 @@ Item {
                         text: I18n.tr("Enter password...")
                         color: Theme.outlineStrong
                         font.family: Theme.fontFamily
-                        font.pixelSize: Theme.fs(11)
+                        font.pixelSize: Theme.fs(12)
                         font.variableAxes: Theme.axes(Theme.fs(11), 420, 0)
                         visible: !passwordInput.text && !passwordInput.activeFocus
                     }
@@ -405,7 +405,7 @@ Item {
                             color: Theme.text
                             font.family: Theme.fontFamily
                             font.bold: true
-                            font.pixelSize: Theme.fs(11)
+                            font.pixelSize: Theme.fs(12)
                             font.variableAxes: Theme.axes(Theme.fs(11), 640, 0)
                         }
 
@@ -520,7 +520,7 @@ Item {
                     text: netItem.failReason || (netItem.attemptedWithNewPassword ? I18n.tr("Incorrect password.") : I18n.tr("Connection failed."))
                     color: Theme.error
                     font.family: Theme.fontFamily
-                    font.pixelSize: Theme.fs(10)
+                    font.pixelSize: Theme.fs(12)
                     font.variableAxes: Theme.axes(Theme.fs(10), 420, 0)
                     wrapMode: Text.WordWrap
                 }
@@ -563,7 +563,7 @@ Item {
                         color: Theme.subtext
                         font.family: Theme.fontFamily
                         font.bold: true
-                        font.pixelSize: Theme.fs(11)
+                        font.pixelSize: Theme.fs(12)
                         font.variableAxes: Theme.axes(Theme.fs(11), 640, 0)
                         anchors.verticalCenter: parent.verticalCenter
 
@@ -1019,7 +1019,7 @@ Item {
                 text: root.connectivityLabel()
                 color: Networking.connectivity === NetworkConnectivity.None ? Theme.error : Theme.subtext
                 font.family: Theme.fontFamily
-                font.pixelSize: Theme.fs(11)
+                font.pixelSize: Theme.fs(12)
                 font.variableAxes: Theme.axes(Theme.fs(11), 420, 0)
             }
 
@@ -1030,7 +1030,7 @@ Item {
                 text: I18n.tr("Recheck")
                 color: Theme.accentMuted
                 font.family: Theme.fontFamily
-                font.pixelSize: Theme.fs(10)
+                font.pixelSize: Theme.fs(12)
                 font.variableAxes: Theme.axes(Theme.fs(10), 420, 0)
                 font.underline: recheckArea.containsMouse
 
@@ -1092,7 +1092,7 @@ Item {
                     }
                     color: root.ethernetConnected ? Theme.accent : Theme.subtext
                     font.family: Theme.fontFamily
-                    font.pixelSize: Theme.fs(10)
+                    font.pixelSize: Theme.fs(12)
                     font.variableAxes: Theme.axes(Theme.fs(10), 420, 0)
                 }
 
@@ -1115,7 +1115,7 @@ Item {
                     color: Theme.text
                     font.family: Theme.fontFamily
                     font.bold: true
-                    font.pixelSize: Theme.fs(10)
+                    font.pixelSize: Theme.fs(12)
                     font.variableAxes: Theme.axes(Theme.fs(10), 640, 0)
                 }
 
@@ -1151,7 +1151,7 @@ Item {
             text: I18n.tr("Wi-Fi is disabled by a hardware switch")
             color: Theme.subtext
             font.family: Theme.fontFamily
-            font.pixelSize: Theme.fs(11)
+            font.pixelSize: Theme.fs(12)
             font.variableAxes: Theme.axes(Theme.fs(11), 420, 0)
             wrapMode: Text.WordWrap
         }
@@ -1378,7 +1378,7 @@ Item {
                     text: I18n.tr("Connect to hidden network")
                     color: Theme.subtext
                     font.family: Theme.fontFamily
-                    font.pixelSize: Theme.fs(11)
+                    font.pixelSize: Theme.fs(12)
                     font.variableAxes: Theme.axes(Theme.fs(11), 420, 0)
                     font.underline: hiddenToggleArea.containsMouse
                     leftPadding: Theme.dp(4)
@@ -1416,7 +1416,7 @@ Item {
                             text: I18n.tr("Network name (SSID)")
                             color: Theme.outlineStrong
                             font.family: Theme.fontFamily
-                            font.pixelSize: Theme.fs(11)
+                            font.pixelSize: Theme.fs(12)
                             font.variableAxes: Theme.axes(Theme.fs(11), 420, 0)
                             visible: !hiddenSsidInput.text && !hiddenSsidInput.activeFocus
                         }
@@ -1462,7 +1462,7 @@ Item {
                             text: I18n.tr("Password (leave blank if open)")
                             color: Theme.outlineStrong
                             font.family: Theme.fontFamily
-                            font.pixelSize: Theme.fs(11)
+                            font.pixelSize: Theme.fs(12)
                             font.variableAxes: Theme.axes(Theme.fs(11), 420, 0)
                             visible: !hiddenPskInput.text && !hiddenPskInput.activeFocus
                         }
@@ -1502,7 +1502,7 @@ Item {
                         text: root.hiddenErrorDetail
                         color: Theme.error
                         font.family: Theme.fontFamily
-                        font.pixelSize: Theme.fs(10)
+                        font.pixelSize: Theme.fs(12)
                         font.variableAxes: Theme.axes(Theme.fs(10), 420, 0)
                         wrapMode: Text.WordWrap
                     }
@@ -1523,7 +1523,7 @@ Item {
                                 color: Theme.bg
                                 font.family: Theme.fontFamily
                                 font.bold: true
-                                font.pixelSize: Theme.fs(11)
+                                font.pixelSize: Theme.fs(12)
                                 font.variableAxes: Theme.axes(Theme.fs(11), 640, 0)
                             }
 
@@ -1552,7 +1552,7 @@ Item {
                                 color: Theme.text
                                 font.family: Theme.fontFamily
                                 font.bold: true
-                                font.pixelSize: Theme.fs(11)
+                                font.pixelSize: Theme.fs(12)
                                 font.variableAxes: Theme.axes(Theme.fs(11), 640, 0)
                             }
 

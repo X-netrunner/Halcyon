@@ -53,11 +53,12 @@ Item {
         width: root.cover; height: root.cover
         radius: width / 2
         color: root.pal.surface
-        Image {
+        Skeleton { pal: root.pal; anchors.fill: parent; loading: art.status === Image.Loading }
+        RevealImage {
+            id: art
+            pal: root.pal
             anchors.fill: parent
             source: root.has ? root.player.trackArtUrl : ""
-            fillMode: Image.PreserveAspectCrop
-            asynchronous: true
             sourceSize: Qt.size(root.cover * 2, root.cover * 2)      // shown at 148 px: decode at 2x
         }
         Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;

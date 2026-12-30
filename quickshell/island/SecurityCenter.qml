@@ -116,13 +116,15 @@ Scope {
                 }
                 if (o) root.fwPrev = o
                 root.fw = o
+                root.fwRead = true
             }
         }
-        onExited: code => { if (code !== 0) root.fw = null }
+        onExited: code => { if (code !== 0) { root.fw = null; root.fwRead = true } }
     }
 
     // ---- antivirus: ai-antivirus status + the alerts not acknowledged yet
     property var av: null
+    property bool fwRead: false          // the first firewall read has come back
     property var avAlerts: []
     property string avAlertsRaw: ""          // the last text the poll read: an unchanged answer leaves the list (and its scroll place) alone
     property string avActionsRaw: ""
@@ -768,7 +770,7 @@ Scope {
     property string clamWhat: ""
     readonly property bool clamBusy: clamProc.running
     readonly property string clamState: clamBusy ? (clamWhat === "test" ? "Testing…" : clamWhat === "scan" ? "Scanning…" : "Working…")
-        : (clam === null ? (clamErr !== "" ? "Failed" : "Not tested yet") : (clam.kind === "exceptions" ? "Exceptions" : clam.good ? (clam.kind === "test" ? "Works" : "Clean") : (clam.kind === "test" ? "Needs attention" : "Found something")))
+        : (clam === null ? (clamErr !== "" ? "Could not run, try again" : "Not tested yet") : (clam.kind === "exceptions" ? "Exceptions" : clam.good ? (clam.kind === "test" ? "Works" : "Clean") : (clam.kind === "test" ? "Needs attention" : "Found something")))
     readonly property color clamColor: clamBusy || clam === null ? (clamErr !== "" ? pal.bad : pal.muted) : (clam.kind === "exceptions" ? pal.muted : clam.good ? pal.good : pal.bad)
     function clamRun(what, dir) {
         if (clamBusy || !hasClam) return
@@ -1438,6 +1440,7 @@ Scope {
         Behavior on scale { NumberAnimation { duration: root.pal.dFast; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
         Row {
             id: bRow
+            transform: Magnet { pal: root.pal; area: bMa; on: b.primary && !b.disabled }
             anchors.centerIn: parent
             spacing: 8
             Glyph { visible: b.glyph !== 0; code: b.glyph; anchors.verticalCenter: parent.verticalCenter; font.pixelSize: 15; color: b.primary ? root.pal.bg : root.pal.text }
@@ -1588,7 +1591,7 @@ Scope {
             anchors { right: lrAct2.left; rightMargin: 8; verticalCenter: parent.verticalCenter }
             width: lrChipT.implicitWidth + 16; height: 20; radius: 10
             color: Qt.alpha(lr.chipTone, 0.16)
-            Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; id: lrChipT; anchors.centerIn: parent; text: lr.chip; color: lr.chipTone; font.family: root.pal.uiFont; font.pixelSize: root.pal.tCap - 1; font.weight: Font.Medium }
+            Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; id: lrChipT; anchors.centerIn: parent; text: lr.chip; color: lr.chipTone; font.family: root.pal.uiFont; font.pixelSize: root.pal.tCap; font.weight: Font.Medium }
         }
         RowIcon {
             id: lrAct
@@ -1636,7 +1639,7 @@ Scope {
         color: on ? Qt.alpha(root.pal.accent, 0.14) : (nvMa.containsMouse && available ? root.pal.fill : "transparent")
         Behavior on color { ColorAnimation { duration: root.pal.dFast; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
         Glyph { id: nvG; x: 14; anchors.verticalCenter: parent.verticalCenter; code: nv.glyph; font.pixelSize: 18; color: nv.on ? root.pal.accent : root.pal.muted }
-        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; anchors { left: nvG.right; leftMargin: 12; verticalCenter: parent.verticalCenter } text: nv.label; color: nv.on ? root.pal.text : Qt.alpha(root.pal.text, 0.85); font.family: root.pal.uiFont; font.pixelSize: root.pal.tBody; font.weight: nv.on ? Font.Medium : Font.Medium }
+        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; anchors { left: nvG.right; leftMargin: 12; verticalCenter: parent.verticalCenter } text: nv.label; color: nv.on ? root.pal.text : root.pal.textSoft; font.family: root.pal.uiFont; font.pixelSize: root.pal.tBody; font.weight: nv.on ? Font.Medium : Font.Medium }
         Rectangle {
             visible: nv.badge > 0
             anchors { right: nvDot.left; rightMargin: 8; verticalCenter: parent.verticalCenter }
@@ -1656,7 +1659,7 @@ Scope {
         width: 28; height: 28; radius: 14
         color: riMa.containsMouse ? Qt.alpha(ri.tone, 0.18) : "transparent"
         Glyph { anchors.centerIn: parent; code: ri.glyph; font.pixelSize: 15; color: ri.tone }
-        MouseArea { id: riMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: ri.clicked() }
+        MouseArea { id: riMa; anchors.fill: parent; anchors.margins: -2; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: ri.clicked() }
     }
     // the header of a page: a tinted icon, the state, one detail line, then its buttons
     component PageHead: RowLayout {
@@ -1889,6 +1892,7 @@ Scope {
                                 pal: root.pal
                                 glyph: 0xF0565
                                 title: "Security"
+                                decode: true
                                 sub: !root.detected ? "checking…"
                                      : root.overall + (root.posture !== "" ? "  ·  " + root.cap(root.posture) : "")
                                 subTone: root.overallTone
@@ -1977,7 +1981,7 @@ Scope {
                                         elide: Text.ElideRight
                                         textFormat: Text.PlainText
                                         text: root.admErr !== "" ? root.admErr : (root.admJob ? root.admJob.detail : "")
-                                        color: root.admErr !== "" ? root.pal.bad : Qt.alpha(root.pal.text, 0.75)
+                                        color: root.admErr !== "" ? root.pal.bad : root.pal.textSoft
                                         font.family: root.pal.uiFont
                                         font.pixelSize: root.pal.tBody - 1
                                     }
@@ -2043,12 +2047,12 @@ Scope {
                                 // (green: protected, amber: something waits for you, red: a module is down). Nothing here animates at rest.
                                 Item {
                                     Layout.fillWidth: true
-                                    Layout.preferredHeight: 148
+                                    Layout.preferredHeight: 164
                                     opacity: root.stag(0)
                                     transform: Translate { y: (1 - root.stag(0)) * 14 }
                                     Item {
                                         id: hero
-                                        anchors { horizontalCenter: parent.horizontalCenter; top: parent.top }
+                                        anchors { horizontalCenter: parent.horizontalCenter; top: parent.top; topMargin: 16 }
                                         width: 88; height: 88
                                         // two ripples leave the shield in turn (calm when all is well, quicker when something waits)
                                         Repeater {
@@ -2062,7 +2066,7 @@ Scope {
                                                 color: "transparent"
                                                 border.width: 1.5
                                                 border.color: root.overallColor
-                                                scale: 1 + 0.8 * t
+                                                scale: 1 + 0.35 * t
                                                 opacity: 0.34 * (1 - t) * (1 - t)
                                             }
                                         }
@@ -2181,7 +2185,7 @@ Scope {
                                                 anchors.verticalCenter: parent.verticalCenter
                                                 code: 0xF0142
                                                 font.pixelSize: 15
-                                                color: Qt.alpha(root.pal.text, tdMa.containsMouse ? 0.8 : 0.45)
+                                                color: (tdMa.containsMouse ? root.pal.textSoft : root.pal.textFaint)
                                             }
                                         }
                                     }
@@ -2286,6 +2290,8 @@ Scope {
                                     CalmIconBtn { pal: root.pal; glyph: 0xF0A07; primary: true; tip: "Open the live dashboard"; onClicked: root.terminalRequested("sudo " + root.shq(root.fwBin) + " top") }
                                 }
 
+                                SkeletonRows { pal: root.pal; Layout.fillWidth: true; loading: root.hasFw && !root.fwRead }
+
                                 // the config file is broken: say so, the last config that worked is what applies
                                 Rectangle {
                                     Layout.fillWidth: true
@@ -2373,7 +2379,7 @@ Scope {
                                             anchors.fill: parent
                                             clip: true
                                             spacing: 2
-                                            boundsBehavior: Flickable.StopAtBounds
+                                            RubberBand { pal: root.pal }
                                             model: root.fw ? (root.fw.bans || []) : []
                                             delegate: ListRow {
                                                 required property var modelData
@@ -2397,7 +2403,7 @@ Scope {
                                             anchors.fill: parent
                                             clip: true
                                             spacing: 2
-                                            boundsBehavior: Flickable.StopAtBounds
+                                            RubberBand { pal: root.pal }
                                             model: root.fw ? (root.fw.recent || []).slice().sort(function (a, b) { return b.at_unix - a.at_unix }) : []
                                             delegate: ListRow {
                                                 required property var modelData
@@ -2421,7 +2427,7 @@ Scope {
                                     clip: true
                                     contentWidth: width
                                     contentHeight: fwRulesCol.implicitHeight
-                                    boundsBehavior: Flickable.StopAtBounds
+                                    RubberBand { pal: root.pal }
                                     ColumnLayout {
                                         id: fwRulesCol
                                         width: fwRulesFl.width
@@ -2494,7 +2500,7 @@ Scope {
                                     clip: true
                                     contentWidth: width
                                     contentHeight: fwFeedsCol.implicitHeight
-                                    boundsBehavior: Flickable.StopAtBounds
+                                    RubberBand { pal: root.pal }
                                     ColumnLayout {
                                         id: fwFeedsCol
                                         width: fwFeedsFl.width
@@ -2543,7 +2549,7 @@ Scope {
                                     visible: root.fwSub === "history"
                                     clip: true
                                     spacing: 4
-                                    boundsBehavior: Flickable.StopAtBounds
+                                    RubberBand { pal: root.pal }
                                     model: root.fwSub === "history" ? root.fwLog : []
                                     delegate: RowLayout {
                                         id: fhRow
@@ -2555,9 +2561,9 @@ Scope {
                                             implicitWidth: fhKind.implicitWidth + 16; implicitHeight: 20; radius: 10
                                             readonly property color kc: fhRow.modelData.kind === "ban" ? root.pal.bad : fhRow.modelData.kind === "profile" ? root.pal.accent : fhRow.modelData.kind === "feeds" ? root.pal.accent2 : root.pal.good
                                             color: Qt.alpha(kc, 0.15)
-                                            Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; id: fhKind; anchors.centerIn: parent; text: fhRow.modelData.kind; color: parent.kc; font.family: root.pal.uiFont; font.pixelSize: 10 }
+                                            Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; id: fhKind; anchors.centerIn: parent; text: fhRow.modelData.kind; color: parent.kc; font.family: root.pal.uiFont; font.pixelSize: 12 }
                                         }
-                                        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; text: fhRow.modelData.ip || ""; color: root.pal.text; font.family: root.pal.mono; font.pixelSize: root.pal.tCap; Layout.preferredWidth: 180; elide: Text.ElideRight }
+                                        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; font.features: ({ "zero": 1 }); text: fhRow.modelData.ip || ""; color: root.pal.text; font.family: root.pal.mono; font.pixelSize: root.pal.tCap; Layout.preferredWidth: 180; elide: Text.ElideRight }
                                         Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; text: fhRow.modelData.detail || ""; color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: root.pal.tCap; Layout.fillWidth: true; elide: Text.ElideRight }
                                     }
                                 }
@@ -2572,7 +2578,7 @@ Scope {
                                     clip: true
                                     contentWidth: width
                                     contentHeight: fwDocCol.implicitHeight
-                                    boundsBehavior: Flickable.StopAtBounds
+                                    RubberBand { pal: root.pal }
                                     ColumnLayout {
                                         id: fwDocCol
                                         width: fwDocFl.width
@@ -2642,11 +2648,13 @@ Scope {
                                         tip: aiOn ? "AI review is on" : "Turn on AI review"
                                         onClicked: root.consoleRequested("bash " + Quickshell.env("HOME") + "/.config/Halcyon/scripts/antivirus-ai.sh " + (aiOn ? "off" : "on"))
                                     }
-                                    CalmIconBtn { pal: root.pal; glyph: 0xF02DC; tip: "Scan home"; enabledBtn: !root.scanning; onClicked: root.scan(".") }
-                                    CalmIconBtn { pal: root.pal; glyph: 0xF1276; primary: true; tip: "Scan downloads"; enabledBtn: !root.scanning; onClicked: root.scan("Downloads") }
+                                    CalmIconBtn { pal: root.pal; glyph: 0xF02DC; tip: "Scan home"; busy: root.scanning && root.scanWhat === "."; enabledBtn: !root.scanning; onClicked: root.scan(".") }
+                                    CalmIconBtn { pal: root.pal; glyph: 0xF1276; primary: true; tip: "Scan downloads"; busy: root.scanning && root.scanWhat === "Downloads"; enabledBtn: !root.scanning; onClicked: root.scan("Downloads") }
                                     CalmIconBtn { visible: root.avPerm !== "" && root.avPerm !== "nogroup"; pal: root.pal; glyph: root.avFullAccess ? 0xF033F : 0xF033E; primary: root.avFullAccess; tip: root.avFullAccess ? "Full access is on: no password for alerts (click to turn off)" : "Full access is off: asks for the password (click to turn on)"; onClicked: root.avSetFullAccess(!root.avFullAccess) }
                                     CalmIconBtn { visible: root.pwKnown; pal: root.pal; glyph: 0xF033E; tip: "Forget the remembered password"; onClicked: { root.pwForget(); root.flash("Password forgotten. It is asked again next time.", false) } }
                                 }
+
+                                SkeletonRows { pal: root.pal; Layout.fillWidth: true; loading: root.hasAv && root.av === null && root.avErr === "" }
 
                                 // ---- locked: say why, and offer the way out that fits. Replaces the dead "Unreadable" lists.
                                 // snapshot: unlocked once with the password; it does not update by itself.
@@ -2716,7 +2724,7 @@ Scope {
                                                     wrapMode: Text.Wrap
                                                     maximumLineCount: 3
                                                     elide: Text.ElideRight
-                                                    color: Qt.alpha(root.pal.text, 0.6)
+                                                    color: root.pal.textDim
                                                     font.family: root.pal.mono
                                                     font.pixelSize: root.pal.tCap
                                                 }
@@ -2725,7 +2733,7 @@ Scope {
                                                     visible: !root.avDetails && !root.avSnap && (root.avActErr !== "" || root.avErr !== "")
                                                     horizontalAlignment: Text.AlignLeft
                                                     text: "Details"
-                                                    color: Qt.alpha(root.pal.muted, 0.9)
+                                                    color: root.pal.mutedHi
                                                     font.family: root.pal.uiFont
                                                     font.pixelSize: root.pal.tCap
                                                     font.underline: detMa.containsMouse
@@ -2896,7 +2904,7 @@ Scope {
                                                 font.pixelSize: root.pal.tBody - 1
                                                 font.weight: Font.Medium
                                                 text: root.scanning ? "Scanning " + (root.scanWhat.charAt(0) === "/" ? root.scanWhat : "~/" + (root.scanWhat === "." ? "" : root.scanWhat))
-                                                    : (root.scanSum === null ? "" : root.scanSum.failed ? "Scan failed"
+                                                    : (root.scanSum === null ? "" : root.scanSum.failed ? "Scan did not finish, run it again"
                                                     : (root.scanFound.length > 0 ? root.scanFound.length + " found" : "Clean") + "  ·  " + root.count(root.scanSum.files) + " files in " + root.scanSum.seconds + " s")
                                             }
                                             RowIcon { visible: !root.scanning; glyph: 0xF0156; onClicked: { root.scanSum = null; root.scanFound = [] } }
@@ -2930,7 +2938,7 @@ Scope {
                                             spacing: 7
                                             Glyph { anchors.verticalCenter: parent.verticalCenter; code: 0xF0026; font.pixelSize: 14; color: root.avView === "alerts" ? root.pal.accent : root.pal.muted }
                                             Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; anchors.verticalCenter: parent.verticalCenter; text: "Alerts"; color: root.avView === "alerts" ? root.pal.text : root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: root.pal.tCap + 1; font.weight: Font.Medium }
-                                            Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; visible: root.avAlerts.length > 0; anchors.verticalCenter: parent.verticalCenter; text: root.avAlerts.length; color: Qt.alpha(root.pal.text, 0.55); font.family: root.pal.uiFont; font.pixelSize: root.pal.tCap }
+                                            Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; visible: root.avAlerts.length > 0; anchors.verticalCenter: parent.verticalCenter; text: root.avAlerts.length; color: root.pal.textDim; font.family: root.pal.uiFont; font.pixelSize: root.pal.tCap }
                                         }
                                         MouseArea { id: alMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.avView = "alerts" }
                                     }
@@ -2945,7 +2953,7 @@ Scope {
                                             spacing: 7
                                             Glyph { anchors.verticalCenter: parent.verticalCenter; code: 0xF0780; font.pixelSize: 14; color: root.avView === "held" ? root.pal.accent : root.pal.muted }
                                             Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; anchors.verticalCenter: parent.verticalCenter; text: "Held back"; color: root.avView === "held" ? root.pal.text : root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: root.pal.tCap + 1; font.weight: Font.Medium }
-                                            Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; visible: root.avPending + root.avHeld.length > 0; anchors.verticalCenter: parent.verticalCenter; text: root.avPending > 0 ? root.avPending + " need OK" : root.avHeld.length; color: Qt.alpha(root.pal.text, 0.55); font.family: root.pal.uiFont; font.pixelSize: root.pal.tCap }
+                                            Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; visible: root.avPending + root.avHeld.length > 0; anchors.verticalCenter: parent.verticalCenter; text: root.avPending > 0 ? root.avPending + " need OK" : root.avHeld.length; color: root.pal.textDim; font.family: root.pal.uiFont; font.pixelSize: root.pal.tCap }
                                         }
                                         MouseArea { id: hbMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.avView = "held" }
                                     }
@@ -2979,7 +2987,7 @@ Scope {
                                         anchors.fill: parent
                                         clip: true
                                         spacing: 2
-                                        boundsBehavior: Flickable.StopAtBounds
+                                        RubberBand { pal: root.pal }
                                         model: root.avGroups
                                         delegate: Item {
                                             id: ag
@@ -3012,7 +3020,7 @@ Scope {
                                                 text: ag.modelData.where.length > 0 ? ag.modelData.where.join("\n") : "(no path in this alert)"
                                                 wrapMode: Text.WrapAnywhere
                                                 textFormat: Text.PlainText
-                                                color: Qt.alpha(root.pal.text, 0.75)
+                                                color: root.pal.textSoft
                                                 font.family: root.pal.mono
                                                 font.pixelSize: root.pal.tCap
                                                 lineHeight: 1.2
@@ -3037,7 +3045,7 @@ Scope {
                                         anchors.fill: parent
                                         clip: true
                                         spacing: 2
-                                        boundsBehavior: Flickable.StopAtBounds
+                                        RubberBand { pal: root.pal }
                                         model: root.avHeldGroups
                                         delegate: Item {
                                             id: hg
@@ -3075,7 +3083,7 @@ Scope {
                                                 text: hg.modelData.where.join("\n") + (hg.modelData.errs.length > 0 ? "\n\n" + hg.modelData.errs[0] : "")
                                                 wrapMode: Text.WrapAnywhere
                                                 textFormat: Text.PlainText
-                                                color: Qt.alpha(root.pal.text, 0.75)
+                                                color: root.pal.textSoft
                                                 font.family: root.pal.mono
                                                 font.pixelSize: root.pal.tCap
                                                 lineHeight: 1.2
@@ -3107,9 +3115,9 @@ Scope {
                                     detail: root.clamErr !== "" ? root.clamErr
                                         : (root.clam === null ? "Checks the signatures, the updater and that ClamAV detects a harmless test file"
                                         : root.clam.headline)
-                                    CalmIconBtn { pal: root.pal; glyph: 0xF0668; tip: "Test ClamAV"; enabledBtn: !root.clamBusy; onClicked: root.clamRun("test", "") }
-                                    CalmIconBtn { pal: root.pal; glyph: 0xF0780; tip: "Exceptions"; enabledBtn: !root.clamBusy; onClicked: root.clamRun("exceptions", "") }
-                                    CalmIconBtn { pal: root.pal; glyph: 0xF1276; primary: true; tip: "Scan downloads"; enabledBtn: !root.clamBusy; onClicked: root.clamRun("scan", "Downloads") }
+                                    CalmIconBtn { pal: root.pal; glyph: 0xF0668; tip: "Test ClamAV"; busy: root.clamBusy && root.clamWhat === "test"; enabledBtn: !root.clamBusy; onClicked: root.clamRun("test", "") }
+                                    CalmIconBtn { pal: root.pal; glyph: 0xF0780; tip: "Exceptions"; busy: root.clamBusy && root.clamWhat === "exceptions"; enabledBtn: !root.clamBusy; onClicked: root.clamRun("exceptions", "") }
+                                    CalmIconBtn { pal: root.pal; glyph: 0xF1276; primary: true; tip: "Scan downloads"; busy: root.clamBusy && root.clamWhat === "scan"; enabledBtn: !root.clamBusy; onClicked: root.clamRun("scan", "Downloads") }
                                 }
 
                                 Working { visible: root.clamBusy }
@@ -3184,7 +3192,7 @@ Scope {
                                         anchors.fill: parent
                                         clip: true
                                         spacing: 2
-                                        boundsBehavior: Flickable.StopAtBounds
+                                        RubberBand { pal: root.pal }
                                         model: root.clam && root.clam.exceptions ? root.clam.exceptions : []
                                         delegate: ListRow {
                                             required property var modelData
@@ -3212,7 +3220,7 @@ Scope {
                                         anchors.fill: parent
                                         clip: true
                                         spacing: 2
-                                        boundsBehavior: Flickable.StopAtBounds
+                                        RubberBand { pal: root.pal }
                                         model: root.clam && root.clam.fixes ? root.clam.fixes : []
                                         delegate: ListRow {
                                             required property var modelData
@@ -3353,7 +3361,7 @@ Scope {
                                         anchors.fill: parent
                                         clip: true
                                         spacing: 2
-                                        boundsBehavior: Flickable.StopAtBounds
+                                        RubberBand { pal: root.pal }
                                         model: root.excList
                                         delegate: ListRow {
                                             required property var modelData
@@ -3426,7 +3434,7 @@ Scope {
                                     Layout.fillHeight: true
                                     clip: true
                                     spacing: 16
-                                    boundsBehavior: Flickable.StopAtBounds
+                                    RubberBand { pal: root.pal }
                                     model: root.msgs.length    // a number, not the array: every streamed chunk replaces root.msgs, and an array model would rebuild every bubble (the twitching)
                                     onCountChanged: Qt.callLater(function () { chat.positionViewAtEnd() })
                                     onContentHeightChanged: if (root.asking) chat.positionViewAtEnd()
@@ -3479,19 +3487,12 @@ Scope {
                                             }
 
                                             // suggested actions: one click each (root ones open in the console)
-                                            Flow {
+                                            ActionRow {
                                                 visible: mItem.modelData.role === "ai" && (mItem.modelData.actions || []).length > 0
                                                 width: parent.width
-                                                spacing: 6
-                                                Repeater {
-                                                    model: mItem.modelData.actions || []
-                                                    delegate: Btn {
-                                                        required property var modelData
-                                                        label: modelData.describe
-                                                        glyph: modelData.test ? 0xF0668 : 0xF040C
-                                                        onClicked: root.act(modelData)
-                                                    }
-                                                }
+                                                actions: (mItem.modelData.actions || []).map(a => ({ text: a.describe, glyph: a.test ? 0xF0668 : 0xF040C, act: a }))
+                                                button: Component { Btn { label: parent.action.text; glyph: parent.action.glyph || 0 } }
+                                                onPicked: i => root.act(actions[i].act)
                                             }
 
                                             // live test results
@@ -3718,13 +3719,13 @@ Scope {
                             width: 30; height: 30; radius: 15
                             color: dcMa.containsMouse ? root.pal.fillHover : "transparent"
                             Glyph { anchors.centerIn: parent; code: 0xF0156; font.pixelSize: 15; color: dcMa.containsMouse ? root.pal.text : root.pal.muted }
-                            MouseArea { id: dcMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.decideClose() }
+                            MouseArea { id: dcMa; anchors.fill: parent; anchors.margins: -1; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.decideClose() }
                         }
                         Rectangle {
                             visible: root.reviewBusy && root.reviewTotal > 0
                             anchors { left: parent.left; right: parent.right; bottom: parent.bottom; leftMargin: 20; rightMargin: 20 }
                             height: 3; radius: 2
-                            color: Qt.alpha(root.pal.text, 0.08)
+                            color: root.pal.fillHover
                             Rectangle {
                                 width: parent.width * Math.min(1, root.reviewItems.length / Math.max(1, root.reviewTotal))
                                 height: parent.height; radius: 2
@@ -3742,7 +3743,7 @@ Scope {
                         clip: true
                         contentWidth: width
                         contentHeight: dCol.implicitHeight + 28
-                        boundsBehavior: Flickable.StopAtBounds
+                        RubberBand { pal: root.pal }
                         Column {
                             id: dCol
                             x: 20; y: 10
@@ -4144,7 +4145,7 @@ Scope {
                         model: logModel
                         cacheBuffer: 240
                         reuseItems: true
-                        boundsBehavior: Flickable.StopAtBounds
+                        RubberBand { pal: root.pal }
                         property bool follow: true
                         onMovementEnded: follow = atYEnd
                         onCountChanged: if (follow) Qt.callLater(function () { logList.positionViewAtEnd() })

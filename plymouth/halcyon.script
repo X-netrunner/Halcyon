@@ -18,7 +18,7 @@ cy = OY + H * 0.45;
 maxR = Math.Sqrt(W * W + H * H) / 2;
 
 Window.SetBackgroundTopColor(stage_r, stage_g, stage_b);
-Window.SetBackgroundBottomColor(stage_r, stage_g, stage_b);
+Window.SetBackgroundBottomColor(low_r, low_g, low_b);
 
 mode = Plymouth.GetMode();
 rev = (mode == "shutdown" || mode == "reboot");

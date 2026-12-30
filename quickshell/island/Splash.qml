@@ -71,6 +71,15 @@ Item {
     // ---- stage
     // (unlock: the stage melts away early, so the desktop is already visible while the stars are still flying and the mark is flaring)
     Rectangle { anchors.fill: parent; color: root.pal.bg; opacity: root.mode === "unlock" ? 1 - root.eo(root.seg(0.30, 0.78)) : 1 }
+    // the same soft accent wash as the boot screen (plymouth/halcyon.script)
+    Rectangle {
+        anchors.fill: parent
+        opacity: root.mode === "unlock" ? 1 - root.eo(root.seg(0.30, 0.78)) : 1
+        gradient: Gradient {
+            GradientStop { position: 0.0; color: Qt.alpha(root.pal.accent, 0.0) }
+            GradientStop { position: 1.0; color: Qt.alpha(root.pal.accent, 0.06) }
+        }
+    }
     // the dark veil over the stage (and over the desktop once the unlock stage has melted); it leaves with the whole splash
     Rectangle { anchors.fill: parent; color: "black"; opacity: root.dim }
 
@@ -241,8 +250,10 @@ Item {
     }
 
     // ---- the word
-    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
+    DecodeText {
         id: word
+        pal: root.pal
+        play: root.seg(0.52, 0.82) > 0
         anchors.horizontalCenter: parent.horizontalCenter
         // Qt adds the letter spacing after the last letter too, which pushes the word left of centre by half of it: give that back
         anchors.horizontalCenterOffset: font.letterSpacing / 2

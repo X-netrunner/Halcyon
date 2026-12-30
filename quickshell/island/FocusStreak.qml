@@ -156,7 +156,7 @@ Scope {
                                     text: String.fromCodePoint(0xF0238)
                                     font.family: root.pal.font
                                     font.pixelSize: 96 + 6 * Math.sin(stage.flick * 2)
-                                    color: root.streak > 0 ? (root.todayMin >= root.goal ? root.pal.accent : root.pal.warn) : Qt.alpha(root.pal.muted, 0.5)
+                                    color: root.streak > 0 ? (root.todayMin >= root.goal ? root.pal.accent : root.pal.warn) : root.pal.mutedFaint
                                     rotation: 4 * Math.sin(stage.flick)
                                     opacity: 0.85 + 0.15 * Math.sin(stage.flick * 3)
                                 }
@@ -167,7 +167,7 @@ Scope {
                                 Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; Layout.alignment: root.pal.centred ? Qt.AlignHCenter : Qt.AlignLeft; text: root.pal.cap("FOCUS STREAK"); color: root.pal.accent; font.family: root.pal.uiFont; font.pixelSize: 12; font.letterSpacing: root.pal.calm ? 0.2 : 2.5; font.weight: Font.Medium }
                                 Row {
                                     spacing: 12
-                                    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; id: big; text: Math.round(root.streak * stage.t); color: root.pal.text; font.family: root.pal.uiFont; font.pixelSize: 72; font.weight: Font.Light }
+                                    Odometer { id: big; pal: root.pal; text: String(Math.round(root.streak * stage.t)); color: root.pal.text; font.features: ({ "zero": 1 }); font.family: root.pal.uiFont; font.pixelSize: 72; font.weight: Font.Light }
                                     Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; text: root.streak === 1 ? "day in a row" : "days in a row"; color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: 18; anchors.baseline: big.baseline }
                                 }
                                 Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
@@ -191,7 +191,7 @@ Scope {
                                         var c = getContext("2d"), r = width / 2 - 9
                                         c.reset()
                                         c.lineWidth = 12; c.lineCap = "round"
-                                        c.strokeStyle = Qt.alpha(root.pal.text, 0.1)
+                                        c.strokeStyle = root.pal.wash2
                                         c.beginPath(); c.arc(width / 2, height / 2, r, 0, 2 * Math.PI); c.stroke()
                                         if (frac > 0.001) {
                                             c.strokeStyle = frac >= 0.999 ? root.pal.accent : root.pal.warn
@@ -202,7 +202,7 @@ Scope {
                                 Column {
                                     anchors.centerIn: parent
                                     Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; anchors.horizontalCenter: parent.horizontalCenter; text: root.fst.on ? (root.env ? root.env.focusText : "") : String(root.todayMin); color: root.pal.text; font.family: root.pal.uiFont; font.pixelSize: root.fst.on ? 28 : 34; font.weight: Font.Light }
-                                    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; anchors.horizontalCenter: parent.horizontalCenter; text: root.fst.on ? (root.fst.paused ? "paused" : "focusing") : "/ " + root.goal + " min today"; color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: 11 }
+                                    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; anchors.horizontalCenter: parent.horizontalCenter; text: root.fst.on ? (root.fst.paused ? "paused" : "focusing") : "/ " + root.goal + " min today"; color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: 12 }
                                 }
                             }
                         }
@@ -213,7 +213,7 @@ Scope {
                             spacing: 10
                             ActionChip { pal: root.pal; glyph: String.fromCodePoint(root.fst.on ? 0xF04DB : 0xF040A); label: root.fst.on ? "Stop the session" : "Start focusing"; on: !root.fst.on; onClicked: if (root.env) root.env.focusToggle() }
                             ActionChip { visible: root.fst.on; pal: root.pal; glyph: String.fromCodePoint(root.fst.paused ? 0xF040A : 0xF03E4); label: root.fst.paused ? "Resume" : "Pause"; onClicked: if (root.env) root.env.focusRun([root.fst.paused ? "resume" : "pause"]) }
-                            Hint { pal: root.pal; Layout.fillWidth: true; text: "Space starts or stops   ·   Esc closes"; color: Qt.alpha(root.pal.muted, 0.8); fontFamily: root.pal.uiFont; pixelSize: 11; horizontalAlignment: Text.AlignRight }
+                            Hint { pal: root.pal; Layout.fillWidth: true; text: "Space starts or stops   ·   Esc closes"; color: root.pal.mutedHi; fontFamily: root.pal.uiFont; pixelSize: 12; horizontalAlignment: Text.AlignRight }
                         }
 
                         Rectangle { Layout.fillWidth: true; height: 1; color: root.pal.lineSoft }
@@ -241,10 +241,10 @@ Scope {
                                         height: Math.max(3, (plot.height - 46) * bar.modelData.m / root.peak * bar.grow)
                                         radius: 4
                                         color: bar.modelData.m >= root.goal ? (bm.containsMouse ? Qt.lighter(root.pal.accent, 1.12) : root.pal.accent)
-                                             : (bar.modelData.m > 0 ? Qt.alpha(root.pal.accent, bm.containsMouse ? 0.6 : 0.4) : Qt.alpha(root.pal.text, bm.containsMouse ? 0.16 : 0.08))
+                                             : (bar.modelData.m > 0 ? Qt.alpha(root.pal.accent, bm.containsMouse ? 0.6 : 0.4) : (bm.containsMouse ? root.pal.wash3 : root.pal.wash2))
                                         border.width: bar.modelData.today ? 1 : 0; border.color: root.pal.text
                                     }
-                                    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; anchors.horizontalCenter: parent.horizontalCenter; anchors.bottom: parent.bottom; text: bar.modelData.day; color: bar.modelData.today ? root.pal.text : root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: 11 }
+                                    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; anchors.horizontalCenter: parent.horizontalCenter; anchors.bottom: parent.bottom; text: bar.modelData.day; color: bar.modelData.today ? root.pal.text : root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: 12 }
                                     // what the hovered day was: a small bubble ABOVE the bar (the bare text used to sit on top of the
                                     // accent bar, the same colour family, and could not be read)
                                     z: bm.containsMouse ? 10 : 0
@@ -260,7 +260,7 @@ Scope {
                                             id: tipT
                                             anchors.centerIn: parent
                                             text: bar.modelData.m > 0 ? bar.modelData.m + " min" : "none"
-                                            color: root.pal.text; font.family: root.pal.uiFont; font.pixelSize: 11; font.weight: Font.Medium
+                                            color: root.pal.text; font.family: root.pal.uiFont; font.pixelSize: 12; font.weight: Font.Medium
                                         }
                                     }
                                     MouseArea { id: bm; anchors.fill: parent; hoverEnabled: true }
@@ -298,8 +298,8 @@ Scope {
                                                     opacity: Math.max(0, Math.min(1, stage.t * 2.5 - wk.index * 0.1))
                                                     color: modelData.m < 0 ? "transparent"
                                                          : (modelData.m >= root.goal ? Qt.alpha(root.pal.accent, Math.min(1, 0.55 + 0.45 * modelData.m / (root.goal * 3)))
-                                                         : (modelData.m > 0 ? Qt.alpha(root.pal.accent, 0.25) : Qt.alpha(root.pal.text, 0.07)))
-                                                    border.width: modelData.m < 0 ? 1 : 0; border.color: Qt.alpha(root.pal.text, 0.06)
+                                                         : (modelData.m > 0 ? Qt.alpha(root.pal.accent, 0.25) : root.pal.wash2))
+                                                    border.width: modelData.m < 0 ? 1 : 0; border.color: root.pal.lineSoft
                                                 }
                                             }
                                         }
@@ -309,7 +309,7 @@ Scope {
                             ColumnLayout {
                                 Layout.fillWidth: true
                                 spacing: 8
-                                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; text: root.pal.cap("MILESTONES"); color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: 11; font.letterSpacing: root.pal.calm ? 0.2 : 2 }
+                                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; text: root.pal.cap("MILESTONES"); color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: 12; font.letterSpacing: root.pal.calm ? 0.2 : 2 }
                                 Flow {
                                     Layout.fillWidth: true
                                     spacing: 10
@@ -324,13 +324,13 @@ Scope {
                                             scale: got ? 1 + 0.04 * Math.sin(stage.flick * 2 + modelData) : 1
                                             Column {
                                                 anchors.centerIn: parent
-                                                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; anchors.horizontalCenter: parent.horizontalCenter; text: String.fromCodePoint(parent.parent.got ? 0xF0538 : 0xF04CE); font.family: root.pal.font; font.pixelSize: 20; color: parent.parent.got ? root.pal.accent : Qt.alpha(root.pal.muted, 0.5) }
-                                                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; anchors.horizontalCenter: parent.horizontalCenter; text: parent.parent.modelData + " days"; font.family: root.pal.uiFont; font.pixelSize: 11; color: parent.parent.got ? root.pal.text : root.pal.muted }
+                                                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; anchors.horizontalCenter: parent.horizontalCenter; text: String.fromCodePoint(parent.parent.got ? 0xF0538 : 0xF04CE); font.family: root.pal.font; font.pixelSize: 20; color: parent.parent.got ? root.pal.accent : root.pal.mutedFaint }
+                                                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; anchors.horizontalCenter: parent.horizontalCenter; text: parent.parent.modelData + " days"; font.family: root.pal.uiFont; font.pixelSize: 12; color: parent.parent.got ? root.pal.text : root.pal.muted }
                                             }
                                         }
                                     }
                                 }
-                                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; Layout.fillWidth: true; text: "A day counts from " + root.goal + " minutes of focus (change it in the Widget builder > Focus widgets > Minutes that count as a focus day)."; color: Qt.alpha(root.pal.muted, 0.85); font.family: root.pal.uiFont; font.pixelSize: 10; wrapMode: Text.WordWrap }
+                                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; Layout.fillWidth: true; text: "A day counts from " + root.goal + " minutes of focus (change it in the Widget builder > Focus widgets > Minutes that count as a focus day)."; color: root.pal.mutedHi; font.family: root.pal.uiFont; font.pixelSize: 12; wrapMode: Text.WordWrap }
                             }
                         }
                     }

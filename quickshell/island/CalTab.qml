@@ -50,10 +50,10 @@ Item {
                 delegate: Rectangle {
                     required property var modelData
                     width: 28; height: 28; radius: 14
-                    color: Qt.alpha(root.pal.text, navMa.containsMouse ? 0.10 : 0)
+                    color: (navMa.containsMouse ? root.pal.wash2 : root.pal.wash0)
                     Behavior on color { ColorAnimation { duration: root.pal.dFast } }
                     Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; anchors.centerIn: parent; anchors.verticalCenterOffset: -1; text: modelData.t; color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: root.pal.tBody + 4 }
-                    MouseArea { id: navMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: if (root.ok) root.cal.moveMonth(modelData.d) }
+                    MouseArea { id: navMa; anchors.fill: parent; anchors.margins: -2; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: if (root.ok) root.cal.moveMonth(modelData.d) }
                 }
             }
         }
@@ -67,7 +67,7 @@ Item {
                     width: root.cellW
                     horizontalAlignment: Text.AlignHCenter
                     text: modelData
-                    color: Qt.alpha(root.pal.muted, 0.8)
+                    color: root.pal.mutedHi
                     font.family: root.pal.uiFont
                     font.pixelSize: root.pal.tCap
                 }
@@ -96,7 +96,7 @@ Item {
                         anchors.centerIn: parent
                         anchors.verticalCenterOffset: -1
                         width: 30; height: 30; radius: 15
-                        color: cell.isToday ? root.pal.accent : (cellMa.containsMouse ? Qt.alpha(root.pal.text, 0.08) : "transparent")
+                        color: cell.isToday ? root.pal.accent : (cellMa.containsMouse ? root.pal.wash2 : "transparent")
                         border.width: (cell.isSel && !cell.isToday) ? 1.2 : 0
                         border.color: Qt.alpha(root.pal.accent, 0.8)
                         Behavior on color { ColorAnimation { duration: root.pal.dFast } }
@@ -144,7 +144,7 @@ Item {
         x: root.leftW + root.gutter / 2
         y: 6
         width: 1; height: root.height - 12
-        color: Qt.alpha(root.pal.text, 0.07)
+        color: root.pal.fill
     }
 
     // ------------------------------------------------------------ right: the chosen day
@@ -168,14 +168,14 @@ Item {
         Column {
             anchors { left: bigDate.right; leftMargin: 14; verticalCenter: bigDate.verticalCenter; verticalCenterOffset: 2 }
             spacing: 1
-            Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
+            Text { font.features: ({ "zero": 1 }); font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                 text: Qt.formatDate(root.ok ? root.cal.sel : root.nowD, "dddd")
                 color: root.pal.text
                 font.family: root.pal.uiFont
                 font.pixelSize: root.pal.tBody + 3
                 font.weight: Font.Medium
             }
-            Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
+            Text { font.features: ({ "zero": 1 }); font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                 text: Qt.formatDate(root.ok ? root.cal.sel : root.nowD, "MMMM yyyy")
                 color: root.pal.muted
                 font.family: root.pal.uiFont
@@ -184,7 +184,7 @@ Item {
         }
         Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
             anchors { right: parent.right; top: parent.top; topMargin: 6 }
-            text: Qt.formatTime(root.nowD, Qt.locale().timeFormat(Locale.ShortFormat))
+            font.features: ({ "zero": 1 }); text: Qt.formatTime(root.nowD, Qt.locale().timeFormat(Locale.ShortFormat))
             color: root.pal.muted
             font.family: root.pal.uiFont
             font.pixelSize: root.pal.tBody + 1
@@ -209,7 +209,7 @@ Item {
                 anchors { top: dayCount.bottom; topMargin: 10; left: parent.left; right: parent.right; bottom: foot.top; bottomMargin: 10 }
                 clip: true
                 contentHeight: col.implicitHeight
-                boundsBehavior: Flickable.StopAtBounds
+                RubberBand { pal: root.pal }
                 Column {
                     id: col
                     width: fl.width
@@ -224,7 +224,7 @@ Item {
                             width: col.width
                             height: Math.max(48, tx.implicitHeight + 20)
                             radius: root.pal.rMd
-                            color: live ? Qt.alpha(root.pal.accent, 0.13) : Qt.alpha(root.pal.text, 0.045)
+                            color: live ? Qt.alpha(root.pal.accent, 0.13) : root.pal.wash1
                             opacity: past ? 0.5 : 1
                             Rectangle {
                                 x: 0; y: 10

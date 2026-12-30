@@ -31,7 +31,7 @@ Item {
         antialiasing: true
         color: Qt.alpha(root.pal.bg, 0.55)
         border.width: 1
-        border.color: Qt.alpha(root.pal.text, 0.10)
+        border.color: root.pal.line
     }
 
     Row {
@@ -46,7 +46,7 @@ Item {
                 id: dot
                 required property int index
                 readonly property bool has: index < root.n
-                readonly property color c: has ? root.colors[index] : Qt.alpha(root.pal.text, 0.18)
+                readonly property color c: has ? root.colors[index] : root.pal.wash3
 
                 width: root.size
                 height: root.size
@@ -64,7 +64,7 @@ Item {
                     radius: width / 2
                     antialiasing: true
                     visible: !dot.has
-                    color: Qt.alpha(root.pal.text, 0.16)
+                    color: root.pal.wash3
                     SequentialAnimation on opacity {
                         running: !dot.has && root.visible
                         loops: Animation.Infinite
@@ -115,7 +115,8 @@ Item {
                 MouseArea {
                     id: ma
                     anchors.fill: parent
-                    anchors.margins: -3
+                    anchors.topMargin: -9; anchors.bottomMargin: -9                    // 32 px tall
+                    anchors.leftMargin: -root.gap / 2; anchors.rightMargin: -root.gap / 2   // and up to the neighbour
                     enabled: dot.has
                     hoverEnabled: true
                     cursorShape: Qt.PointingHandCursor

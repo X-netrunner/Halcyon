@@ -80,6 +80,7 @@ Item {
     // the list
     Rectangle {
         id: list
+        transform: GrowFrom { pal: m.bb.pal; shown: list.visible; ox: 24; oy: list.height }
         y: -height - 6                      // opens upward: the menus sit at the bottom of the card
         width: Math.max(parent.width, 170)
         height: m.open ? m.options.length * m.rowH + 12 : 0
@@ -109,7 +110,7 @@ Item {
                         width: 14; height: 14; radius: 7
                         color: row.on ? bb.pal.accent : "transparent"
                         border.width: 1.5
-                        border.color: row.on ? bb.pal.accent : Qt.alpha(bb.pal.text, 0.35)
+                        border.color: row.on ? bb.pal.accent : bb.pal.textFaint
                         Rectangle { visible: row.on; anchors.centerIn: parent; width: 5; height: 5; radius: 2.5; color: bb.pal.bg }
                     }
                     Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;

@@ -9,7 +9,7 @@ Rectangle {
     visible: view && view.contentHeight > view.height
     anchors.right: parent.right
     width: 3; radius: 1.5
-    color: Qt.alpha(pal.text, 0.2)
+    color: pal.wash3
     height: view ? Math.max(24, view.height * view.height / Math.max(1, view.contentHeight)) : 0
     y: view ? (view.contentHeight <= view.height ? 0 : (view.height - height) * view.contentY / (view.contentHeight - view.height)) : 0
 }

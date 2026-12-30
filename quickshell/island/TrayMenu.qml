@@ -7,10 +7,14 @@ import Quickshell
 // expand in place. `done()` is emitted after an entry ran, so the box can close the list again.
 Item {
     id: root
+    transform: GrowFrom { pal: root.pal; shown: root.visible; ox: root.width; oy: 0 }
     property var pal
     property var handle: null
     property int depth: 0
     property int maxHeight: 250
+    property bool all: false
+    readonly property int limit: 6
+    onVisibleChanged: all = false
     signal done()
 
     implicitHeight: Math.min(list.implicitHeight, maxHeight)
@@ -24,7 +28,7 @@ Item {
         contentHeight: list.implicitHeight
         clip: true
         interactive: contentHeight > height
-        boundsBehavior: Flickable.StopAtBounds
+        RubberBand { pal: root.pal }
 
         Column {
             id: list
@@ -36,6 +40,9 @@ Item {
                 delegate: Column {
                     id: entryCol
                     required property var modelData
+                    required property int index
+                    // one over the limit is shown anyway: "More" would take the same room
+                    visible: root.all || opener.children.values.length <= root.limit + 1 || index < root.limit || quit
                     width: list.width
                     property bool open: false
                     readonly property bool sep: modelData.isSeparator
@@ -67,7 +74,7 @@ Item {
                             // check / radio state the app reports
                             text: entryCol.modelData.checkState === Qt.Checked ? "●" : ""
                             color: root.pal.accent
-                            font.pixelSize: 10
+                            font.pixelSize: 12
                         }
                         Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                             anchors.left: mark.right; anchors.leftMargin: 4
@@ -86,7 +93,7 @@ Item {
                             visible: entryCol.modelData.hasChildren
                             text: entryCol.open ? "▾" : "▸"
                             color: root.pal.muted
-                            font.pixelSize: 11
+                            font.pixelSize: 12
                         }
                         MouseArea {
                             id: ma
@@ -114,6 +121,23 @@ Item {
                         }
                     }
                 }
+            }
+
+            Rectangle {
+                visible: !root.all && opener.children.values.length > root.limit + 1
+                width: parent.width
+                height: 34
+                radius: root.pal.rMd
+                color: moreMa.containsMouse ? Qt.alpha(root.pal.surfaceHi, 0.8) : "transparent"
+                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
+                    x: 28 + root.depth * 10
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: "More"
+                    color: root.pal.muted
+                    font.family: root.pal.uiFont
+                    font.pixelSize: root.pal.tBody
+                }
+                MouseArea { id: moreMa; anchors.fill: parent; hoverEnabled: true; onClicked: root.all = true }
             }
         }
     }

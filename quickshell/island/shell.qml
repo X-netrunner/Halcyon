@@ -314,57 +314,11 @@ ShellRoot {
     property bool avInstalled: false
     Process { running: true; command: ["sh", "-c", "command -v ai-antivirus >/dev/null"]; onExited: code => root.avInstalled = code === 0 }
 
-    // ---- Settings > Bar style > Drag the bar down: the utilities box (and the notifications) hang from the bar as two more pages, "util" and "notif"
-    readonly property string dropMode: "off"       // fixed: the joined "drag the bar down" island was removed (a saved dropDown value is ignored)
-    readonly property bool dropOn: dropMode !== "off"
-    readonly property bool dropSide: dropMode === "side"
-    readonly property bool dropStack: dropMode === "stack"      // "Swipe pages": utilities <-> notifications, with a header, arrows and swipe
-    readonly property int dropHdrH: dropStack ? 44 : 0
-    readonly property int dropHdr: dropStack ? dropHdrH + 12 : 0
-    readonly property int dropPad: 14
-    readonly property int dropHandleH: 18
-    readonly property real dropW: (dropSide ? pal.boxW * 2 + dropPad : pal.boxW) + dropPad * 2
-    readonly property real dropH: Math.min(540, Math.max(barPanel.implicitHeight, dropSide ? barNotifs.implicitHeight : 0)) + dropPad * 2 + dropHandleH + dropHdr
-    readonly property real dropNotifW: pal.boxW + dropPad * 2
-    readonly property real dropNotifH: Math.min(540, barNotifs.implicitHeight) + dropPad * 2 + dropHandleH + dropHdr
-    // drag the bar down (+1) / up (-1): bar <-> the drop-down. The two pages (utilities / notifications) are side by side, see dropGo.
-    function drop(dir) {
-        if (!dropOn) return
-        hoverOpened = false
-        island.hoverSpent = true
-        if (dir > 0) { if (page === "home") page = "util" }
-        else if (page === "util" || page === "notif") page = "home"
-    }
-    // Swipe pages: the next page to the right (+1: notifications) or to the left (-1: utilities). Arrows, tabs, swipe and Left / Right all land here.
-    function dropGo(dir) {
-        if (!dropStack) return
-        if (dir > 0 && page === "util") page = "notif"
-        else if (dir < 0 && page === "notif") page = "util"
-    }
-    function dropStep() {                      // a tap on the handle: back up into the bar
-        if (page === "util" || page === "notif") page = "home"
-    }
-    // keybind / IPC: open (or close) the utilities box / the notifications from the bar. false = the drop-down is off (the old boxes do it).
-    function dropShow(which) {
-        if (!dropOn) return false
-        var target = (which === "notif" && dropSide) ? "util" : which
-        hoverOpened = false
-        island.hoverSpent = true
-        page = (page === target) ? "home" : target
-        return true
-    }
-    // with the drop-down on, the corner utilities box and the right-edge notification box are switched off (the drop-down replaces them)
-    onDropOnChanged: {
-        if (!dropOn && (page === "util" || page === "notif")) page = "home"
-        if (dropOn) { corner.hovering = false; notifs.centerOpen = false }
-    }
-    // looking at the notifications here counts as reading them (and the popups get out of the way)
-    function markSeen() { if (page === "notif" || (page === "util" && dropSide)) { notifs.unread = 0; notifs.hideToasts() } }
     // Glass search is not a page of the island: whatever asks for the "launcher" page (Super, a gesture, the rail ...) opens its own window instead
     readonly property bool glassLauncher: true      // Glass search is the only launcher
     onPageChanged: {
         if (page === "launcher" && glassLauncher) { page = "home"; if (!spotHost.open) spotHost.show(""); return }
-        markSeen(); if (page === "home") scrollOpened = false
+        if (page === "home") scrollOpened = false
         // the launcher's grow / shrink speed (Settings > Mouse, touchpad & keyboard > Launcher speed) applies to the way in AND the way out
         leavingLauncher = (lastPage === "launcher" && page !== "launcher")
         lastPage = page
@@ -384,7 +338,6 @@ ShellRoot {
     readonly property real launchK: ({ normal: 1.0, quick: 0.5, instant: 0.2 })[opt.launchSpeed || "normal"] || 1.0
     readonly property bool launcherMotion: page === "launcher" || leavingLauncher
     function pageMs(base) { return launcherMotion ? Math.max(40, Math.round(base * launchK)) : base }
-    Connections { target: notifs; function onUnreadChanged() { if (notifs.unread > 0) root.markSeen() } }
 
     property var stats: ({ cpu: 0, mem: 0, memGb: "0.0", temp: 0, down: 0, up: 0, bat: 0, charging: false, ac: false, hasBat: false,
                                sysmode: "", auto: false, pmode: "", pprofile: "" })
@@ -481,8 +434,8 @@ ShellRoot {
     // workspaces: windows on workspace N move to 1 when nothing is before them
     property bool compactWs: true
     // shortcuts you changed / added in the cheatsheet (binds.json for us, binds.lua for Hyprland)
-    property var keyMap: ({})
-    property var customBinds: []
+    readonly property alias keyMap: shortcuts.keyMap
+    readonly property alias customBinds: shortcuts.customBinds
     property var gpu: ({ gpu: 0, state: "none" })   // gpu.sh, only polled while the performance page is open
     property var specs: ({})                         // hx specs, once at start
     property var disks: ({ disks: [] })              // disk.py, only polled while the performance page is open
@@ -638,7 +591,7 @@ ShellRoot {
         skyView: weeklySky
         versions: versionCenter
         security: securityCenter
-        bindsTimer: bindsReload
+        bindsTimer: shortcuts.reloadTimer
         reloadAll: fullReloadProc
         hyTimer: hyReadAgain
         specsTimer: specsAgain
@@ -647,6 +600,7 @@ ShellRoot {
     // the shortcut tree: every bind, gesture and command; click one to change it, add your own at the bottom
     Cheatsheet {
         id: cheat
+        undoer: shortcuts.undoer
         pal: pal
         stars: root.opt.stars !== false && root.opt.starsCheatsheet !== false
         flyCount: root.boxStarCount
@@ -690,7 +644,7 @@ ShellRoot {
             onRead: d => {
                 try {
                     var m = JSON.parse(d)
-                    if (corner.open || root.page === "util") return          // the panel's own sliders are on screen already
+                    if (corner.open) return          // the panel's own sliders are on screen already
                     osd.show(m.k, m.p / 100, false)
                 } catch (e) {}
             }
@@ -715,7 +669,7 @@ ShellRoot {
                 if (!m) return
                 var v = parseFloat(m[1]), mu = text.indexOf("MUTED") >= 0
                 var changed = Math.abs(v - root.lastVol) > 0.004 || mu !== root.lastMuted
-                if (root.volPrimed && changed && !(corner.open || root.page === "util")) osd.show("vol", v, mu)
+                if (root.volPrimed && changed && !(corner.open)) osd.show("vol", v, mu)
                 root.lastVol = v; root.lastMuted = mu; root.volPrimed = true
             }
         }
@@ -723,47 +677,8 @@ ShellRoot {
     Component.onCompleted: { volRead.running = true; startTapWatch(); fxPause.running = true; loadDone.start() }     // fxPause: a crash during Focus must not leave the video wallpaper frozen
 
     // our own lock screen (replaces hyprlock): SUPER+L, power menu > Lock, `>lock`, scripts/lock.sh
-    // ---- the login screen (greetd greeter, greeter/shell.qml) is the lock screen's twin. Everything it needs to look exactly the same
-    // (palette, fonts, sizes, the picture constellation, flying stars, sysmode art, the lock screen's background settings) is written
-    // to ~/.cache/island/greeter-look.json a moment after anything changes; scripts/halcyon-greeter.sh sync copies it to the greeter.
-    function lookJson() {
-        var c = function (x) { return String(x) }
-        return JSON.stringify({
-            v: 1, zen: pal.zen, calm: pal.calm, solid: pal.solid, light: pal.light, uiFont: pal.uiFont, serifFont: pal.serifFont, monoFont: pal.mono, clock24: root.clock24,
-            tCap: pal.tCap, tBody: pal.tBody, tTitle: pal.tTitle, tDisplay: pal.tDisplay,
-            bg: c(pal.bg), surface: c(pal.surface), accent: c(pal.accent), accent2: c(pal.accent2), text: c(pal.text), muted: c(pal.muted), bad: c(pal.bad),
-            boxFill: c(pal.box(Qt.alpha(pal.surface, 0.85))), line: c(pal.line), lineFocus: c(pal.lineFocus),
-            motion: pal.motion, decor: pal.decor, starSlow: pal.starSlow, growthOn: pal.growthOn, growth: pal.growth,
-            artQuality: pal.artQuality, artFps: pal.artFps, gpuLines: pal.gpuLines,
-            stars: lockScreen.stars, ringFill: c(pal.box(Qt.alpha(pal.surface, 0.9))),
-            flyCount: root.boxStarCount, flyLoop: root.boxStarLoop,
-            sysmode: root.sysmode, profileStars: root.profileStars, starData: root.starData,
-            name: lockScreen.name, user: Quickshell.env("USER"), avatar: root.avatarPath,
-            bgMode: lockScreen.bgMode, blur: lockScreen.blurRadius, tint: lockScreen.tint
-        })
-    }
-    Process {
-        id: lookProc
-        stdinEnabled: true
-        command: ["sh", "-c", "d=\"$HOME/.cache/island\"; mkdir -p \"$d\"; head -n 1 > \"$d/greeter-look.json.tmp\" && mv -f \"$d/greeter-look.json.tmp\" \"$d/greeter-look.json\""]
-    }
-    Timer {
-        id: lookT
-        interval: 3000
-        onTriggered: { if (!root.settingsLoaded || lookProc.running) return; lookProc.running = true; lookProc.write(root.lookJson() + "\n") }
-    }
-    // (in a Connections block: shell.qml already has its own onProfileNameChanged / onSettingsLoadedChanged further up, and a second
-    // handler of the same name on the same object stops the whole island from loading: "Property value set multiple times")
-    Connections {
-        target: root
-        function onOptChanged() { lookT.restart() }
-        function onStarDataChanged() { lookT.restart() }
-        function onSysmodeChanged() { lookT.restart() }
-        function onProfileNameChanged() { lookT.restart() }
-        function onAvatarPathChanged() { lookT.restart() }
-        function onSettingsLoadedChanged() { if (root.settingsLoaded) lookT.restart() }
-    }
-    Connections { target: pal; function onAccentChanged() { lookT.restart() } function onBgChanged() { lookT.restart() } function onUiFontChanged() { lookT.restart() } }
+    // ---- the login screen's copy of the lock screen's look (GreeterLook.qml)
+    GreeterLook { shell: root; pal: pal; lock: lockScreen }
 
     Lock {
         id: lockScreen
@@ -919,25 +834,13 @@ ShellRoot {
             else {
                 if (!root.lockWasLogin && root.splashAllowed("splashUnlock") && root.awayLongEnough(Date.now() - root.lockedAt)) splashPreview.playMode("unlock")
                 root.lockWasLogin = false
-                briefT.restart()
+                ai.briefSoon()
             }
         }
     }
-    // ---- the small AI helpers (scripts/halcyon-ai.py). One-shot commands: nothing keeps running, and the script itself stops when the
-    // master AI switch is off (the brief then still works, in plain words, from your notes and Focus days).
-    readonly property string aiHelper: Quickshell.env("HOME") + "/.config/Halcyon/scripts/halcyon-ai.py"
-    // the morning card: the first time the desktop is used each day (a while after login, or after an unlock), at most once a day
-    function briefCard(now) {
-        if (!now && opt.unusedRemind !== false && !gaming) Quickshell.execDetached(["python3", aiHelper, "unused", "--remind"])   // the script keeps it to once a month
-        if (!now && (opt.aiBriefCard === false || gaming)) return
-        Quickshell.execDetached(now ? ["python3", aiHelper, "brief", "--notify"] : ["python3", aiHelper, "brief", "--notify", "--once"])
-    }
-    Timer { id: briefT; interval: 20000; running: true; onTriggered: if (!lockScreen.locked) root.briefCard(false) }
-    // a new QML error in this run of the island: explained once, as a notification (halcyon-ai.py remembers what it already explained)
-    Timer {
-        interval: 45000; running: true
-        onTriggered: if (root.opt.aiExplain !== false) Quickshell.execDetached(["python3", root.aiHelper, "explain", "island", "--notify", "--if-new"])
-    }
+    // ---- the small AI helpers (AiHelpers.qml): the morning card and the new-error explainer
+    AiHelpers { id: ai; opt: root.opt; quiet: root.gaming; locked: lockScreen.locked }
+    function briefCard(now) { ai.briefCard(now) }
 
     PowerMenu {
         id: powerMenu
@@ -999,7 +902,6 @@ ShellRoot {
     }
     // hover = true: the pointer rests on the icon (the card opens, only that one thing); false: a click on the icon (pins the card)
     function popStatus(kind, side, along, edge, hover) {
-        if (dropOn) { if (hover !== true) dropShow("util"); return }
         railPages.hide()
         bgPop.hide()
         statusPop.show(kind, side, along, edge, hover === true)
@@ -1015,7 +917,6 @@ ShellRoot {
     }
     // the island (Home.qml) is inside the island window: its x is the screen's x, its bottom edge is where the pop-up starts
     function homeStatusPopup(kind, item, hover) {
-        if (dropOn) { if (hover !== true) dropShow("util"); return }
         var c = item.mapToItem(null, item.width / 2, item.height / 2)
         var b = island.mapToItem(null, 0, island.height)
         popStatus(kind, "top", c.x, b.y, hover === true)
@@ -1056,7 +957,7 @@ ShellRoot {
 
     // ---- wake spots: where each box wakes, anywhere on any edge (Desktop builder). No spot set = the box's own corner.
     ActivationZone {
-        pal: pal; zone: root.boxZones.util; clickMode: root.utilClick; blocked: root.fsQuiet || root.dropOn || root.lumenOn
+        pal: pal; zone: root.boxZones.util; clickMode: root.utilClick; blocked: root.fsQuiet || root.lumenOn
         onHoverChanged: on => { corner.extHover = on; corner.syncHover() }
         onTapped: corner.hovering = !corner.hovering
     }
@@ -1071,7 +972,7 @@ ShellRoot {
         onTapped: { if (root.cornerMode === "music") quickMusic.cornerTap(); else quickTerm.cornerTap() }
     }
     ActivationZone {
-        pal: pal; zone: root.boxZones.notif; clickMode: root.notifClick; blocked: root.fsQuiet || root.dropOn || root.lumenOn
+        pal: pal; zone: root.boxZones.notif; clickMode: root.notifClick; blocked: root.fsQuiet || root.lumenOn
         onHoverChanged: on => notifs.setHover(on)
         onTapped: notifs.toggleCenter()
     }
@@ -1104,7 +1005,7 @@ ShellRoot {
         fsQuiet: root.fsQuiet && root.opt.dndFullscreen !== false
         gameQuiet: root.gameFs
         asleep: root.fsQuiet
-        edgeOn: !root.dropOn
+        edgeOn: true
         clickMode: root.notifClick
         customZone: root.boxZones.notif !== null
         autoHide: root.autoHide
@@ -1288,6 +1189,12 @@ ShellRoot {
 
     // >versions (also >update), Settings > System > Version Center: update Halcyon, LUNA, Halcyon Music, Halcyon Files, ai-antivirus and ai-firewall, or install an older commit of any
     // of them (VersionCenter.qml, scripts/halcyon-versions.py). Nothing runs while it is closed.
+    CommandEditor {
+        id: commandEditor
+        pal: pal
+        builtins: launcher.commands
+    }
+
     VersionCenter {
         id: versionCenter
         pal: pal
@@ -1459,10 +1366,8 @@ ShellRoot {
     function tourApply(name) {
         if (name === "perf" || name === "media" || name === "launcher" || name === "fw") { if (page !== name) page = name }
         else if (page === "perf" || page === "media" || page === "launcher" || page === "fw") page = "home"
-        if (!dropOn) {
-            if (name === "corner") corner.pinFor(600000)
-            else if (corner.hovering) corner.hovering = false
-        }
+                if (name === "corner") corner.pinFor(600000)
+        else if (corner.hovering) corner.hovering = false
         if (notifs.edgeOn) { if (notifs.centerOpen !== (name === "notifs")) notifs.centerOpen = (name === "notifs") }
         if (name === "term") {
             if (!quickTerm.open) { quickTerm.open = true; quickTerm.pinned = true; tourTermOpened = true }
@@ -1474,17 +1379,15 @@ ShellRoot {
         if (name === "calendar") { if (!calendar.open) calendar.show() } else if (calendar.open) calendar.hide()
         if (autoHide) { win.peek = true; hideTimer.stop() }
     }
-    Timer { interval: 1000; repeat: true; running: tour.open && !root.tourWaiting; onTriggered: root.tourApply(root.tourDemoName) }
-    // ---- tour challenges ("try" in features.json): the step waits until you open the thing yourself, then you get a star.
-    // While it waits nothing is opened for you (and nothing you opened is closed again); "Show me" opens it like a normal step.
-    property bool tourWaiting: false
+    Timer { interval: 1000; repeat: true; running: tour.open && !tour.holding; onTriggered: root.tourApply(root.tourDemoName) }
+    // ---- the tour and its challenges (TourGuide.qml); what counts as "opened" and where the light goes are the shell's to say
     function tourCheck(name) {
         switch (name) {
         case "launcher": return page === "launcher"
         case "media": return page === "media"
         case "perf": return page === "perf"
         case "fw": return page === "fw"
-        case "notifs": return notifs.centerOpen || (dropOn && (page === "notif" || (dropSide && page === "util")))
+        case "notifs": return notifs.centerOpen
         case "term": return quickTerm.open
         case "cheat": return cheat.open
         case "tree": return overviewOpen
@@ -1494,21 +1397,6 @@ ShellRoot {
         }
         return false
     }
-    function tourShowDemo() {
-        tourWaiting = false
-        tourDemoName = tour.step ? (tour.step.demo || "") : ""
-        tourApply(tourDemoName)
-        tourRaiseT.restart()         // whatever opened (the launcher above all) took the keyboard: Enter must stay "next", not "launch"
-    }
-    Timer {
-        interval: 150; repeat: true; running: tour.open && root.tourWaiting
-        onTriggered: {
-            if (!tour.step || !tour.step.try) { root.tourWaiting = false; return }
-            if (root.tourCheck(tour.step.try.check)) { tour.challengeDone(); root.tourShowDemo() }
-        }
-    }
-    // windows that open on top of the tour's own window: put it back on top after they have appeared
-    Timer { id: tourRaiseT; interval: 220; onTriggered: if (tour.open) tour.raise() }
     // where the hole goes, in screen pixels (sw x sh = this screen); null = no hole. Read live (about 30 times a second) so the
     // light follows the bar while it grows, shrinks or slides.
     function tourBarRect() {
@@ -1523,7 +1411,6 @@ ShellRoot {
         switch (name) {
         case "bar": case "perf": case "media": case "fw": return tourBarRect()          // pages are the island itself, grown
         case "corner":
-            if (dropOn) return null
             if (corner.oSide) return { x: corner.atR ? sw - (frameOn ? frameT : pal.boxEdge) - panel.width : (frameOn ? frameT : pal.boxEdge), y: corner.offY, w: panel.width, h: panel.height }
             if (corner.oVert) return { x: corner.offX, y: corner.atB ? sh - (frameOn ? frameT : pal.boxEdge) - panel.height : (frameOn ? frameT : pal.boxTop), w: panel.width, h: panel.height }
             return { x: corner.atR ? sw - pal.boxEdge - panel.width : pal.boxEdge,
@@ -1533,35 +1420,19 @@ ShellRoot {
         }
         return null
     }
-    Tour {
+    TourGuide {
         id: tour
         pal: pal
         rectFn: (name, sw, sh) => root.tourRect(name, sw, sh)
-        onStepShown: step => {
-            if (step.try && !tour.isDone(step.id)) {
-                root.tourDemoName = ""
-                root.tourApply("")                  // the last step's demo goes away; this one waits for you
-                root.tourWaiting = true
-                return
-            }
-            root.tourWaiting = false
-            root.tourDemoName = step.demo || ""
-            root.tourApply(root.tourDemoName)
-            if (root.tourDemoName !== "") tourRaiseT.restart()        // the tour keeps the keyboard (the launcher would take Enter)
-        }
-        onShowMe: root.tourShowDemo()
-        onFinished: completed => {
-            root.tourWaiting = false
-            root.tourDemoName = ""
-            root.tourApply("")
-            root.tourSaveSeen()
-        }
+        isOpen: name => root.tourCheck(name)
+        onDemo: name => { root.tourDemoName = name; root.tourApply(name) }
+        onFinished: root.tourSaveSeen()
     }
 
     // ---------- actions ----------
     property bool scrollOpened: false
     function go(dir) {
-        if (page === "launcher" || page === "util" || page === "notif" || page === "cal") return
+        if (page === "launcher" || page === "cal") return
         hoverOpened = false
         scrollOpened = true           // opened by scroll / swipe: stays a bit longer once the pointer leaves (scrollLinger)
         island.hoverSpent = true      // you chose a page yourself: do not re-open one by hover until the pointer has left
@@ -1818,48 +1689,11 @@ ShellRoot {
         Quickshell.execDetached(["bash", Quickshell.env("HOME") + "/.config/Halcyon/scripts/apps.sh", "run", "editor", Quickshell.env("HOME") + "/.config/Halcyon"])
     }
 
-    // ---- shortcuts: changed / added in the cheatsheet. binds.json is ours, binds.lua is what hyprland/keybinds.lua reads;
-    // a Hyprland reload applies it (batched, so changing several in a row reloads once)
-    function saveBinds() {
-        var json = JSON.stringify({ keys: keyMap, custom: customBinds })
-        var lua = Binds.toLua(keyMap, customBinds)
-        Quickshell.execDetached(["sh", "-c", "mkdir -p \"$1\" && printf '%s\\n' \"$2\" > \"$1/binds.json\" && printf '%s' \"$3\" > \"$1/binds.lua\"", "sh", stateDir, json, lua])
-        bindsReload.restart()
-    }
-    Timer { id: bindsReload; interval: 900; onTriggered: reloadProc.running = true }
-    function setBind(id, keys) {
-        var m = {}
-        for (var k in keyMap) m[k] = keyMap[k]
-        if (keys === "") delete m[id]; else m[id] = keys
-        keyMap = m
-        saveBinds()
-    }
-    function saveCustomBind(i, label, keys, cmd) {
-        var l = customBinds.slice()
-        var rec = { label: label, keys: keys, cmd: cmd }
-        if (i >= 0 && i < l.length) l[i] = rec; else l.push(rec)
-        customBinds = l
-        saveBinds()
-    }
-    function removeCustomBind(i) {
-        var l = customBinds.slice()
-        if (i >= 0 && i < l.length) l.splice(i, 1)
-        customBinds = l
-        saveBinds()
-    }
-    Process {
-        running: true
-        command: ["sh", "-c", "cat \"$HOME/.local/state/island/binds.json\" 2>/dev/null || echo '{}'"]
-        stdout: StdioCollector {
-            onStreamFinished: {
-                try {
-                    var b = JSON.parse(text)
-                    root.keyMap = b.keys || {}
-                    root.customBinds = b.custom || []
-                } catch (e) {}
-            }
-        }
-    }
+    // ---- shortcuts changed or added in the cheatsheet (ShortcutStore.qml)
+    ShortcutStore { id: shortcuts; stateDir: root.stateDir; onReload: reloadProc.running = true }
+    function setBind(id, keys) { shortcuts.setBind(id, keys) }
+    function saveCustomBind(i, label, keys, cmd) { shortcuts.saveCustomBind(i, label, keys, cmd) }
+    function removeCustomBind(i) { shortcuts.removeCustomBind(i) }
     function applyIdle() {
         Quickshell.execDetached(["bash", Quickshell.env("HOME") + "/.config/Halcyon/scripts/idle.sh", "apply", String(idleLock), String(idleSleep), String(idleDim), String(avIdle)])
     }
@@ -2207,6 +2041,7 @@ ShellRoot {
         case "tour": tourReplay(); break
         case "calendar": calendarKey(); break
         case "reload": fullReloadProc.running = true; break
+        case "my-commands": commandEditor.show(); break
         case "settings": settingsWin.toggle(); break
         case "power": powerMenu.toggle(); break
         case "wardrobe": wardrobeWin.toggle(); break
@@ -2540,7 +2375,7 @@ ShellRoot {
 
     // volume / brightness, only polled while the bottom-right panel is open
     Process {
-        running: corner.open || root.page === "util" || root.deskNeeds.ctl
+        running: corner.open || root.deskNeeds.ctl
         command: [root.hx, "ctl"]
         stdout: SplitParser {
             onRead: d => {
@@ -2806,6 +2641,7 @@ ShellRoot {
 
     // the wallpaper layer (circular reveal) lives in this same Quickshell process: one Qt/QML/GL stack instead of two.
     // `quickshell ipc -p ~/.config/Halcyon/quickshell/island call wallpaper next` still works (target "wallpaper" in Wallpaper.qml)
+    readonly property var alive: wallpaperLayer.alive      // Alive wallpaper job (Desktop builder reads it as env.alive)
     Wallpaper { id: wallpaperLayer; visible: !root.startHold; pal: pal; opt: root.opt; env: root; widgetsHidden: root.deskEditing; widgetsTop: root.deskTop; widgetsLeft: root.deskLeft; widgetsRight: root.deskRight; widgetsBottom: root.deskBottom }
 
     // quickshell ipc -p ~/.config/Halcyon/quickshell/island call island <fn>
@@ -2825,11 +2661,11 @@ ShellRoot {
         function perf(): void { root.page = "perf" }
         function firewall(): void { root.page = root.page === "fw" ? "home" : "fw" }      // ai-firewall status page (FwPage.qml)
         function firewallcenter(): void { root.runCommand("firewall") }                   // the Security center, on its Firewall page (the separate Firewall Center is gone)
-        function panel(): void { if (!root.dropShow("util")) corner.pinFor(6000) }
+        function panel(): void { corner.pinFor(6000) }
         function autohide(): void { root.setAutoHide(!root.autoHide) }
         function barstyle(): void { root.runCommand("barstyle") }
         function clearnotifs(): void { notifs.clearAll() }
-        function notifcenter(): void { if (!root.dropShow("notif")) notifs.toggleCenter() }
+        function notifcenter(): void { notifs.toggleCenter() }
         function dnd(): void { root.setDnd(!root.dnd) }
         function dndset(on: bool): void { root.setDnd(on) }          // set (gamemode.sh): dnd() above only toggles
         function gamingset(on: bool): void { if (root.gaming !== on) root.setGaming(on) }       // set, for `halcyon ai do gaming on`
@@ -2993,8 +2829,10 @@ ShellRoot {
                             root.page = "launcher"
                         } else if ((act === "todo" || act === "Calendar") && root.page !== "cal") {
                             root.page = "cal"
-                        } else if ((act === "notifcenter" || act === "Control") && root.page !== "util") {
-                            root.page = "util"
+                        } else if (act === "notifcenter" && notifs.edgeOn) {
+                            if (!notifs.centerOpen) notifs.toggleCenter()
+                        } else if (act === "notifcenter" || act === "Control") {
+                            corner.pinFor(6000)
                         }
                     }
                     var mag = Math.min(1.0, Math.max(Math.abs(dx), Math.abs(dy), Math.abs(sc - 1.0) / 0.35))
@@ -3050,7 +2888,7 @@ ShellRoot {
         WlrLayershell.namespace: "island"
         WlrLayershell.layer: WlrLayer.Top
         WlrLayershell.keyboardFocus: root.page === "launcher" ? WlrKeyboardFocus.Exclusive
-                                   : ((root.page === "util" && barPanel.wantsKeys) || (root.dropStack && (root.page === "util" || root.page === "notif"))) ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
+                                   : WlrKeyboardFocus.None
 
         // ---- auto-hide: the bar slides away until the pointer touches the top edge
         property bool peek: false
@@ -3106,7 +2944,9 @@ ShellRoot {
 
         // soft halo around the island; follows its size while it grows and shrinks.
         // Hollow on purpose: nothing sits under the glass, so the bar stays light.
+        ArtTint { id: coverTint; art: root.page === "media" && root.player ? root.player.trackArtUrl : "" }
         HaloShadow {
+            tint: coverTint.tint.a > 0 ? coverTint.tint : pal.accent
             id: haloA
             anchors.fill: island
             radius: island.radius
@@ -3119,6 +2959,7 @@ ShellRoot {
 
         // style Notch: the same silhouette as the bar, for the pages. Its halo reaches above the screen edge so only the sides and bottom show.
         HaloShadow {
+            tint: coverTint.tint.a > 0 ? coverTint.tint : pal.accent
             id: haloB
             anchors.fill: island
             anchors.topMargin: -60
@@ -3177,8 +3018,6 @@ ShellRoot {
                  : root.page === "perf" ? 720
                  : root.page === "fw" ? 720
                  : root.page === "cal" ? 660
-                 : root.page === "util" ? root.dropW
-                 : root.page === "notif" ? root.dropNotifW
                  : launcher.wantedWidth
             property real lastPageW: 500
             onPageWChanged: if (root.page !== "home") lastPageW = pageW
@@ -3187,16 +3026,12 @@ ShellRoot {
                  : root.page === "perf" ? 720
                  : root.page === "fw" ? 720
                  : root.page === "cal" ? 660
-                 : root.page === "util" ? root.dropW
-                 : root.page === "notif" ? root.dropNotifW
                  : launcher.wantedWidth
             height: root.page === "home" ? (root.vizActive ? root.vizH : (root.notchStyle ? ((root.frameOn && !root.notchMorph) ? 0 : root.notchBarH) : root.padSet.h))
                   : (root.page === "media" ? 156
                   : root.page === "perf" ? 316
                   : root.page === "fw" ? 330
                   : root.page === "cal" ? 356
-                  : root.page === "util" ? root.dropH
-                  : root.page === "notif" ? root.dropNotifH
                   : launcher.wantedHeight) + (((root.notchStyle || root.hangPage) && !root.vizActive) ? root.notchPad : 0)
             radius: root.page === "home" ? ((root.notchStyle && !root.vizActive) ? root.notchEar : height / 2) : ((root.notchStyle || root.hangPage) ? 26 : pal.rXl)
 
@@ -3215,14 +3050,13 @@ ShellRoot {
             // swallow clicks so they don't reach the backdrop
             MouseArea { anchors.fill: parent }
 
-            HoverHandler { id: hov; onHoveredChanged: { win.peekHover(hovered); if (hovered && root.page === "cal") island.calArmed = true; if (hovered && (root.page === "util" || root.page === "notif")) island.dropArmed = true } }
+            HoverHandler { id: hov; onHoveredChanged: { win.peekHover(hovered); if (hovered && root.page === "cal") island.calArmed = true } }
             // The calendar page opened by a click on the clock stays until the pointer has been on it and has left again (or the clock is
             // clicked again). Opened from the notch bar, which is another window, the pointer is not on the page yet: it must not fold away.
             property bool calArmed: false
-            Connections { target: root; function onPageChanged() { island.calArmed = (root.page === "cal" && hov.hovered); island.dropArmed = ((root.page === "util" || root.page === "notif") && hov.hovered) } }
+            Connections { target: root; function onPageChanged() { island.calArmed = (root.page === "cal" && hov.hovered) } }
             // the same for the utilities box and the notification centre: opened by a shortcut or IPC (pointer elsewhere) they stay until
             // the pointer has been on them and left again, instead of folding away 600 ms after they opened
-            property bool dropArmed: false
 
             // Settings > Bar > "When you hover the bar": perf / media open by themselves after the pointer rests on the bar
             property bool hoverSpent: false
@@ -3239,7 +3073,7 @@ ShellRoot {
                     var l = root.opt.scrollLinger !== undefined ? root.opt.scrollLinger : 3000
                     return root.scrollOpened ? Math.max(c, l) : c
                 }
-                running: (root.opt.pageClose === 0 ? false : ((root.page === "media" || root.page === "perf" || root.page === "fw" || (root.page === "cal" && island.calArmed) || ((root.page === "util" || root.page === "notif") && island.dropArmed && !barPanel.wantsKeys)) && !hov.hovered && !(root.vizMode && root.notchHovered) && !tour.open))
+                running: (root.opt.pageClose === 0 ? false : ((root.page === "media" || root.page === "perf" || root.page === "fw" || (root.page === "cal" && island.calArmed)) && !hov.hovered && !(root.vizMode && root.notchHovered) && !tour.open))
                 onTriggered: { root.page = "home"; root.hoverOpened = false; root.scrollOpened = false }
             }
 
@@ -3279,16 +3113,15 @@ ShellRoot {
             DragHandler {
                 id: dragH
                 target: null
-                enabled: root.page !== "launcher" && root.page !== "util" && root.page !== "notif"     // those two have their own handle (dropPage below)
+                enabled: root.page !== "launcher"
                 xAxis.enabled: true
-                yAxis.enabled: root.dropOn
+                yAxis.enabled: false
                 onTranslationChanged: if (active) { island.dragX = translation.x; island.dragY = translation.y }
                 onActiveChanged: {
                     if (active) return
                     var dx = island.dragX, dy = island.dragY
                     island.dragX = 0; island.dragY = 0
-                    if (root.dropOn && Math.abs(dy) > Math.abs(dx) && Math.abs(dy) > 40) root.drop(dy > 0 ? 1 : -1)
-                    else if (dx < -50) root.go(1)
+                    if (dx < -50) root.go(1)
                     else if (dx > 50) root.go(-1)
                 }
             }
@@ -3362,11 +3195,8 @@ ShellRoot {
                     onStatusPopup: (kind, item) => root.homeStatusPopup(kind, item)
                     onStatusHover: (kind, item, on) => { if (on) root.homeStatusPopup(kind, item, true); else statusPop.leave() }
                     onStatusClicked: {
-                        if (root.dropOn) root.dropShow("util")
-                        else {
-                            if (root.page !== "perf") root.growFromPill("perf")
-                            root.page = (root.page === "perf" ? "home" : "perf")
-                        }
+                        if (root.page !== "perf") root.growFromPill("perf")
+                        root.page = (root.page === "perf" ? "home" : "perf")
                     }
                     onWorkspaceClicked: n => root.hypr("hl.dsp.focus({ workspace = " + n + " })")
                     onWorkspaceScrolled: d => Quickshell.execDetached(["bash", Quickshell.env("HOME") + "/.config/Halcyon/scripts/ws-nav.sh", d > 0 ? "wheel-up" : "wheel-down"])
@@ -3436,195 +3266,6 @@ ShellRoot {
                     onOpenFull: { root.page = "home"; calendar.show() }
                 }
 
-                // ---- drop-down pages (Settings > Bar > Drag the bar down): the utilities box and the notifications
-                //   Swipe pages:   a header (arrows + two tabs) over two pages that slide: swipe, tap an arrow / tab, or press Left / Right
-                //   Side by side:  both boxes at once
-                Item {
-                    id: dropPage
-                    anchors.fill: parent
-                    opacity: (root.page === "util" || root.page === "notif") ? 1 : 0
-                    visible: opacity > 0.01
-                    Behavior on opacity { NumberAnimation { duration: pal.dMed; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
-
-                    // where the pages are: 0 = utilities, 1 = notifications. It keeps its place while the drop-down folds away.
-                    property real slideTo: 0
-                    property real slide: slideTo
-                    Behavior on slide { enabled: !swipe.active && dropPage.opacity > 0.5; NumberAnimation { duration: pal.dSlow; easing.type: Easing.BezierSpline; easing.bezierCurve: pal.curve } }
-                    // how far the finger has pulled it, in pages
-                    property real swipeN: 0
-                    Behavior on swipeN { enabled: !swipe.active; NumberAnimation { duration: pal.dSlow; easing.type: Easing.BezierSpline; easing.bezierCurve: pal.curve } }
-                    readonly property real pos: root.dropStack ? Math.max(-0.12, Math.min(1.12, slide + swipeN)) : 0
-                    readonly property real posC: Math.max(0, Math.min(1, pos))
-                    readonly property real pitch: pal.boxW + root.dropPad * 2        // one page to the next
-
-                    Connections {
-                        target: root
-                        function onPageChanged() {
-                            if (root.page === "util") dropPage.slideTo = 0
-                            else if (root.page === "notif") dropPage.slideTo = 1
-                        }
-                    }
-
-                    // hold and drag sideways: turn the page. It does not take a drag away from a slider (items keep theirs).
-                    DragHandler {
-                        id: swipe
-                        target: null
-                        enabled: root.dropStack
-                        xAxis.enabled: true
-                        yAxis.enabled: false
-                        grabPermissions: PointerHandler.CanTakeOverFromHandlersOfDifferentType | PointerHandler.ApprovesTakeOverByAnything
-                        onTranslationChanged: if (active) dropPage.swipeN = -translation.x / dropPage.pitch
-                        onActiveChanged: {
-                            if (active) return
-                            var n = dropPage.swipeN
-                            dropPage.swipeN = 0
-                            if (n > 0.16) root.dropGo(1)
-                            else if (n < -0.16) root.dropGo(-1)
-                        }
-                    }
-                    // Left / Right (click the drop-down once so it has the keyboard; not while the Wi-Fi password is being typed)
-                    Shortcut { sequence: "Left"; enabled: root.dropStack && root.page === "notif"; onActivated: root.dropGo(-1) }
-                    Shortcut { sequence: "Right"; enabled: root.dropStack && root.page === "util" && !barPanel.wantsKeys; onActivated: root.dropGo(1) }
-
-                    DropHeader {
-                        visible: root.dropStack
-                        pal: pal
-                        anchors.top: parent.top
-                        anchors.topMargin: root.dropPad
-                        anchors.horizontalCenter: parent.horizontalCenter
-                        width: pal.boxW
-                        height: root.dropHdrH
-                        pos: dropPage.pos
-                        unread: notifs.unread
-                        dnd: root.dnd
-                        onStep: dir => root.dropGo(dir)
-                        onPick: i => root.dropGo(i === 1 ? 1 : -1)
-                    }
-
-                    Item {
-                        id: dropView
-                        anchors.top: parent.top
-                        anchors.topMargin: root.dropPad + root.dropHdr
-                        anchors.bottom: parent.bottom
-                        anchors.bottomMargin: root.dropHandleH
-                        anchors.horizontalCenter: parent.horizontalCenter
-                        width: root.dropSide ? pal.boxW * 2 + root.dropPad : pal.boxW
-                        clip: root.dropStack
-
-                        Row {
-                            id: dropRow
-                            x: root.dropStack ? -dropPage.pos * dropPage.pitch : 0
-                            spacing: root.dropStack ? root.dropPad * 2 : root.dropPad
-
-                            Item {
-                                id: paneUtil
-                                width: pal.boxW
-                                height: barPanel.implicitHeight
-                                // the page you are leaving fades and shrinks a little
-                                opacity: root.dropStack ? 1 - dropPage.posC * 0.85 : 1
-                                scale: root.dropStack ? 1 - dropPage.posC * 0.04 : 1
-
-                                Panel {
-                                    id: barPanel
-                                    visible: root.dropStack ? dropPage.posC < 0.99 : root.page === "util"
-                                    flat: true
-                                    shadow: false
-                                    pal: pal
-                                    active: root.page === "util"
-                                    stats: root.stats
-                                    net: root.net
-                                    profile: root.profile
-                                    autoPower: root.autoPower
-                                    autoHide: root.autoHide
-                                    gaming: root.gaming
-                                    caffeine: root.caffeine
-                                    focusInfo: root.focusState
-                                    focusText: root.focusText
-                                    focusSecs: root.focusLeft
-                                    focusMins: root.focusConf.LENGTH
-                                    focusPomo: root.focusConf.POMODORO
-                                    focusBlocked: (root.focusConf.apps || []).length
-                                    mic: root.mic
-                                    micMuted: root.micMuted
-                                    vol: root.vol
-                                    muted: root.muted
-                                    bright: root.bright
-                                    cfg: root.opt
-
-                                    onWordsToggled: root.setOpt("utilWords", !root.opt.utilWords)
-                                    onToggleWifi: root.toggleWifi()
-                                    onToggleBt: root.toggleBt()
-                                    onSetProfile: p => root.setProfile(p)
-                                    onSetAuto: root.setAuto()
-                                    onOpenSettings: settingsWin.toggle()
-                                    onToggleGaming: root.setGaming(!root.gaming)
-                                    onToggleCaffeine: root.setCaffeine(!root.caffeine, 0)
-                                    onFocusStart: (mins, pomo) => root.focusRun(["start", String(mins), pomo ? "pomo" : "single"])
-                                    onFocusCommand: what => root.focusRun(what.split(" "))
-                                    onFocusPick: (mins, pomo) => root.focusSet(mins, pomo)
-                                    onOpenFocusSettings: settingsWin.show("focus")
-                                    onCaffeineHour: root.setCaffeine(true, 60)
-                                    onOpenApps: appsWin.togglePin(9000)
-                                    onOpenPower: powerMenu.toggle()
-                                    onToggleMute: Quickshell.execDetached(["wpctl", "set-mute", "@DEFAULT_AUDIO_SINK@", "toggle"])
-                                    onToggleMic: Quickshell.execDetached(["wpctl", "set-mute", "@DEFAULT_AUDIO_SOURCE@", "toggle"])
-                                    onMicMoved: v => { root.pendMic = v; root.mic = v * 100; if (!sliderT.running) sliderT.start() }
-                                    onVolumeMoved: v => { root.pendVol = v; root.vol = v * 100; if (!sliderT.running) sliderT.start() }
-                                    onBrightnessMoved: v => { root.pendBright = v; root.bright = v * 100; if (!sliderT.running) sliderT.start() }
-                                }
-                            }
-
-                            Item {
-                                id: paneNotif
-                                width: pal.boxW
-                                height: barNotifs.implicitHeight
-                                opacity: root.dropStack ? 0.15 + dropPage.posC * 0.85 : 1
-                                scale: root.dropStack ? 0.96 + dropPage.posC * 0.04 : 1
-
-                                NotifCentre {
-                                    id: barNotifs
-                                    visible: root.dropStack ? dropPage.posC > 0.01 : root.page === "util"
-                                    pal: pal
-                                    notifs: notifs
-                                    active: visible && (!root.dropStack || dropPage.posC > 0.5)
-                                }
-                            }
-                        }
-                    }
-
-                    // the handle: tap it or drag it up to fold the drop-down back into the bar (drag the bar down to open it)
-                    Item {
-                        id: dropHandle
-                        anchors.bottom: parent.bottom
-                        anchors.horizontalCenter: parent.horizontalCenter
-                        width: 160
-                        height: root.dropHandleH + 8
-                        property real dy: 0
-                        Rectangle {
-                            anchors.horizontalCenter: parent.horizontalCenter
-                            anchors.bottom: parent.bottom
-                            anchors.bottomMargin: 8
-                            width: 28
-                            height: 4
-                            radius: 2
-                            color: pal.accent
-                        }
-                        TapHandler { onTapped: root.dropStep() }
-                        DragHandler {
-                            target: null
-                            xAxis.enabled: false
-                            yAxis.enabled: true
-                            onTranslationChanged: if (active) dropHandle.dy = translation.y
-                            onActiveChanged: {
-                                if (active) return
-                                var d = dropHandle.dy
-                                dropHandle.dy = 0
-                                if (d > 30) root.drop(1)
-                                else if (d < -30) root.drop(-1)
-                            }
-                        }
-                    }
-                }
             }
 
             Launcher {
@@ -3765,7 +3406,7 @@ ShellRoot {
         vizTeleport = false
     }
     function musicTap(cx) {
-        if (page === "launcher" || page === "util" || page === "notif" || page === "cal") return
+        if (page === "launcher" || page === "cal") return
         hoverOpened = false
         island.hoverSpent = true
         mediaOriginX = (cx === undefined || cx === null) ? -1 : cx
@@ -3810,18 +3451,14 @@ ShellRoot {
             onWorkspaceScrolled: d => Quickshell.execDetached(["bash", Quickshell.env("HOME") + "/.config/Halcyon/scripts/ws-nav.sh", d > 0 ? "wheel-up" : "wheel-down"])
             onSpecialClicked: name => root.toggleSpecial(name)
             onStatusClicked: {
-                if (root.dropOn) root.dropShow("util")
-                else {
-                    if (root.page !== "perf") root.growFromPill("perf")
-                    root.page = (root.page === "perf" ? "home" : "perf")
-                }
+                if (root.page !== "perf") root.growFromPill("perf")
+                root.page = (root.page === "perf" ? "home" : "perf")
             }
             onStatusPopup: (kind, along, edge) => root.popStatus(kind, "top", along, edge)
             onStatusHover: (kind, along, edge, on) => root.hoverStatus(kind, "top", along, edge, on)
             onClockClicked: root.clockClicked()
             onClockToggled: what => root.setSetting(what === "seconds" ? "opt:clockSeconds" : "clock24", what === "seconds" ? !root.opt.clockSeconds : !root.clock24)
             onBgClicked: appsWin.togglePin(9000)
-            onPageDrop: dir => root.drop(dir)
             onPageStep: dir => root.go(dir)
             onHoverEdited: on => root.notchHovered = on
         }
@@ -3870,12 +3507,9 @@ ShellRoot {
             onWorkspaceScrolled: d => Quickshell.execDetached(["bash", Quickshell.env("HOME") + "/.config/Halcyon/scripts/ws-nav.sh", d > 0 ? "wheel-up" : "wheel-down"])
             onSpecialClicked: name => root.toggleSpecial(name)
             onStatusClicked: {
-                if (!root.dropOn && side === "top" && statusPop.canHang(720)) { root.popStatus("perf", "top", statsAt, statusEdge()); return }
-                if (root.dropOn) root.dropShow("util")
-                else {
-                    if (root.page !== "perf") root.growFromPill("perf")
-                    root.page = (root.page === "perf" ? "home" : "perf")
-                }
+                if (side === "top" && statusPop.canHang(720)) { root.popStatus("perf", "top", statsAt, statusEdge()); return }
+                if (root.page !== "perf") root.growFromPill("perf")
+                root.page = (root.page === "perf" ? "home" : "perf")
             }
             onClockClicked: {
                 // a round-ended top bar: the calendar drops from the bar like the other pop-ups; any other bar: the calendar page as before
@@ -3894,7 +3528,6 @@ ShellRoot {
             Component.onDestruction: statusPop.bar = null       // another bar style must not inherit this bar's shape
             onBarGeometry: (x, y, w, h, r, c) => statusPop.bar = ({ x: x, y: y, w: w, h: h, r: r, c: c })
             onStatusHover: (kind, along, edge, on) => root.hoverStatus(kind, side, along, edge, on)
-            onPageDrop: dir => root.drop(dir)
             onPageStep: dir => { if (!rail) root.go(dir) }
             onHoverEdited: on => root.notchHovered = on
             onVizGeometry: (x, y, w, h, bb) => root.setViz(x, y, w, h, bb)
@@ -3981,7 +3614,7 @@ ShellRoot {
     // =====================================================================
     PanelWindow {
         id: corner
-        visible: !root.dropOn && !root.startHold       // the drop-down (Settings > Bar > Drag the bar down) replaces this box
+        visible: !root.startHold
 
         // the corner it opens from (Desktop builder > Where the boxes open): default bottom-right
         readonly property string spot: root.boxSpots.util

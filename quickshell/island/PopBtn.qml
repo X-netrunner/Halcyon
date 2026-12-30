@@ -15,16 +15,16 @@ Rectangle {
     implicitWidth: compact ? 32 : pbRow.implicitWidth + 20
     implicitHeight: 30
     radius: 15
-    color: pbMa.containsMouse ? Qt.alpha(pal.text, 0.07) : "transparent"
+    color: pbMa.containsMouse ? pal.wash2 : "transparent"
     Behavior on color { ColorAnimation { duration: pal.dFast; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
 
     Row {
         id: pbRow
         anchors.centerIn: parent
         spacing: 6
-        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
+        GlyphFade { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
             anchors.verticalCenter: parent.verticalCenter
-            text: String.fromCodePoint(pb.popped ? 0xF0141 : 0xF03CC)
+            glyph: String.fromCodePoint(pb.popped ? 0xF0141 : 0xF03CC)
             color: pbMa.containsMouse ? pb.pal.text : pb.pal.muted
             font.family: pb.pal.font
             font.pixelSize: 16

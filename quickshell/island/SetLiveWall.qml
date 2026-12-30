@@ -2,6 +2,7 @@ import QtQuick
 import QtQuick.Layouts
 import Quickshell
 import Quickshell.Io
+import Quickshell.Widgets
 
 // Settings custom leaf "liveWalls": pick the live wallpaper. The Halcyon sky first, then your videos / GIFs from ~/Pictures/Wallpapers/live
 // (or ~/Pictures/Live), listed with thumbnails by scripts/live-wallpapers.sh. A click picks it and switches the live wallpaper on;
@@ -35,7 +36,7 @@ ColumnLayout {
         contentWidth: tiles.width
         contentHeight: height
         clip: true
-        boundsBehavior: Flickable.StopAtBounds
+        RubberBand { pal: lw.root.pal }
         flickableDirection: Flickable.HorizontalFlick
         Row {
             id: tiles
@@ -54,21 +55,26 @@ ColumnLayout {
                     // the sky: a tiny still of it (dark stage, accent glow, the sparkle)
                     Rectangle {
                         visible: tile.modelData.path === "sky"
-                        anchors.fill: parent; anchors.margins: 4; radius: 10
+                        anchors.fill: parent; anchors.margins: 4; radius: tile.radius - anchors.margins
                         gradient: Gradient {
                             GradientStop { position: 0; color: Qt.tint(lw.root.pal.bg, Qt.alpha(lw.root.pal.accent, 0.18)) }
                             GradientStop { position: 1; color: lw.root.pal.bg }
                         }
                         Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; anchors.centerIn: parent; anchors.verticalCenterOffset: -6; text: "✦"; color: lw.root.pal.text; font.pixelSize: 26 }
                     }
-                    Image {
+                    ClippingRectangle {
                         visible: tile.modelData.thumb !== ""
                         anchors.fill: parent; anchors.margins: 4
-                        source: tile.modelData.thumb !== "" ? "file://" + tile.modelData.thumb : ""
-                        sourceSize.width: 280; sourceSize.height: 170
-                        fillMode: Image.PreserveAspectCrop
-                        asynchronous: true
-                        cache: false
+                        radius: tile.radius - anchors.margins
+                        color: "transparent"
+                        Image {
+                            anchors.fill: parent
+                            source: tile.modelData.thumb !== "" ? "file://" + tile.modelData.thumb : ""
+                            sourceSize.width: 280; sourceSize.height: 170
+                            fillMode: Image.PreserveAspectCrop
+                            asynchronous: true
+                            cache: false
+                        }
                     }
                     Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                         visible: tile.modelData.path !== "sky" && tile.modelData.thumb === ""
@@ -77,20 +83,20 @@ ColumnLayout {
                     }
                     Rectangle {
                         anchors { left: parent.left; right: parent.right; bottom: parent.bottom; margins: 4 }
-                        height: 20; radius: 8
+                        height: 20; radius: tile.radius - anchors.margins
                         color: Qt.alpha("black", 0.45)
                         Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                             anchors.fill: parent; anchors.leftMargin: 8; anchors.rightMargin: 8
                             verticalAlignment: Text.AlignVCenter
                             text: tile.modelData.name; elide: Text.ElideRight
-                            color: "white"; font.family: lw.root.pal.uiFont; font.pixelSize: 10
+                            color: "white"; font.family: lw.root.pal.uiFont; font.pixelSize: 12
                         }
                     }
                     Rectangle {
                         visible: tile.now
                         anchors { right: parent.right; top: parent.top; margins: 6 }
                         width: 18; height: 18; radius: 9; color: lw.root.pal.accent
-                        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; anchors.centerIn: parent; text: "✓"; color: lw.root.pal.bg; font.pixelSize: 11; font.weight: Font.DemiBold }
+                        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; anchors.centerIn: parent; text: "✓"; color: lw.root.pal.bg; font.pixelSize: 12; font.weight: Font.DemiBold }
                     }
                     MouseArea { anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: lw.pickIt(tile.modelData.path) }
                 }
@@ -110,7 +116,7 @@ ColumnLayout {
         visible: lw.loading || lw.files.length === 0 || !lw.helpOpen
         text: lw.loading ? "Looking for live wallpapers\u2026"
             : (lw.files.length === 0 ? "Put videos or GIFs in ~/Pictures/Wallpapers/live and press Look again." : "Click one to use it.")
-        color: lw.root.pal.muted; font.family: lw.root.pal.uiFont; font.pixelSize: 11; wrapMode: Text.WordWrap
+        color: lw.root.pal.muted; font.family: lw.root.pal.uiFont; font.pixelSize: 12; wrapMode: Text.WordWrap
     }
     SetFold {
         pal: lw.root.pal
@@ -118,7 +124,7 @@ ColumnLayout {
         Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
             Layout.fillWidth: true
             text: "Put videos (.mp4 .webm .mkv .mov) or GIFs in ~/Pictures/Wallpapers/live (or ~/Pictures/Live) and press Look again. Super + Alt + W switches the live wallpaper on and off. Videos play without sound and pause whenever the desktop is hidden."
-            color: lw.root.pal.muted; font.family: lw.root.pal.uiFont; font.pixelSize: 11; wrapMode: Text.WordWrap
+            color: lw.root.pal.muted; font.family: lw.root.pal.uiFont; font.pixelSize: 12; wrapMode: Text.WordWrap
         }
     }
 }

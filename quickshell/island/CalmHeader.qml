@@ -14,6 +14,7 @@ Item {
     property string sub: ""
     property string subTone: "muted"          // muted | accent | warn | bad | good
     property bool badge: true
+    property bool decode: false              // the title settles out of scrambled letters when the window opens
     property int titleSize: 21
     default property alias actions: actRow.data
 
@@ -42,8 +43,10 @@ Item {
                     font.pixelSize: 21
                 }
             }
-            Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
+            DecodeText {
                 id: titleTxt
+                pal: h.pal
+                play: h.decode
                 anchors.verticalCenter: parent.verticalCenter
                 text: h.title
                 color: h.pal.text

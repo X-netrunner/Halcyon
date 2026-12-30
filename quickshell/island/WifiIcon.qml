@@ -9,7 +9,7 @@ Item {
     property var net: ({})
     property string look: "symbol"        // symbol | bars | dots
     property color tint: pal.accent       // colour when connected (lit parts)
-    property color offTint: Qt.alpha(pal.muted, 0.5)
+    property color offTint: pal.mutedFaint
     property int size: 14                 // height of the icon in px
     property bool solid: false            // the "symbol" look drawn as a filled fan (SolidWifi.qml) instead of the font glyph
     readonly property bool fan: solid && look === "symbol" && !wired
@@ -27,11 +27,11 @@ Item {
     implicitWidth: fan ? solidFan.width : glyphMode ? glyph.implicitWidth : (look === "bars" ? 4 * bw + 3 * gap : 4 * dot + 3 * gap)
     implicitHeight: size
 
-    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
+    GlyphFade { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
         id: glyph
         visible: root.glyphMode && !root.fan
         anchors.centerIn: parent
-        text: String.fromCodePoint(root.wired ? 0xF0200 : 0xF0928)
+        glyph: String.fromCodePoint(root.wired ? 0xF0200 : 0xF0928)
         color: (root.up || root.wired) ? root.tint : root.offTint
         font.family: root.pal.font
         font.pixelSize: root.size

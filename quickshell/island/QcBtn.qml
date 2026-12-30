@@ -8,6 +8,6 @@ Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRenderin
     signal clicked()
     color: (ma.containsMouse || hot) ? pal.accent : pal.muted
     font.family: pal.mono
-    font.pixelSize: 11
+    font.pixelSize: 12
     MouseArea { id: ma; anchors.fill: parent; anchors.margins: -5; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: tb.clicked() }
 }

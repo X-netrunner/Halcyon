@@ -41,11 +41,11 @@ Rectangle {
         opacity: ma.containsMouse ? 0.07 : 0
         Behavior on opacity { NumberAnimation { duration: LL.ms(c.pal, 160); easing.type: Easing.BezierSpline; easing.bezierCurve: LL.fx } }
     }
-    Text {
+    GlyphFade {
         id: gl
         renderType: Text.QtRendering; font.hintingPreference: Font.PreferNoHinting
         x: c.padX; anchors.verticalCenter: parent.verticalCenter
-        text: c.glyph
+        glyph: c.glyph
         color: c.ink
         font.family: c.pal.mono; font.pixelSize: 16
         Behavior on color { ColorAnimation { duration: LL.ms(c.pal, 200) } }

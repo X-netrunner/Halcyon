@@ -77,7 +77,7 @@ ColumnLayout {
                 Layout.fillWidth: true
                 text: !sa.installed ? "Not installed, so this is switched off. Add it with ./install.sh --safety-check, then open Settings again."
                     : "It runs by itself in the background (as root) at the chosen interval: malware and rootkit scans, firewall, audit and file integrity, plus a backup when your backup disk is plugged in. It never updates the system, asks nothing, formats nothing, and waits for AC power. Because it is root, switching it on, changing how often and switching it off all ask for your sudo password."
-                color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: 11; lineHeight: 1.3; wrapMode: Text.WordWrap
+                color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: 12; lineHeight: 1.3; wrapMode: Text.WordWrap
             }
         }
         Toggle {
@@ -149,10 +149,9 @@ ColumnLayout {
     }
     Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
         Layout.fillWidth: true
-        visible: sa.msg !== ""
         text: sa.msg
         color: sa.bad ? root.pal.bad : root.pal.good
-        font.family: root.pal.uiFont; font.pixelSize: 11; wrapMode: Text.WordWrap
+        font.family: root.pal.uiFont; font.pixelSize: 12; wrapMode: Text.WordWrap
     }
     component SChip: Chip { maxLabel: 1000 }
 }

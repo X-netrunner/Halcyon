@@ -1,3 +1,226 @@
+- **From screenshots: less crowding** (2026-12-30). Alive wallpaper card: Movement, Weather and effects, Quality and More are closed rows with a summary, one open at a time. Version Center: an address stays on one line, shortened in the middle. Security overview: smaller ripples and more room so they clear the tab label. Not tested on screen.
+
+
+- **UI rules, expand from what you clicked** (2026-12-30). New `ExpandFrom.qml`: a Settings group card grows out of its row; the Game Center options sheet grows out of the Options button (game tiles themselves do not expand: a tile only selects). `tests/settings-jump.test.js` gets a stand-in for the new transform. Not tested on screen.
+
+
+- **UI rules, open items** (2026-12-30).
+
+  | File | Rule | State |
+  |---|---|---|
+  | `DeviceMenu.qml` | checkmark on the connected Wi-Fi / Bluetooth row | done |
+  | `BbSlide.qml` | rubber band past an end | done |
+  | `ShotMenu`, `MusicMenu`, `ClipMenu`, `NotesMenu` | grow from their corner / pointer | done |
+  | `PowerMenu.qml` | grows from the centre (it has no clicked point) | done |
+  | remaining text under 12 px (icons and mock previews kept) | 7 | done |
+  | game tiles, Settings groups: expand the same element | 4 | not done (still a side drawer / card) |
+
+  Not tested on screen.
+
+
+- **UI rules, recheck of the leftovers** (2026-12-30).
+
+  | File | Rule | State |
+  |---|---|---|
+  | `CommandEditor.qml` | rubber band on the wheel | done |
+  | `InkIcon.qml`, `Osd.qml` | icon crossfade | done |
+  | `FocusStreak.qml` | rolling digits | done |
+  | `LoginCustom.qml` | drag lift | done |
+  | `SetAiModel.qml`, `VersionCenter.qml` | checkmark draw | done |
+  | Wi-Fi / Bluetooth connect checkmark, `BbSlide.qml` rubber band | | not done |
+
+  Details in `docs/ui-rules-status.md`. Not tested on screen.
+
+
+- **UI rules, part 4: what was left of opening and focus** (2026-12-30). Most of part 4 was done in 4a to 4e.
+
+  | File | Rule | State |
+  |---|---|---|
+  | `Settings.qml` | a jump to one group (>ask's guide, "Blocked apps") opens that group's card and dims the list; before, it only opened the page | done |
+  | `tests/settings-jump.test.js` | checks the jump: page, card, dim, and no empty card | done |
+  | `WifiQr.qml` | dim the rest | already there (its own full-screen scrim) |
+  | `SecurityCenter.qml`, `CleanMenu.qml` | search expand | not applicable: neither has a search field |
+  | capture, app, tray, builder, Wi-Fi, focus, login menus and bar pop-ups | grow from their source | already there (4a, 4e) |
+  | screenshot, music, clipboard, notes, Wi-Fi / Bluetooth, power and device menus | grow from their source | not checked against the rules' menu list |
+  | game tiles (side drawer), Settings groups (side card) | expand the same element | not changed |
+
+  Not tested on screen.
+
+
+- **Fix first: failing tests and the bugs behind them** (2026-12-30).
+
+  | File | What | State |
+  |---|---|---|
+  | `install.sh` | ufw / firewalld are switched off only after ai-firewall has stayed up for 10 s; if it does not, they are started again (`aifw_take_over`) | done |
+  | `scripts/halcyon-ai.py` | `>ask` reads the Settings rows from `SettingsRows.js` again (it found none); "how do I install numpy" is answered as a general question | done |
+  | `Launcher.qml` | `>versions` / `>update` are back in the command list | done |
+  | `GreeterLook.qml` | the login screen's copy of the lock look is written again (`shell.lookJson` did not exist) | done |
+  | `NotifList.qml` | no TypeError when a row goes away before its first frame | done |
+  | `design/tokens.toml` | takes the quicker motion times that had been edited into `Tokens.js` by hand | done |
+  | `AliveCard.qml`, `AliveBtn.qml` | press reaction; "Apply quality" is a button; the quality slider takes arrows, Home, End and Enter | done |
+  | `halcyon-selftest.sh` | the `Quickshell.Hyprland` lint warning is let through when the module is installed | done |
+  | `tests/` | outdated checks updated (versions, notifications, memory, action pill); lock and screenshot tests no longer pick up installed programs | done |
+  | `docs/ui-rules-status.md` | table of every UI rule and the files still missing it | done |
+  | No-mercy memory toggle | it was never missing (`SettingsRows.js`); only the test looked in the old place | no change needed |
+  | `hgl.test.sh` | needs the Rust helper built | skipped |
+  | `island-shots.sh` | nested Hyprland did not start on your machine | skipped |
+
+  Not tested on screen, in Quickshell, or with a real firewall.
+
+
+- **Alive wallpaper rework** (2026-12-30). Only the tips of hair, clothing, grass and leaves sway; the whole picture stays still unless Camera drift is on; weather can stay behind the person; Auto chooses movement and weather per wallpaper (rules on what was detected and its colours); the builder card is grouped into sections. Movement is detected again for each wallpaper (`.motion3`). Not tested on screen or with the models.
+
+
+- **Fix: login screen would not load** (2026-12-30). `HoldArea is not a type`: the greeter copy list left out `HoldArea`, `GrowFrom`, `RubberBand`, `RoundBtn` and `Magnet`. New test `tests/greeter-files.test.py`.
+
+
+- **UI rules, last pass** (2026-12-29). Hover / theme alphas use the shared strengths (adds `wash0`, `wash4`); black and white come from `Greys.js` (also copied to the login screen); 47 number labels get slashed zeros. Corner check found nothing left to change in directly wrapped boxes. Not tested on screen.
+
+
+- **UI rules, grey family** (2026-12-29). Nine shared text / muted strengths (`wash1-3`, `textFaint/Dim/Soft`, `mutedFaint/Soft/Hi`) in Pal, LockPal and the login screen replace 209 one-off alphas, so some shades differ slightly; 66 grey fallback literals are gone. Black / white scrims and state-dependent alphas stay. Not tested on screen (login screen: run `scripts/halcyon-greeter.sh refresh`).
+
+
+- **UI rules, gap fixes** (2026-12-29). Restoring default gestures or mouse buttons waits 5 s with Undo; placeholders while the firewall and antivirus status load; builder tray rubber-bands; extra Alive wallpaper switches sit under More; clearer unfinished-scan message. Syntax-checked, not tested on screen.
+
+
+- **Fix: settings failed to load** (2026-12-29). `AliveCard.qml` used the id `track` twice; the progress bar is now `bar`.
+
+- **Alive wallpaper, snow, petals, fireflies, fog** (2026-12-29). Four switches, off by default, set by Strength. Not tested on screen.
+
+- **Game bar: the side bar** (2026-12-29). The in-game overlay is a slim bar that flares into the screen edge (new `GameNotch.qml`). Tucked it is a line; touch it and the bar springs out and stretches a little under the pointer. Round icon buttons with a name bubble; Stop is held for 0.9 s. Rendered offscreen with stand-in values; not tested on screen or over a game.
+
+- **UI rules, builder undo bars** (2026-12-29). Removing a widget in the lock preview or taking an element off in the bar builder shows the 5 s Undo bar (Ctrl+Z still works; the desktop editor keeps its own Undo button). The Notes empty-state icon crossfades. Undo bar checked offscreen; the screens not tested.
+
+- **UI rules, audit of all parts** (2026-12-29). Widget gauge numbers roll (`WOdo.qml`); Num Lock and the status ring on a floating custom bar take clicks at the screen edge; the ClamAV card's bare "Failed" now says it could not run and to try again. Component loaded offscreen; not tested on screen.
+
+- **UI rules, leftovers: More menus, edge targets, cover shadows** (2026-12-29). Widget builder ready-made and saved styles, and the login builder's parts and position lists, show 6 and keep the rest under More (colour swatches, the screen-spot grid and the categorised widget catalogue stay whole). On a floating custom bar, a click in the gap between the screen edge and the bar reaches the logo, power, status, Wi-Fi, Bluetooth, battery or background-apps widget beside it. New `ArtTint.qml`: the media page halo and the Now playing widget's shadow take the cover's colour. Checked offscreen (cover colour, edge lookup on a test tree) and with the repo's tests; not tested on screen.
+
+- **Alive wallpaper, fire** (2026-12-29). Switch, off by default: rising embers, flicker and heat shimmer on bright red and orange. Not tested on screen.
+
+- **Alive wallpaper, breathing** (2026-12-29). Experimental switch, off by default: near things rise and settle slightly. Not tested on screen.
+
+- **Alive wallpaper, rain, shooting stars, music** (2026-12-29). Three switches, all off by default; music uses cava only while something plays. Not tested on screen or with audio.
+
+- **Alive wallpaper, drifting specks** (2026-12-29). Faint dust floats up in front of the picture, set by Strength. Not tested on screen.
+
+- **Alive wallpaper, glow and twinkle** (2026-12-29). Coloured lights pulse slowly and small bright dots twinkle, set by Strength; needs no models. Not tested on screen.
+
+- **Alive wallpaper, one strength slider** (2026-12-29). Strength sets all movement: hair, clothing, leaves, grass, water, clouds, smoke. Leaves, grass and water move more; jackets, coats and waves are looked for too. Not tested on screen or with the models.
+
+- **Alive wallpaper: blinking is experimental, fuller hair motion** (2026-12-29). Blinking moved behind an “Experimental” button, marked not tested. Hair and cloth move more and lock by lock. Depth is made again. Checked on one picture with a Python copy of the shader; not on screen.
+
+- **Alive wallpaper, real eyelids and livelier hair** (2026-12-29). The lid now travels down along each eye’s own tilt instead of wiping down the screen, and lands correctly on cropped pictures (before, it was offset). Softer lashes; eyes half in shadow stay open; hair and cloth wave root to tip with fewer jagged edges. Eyes are found again. Checked on three pictures with hand-traced masks; not tested with the models or on screen.
+
+- **Alive wallpaper, quality slider and eyelashes** (2026-12-29). Four quality levels, preset to what suits the GPU, with a time estimate, a warning above that level and Apply. Closed eyes now carry the artist's own lashes (drawn strokes where there are too few). Times are guesses until measured; slider not tested on screen.
+
+- **Alive wallpaper, calmer motion** (2026-12-29). Trees bend as one piece instead of wobbling; loose cloth waves up and down as well as sideways; grass is smoother. Checked with a Python copy of the shader and hand-traced masks; not tested on screen.
+
+- **Alive wallpaper, three-quarter faces** (2026-12-29). A smaller far eye no longer counts as turned away (limit 0.6 to 0.45). Checked on one anime picture with hand-traced eyes; not on screen.
+
+- **Alive wallpaper, sideways heads** (2026-12-29). Eyes on a tilted or lying head are levelled before the lid is drawn; hair sway is anchored at the face instead of the top of the picture. Checked on one picture with hand-traced masks; not tested with the detection models or on screen.
+
+- **Alive wallpaper, fixes from real pictures** (2026-12-29). Hair and tree outlines now move (before, only the inside shimmered); wind comes and goes in gusts; clear anime eyes under bangs are no longer rejected as covered; closed lids stay under the hair. Cached masks and depth maps are made again. Checked on an anime test picture with hand-traced masks and a numpy copy of the sway; not tested with the detection models or on screen.
+
+- **Alive wallpaper, part 3** (2026-12-29) (`scripts/alive_blink.py`, `depth.frag`). Blinking (its own switch, off by default, GPU only): clear open eyes blink every 3-7 s, each person separately; open / closed preview and a switch per person. Lids are filled from the surrounding skin, no extra model. Doubtful eyes stay open. Tested on a drawn eye only, not with the real models or on screen.
+
+- **Alive wallpaper, part 2** (2026-12-29) (`scripts/alive_motion.py`, `depth.frag`). Sway and ripple (off by default, asks before its own download): Grounding DINO + SAM 2.1 find hair, loose clothing, leaves, grass, water, clouds and smoke; faces, hands, cars and buildings are held still; preview and a switch per type. Fixes part 1: photos with an EXIF rotation no longer get a turned depth map. Not tested with the real models or on screen.
+
+- **Alive wallpaper, part 1** (2026-12-29) (`scripts/alive.py`, `AliveWallpaper.qml`, `AliveCard.qml`). Desktop builder > Wallpaper > Alive wallpaper (off by default): asks before downloading, picks CPU / GPU level, makes the depth map by itself when the wallpaper changes, with progress, Cancel, Retry, Clear cache and Remove models. Uses Depth Anything V2 Small (Apache-2.0). Not tested on screen, on a GPU or with the real model.
+
+- **3D depth wallpaper** (2026-12-29) (`DepthPicture.qml`, `depth.frag`, `scripts/depth-map.py`). The still wallpaper leans with the pointer and drifts slowly; near parts move more. Make a depth map with `python3 scripts/depth-map.py <picture>`, then Desktop builder > Wallpaper > 3D depth (default off). Holds still in games, under the lock and with reduced motion. Shader render-tested offscreen on a test picture; not tested on screen.
+
+- **UI rules: Lumen and login screen, first pass** (2026-12-29). Lumen: 71 text sizes of 9 to 11 px and the smallest type role raised to 12 (icons, badges and miniature previews keep theirs). Login screen: clearer error messages, 12 px minimum, slashed zeros on the clock (run `scripts/halcyon-greeter.sh refresh`). Not tested on screen.
+
+- **UI rules, part 7i: style undo, fades, tests** (2026-12-29). Deleting a saved widget style has the 5 s Undo. Builder windows, pickers and the startup window fade as one. Updated outdated assertions in the commands, Jelly and notification tests. Not tested on screen.
+
+- **UI rules, part 7h: leftovers** (2026-12-29). Remaining text labels under 12 px raised to 12 (icon glyphs keep their sizes); the Text widget hangs an opening quote outside the left edge; the lock screen gets a faint accent wash over a wallpaper. Not tested on screen.
+
+- **UI rules, part 7g: more one-line action rows** (2026-12-29). Version Center component actions, Security assistant suggestions and note reminder choices now use `ActionRow` (rest under More). `ActionRow` was tested offscreen with stand-in buttons; the screens were not tested.
+
+- **UI rules, part 7f: notification actions on one line** (2026-12-29). Shared `ActionRow`: popup actions that do not fit wait behind More. Other wrapping action rows (Version Center, Security assistant suggestions, notes reminders) are unchanged. Tested offscreen with a stand-in chip only.
+
+- **UI rules, part 7e: reserved message space** (2026-12-29). Status and error lines in CounterScan, saved looks, safety and version automation, voice key, Wardrobe and the rice picker now keep their line when empty, so the page does not jump when a message appears. A message long enough to wrap still moves what is below. One-line button rows are still to do. Not tested on screen.
+
+- **UI rules, part 7d: focus outlines** (2026-12-29). The Luna chat rename field, profile fields and startup window search now outline when focused; the Undo button uses the same outline as other controls. Arrow-key selection highlights were not reviewed. Not tested on screen.
+
+- **UI rules, part 7c: error messages** (2026-12-29). Vague errors in the calendar, game library, Luna, rice picker, voice note and music menu now say what failed and what to try. Messages from the underlying tool still show as they are. Other Part 7 items are still open. Not tested on screen.
+
+- **UI rules, part 9f: light / dark wipe** (2026-12-29). Shared `ThemeWipe`: changing Theme in Settings opens the new look in a circle from where you clicked. Only the Settings window wipes; the bar and other windows, the shortcut and Auto switch as before. Plain switch with reduced motion. This ends part 9. Render-tested offscreen on a test page, not on screen.
+
+- **UI rules, part 9e: delete collapse and carousel depth** (2026-12-29). Shared `Leaving`: custom commands, Luna chats, saved looks and saved login layouts close up before they go. Wallpaper gallery and game shelf covers turn toward the middle (flat with reduced motion). Version Center already had depth. Only the dark mode wipe is left in part 9. Not tested on screen.
+
+- **UI rules, part 9d: toast stack and fan-out** (2026-12-29). Popups pile behind the newest with their edges peeking out; pointing at the pile spreads it and pauses every countdown. Urgent popups are never tucked. Tucked popups still time out into the notification centre. A grouped notification with several sender pictures shows them fanned, and the login account list fans out when there is more than one (run `scripts/halcyon-greeter.sh refresh`). Syntax-checked only, not tested on screen.
+
+- **UI rules, part 9c: swipe and delete collapse** (2026-12-29). Shared `SwipeDrag` and `SwipeHint`: in the clipboard and notes, drag a row left to delete, right to pin. Deleted rows close up. Deleting one clipboard entry now has the 5 s Undo, and Shift+Delete / Ctrl+P delete and pin the selected entry. Notifications already swiped and collapsed. Other lists with delete do not collapse yet. The swipe was tested offscreen on a test row; the clipboard and notes were not tested on screen.
+
+- **UI rules, part 9b: title decode and drag lift** (2026-12-29). Shared `DecodeText`: the Security and Version Center titles and the splash word settle out of scrambled letters once, in 0.36 s. Shared `DragLift`: an accent-tinted shadow under anything held (desktop and lock widgets, login builder pieces, bar builder ghost, overview nodes); widgets and login pieces also rise 3 px. Plain with reduced motion. `DragLift.qml` added to the login screen's copy list (run `scripts/halcyon-greeter.sh refresh`). The two new components were render-tested offscreen; the changed screens were not tested on screen.
+
+- **UI rules, part 9a: odometer and tick** (2026-12-29). Shared `Odometer` (rolling digits): volume / brightness popup, performance meters, bar battery percent. Shared `CheckDraw`: the tick on action buttons and clipboard copy draws itself. Both still with reduced motion or when nothing changes. Components render-tested offscreen; changed screens not tested on screen.
+
+- **UI rules, part 8: surface and finish** (2026-12-29). Large glass panes, the splash and the boot screen have a faint accent wash (`Glass.qml`, `Splash.qml`, Plymouth; run the Plymouth install again to apply it). Box, bar, island and version card shadows lean to the accent. Fade-as-one, the lock / login wash and cover-art shadow colours are not done. Plymouth assets were rendered; nothing was tested on screen.
+
+- **UI rules, part 7b: spacing and greys** (2026-12-29). Builder windows, Settings, setting rows, Wardrobe, wallpaper gallery and Version Center: 89 gaps snapped down to 4 / 8 / 12 / 16. 41 faint one-off text-colour alphas now use Pal's line / fill tokens. Login, lock and widget files keep theirs. Edge alignment, one-line button rows and reserved loading space are still to do. Not tested on screen.
+
+- **UI rules, part 7a: type** (2026-12-29). Caption size 11 -> 12 (`design/tokens.toml`, `Tokens.js`); 245 other small text sizes raised to 12 px (`tCap - 1` to `tCap`, `tBody - 2` to `tBody - 1`); slashed zeros on clocks and IP addresses (needs a font that has them). Screen previews and icon glyphs keep their sizes. Alignment, grey family, one-line button rows and page jumping are not done. Not tested on screen; check for clipped text.
+
+- **UI rules, part 6b: targets and More** (2026-12-29). Larger hit areas on wallpaper swatches, the slider icon, the apps corner and the top notch bar's status icons (to the screen edge); desktop editor switch rows and setting names are clickable. Tray menus and the bar builder toolbar show fewer choices with the rest under More; the builder command list shows 7. Not done: CustomBar edge targets, More in builder windows. Not tested on screen.
+
+- **UI rules, part 6a: controls** (2026-12-29). Quick toggle tiles and Luna's switches squash like `Toggle`; state-changing icons blur-crossfade (`GlyphFade`); shared `Magnet` on the main buttons; 17 small close and step targets and the media transport reach about 32 px. `GlyphFade.qml` added to the login screen's copy list (run `scripts/halcyon-greeter.sh refresh`). Fitts (rows, screen edges, sliders, swatches) is only partly done and Hick (More menus) is not done. Not tested on screen.
+
+- **UI rules, part 5c: masked reveals** (2026-12-29). Shared `MaskReveal` and `RevealImage`: new cover art opens in a circle over the old one (music cover, media page), and Dashboard and Settings pages are uncovered from the tab or chip clicked (replaces the Dashboard slide and the Settings fade-and-rise). Instant with reduced motion. The wallpaper change already did this; the wallpaper gallery has no preview pane. This ends part 5. The two new components were render-tested offscreen; the changed screens were not tested on screen.
+
+- **UI rules, part 5b: gliding tab pill** (2026-12-29). Shared `GlidePill`: command categories, the builder section rail and the startup window rail now glide to the selection. The other tab strips already did. Not tested on screen.
+
+- **UI rules, part 5a: rubber band** (2026-12-29). Shared `RubberBand` (lists: drag, wheel and touchpad overshoot, then spring back) in 38 files, and `RubberStretch` for the volume-style sliders. Off with reduced motion. `RubberBand` was tested offscreen; the changed lists were not tested on screen.
+
+- **UI rules, part 4e: remaining menus** (2026-12-29). The bar pop-ups (detached ones), login menu, builder command list and tooltips now grow from their source with `GrowFrom`. This ends part 4; game tiles are unchanged. Not tested on screen.
+
+- **UI rules, part 4d: search expand** (2026-12-29). Shared `SearchExpand`: search rests as a round magnifier button and stretches into the field on click or typing (clipboard, notes, game library, Settings, shortcuts, wallpaper gallery, startup window). The field keeps its space, so nothing moves. Not tested on screen.
+
+- **UI rules, part 4c: expand in place** (2026-12-29). The Wi-Fi password field opens inside the clicked network row, and a cut-off version tile opens to show its full text. Settings folds and notification stacks already did this. Game tiles still open the side drawer. Search expand is still to do. Not tested on screen.
+
+- **UI rules, part 4b: stage the focus** (2026-12-29). Shared `StageDim`: the rest dims around an open action picker, a focused app search and the game's "Again to remove". Power menu, file picker, Wi-Fi QR, tour and confirm cards already dimmed. Expand in place and search expand are still to do. Not tested on screen.
+
+- **UI rules, part 4a: menus grow from their source** (2026-12-29). Shared `GrowFrom`: app menu, tray menu, builder drop-downs, Wi-Fi and Focus flyouts, capture menu. Expand in place, stage focus and search expand are still to do. Not tested on screen.
+
+- **UI rules, part 3d: rest of undo** (2026-12-29). Builder resets and Remove all, custom shortcut, voice key reset, rice delete and clearing a notification group now have a 5 s Undo. Not tested on screen.
+
+- **UI rules, part 3c: undo** (2026-12-29). Delete look (Wardrobe, Settings), custom command and saved login layout now have a 5 s Undo instead of asking twice. Not tested on screen.
+
+- **UI rules, part 3b: undo** (2026-12-29). Shared `Pending` and `UndoBar`: clearing notifications, deleting a note or chat and clearing the clipboard take effect after 5 s unless undone. Layouts, widgets, looks and settings lists are still to do. Not tested on screen.
+
+- **UI rules, part 3a: hold to confirm** (2026-12-29). Shared `HoldArea` (0.9 s). With the mouse, Uninstall / Force quit in the app menu and Restart / Shut down on the lock screen now need a hold; keys still press twice. Undo bar (the rest of part 3) not done yet. Not tested on screen.
+
+- **UI rules, part 2: feedback** (2026-12-29). Shared `BusySweep` (button to progress) and `SkeletonRows`. Scan, Update all, game start, Proton downloads, CounterScan and the clicked Wi-Fi / Bluetooth row show progress; chats, commits, lyrics, startup list, game library, thumbnails, covers, package search, weather and GitHub show placeholders. Skeletons hold still with reduced motion. Syntax-checked, not tested on screen.
+
+- **UI rules, part 1: concentric corners** (2026-12-29). Inner corners now follow the outer radius minus the gap in controls, list rows, thumbnails and cards where the two curves meet (16 files). Live wallpaper and image picker thumbnails are clipped to that curve. Items more than 14 px inside a corner are unchanged. Syntax-checked, not tested on screen.
+
+- **Commands are now opt-in** (2026-12-29). Only essential built-ins are on; switch on others in Edit my commands (saved as `show`). Your own commands stay on. Also: the editor makes its config folder before saving. Not tested on a real desktop.
+
+- **Extra tools as toggles** (2026-12-29). My commands has an Extra tools tab; night light, touchpad, gestures and Wi-Fi power saving are now launcher commands. Not tested on a real desktop.
+
+- **Command editor moved to the Version Center's window** (2026-12-29). Opened by the shell, not from inside the launcher. Loaded in a stub test, not on a real desktop.
+
+- **Command editor: small, and stays open** (2026-12-29). Now a 460 x 500 card over the screen; closes only with Close or Esc. Not tested on screen.
+
+- **Edit my commands is now a window** (2026-12-29). Add, edit, delete, hide built-ins and add search words without touching JSON; app names autofill the command. Same `commands.json`. Not tested on screen.
+
+- **Motion and corners, second pass** (2026-12-29). Icons blur-crossfade on change (`CalmIconBtn`, `Chip`); the centre nav has an even 3 px gap and a gliding pill; primary chips are slightly magnetic; startup switches squash; Version Center has a loading skeleton and a progress sweep on Check now. Not tested on screen.
+
+- **Hold to confirm in the power menu** (2026-12-28). With the mouse, Log out, Restart and Shut down now need a 0.9 s hold; keys still need two presses. One mismatched corner radius fixed in `SetLiveWall.qml`. Not tested on screen.
+
+- **Concentric corners and motion, first pass** (2026-12-28) (`SegSwitch.qml`, `Toggle.qml`). The segmented switch has an even 4 px gap, matching radii and a gliding pill; the toggle knob squashes while held. Not tested on screen.
+
+- **Cleanup: old drag-down panel removed** (2026-12-28). A touchpad gesture could still open it: a gesture set to notification centre now opens the notification centre, and Control opens the utilities box. Not tested on screen.
+
+- **Cleanup: login screen look** (2026-12-28). The writer of `greeter-look.json` moved from `shell.qml` into `GreeterLook.qml`; no intended change in behaviour. Not tested on screen.
+
+- **Cleanup: cheatsheet shortcuts** (2026-12-28). Saving and loading moved from `shell.qml` into `ShortcutStore.qml`; no intended change in behaviour. Not tested on screen.
+
+- **Cleanup: tour challenges** (2026-12-28). Waiting and demo logic moved from `shell.qml` into `TourGuide.qml`; no intended change in behaviour. Not tested on screen.
+
+- **Cleanup: AI helpers** (2026-12-28). Morning card and error explainer moved from `shell.qml` into `AiHelpers.qml`; no intended change in behaviour. Not tested on screen.
+
 - **Cleanup: compact workspaces** (2026-12-28). Moved from `shell.qml` into `CompactWorkspaces.qml`; no intended change in behaviour. Not tested on screen.
 
 - **Your own commands** (2026-12-28). `>Edit my commands` opens `~/.config/island/commands.json`: add commands, hide built-ins, add search words (`MyCommands.qml`). Startup & processes and the other Extra tools can now be typed after `>`. Not tested on screen.
@@ -1392,6 +1615,8 @@
 Newest first. Only the latest entries live here; everything older is in [docs/changelog-archive.md](docs/changelog-archive.md).
 
 ## Unreleased
+
+- **Island failed to load: "SwitchLine is not a type"** (`AliveCard.qml`, new `AliveSwitch.qml`, `AliveText.qml`, `AliveHead.qml`, `AliveBtn.qml`). Then "Head is not a type". All of the Alive wallpaper card's inline components are now their own files. Tested: the card loads and its switches work on Qt 6.12 outside Quickshell. **Untested: inside Quickshell.** The original error did not reproduce there.
 
 - **Halcyon Music product pass (2026-11-07):** Corrected the false offline badge for cached library results, applied Spotify HTTP 429 waits across API families, removed duplicate playlist requests on connect/sign-in, and rejected stale search results from older queries or categories. Advanced PKCE sign-in now returns static callback HTML and sanitized token errors. `cargo test --workspace --offline` passed in the music workspace; release build passed before the search change. Live Spotify playback and account-dependent API features still need manual verification.
 

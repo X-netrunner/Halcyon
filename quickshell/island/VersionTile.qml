@@ -23,10 +23,19 @@ Rectangle {
     Layout.fillHeight: true
     Layout.preferredWidth: 1
     implicitHeight: tlCol.implicitHeight + 24
+    // a cut-off value opens inside its own tile: click, Enter or Space
+    property bool open: false
+    readonly property bool canOpen: open || valueT.truncated || subT.truncated
+    activeFocusOnTab: canOpen
+    Keys.onReturnPressed: if (canOpen) open = !open
+    Keys.onSpacePressed: if (canOpen) open = !open
+    Behavior on implicitHeight { enabled: tl.appear >= 1 && tl.pal.motion > 0.05; NumberAnimation { duration: tl.pal.dMed; easing.type: Easing.BezierSpline; easing.bezierCurve: tl.pal.curve } }
+    clip: true
+    MouseArea { anchors.fill: parent; enabled: tl.canOpen; cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor; onClicked: tl.open = !tl.open }
     radius: pal.rSm
     color: Qt.alpha(pal.bg, 0.35)
     border.width: 1
-    border.color: pal.lineSoft
+    border.color: activeFocus ? pal.lineFocus : pal.lineSoft
     // a changed value (after an update, a pin, a check) flashes the edge once
     onValueChanged: if (appear >= 1) flashA.restart()
     Rectangle {
@@ -59,8 +68,10 @@ Rectangle {
         }
         Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
             Layout.fillWidth: true
+            id: valueT
             text: tl.value
-            elide: Text.ElideRight
+            elide: tl.open ? Text.ElideNone : Text.ElideRight
+            wrapMode: tl.open ? Text.WrapAtWordBoundaryOrAnywhere : Text.NoWrap
             color: tl.pal.text
             font.family: tl.mono ? tl.pal.mono : tl.pal.uiFont
             font.pixelSize: tl.pal.tTitle
@@ -69,8 +80,10 @@ Rectangle {
         Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
             Layout.fillWidth: true
             visible: tl.sub !== ""
+            id: subT
             text: tl.sub
-            elide: Text.ElideRight
+            elide: tl.open ? Text.ElideNone : Text.ElideRight
+            wrapMode: tl.open ? Text.WrapAtWordBoundaryOrAnywhere : Text.NoWrap
             color: tl.pal.muted
             font.family: tl.pal.uiFont
             font.pixelSize: tl.pal.tCap + 1

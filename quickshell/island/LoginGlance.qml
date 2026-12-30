@@ -131,7 +131,7 @@ Item {
             Text {
                 id: hh1; visible: day.stacked
                 renderType: Text.QtRendering; font.hintingPreference: Font.PreferNoHinting
-                text: lay.hh; color: lay.pal.text
+                font.features: ({ "zero": 1 }); text: lay.hh; color: lay.pal.text
                 font.family: lay.pal.uiFont; font.pixelSize: day.px; font.weight: Font.Light
                 y: -day.px * 0.08
             }
@@ -147,7 +147,7 @@ Item {
                 id: inl; visible: !day.stacked
                 Text {
                     renderType: Text.QtRendering; font.hintingPreference: Font.PreferNoHinting
-                    text: lay.hh + ":"; color: lay.pal.text
+                    font.features: ({ "zero": 1 }); text: lay.hh + ":"; color: lay.pal.text
                     font.family: lay.pal.uiFont; font.pixelSize: day.px; font.weight: Font.Light
                 }
                 Text {
@@ -215,7 +215,7 @@ Item {
             opacity: rb.armed || rma.containsMouse ? 1 : 0
             Behavior on opacity { NumberAnimation { duration: LL.ms(rb.pal, 160) } }
         }
-        MouseArea { id: rma; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; enabled: rb.host.interactive; onClicked: rb.host.powerPress(rb.word) }
+        HoldArea { id: rma; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; enabled: rb.host.interactive; hold: rb.word !== "Sleep"; barColor: rb.host.pal.bad; onTapped: rb.host.powerPress(rb.word); onConfirmed: rb.host.powerHeld(rb.word) }
     }
 
     // ---------------------------------------------------------------- the song that is playing
@@ -268,7 +268,7 @@ Item {
                     onPaint: {
                         var ctx = getContext("2d"); ctx.reset()
                         ctx.lineWidth = 2.5; ctx.lineCap = "round"
-                        ctx.strokeStyle = Qt.alpha(lay.pal.text, 0.16).toString()
+                        ctx.strokeStyle = lay.pal.wash3.toString()
                         ctx.beginPath(); ctx.arc(23, 23, 20, 0, 2 * Math.PI); ctx.stroke()
                         var p = Math.max(0, Math.min(1, lay.host.mediaProgress))
                         if (p > 0.002) {
@@ -280,10 +280,10 @@ Item {
                     Connections { target: lay.pal; function onAccentChanged() { ring.requestPaint() } }
                     Component.onCompleted: requestPaint()
                 }
-                Text {
+                GlyphFade {
                     anchors.centerIn: parent
                     renderType: Text.QtRendering; font.hintingPreference: Font.PreferNoHinting
-                    text: lay.cp(lay.host.mediaPlaying ? 0xF03E4 : 0xF040A); color: lay.pal.accent
+                    glyph: lay.cp(lay.host.mediaPlaying ? 0xF03E4 : 0xF040A); color: lay.pal.accent
                     font.family: lay.pal.mono; font.pixelSize: 22
                 }
                 MouseArea { id: pma; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; enabled: lay.host.interactive; onClicked: lay.host.mediaAct("toggle") }

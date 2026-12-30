@@ -5,6 +5,7 @@ import Quickshell
 import Quickshell.Wayland
 import QtQuick.Effects
 import Quickshell.Widgets
+import "Greys.js" as Greys
 
 // WallpaperGallery: A sleek, interactive wallpaper selector inspired by Tide-island
 // - Live search query filtering
@@ -86,6 +87,7 @@ Item {
     }
 
     opacity: open ? 1 : 0
+    layer.enabled: opacity > 0.01 && opacity < 0.99      // fades as one, not piece by piece
     visible: opacity > 0.01
     focus: open
 
@@ -143,7 +145,7 @@ Item {
         height: Math.min(parent.height - 80, 620)
         radius: root.pal ? root.pal.rXl : 24
         opacityBody: root.pal && root.pal.solid ? 1 : 0.78
-        border.color: root.pal ? Qt.alpha(root.pal.accent, 0.35) : "#22ffffff"
+        border.color: root.pal ? Qt.alpha(root.pal.accent, 0.35) : "transparent"
 
         scale: root.open ? 1 : 0.96
         Behavior on scale {
@@ -164,7 +166,7 @@ Item {
                 spacing: 12
 
                 Row {
-                    spacing: 10
+                    spacing: 8
                     Layout.alignment: Qt.AlignVCenter
                     Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                         visible: !(root.pal && root.pal.zen)
@@ -184,21 +186,21 @@ Item {
                     implicitHeight: galRow.implicitHeight
                     Row {
                         id: galRow
-                        spacing: 10
+                        spacing: 8
                         x: root.pal && root.pal.centred ? Math.max(0, Math.min(galTitle.width - width, galTitle.parent.width / 2 - galTitle.x - width / 2)) : 0
                         Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                             text: "Wallpapers"
                             font.family: root.pal ? root.pal.uiFont : "Inter"
                             font.pixelSize: 18
                             font.weight: Font.Medium
-                            color: root.pal ? root.pal.text : "#ffffff"
+                            color: root.pal ? root.pal.text : "transparent"
                             anchors.verticalCenter: parent.verticalCenter
                         }
                         Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                             text: "(" + root.filteredFiles.length + (root.filteredFiles.length !== (root.wp.files ? root.wp.files.length : 0) ? " of " + (root.wp.files ? root.wp.files.length : 0) : "") + ")"
                             font.family: root.pal ? root.pal.uiFont : "Inter"
                             font.pixelSize: 13
-                            color: root.pal ? root.pal.muted : "#888888"
+                            color: root.pal ? root.pal.muted : "transparent"
                             anchors.verticalCenter: parent.verticalCenter
                         }
                     }
@@ -206,30 +208,38 @@ Item {
 
                 // Search Bar
                 Rectangle {
+                    id: searchBox
                     Layout.preferredWidth: 260
                     Layout.preferredHeight: 34
                     radius: 12
-                    color: Qt.alpha(root.pal ? root.pal.bg : "#10121c", 0.6)
-                    border.width: root.pal.zen && !searchInput.activeFocus ? 0 : 1
-                    border.color: searchInput.activeFocus ? (root.pal ? root.pal.accent : "#8aadf4") : (root.pal ? root.pal.line : "#22ffffff")
+                    color: "transparent"
+                    SearchExpand {
+                        id: searchFx
+                        pal: root.pal
+                        input: searchInput
+                        color: Qt.alpha(root.pal ? root.pal.bg : "#10121c", 0.6)
+                        border.width: root.pal.zen && !searchInput.activeFocus ? 0 : 1
+                        border.color: searchInput.activeFocus ? (root.pal ? root.pal.accent : "#8aadf4") : (root.pal ? root.pal.line : "transparent")
+                    }
 
                     RowLayout {
                         anchors.fill: parent
                         anchors.leftMargin: 10
                         anchors.rightMargin: 8
-                        spacing: 6
+                        spacing: 4
 
                         Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                             text: "\uf002"
                             font.family: root.pal ? root.pal.font : "JetBrainsMono Nerd Font"
                             font.pixelSize: 12
-                            color: root.pal ? root.pal.muted : "#888888"
+                            color: root.pal ? root.pal.muted : "transparent"
                         }
 
                         TextInput { font.hintingPreference: Font.PreferNoHinting;
                             id: searchInput
+                            opacity: searchFx.t
                             Layout.fillWidth: true
-                            color: root.pal ? root.pal.text : "#ffffff"
+                            color: root.pal ? root.pal.text : "transparent"
                             font.family: root.pal ? root.pal.uiFont : "Inter"
                             font.pixelSize: 12
                             clip: true
@@ -239,7 +249,7 @@ Item {
                             Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                 text: "Search wallpapers"
                                 visible: parent.text === "" && !parent.activeFocus
-                                color: root.pal ? root.pal.muted : "#666666"
+                                color: root.pal ? root.pal.muted : "transparent"
                                 font.family: parent.font.family
                                 font.pixelSize: parent.font.pixelSize
                                 anchors.verticalCenter: parent.verticalCenter
@@ -250,13 +260,13 @@ Item {
                             visible: searchInput.text !== ""
                             width: 18
                             height: 18
-                            radius: 9
-                            color: clearMa.containsMouse ? Qt.alpha(root.pal.text, 0.2) : "transparent"
+                            radius: searchBox.radius - 8
+                            color: clearMa.containsMouse ? root.pal.wash3 : "transparent"
                             Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                 anchors.centerIn: parent
                                 text: "✕"
-                                font.pixelSize: 10
-                                color: root.pal ? root.pal.muted : "#888"
+                                font.pixelSize: 12
+                                color: root.pal ? root.pal.muted : "transparent"
                             }
                             MouseArea {
                                 id: clearMa
@@ -276,11 +286,11 @@ Item {
                     radius: 12
                     color: Qt.alpha(root.pal ? root.pal.bg : "#10121c", 0.6)
                     border.width: root.pal && root.pal.zen ? 0 : 1
-                    border.color: root.pal ? root.pal.line : "#22ffffff"
+                    border.color: root.pal ? root.pal.line : "transparent"
 
                     Row {
                         anchors.centerIn: parent
-                        spacing: 6
+                        spacing: 4
                         Repeater {
                             model: [
                                 { mode: "cascade", glyph: "\uf24d" },
@@ -296,7 +306,7 @@ Item {
                                     text: modelData.glyph
                                     font.family: root.pal ? root.pal.font : "JetBrainsMono Nerd Font"
                                     font.pixelSize: 12
-                                    color: root.viewMode === modelData.mode ? (root.pal ? root.pal.bg : "#000") : (root.pal ? root.pal.muted : "#888")
+                                    color: root.viewMode === modelData.mode ? (root.pal ? root.pal.bg : "transparent") : (root.pal ? root.pal.muted : "transparent")
                                 }
                                 MouseArea {
                                     anchors.fill: parent
@@ -315,12 +325,12 @@ Item {
                     radius: 16
                     color: closeMa.containsMouse ? Qt.alpha(root.pal.accent, 0.2) : Qt.alpha(root.pal.bg, 0.5)
                     border.width: root.pal && root.pal.zen ? 0 : 1
-                    border.color: root.pal ? root.pal.line : "#22ffffff"
+                    border.color: root.pal ? root.pal.line : "transparent"
 
                     Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                         anchors.centerIn: parent
                         text: "✕"
-                        color: root.pal ? root.pal.text : "#fff"
+                        color: root.pal ? root.pal.text : "transparent"
                         font.pixelSize: 12
                     }
                     MouseArea {
@@ -350,14 +360,14 @@ Item {
                         text: "\uf03e"
                         font.family: root.pal ? root.pal.font : "JetBrainsMono Nerd Font"
                         font.pixelSize: 36
-                        color: Qt.alpha(root.pal ? root.pal.muted : "#888", 0.4)
+                        color: Qt.alpha(root.pal ? root.pal.muted : "transparent", 0.4)
                     }
                     Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                         anchors.horizontalCenter: parent.horizontalCenter
                         text: root.searchQuery !== "" ? "No wallpapers match \"" + root.searchQuery + "\"" : "No wallpapers found in directory"
                         font.family: root.pal ? root.pal.uiFont : "Inter"
                         font.pixelSize: 14
-                        color: root.pal ? root.pal.muted : "#888"
+                        color: root.pal ? root.pal.muted : "transparent"
                     }
                 }
 
@@ -466,7 +476,7 @@ Item {
                                     source: body
                                     visible: cd.ad < 1.6
                                     shadowEnabled: true
-                                    shadowColor: "#000000"
+                                    shadowColor: Greys.black
                                     shadowOpacity: 0.55
                                     shadowBlur: 1.0
                                     shadowVerticalOffset: 16
@@ -489,6 +499,7 @@ Item {
                                         anchors.fill: parent
                                         anchors.margins: 4
                                 // the picture, cut to the rounded shape with a soft (anti-aliased) mask
+                                        Skeleton { pal: root.pal; anchors.fill: parent; radius: cascade.cardR; loading: img.status === Image.Loading }
                                         Image {
                                             id: img
                                             anchors.fill: parent
@@ -528,7 +539,7 @@ Item {
                                             antialiasing: true
                                             border.width: cd.isCurrent ? 2 : 1
                                             border.color: cd.isCurrent ? (cd.cols.length > 0 ? cd.cols[0] : (root.pal ? root.pal.accent : "#8aadf4"))
-                                                          : Qt.alpha(root.pal ? root.pal.text : "#ffffff", cd.isFront ? 0.30 : 0.12)
+                                                          : Qt.alpha(root.pal ? root.pal.text : "transparent", cd.isFront ? 0.30 : 0.12)
                                             Behavior on border.color { ColorAnimation { duration: 200; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
                                         }
         
@@ -542,7 +553,7 @@ Item {
                                             Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                                 anchors.centerIn: parent
                                                 text: "\u2713"
-                                                color: root.pal ? root.pal.bg : "#000"
+                                                color: root.pal ? root.pal.bg : "transparent"
                                                 font.pixelSize: 14
                                                 font.weight: Font.DemiBold
                                             }
@@ -581,7 +592,7 @@ Item {
                                 elide: Text.ElideMiddle
                                 text: cd.file !== null ? cd.file.name.replace(/\.[^.]+$/, "") : ""
                                 opacity: Math.max(0, 1 - cd.ad * 2.4)
-                                color: root.pal ? root.pal.text : "#fff"
+                                color: root.pal ? root.pal.text : "transparent"
                                 font.family: root.pal ? root.pal.uiFont : "Inter"
                                 font.pixelSize: 12
                                 font.weight: Font.Medium
@@ -635,6 +646,7 @@ Item {
                         PathAttribute { name: "itemScale"; value: 0.65 }
                         PathAttribute { name: "itemOpacity"; value: 0.40 }
                         PathAttribute { name: "itemZ"; value: 1 }
+                        PathAttribute { name: "itemTilt"; value: 32 }
 
                         PathLine {
                             x: carousel.width / 2
@@ -643,6 +655,7 @@ Item {
                         PathAttribute { name: "itemScale"; value: 1.0 }
                         PathAttribute { name: "itemOpacity"; value: 1.0 }
                         PathAttribute { name: "itemZ"; value: 10 }
+                        PathAttribute { name: "itemTilt"; value: 0 }
 
                         PathLine {
                             x: carousel.width / 2 + carousel.cardSpacing * 2
@@ -651,6 +664,7 @@ Item {
                         PathAttribute { name: "itemScale"; value: 0.65 }
                         PathAttribute { name: "itemOpacity"; value: 0.40 }
                         PathAttribute { name: "itemZ"; value: 1 }
+                        PathAttribute { name: "itemTilt"; value: -32 }
                     }
 
                     delegate: Item {
@@ -662,6 +676,11 @@ Item {
                         scale: PathView.itemScale !== undefined ? PathView.itemScale : 1.0
                         opacity: PathView.itemOpacity !== undefined ? PathView.itemOpacity : 1.0
                         z: PathView.itemZ !== undefined ? PathView.itemZ : 1
+                        transform: Rotation {
+                            origin.x: cDelegate.width / 2; origin.y: cDelegate.height / 2
+                            axis { x: 0; y: 1; z: 0 }
+                            angle: root.pal && root.pal.motion <= 0.05 ? 0 : (cDelegate.PathView.itemTilt || 0)
+                        }
 
                         readonly property bool isCurrent: root.wp.current === cDelegate.modelData.path
                         readonly property bool isSelected: carousel.currentIndex === cDelegate.index
@@ -672,9 +691,11 @@ Item {
                             radius: root.pal ? root.pal.rLg : 16
                             color: root.pal ? root.pal.surface : "#1e2130"
                             border.width: cDelegate.isCurrent ? 3 : (cDelegate.isSelected ? 2 : 1)
-                            border.color: cDelegate.isCurrent ? (root.pal ? root.pal.accent : "#8aadf4") : (cDelegate.isSelected ? (root.pal ? root.pal.accent2 : "#c6a0f6") : (root.pal ? root.pal.line : "#22ffffff"))
+                            border.color: cDelegate.isCurrent ? (root.pal ? root.pal.accent : "#8aadf4") : (cDelegate.isSelected ? (root.pal ? root.pal.accent2 : "#c6a0f6") : (root.pal ? root.pal.line : "transparent"))
 
+                            Skeleton { pal: root.pal; anchors.fill: parent; anchors.margins: cDelegate.isCurrent ? 4 : 2; loading: carImg.status === Image.Loading }
                             Image {
+                                id: carImg
                                 anchors.fill: parent
                                 anchors.margins: cDelegate.isCurrent ? 4 : 2
                                 source: "file://" + cDelegate.modelData.path
@@ -710,9 +731,9 @@ Item {
                                         anchors.rightMargin: 100
                                         text: cDelegate.modelData.name || ""
                                         elide: Text.ElideMiddle
-                                        color: root.pal ? root.pal.text : "#fff"
+                                        color: root.pal ? root.pal.text : "transparent"
                                         font.family: root.pal ? root.pal.uiFont : "Inter"
-                                        font.pixelSize: 11
+                                        font.pixelSize: 12
                                         verticalAlignment: Text.AlignVCenter
                                     }
                                 }
@@ -727,7 +748,7 @@ Item {
                                 Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                     anchors.centerIn: parent
                                     text: "✓"
-                                    color: root.pal ? root.pal.bg : "#000"
+                                    color: root.pal ? root.pal.bg : "transparent"
                                     font.pixelSize: 13
                                     font.weight: Font.DemiBold
                                 }
@@ -757,7 +778,7 @@ Item {
                     cellWidth: Math.floor(width / Math.max(3, Math.floor(width / 220)))
                     cellHeight: Math.round(cellWidth * 0.65)
                     clip: true
-                    boundsBehavior: Flickable.StopAtBounds
+                    RubberBand { pal: root.pal }
 
                     delegate: Item {
                         id: gDelegate
@@ -775,9 +796,11 @@ Item {
                             radius: root.pal ? root.pal.rMd : 12
                             color: root.pal ? root.pal.surface : "#1e2130"
                             border.width: gDelegate.isCurrent ? 2 : 1
-                            border.color: gDelegate.isCurrent ? (root.pal ? root.pal.accent : "#8aadf4") : (gMa.containsMouse ? (root.pal ? root.pal.accent2 : "#c6a0f6") : (root.pal ? root.pal.line : "#22ffffff"))
+                            border.color: gDelegate.isCurrent ? (root.pal ? root.pal.accent : "#8aadf4") : (gMa.containsMouse ? (root.pal ? root.pal.accent2 : "#c6a0f6") : (root.pal ? root.pal.line : "transparent"))
 
+                            Skeleton { pal: root.pal; anchors.fill: parent; anchors.margins: 2; loading: gridImg.status === Image.Loading }
                             Image {
+                                id: gridImg
                                 anchors.fill: parent
                                 anchors.margins: 2
                                 source: "file://" + gDelegate.modelData.path
@@ -810,9 +833,9 @@ Item {
                                         anchors.rightMargin: 84
                                         text: gDelegate.modelData.name || ""
                                         elide: Text.ElideMiddle
-                                        color: root.pal ? root.pal.text : "#fff"
+                                        color: root.pal ? root.pal.text : "transparent"
                                         font.family: root.pal ? root.pal.uiFont : "Inter"
-                                        font.pixelSize: 10
+                                        font.pixelSize: 12
                                         verticalAlignment: Text.AlignVCenter
                                     }
                                 }
@@ -826,8 +849,8 @@ Item {
                                 Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                     anchors.centerIn: parent
                                     text: "✓"
-                                    color: root.pal ? root.pal.bg : "#000"
-                                    font.pixelSize: 11
+                                    color: root.pal ? root.pal.bg : "transparent"
+                                    font.pixelSize: 12
                                     font.weight: Font.DemiBold
                                 }
                             }
@@ -853,8 +876,8 @@ Item {
                     text: root.wp.dir || "~/Pictures/Wallpapers"
                     elide: Text.ElideMiddle
                     font.family: root.pal ? root.pal.mono : "JetBrainsMono Nerd Font"
-                    font.pixelSize: 11
-                    color: root.pal ? root.pal.muted : "#888"
+                    font.pixelSize: 12
+                    color: root.pal ? root.pal.muted : "transparent"
                     Layout.maximumWidth: 320
                 }
 
@@ -870,14 +893,14 @@ Item {
                         radius: 10
                         color: randMa.containsMouse ? Qt.alpha(root.pal.accent, 0.2) : Qt.alpha(root.pal.surfaceHi, 0.7)
                         border.width: root.pal && root.pal.zen ? 0 : 1
-                        border.color: root.pal ? root.pal.line : "#22ffffff"
+                        border.color: root.pal ? root.pal.line : "transparent"
 
                         Row {
                             id: randRow
                             anchors.centerIn: parent
-                            spacing: 6
+                            spacing: 4
                             Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; text: "\uf074"; font.family: root.pal ? root.pal.font : "JetBrainsMono Nerd Font"; font.pixelSize: 11; color: root.pal.accent }
-                            Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; text: "Random"; font.family: root.pal.uiFont; font.pixelSize: 11; color: root.pal.text }
+                            Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; text: "Random"; font.family: root.pal.uiFont; font.pixelSize: 12; color: root.pal.text }
                         }
                         MouseArea {
                             id: randMa
@@ -894,14 +917,14 @@ Item {
                         radius: 10
                         color: wpBackMa.containsMouse ? Qt.alpha(root.pal.accent, 0.2) : Qt.alpha(root.pal.surfaceHi, 0.7)
                         border.width: root.pal && root.pal.zen ? 0 : 1
-                        border.color: root.pal ? root.pal.line : "#22ffffff"
+                        border.color: root.pal ? root.pal.line : "transparent"
 
                         Row {
                             id: wpBackRow
                             anchors.centerIn: parent
-                            spacing: 6
+                            spacing: 4
                             Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; text: "\uf0e2"; font.family: root.pal ? root.pal.font : "JetBrainsMono Nerd Font"; font.pixelSize: 11; color: root.pal.accent }
-                            Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; text: "Back"; font.family: root.pal.uiFont; font.pixelSize: 11; color: root.pal.text }
+                            Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; text: "Back"; font.family: root.pal.uiFont; font.pixelSize: 12; color: root.pal.text }
                         }
                         MouseArea {
                             id: wpBackMa
@@ -918,14 +941,14 @@ Item {
                         radius: 10
                         color: wpKeepMa.containsMouse ? Qt.alpha(root.pal.accent, 0.2) : Qt.alpha(root.pal.surfaceHi, 0.7)
                         border.width: root.pal && root.pal.zen ? 0 : 1
-                        border.color: root.pal ? root.pal.line : "#22ffffff"
+                        border.color: root.pal ? root.pal.line : "transparent"
 
                         Row {
                             id: wpKeepRow
                             anchors.centerIn: parent
-                            spacing: 6
+                            spacing: 4
                             Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; text: "\uf0c7"; font.family: root.pal ? root.pal.font : "JetBrainsMono Nerd Font"; font.pixelSize: 11; color: root.pal.accent }
-                            Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; text: "Keep"; font.family: root.pal.uiFont; font.pixelSize: 11; color: root.pal.text }
+                            Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; text: "Keep"; font.family: root.pal.uiFont; font.pixelSize: 12; color: root.pal.text }
                         }
                         MouseArea {
                             id: wpKeepMa
@@ -942,14 +965,14 @@ Item {
                         radius: 10
                         color: addMa.containsMouse ? Qt.alpha(root.pal.accent, 0.2) : Qt.alpha(root.pal.surfaceHi, 0.7)
                         border.width: root.pal && root.pal.zen ? 0 : 1
-                        border.color: root.pal ? root.pal.line : "#22ffffff"
+                        border.color: root.pal ? root.pal.line : "transparent"
 
                         Row {
                             id: addRow
                             anchors.centerIn: parent
-                            spacing: 6
+                            spacing: 4
                             Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; text: "\uf067"; font.family: root.pal ? root.pal.font : "JetBrainsMono Nerd Font"; font.pixelSize: 11; color: root.pal.accent }
-                            Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; text: "Add wallpapers"; font.family: root.pal.uiFont; font.pixelSize: 11; color: root.pal.text }
+                            Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; text: "Add wallpapers"; font.family: root.pal.uiFont; font.pixelSize: 12; color: root.pal.text }
                         }
                         MouseArea {
                             id: addMa
@@ -966,14 +989,14 @@ Item {
                         radius: 10
                         color: openMa.containsMouse ? Qt.alpha(root.pal.accent, 0.2) : Qt.alpha(root.pal.surfaceHi, 0.7)
                         border.width: root.pal && root.pal.zen ? 0 : 1
-                        border.color: root.pal ? root.pal.line : "#22ffffff"
+                        border.color: root.pal ? root.pal.line : "transparent"
 
                         Row {
                             id: openRow
                             anchors.centerIn: parent
-                            spacing: 6
+                            spacing: 4
                             Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; text: "\uf07c"; font.family: root.pal ? root.pal.font : "JetBrainsMono Nerd Font"; font.pixelSize: 11; color: root.pal.accent }
-                            Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; text: "Open folder"; font.family: root.pal.uiFont; font.pixelSize: 11; color: root.pal.text }
+                            Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; text: "Open folder"; font.family: root.pal.uiFont; font.pixelSize: 12; color: root.pal.text }
                         }
                         MouseArea {
                             id: openMa

@@ -4,6 +4,7 @@ import QtQuick.Effects
 import QtQuick.Layouts
 import "DeskSpots.js" as DS
 import "WidgetData.js" as WD
+import "Greys.js" as Greys
 
 // The desktop builder window (Settings > Appearance > Desktop builder > "Open ..."). A dimmed overlay with one card on it.
 //   Left:   a picture of the screen (it takes most of the card): the wallpaper (or the plain background), its blur, the moving
@@ -100,6 +101,7 @@ Item {
     }
 
     opacity: open ? 1 : 0
+    layer.enabled: opacity > 0.01 && opacity < 0.99      // fades as one, not piece by piece
     visible: opacity > 0.01
     focus: open
     Behavior on opacity { NumberAnimation { duration: root.pal.dMed; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
@@ -178,14 +180,14 @@ Item {
                     anchors.horizontalCenter: scr.horizontalCenter
                     y: scr.y - height - 6
                     text: "Drag to move  ·  right-click for options  ·  Del removes  ·  Ctrl+Z undoes"
-                    color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: 11
+                    color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: 12
                 }
                 Row {
                     visible: !root.lockT
                     anchors.left: parent.left; anchors.bottom: parent.bottom; anchors.margins: 16
                     spacing: 8
                     Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; text: root.pal.cap("PREVIEW"); color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: root.pal.calm ? 12 : 10; font.letterSpacing: root.pal.calm ? 0.1 : 0.8 }
-                    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; text: Math.round(root.width) + " \u00d7 " + Math.round(root.height); color: Qt.alpha(root.pal.muted, 0.75); font.family: root.pal.uiFont; font.pixelSize: root.pal.calm ? 12 : 10 }
+                    Text { font.features: ({ "zero": 1 }); font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; text: Math.round(root.width) + " \u00d7 " + Math.round(root.height); color: root.pal.mutedSoft; font.family: root.pal.uiFont; font.pixelSize: root.pal.calm ? 12 : 10 }
                 }
                     // the screen, at the real aspect ratio (as big as it can be with the dock below it)
                     Item {
@@ -201,14 +203,14 @@ Item {
                             anchors.fill: parent
                             radius: 10
                             clip: true
-                            color: "#000000"
+                            color: Greys.black
                             border.width: root.pal.calm ? 0 : 1
                             border.color: root.pal.lineTint
 
                             // plain background (wallpaper off)
                             Rectangle {
                                 anchors.fill: parent
-                                color: root.bgKind === "black" ? "#000000" : root.pal.bg
+                                color: root.bgKind === "black" ? Greys.black : root.pal.bg
                                 gradient: root.bgKind === "gradient" ? pvGrad : null
                                 Gradient {
                                     id: pvGrad
@@ -360,7 +362,7 @@ Item {
                     x: scr.x; width: scr.width; height: 30
                     y: stage.height - height - 12
                     orientation: ListView.Horizontal
-                    spacing: 6
+                    spacing: 4
                     clip: true
                     interactive: false
                     model: root.lockT ? WD.catalog : []
@@ -369,8 +371,8 @@ Item {
                         id: chip
                         required property var modelData
                         width: chipT.implicitWidth + 22; height: 30; radius: 15
-                        color: chipMa.containsMouse ? root.pal.fillHover : Qt.alpha(root.pal.text, 0.07)
-                        Text { id: chipT; anchors.centerIn: parent; text: "+ " + chip.modelData.name; color: root.pal.text; font.family: root.pal.uiFont; font.pixelSize: 11 }
+                        color: chipMa.containsMouse ? root.pal.fillHover : root.pal.wash2
+                        Text { id: chipT; anchors.centerIn: parent; text: "+ " + chip.modelData.name; color: root.pal.text; font.family: root.pal.uiFont; font.pixelSize: 12 }
                         MouseArea {
                             id: chipMa
                             anchors.fill: parent; hoverEnabled: true; preventStealing: true
@@ -430,10 +432,10 @@ Item {
         ColumnLayout {
             visible: root.sec === "wall"
             Layout.fillWidth: true
-            spacing: 10
+            spacing: 8
             RowLayout {
                 Layout.fillWidth: true
-                spacing: 10
+                spacing: 8
                 Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; Layout.fillWidth: true; text: "Show the wallpaper"; color: root.pal.text; font.family: root.pal.uiFont; font.pixelSize: root.pal.tBody }
                 Toggle { pal: root.pal; on: root.wallOn; onToggled: root.put("deskWall", !root.wallOn) }
             }
@@ -450,6 +452,20 @@ Item {
                 pal: root.pal; label: "Breathing"; from: 0; to: 100; unit: " %"; zeroText: "Off"
                 value: root.num("deskBreathe", 40)
                 onPicked: v => root.putLive("deskBreathe", v)
+            }
+            NbSlider {
+                Layout.fillWidth: true
+                visible: root.wallOn
+                pal: root.pal; label: "3D depth"; from: 0; to: 100; unit: " %"; zeroText: "Off"
+                value: root.num("deskDepth", 0)
+                onPicked: v => root.putLive("deskDepth", v)
+            }
+            AliveCard {
+                Layout.fillWidth: true
+                visible: root.wallOn && !!root.env
+                pal: root.pal; opt: root.opt; alive: root.env ? root.env.alive : null
+                onPut: (k, v) => root.put(k, v)
+                onPutLive: (k, v) => root.putLive(k, v)
             }
             ChipRow {
                 drop: true
@@ -482,17 +498,17 @@ Item {
         ColumnLayout {
             visible: root.sec === "stars"
             Layout.fillWidth: true
-            spacing: 10
+            spacing: 8
             RowLayout {
                 Layout.fillWidth: true
-                spacing: 10
+                spacing: 8
                 Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; Layout.fillWidth: true; text: "Moving stars on the desktop"; color: root.pal.text; font.family: root.pal.uiFont; font.pixelSize: root.pal.tBody }
                 Toggle { pal: root.pal; on: root.starsOn; onToggled: root.put("deskStars", !root.starsOn) }
             }
             ColumnLayout {
                 Layout.fillWidth: true
                 visible: root.starsOn
-                spacing: 10
+                spacing: 8
                 NbSlider { Layout.fillWidth: true; pal: root.pal; label: "Amount"; from: 10; to: 250; unit: ""; value: root.num("deskStarCount", 70); onPicked: v => root.putLive("deskStarCount", v) }
                 NbSlider { Layout.fillWidth: true; pal: root.pal; label: "Speed"; from: 10; to: 400; unit: " %"; value: root.num("deskStarSpeed", 1) * 100; onPicked: v => root.putLive("deskStarSpeed", v / 100) }
                 NbSlider { Layout.fillWidth: true; pal: root.pal; label: "Size"; from: 50; to: 300; unit: " %"; value: root.num("deskStarSize", 1) * 100; onPicked: v => root.putLive("deskStarSize", v / 100) }
@@ -514,13 +530,13 @@ Item {
                 }
                 RowLayout {
                     Layout.fillWidth: true
-                    spacing: 10
+                    spacing: 8
                     Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; Layout.fillWidth: true; text: "Twinkle"; color: root.pal.text; font.family: root.pal.uiFont; font.pixelSize: root.pal.tBody }
                     Toggle { pal: root.pal; on: !(root.opt && root.opt.deskStarTwinkle === false); onToggled: root.put("deskStarTwinkle", (root.opt && root.opt.deskStarTwinkle === false)) }
                 }
                 RowLayout {
                     Layout.fillWidth: true
-                    spacing: 10
+                    spacing: 8
                     Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; Layout.fillWidth: true; text: "Now and then a shooting star"; color: root.pal.text; font.family: root.pal.uiFont; font.pixelSize: root.pal.tBody }
                     Toggle { pal: root.pal; on: !!root.opt && root.opt.deskStarShoot === true; onToggled: root.put("deskStarShoot", !(root.opt && root.opt.deskStarShoot === true)) }
                 }
@@ -531,7 +547,7 @@ Item {
         ColumnLayout {
             visible: root.sec === "bar"
             Layout.fillWidth: true
-            spacing: 10
+            spacing: 8
             ChipRow {
                 drop: true
                 Layout.fillWidth: true
@@ -546,16 +562,16 @@ Item {
         ColumnLayout {
             visible: root.sec === "widgets"
             Layout.fillWidth: true
-            spacing: 10
+            spacing: 8
             RowLayout {
                 Layout.fillWidth: true
-                spacing: 10
+                spacing: 8
                 Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; Layout.fillWidth: true; text: "Widgets on the desktop"; color: root.pal.text; font.family: root.pal.uiFont; font.pixelSize: root.pal.tBody }
                 Toggle { pal: root.pal; on: root.flag("deskWidgetsOn", true); onToggled: root.put("deskWidgetsOn", !root.flag("deskWidgetsOn", true)) }
             }
             RowLayout {
                 Layout.fillWidth: true
-                spacing: 10
+                spacing: 8
                 Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; Layout.fillWidth: true; text: "Pause them under windows"; color: root.pal.text; font.family: root.pal.uiFont; font.pixelSize: root.pal.tBody }
                 Toggle { pal: root.pal; on: root.flag("deskCoverPause", false); onToggled: root.put("deskCoverPause", !root.flag("deskCoverPause", false)) }
             }
@@ -571,7 +587,7 @@ Item {
         ColumnLayout {
             visible: root.sec === "boxes"
             Layout.fillWidth: true
-            spacing: 10
+            spacing: 8
             ChipRow {
                 drop: true
                 Layout.fillWidth: true
@@ -621,7 +637,7 @@ Item {
         ColumnLayout {
             visible: root.sec === "lbg"
             Layout.fillWidth: true
-            spacing: 10
+            spacing: 8
             ChipRow {
                 drop: true
                 Layout.fillWidth: true
@@ -638,22 +654,22 @@ Item {
         ColumnLayout {
             visible: root.sec === "lstars"
             Layout.fillWidth: true
-            spacing: 10
+            spacing: 8
             RowLayout {
                 Layout.fillWidth: true
-                spacing: 10
+                spacing: 8
                 Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; Layout.fillWidth: true; text: "Constellations"; color: root.pal.text; font.family: root.pal.uiFont; font.pixelSize: root.pal.tBody }
                 Toggle { pal: root.pal; on: root.flag("starsLock", true); onToggled: root.put("starsLock", !root.flag("starsLock", true)) }
             }
             RowLayout {
                 Layout.fillWidth: true
-                spacing: 10
+                spacing: 8
                 Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; Layout.fillWidth: true; text: "Login splash"; color: root.pal.text; font.family: root.pal.uiFont; font.pixelSize: root.pal.tBody }
                 Toggle { pal: root.pal; on: root.flag("splashLock", true); onToggled: root.put("splashLock", !root.flag("splashLock", true)) }
             }
             RowLayout {
                 Layout.fillWidth: true
-                spacing: 10
+                spacing: 8
                 Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; Layout.fillWidth: true; text: "Splash when you unlock"; color: root.pal.text; font.family: root.pal.uiFont; font.pixelSize: root.pal.tBody }
                 Toggle { pal: root.pal; on: root.flag("splashUnlock", true); onToggled: root.put("splashUnlock", !root.flag("splashUnlock", true)) }
             }
@@ -662,7 +678,7 @@ Item {
                 visible: !root.starsMaster || !root.splashMaster
                 text: (!root.starsMaster ? "The constellations need their master switch (Settings > Appearance > Constellations). " : "")
                       + (!root.splashMaster ? "The splash needs the Splash animation switch (Settings > Lock screen)." : "")
-                color: root.pal.warn; font.family: root.pal.uiFont; font.pixelSize: 10; lineHeight: 1.25; wrapMode: Text.WordWrap
+                color: root.pal.warn; font.family: root.pal.uiFont; font.pixelSize: 12; lineHeight: 1.25; wrapMode: Text.WordWrap
             }
         }
 
@@ -670,16 +686,16 @@ Item {
         ColumnLayout {
             visible: root.sec === "lwid"
             Layout.fillWidth: true
-            spacing: 10
+            spacing: 8
             RowLayout {
                 Layout.fillWidth: true
-                spacing: 10
+                spacing: 8
                 Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; Layout.fillWidth: true; text: "Lock screen widgets"; color: root.pal.text; font.family: root.pal.uiFont; font.pixelSize: root.pal.tBody }
                 Toggle { pal: root.pal; on: root.lockOwnOn; onToggled: root.put("lockDeskWidgetsOn", !root.lockOwnOn) }
             }
             RowLayout {
                 Layout.fillWidth: true
-                spacing: 10
+                spacing: 8
                 Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; Layout.fillWidth: true; text: "Built-in row (battery, Wi-Fi, media)"; color: root.pal.text; font.family: root.pal.uiFont; font.pixelSize: root.pal.tBody; elide: Text.ElideRight }
                 Toggle { pal: root.pal; on: root.flag("lockWidgets", false); onToggled: root.put("lockWidgets", !root.flag("lockWidgets", false)) }
             }
@@ -695,10 +711,10 @@ Item {
         ColumnLayout {
             visible: root.sec === "lusers"
             Layout.fillWidth: true
-            spacing: 10
+            spacing: 8
             RowLayout {
                 Layout.fillWidth: true
-                spacing: 10
+                spacing: 8
                 Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; Layout.fillWidth: true; text: "Switch user button"; color: root.pal.text; font.family: root.pal.uiFont; font.pixelSize: root.pal.tBody }
                 Toggle { pal: root.pal; on: root.flag("lockSwitch", false); onToggled: root.put("lockSwitch", !root.flag("lockSwitch", false)) }
             }

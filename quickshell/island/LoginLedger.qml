@@ -21,7 +21,7 @@ Item {
         return out
     }
 
-    component Sep: Text { renderType: Text.QtRendering; font.hintingPreference: Font.PreferNoHinting;  width: lay.formW; height: 22; text: lay.dashes; color: Qt.alpha(lay.pal.muted, 0.45); font.family: lay.pal.mono; font.pixelSize: lay.fs; elide: Text.ElideRight; verticalAlignment: Text.AlignVCenter }
+    component Sep: Text { renderType: Text.QtRendering; font.hintingPreference: Font.PreferNoHinting;  width: lay.formW; height: 22; text: lay.dashes; color: lay.pal.mutedFaint; font.family: lay.pal.mono; font.pixelSize: lay.fs; elide: Text.ElideRight; verticalAlignment: Text.AlignVCenter }
     component Lab: Text { renderType: Text.QtRendering; font.hintingPreference: Font.PreferNoHinting;  width: lay.labW; color: lay.pal.muted; font.family: lay.pal.mono; font.pixelSize: lay.fs }
 
     // the form
@@ -57,7 +57,7 @@ Item {
                         required property var modelData
                         readonly property bool sel: modelData.i === host.userIdx
                         width: Math.max(lay.cw * 18, nm.width + lay.cw * 4); height: lay.fs * 1.7
-                        color: sel ? Qt.alpha(lay.pal.accent, 0.2) : (uma.containsMouse ? Qt.alpha(lay.pal.text, 0.06) : "transparent")
+                        color: sel ? Qt.alpha(lay.pal.accent, 0.2) : (uma.containsMouse ? lay.pal.wash1 : "transparent")
                         Text { renderType: Text.QtRendering; font.hintingPreference: Font.PreferNoHinting; 
                             id: nm
                             x: lay.cw; anchors.verticalCenter: parent.verticalCenter
@@ -128,7 +128,7 @@ Item {
                 text: host.powerAsk === modelData.t ? (modelData.k + " " + modelData.w + "? again") : (modelData.k + " " + modelData.w)
                 color: host.powerAsk === modelData.t ? lay.pal.bad : (hma.containsMouse ? lay.pal.text : lay.pal.muted)
                 font.family: lay.pal.mono; font.pixelSize: lay.fs - 2
-                MouseArea { id: hma; anchors.fill: parent; anchors.margins: -6; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; enabled: host.interactive; onClicked: host.powerPress(modelData.t) }
+                HoldArea { id: hma; anchors.fill: parent; anchors.margins: -6; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; enabled: host.interactive; hold: modelData.t !== "Sleep"; barColor: host.pal.bad; onTapped: host.powerPress(modelData.t); onConfirmed: host.powerHeld(modelData.t) }
             }
         }
     }
@@ -145,7 +145,7 @@ Item {
         anchors.bottom: parent.bottom; anchors.bottomMargin: lay.m * 0.5
         width: Math.ceil(tmr.advanceWidth) + 16; height: Math.ceil(fmr.height) + 8
         property string t: host.timeText
-        property color sc: Qt.alpha(lay.pal.text, 0.5)
+        property color sc: lay.pal.textDim
         property int px: lay.bigPx
         onTChanged: requestPaint()
         onScChanged: requestPaint()

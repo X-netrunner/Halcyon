@@ -9,6 +9,8 @@ import QtQuick
 Item {
     id: root
     property real radius: 20
+    property color tint: "transparent"   // accent or cover colour; transparent = a plain black shadow
+    readonly property color ink: Qt.tint("black", Qt.alpha(tint, tint.a * 0.4))
     property real spread: 22        // how far the shadow reaches
     property real drop: 6           // how far it sits below the surface
     property real strength: 0.026   // alpha of each layer (x10 layers at the edge)
@@ -34,7 +36,7 @@ Item {
             anchors.topMargin: -grow + root.drop
             anchors.bottomMargin: -grow - root.drop
             radius: root.radius + grow
-            color: Qt.alpha("black", root.peak * (root.cum(index) - root.cum(index - 1)))
+            color: Qt.alpha(root.ink, root.peak * (root.cum(index) - root.cum(index - 1)))
         }
     }
 }

@@ -177,7 +177,7 @@ Item {
             contentWidth: width
             contentHeight: v.contentH
             clip: true
-            boundsBehavior: Flickable.StopAtBounds
+            RubberBand { pal: v.pal }
             flickableDirection: Flickable.VerticalFlick
             interactive: v.dragFrom < 0
             // the rows that touch the screen (plus a little more): a row that scrolls away is destroyed
@@ -197,7 +197,7 @@ Item {
                 z: -1
                 visible: v.currentEntry !== null
                 radius: Math.min(v.pal.rMd, Math.round(height / 2))
-                color: v.neutral ? Qt.alpha(v.pal.text, v.pal.light ? 0.08 : 0.10) : Qt.alpha(v.pal.accent, 0.14)
+                color: v.neutral ? (v.pal.light ? v.pal.wash2 : v.pal.wash2) : Qt.alpha(v.pal.accent, 0.14)
             }
             // where a dragged pin will land
             Rectangle {

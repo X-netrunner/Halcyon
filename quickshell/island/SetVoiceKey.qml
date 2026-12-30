@@ -25,6 +25,12 @@ ColumnLayout {
     property bool capturing: false
     property string error: ""
 
+    Pending { id: pend }
+    function reset() {
+        var old = vk.current
+        apply(defKeys)
+        pend.ask("key", "Voice key reset", function () {}, function () { vk.apply(old) })
+    }
     function apply(keys) {
         if (!shell || !shell.setBind) { error = "The shell is not ready yet, try again in a moment."; return }
         var other = keys === "none" || keys === "" ? "" : Binds.conflict(keys, bindId, shell.keyMap, shell.customBinds)
@@ -36,7 +42,7 @@ ColumnLayout {
 
     Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
         text: "Voice note hotkey"
-        color: root && root.pal ? root.pal.text : "#ffffff"
+        color: root && root.pal ? root.pal.text : "transparent"
         font.family: root && root.pal ? root.pal.uiFont : "sans-serif"
         font.pixelSize: root && root.pal ? root.pal.tBody : 13
     }
@@ -44,7 +50,7 @@ ColumnLayout {
         Layout.fillWidth: true
         wrapMode: Text.WordWrap
         text: "Press it once to start recording, again to save the voice note (and write it down when speech-to-text is installed). It also works without the Notes panel open. Click the box, then press the keys you want, for example Super + Alt + V."
-        color: root && root.pal ? root.pal.muted : "#aaaaaa"
+        color: root && root.pal ? root.pal.muted : "transparent"
         font.family: root && root.pal ? root.pal.uiFont : "sans-serif"
         font.pixelSize: 12
     }
@@ -106,7 +112,7 @@ ColumnLayout {
                 text: "Reset to " + Binds.parts(vk.defKeys).join(" + ")
                 color: root.pal.text; font.family: root.pal.uiFont; font.pixelSize: 12
             }
-            MouseArea { id: resetMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: { vk.capturing = false; vk.apply(vk.defKeys) } }
+            MouseArea { id: resetMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: { vk.capturing = false; vk.reset() } }
         }
         Rectangle {
             visible: !vk.isOff
@@ -125,7 +131,6 @@ ColumnLayout {
     }
 
     Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
-        visible: vk.error !== ""
         Layout.fillWidth: true
         wrapMode: Text.WordWrap
         text: vk.error

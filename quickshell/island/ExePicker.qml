@@ -40,6 +40,7 @@ Item {
     readonly property string user: Quickshell.env("USER")
 
     opacity: open ? 1 : 0
+    layer.enabled: opacity > 0.01 && opacity < 0.99      // fades as one, not piece by piece
     visible: opacity > 0.01
     Behavior on opacity { NumberAnimation { duration: root.pal.dFast; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
 
@@ -231,7 +232,7 @@ Item {
                         Layout.topMargin: index === root.places.length ? 10 : 0
                         implicitHeight: 34
                         radius: root.pal.rSm
-                        color: here ? Qt.alpha(root.pal.accent, 0.18) : (plMa.containsMouse ? Qt.alpha(root.pal.text, 0.06) : "transparent")
+                        color: here ? Qt.alpha(root.pal.accent, 0.18) : (plMa.containsMouse ? root.pal.wash1 : "transparent")
                         Behavior on color { ColorAnimation { duration: root.pal.dFast; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
                         Row {
                             anchors { left: parent.left; leftMargin: 10; verticalCenter: parent.verticalCenter }
@@ -247,7 +248,7 @@ Item {
                     pal: root.pal
                     Layout.fillWidth: true
                     text: root.multi ? "Click to tick  ·  Ctrl+Enter adds  ·  Esc cancels" : "Enter opens  ·  Backspace goes up  ·  Esc cancels"
-                    color: Qt.alpha(root.pal.muted, 0.8)
+                    color: root.pal.mutedHi
                     fontFamily: root.pal.uiFont
                     pixelSize: root.pal.tCap
                 }
@@ -345,7 +346,7 @@ Item {
                     Layout.fillHeight: true
                     clip: true
                     spacing: 2
-                    boundsBehavior: Flickable.StopAtBounds
+                    RubberBand { pal: root.pal }
                     model: root.rows
                     currentIndex: root.cur
                     onCurrentIndexChanged: positionViewAtIndex(currentIndex, ListView.Contain)
@@ -358,7 +359,7 @@ Item {
                         height: modelData.sub !== "" ? 48 : 40
                         radius: root.pal.rSm
                         readonly property bool ticked: root.multi && !modelData.dir && root.picks.indexOf(modelData.path) >= 0
-                        color: ticked ? Qt.alpha(root.pal.accent, 0.2) : (sel ? Qt.alpha(root.pal.accent, 0.16) : (rowMa.containsMouse ? Qt.alpha(root.pal.text, 0.05) : "transparent"))
+                        color: ticked ? Qt.alpha(root.pal.accent, 0.2) : (sel ? Qt.alpha(root.pal.accent, 0.16) : (rowMa.containsMouse ? root.pal.wash1 : "transparent"))
                         opacity: modelData.helper ? 0.55 : 1
                         Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                             id: rg

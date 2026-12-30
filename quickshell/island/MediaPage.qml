@@ -52,11 +52,10 @@ Item {
             Layout.alignment: Qt.AlignVCenter
             radius: 20
             color: root.pal.surface
-            Image {
+            RevealImage {
+                pal: root.pal
                 anchors.fill: parent
                 source: root.has ? root.player.trackArtUrl : ""
-                fillMode: Image.PreserveAspectCrop
-                asynchronous: true
                 sourceSize: Qt.size(208, 208)      // shown at 104 px: decode at 2x, not at the cover's own size
             }
         }
@@ -130,7 +129,7 @@ Item {
             RowLayout {
                 Layout.fillWidth: true
                 spacing: 4
-                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
+                Text { font.features: ({ "zero": 1 }); font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                     text: root.has ? root.fmt(root.player.position) : ""
                     color: root.pal.muted
                     font.family: root.pal.uiFont
@@ -154,7 +153,7 @@ Item {
                     onClicked: root.player.next()
                 }
                 Item { Layout.fillWidth: true }
-                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
+                Text { font.features: ({ "zero": 1 }); font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                     text: root.has ? root.fmt(root.player.length) : ""
                     color: root.pal.muted
                     font.family: root.pal.uiFont

@@ -15,7 +15,7 @@ ColumnLayout {
             delegate: Rectangle { required property var modelData; width: 34; height: 18; radius: 9; color: modelData; border.width: root.pal.bw; border.color: root.pal.line }
         }
     }
-    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; text: "Now in use: accent, second accent, surfaces"; color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: 10 }
+    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; text: "Now in use: accent, second accent, surfaces"; color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: 12 }
     Row {
         spacing: 10
         Repeater {
@@ -30,6 +30,6 @@ ColumnLayout {
     }
     Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
         text: root.pal.ring.length > 0 ? "The wallpaper's colours" + (root.pal.cycling ? " (the accent is moving through them)" : "") : "Colours of the wallpaper show up here"
-        color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: 10
+        color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: 12
     }
 }

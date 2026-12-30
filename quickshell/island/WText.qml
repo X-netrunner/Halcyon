@@ -20,6 +20,9 @@ WBase {
 
     TextMetrics { id: tm; font.family: root.face; font.pixelSize: root.fz(root.style === "quote" ? 20 : 18); text: root.words }
     readonly property real maxW: sz(360)
+    // an opening quote mark hangs outside the left edge, so the first letter lines up with what is above and below
+    TextMetrics { id: qm; font.family: root.face; font.pixelSize: root.fz(root.style === "quote" ? 20 : 18); font.italic: root.style === "quote"; text: /^["\u201c\u2018\u00ab]/.test(root.words) ? root.words.charAt(0) : "" }
+    readonly property real hang: qm.text === "" ? 0 : qm.advanceWidth
 
     implicitWidth: body.item ? body.item.implicitWidth : 100
     implicitHeight: body.item ? body.item.implicitHeight : 30
@@ -33,7 +36,7 @@ WBase {
             width: Math.min(tm.width, root.maxW)
             Rectangle { anchors.horizontalCenter: parent.horizontalCenter; width: root.sz(30); height: 1; color: Qt.alpha(root.accent, 0.75) }
             WLbl { b: root; width: parent.width; horizontalAlignment: Text.AlignHCenter; text: root.words; font.pixelSize: root.fz(20); font.italic: true; font.weight: Font.Light; font.letterSpacing: 0.5; lineHeight: 1.2; wrapMode: Text.WordWrap }
-            WLbl { b: root; visible: root.by !== ""; width: parent.width; horizontalAlignment: Text.AlignHCenter; text: root.by; color: root.dim; font.pixelSize: root.fz(10); font.letterSpacing: 0 }
+            WLbl { b: root; visible: root.by !== ""; width: parent.width; horizontalAlignment: Text.AlignHCenter; text: root.by; color: root.dim; font.pixelSize: root.fz(12); font.letterSpacing: 0 }
             Rectangle { anchors.horizontalCenter: parent.horizontalCenter; width: root.sz(30); height: 1; color: Qt.alpha(root.accent, 0.75) }
         }
     }
@@ -58,14 +61,14 @@ WBase {
     }
     Component {
         id: plainC
-        WLbl { b: root; width: Math.min(tm.width, root.maxW); text: root.words; font.pixelSize: root.fz(18); wrapMode: Text.WordWrap }
+        WLbl { b: root; transform: Translate { x: -root.hang } width: Math.min(tm.width, root.maxW); text: root.words; font.pixelSize: root.fz(18); wrapMode: Text.WordWrap }
     }
     Component {
         id: quoteC
         Row {
             spacing: root.sz(12)
             Rectangle { width: 3; height: q.height; radius: 1.5; color: root.accent }
-            WLbl { id: q; b: root; width: Math.min(tm.width, root.maxW); text: root.words; font.pixelSize: root.fz(20); font.italic: true; wrapMode: Text.WordWrap }
+            WLbl { id: q; b: root; transform: Translate { x: -root.hang } width: Math.min(tm.width, root.maxW); text: root.words; font.pixelSize: root.fz(20); font.italic: true; wrapMode: Text.WordWrap }
         }
     }
 }

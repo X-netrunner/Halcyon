@@ -17,6 +17,14 @@ Rectangle {
     border.width: 1
     border.color: pal.lineSoft
 
+    GlidePill {
+        id: glide
+        pal: r.pal
+        radius: 17
+        color: Qt.alpha(r.pal.accent, 0.2)
+        visible: !!target && r.current !== ""
+    }
+
     Grid {
         id: row
         anchors.centerIn: parent
@@ -28,10 +36,13 @@ Rectangle {
                 id: b
                 required property var modelData
                 readonly property bool on: r.current === modelData.k
+                function claim() { if (on) glide.target = b }
+                onOnChanged: claim()
+                Component.onCompleted: claim()
                 width: r.vertical ? r.width - 12 : lab.implicitWidth + (modelData.g ? 44 : 28)
                 height: 34
                 radius: 17
-                color: on ? Qt.alpha(r.pal.accent, 0.2) : (ma.containsMouse ? r.pal.fillHover : "transparent")
+                color: !on && ma.containsMouse ? r.pal.fillHover : "transparent"
                 Behavior on color { ColorAnimation { duration: r.pal.dFast } }
                 Row {
                     anchors.verticalCenter: parent.verticalCenter

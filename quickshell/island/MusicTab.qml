@@ -129,13 +129,13 @@ Item {
                 visible: root.has
                 Layout.fillWidth: true
                 spacing: 4
-                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; text: root.has ? root.fmt(root.cur.position) : ""; color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: root.pal.tCap }
+                Text { font.features: ({ "zero": 1 }); font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; text: root.has ? root.fmt(root.cur.position) : ""; color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: root.pal.tCap }
                 Item { Layout.fillWidth: true }
                 RoundBtn { pal: root.pal; size: 34; glyph: root.icoPrev; enabledBtn: root.has && root.cur.canGoPrevious; onClicked: root.cur.previous() }
                 RoundBtn { pal: root.pal; size: 44; primary: true; glyph: root.has && root.cur.isPlaying ? root.icoPause : root.icoPlay; enabledBtn: root.has && root.cur.canTogglePlaying; onClicked: root.cur.togglePlaying() }
                 RoundBtn { pal: root.pal; size: 34; glyph: root.icoNext; enabledBtn: root.has && root.cur.canGoNext; onClicked: root.cur.next() }
                 Item { Layout.fillWidth: true }
-                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; text: root.has ? root.fmt(root.cur.length) : ""; color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: root.pal.tCap }
+                Text { font.features: ({ "zero": 1 }); font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; text: root.has ? root.fmt(root.cur.length) : ""; color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: root.pal.tCap }
             }
 
             // the lyrics (synced when halcyon-music.py finds time stamps)

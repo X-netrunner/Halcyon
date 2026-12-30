@@ -10,5 +10,5 @@ NotifPillButton {
     container: chip.tones ? chip.tones.fill : Theme.bgActive
     ink: chip.tones ? chip.tones.fillInk : Theme.accent
     pillHeight: Theme.dp(30)
-    fontSize: Theme.fs(11)
+    fontSize: Theme.fs(12)
 }

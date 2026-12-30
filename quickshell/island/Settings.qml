@@ -7,6 +7,7 @@ import Quickshell.Io
 import "DeskSpots.js" as DS
 import "BarLayout.js" as BL
 import "SettingsRows.js" as SR
+import "Greys.js" as Greys
 
 // Rice settings: one centred window, blurred backdrop, "node" cards in the same look as the SUPER+TAB tree.
 // Everything here is applied live and remembered (settings.json); Hyprland values are re-applied when the island starts.
@@ -140,6 +141,7 @@ Scope {
         for (var j = 0; j < all.length && j < oftenMax; j++) out.push(all[j].it)
         return out
     }
+    property var wiper: null                 // the window's ThemeWipe, while the window exists
     function change(key, v) {
         noteUse(key)
         if (key === "opt:barStyle" && v === "off" && root.opt && root.opt.frame === true) {      // the border is part of the bar's look: ask, do not decide
@@ -281,6 +283,8 @@ Scope {
             startupAgain.restart()
             return
         }
+        // light / dark opens in a circle from where you clicked
+        if (key === "theme" && wiper) { wiper.run(function () { root.setting(key, v) }); return }
         setting(key, v)
     }
     Timer { id: startupAgain; interval: 900; onTriggered: if (!startupProc.running) startupProc.running = true }
@@ -620,17 +624,30 @@ Scope {
     signal wallpaperSet(string path)  // a thumbnail was clicked
     signal action(string id)          // wallpaper | config | cheatsheet | reload
 
-    // show("focus") opens Settings with only that group unfolded (the utilities box's "Blocked apps" button uses it)
+    // show("focus") opens Settings at that group: its page, its side card, the list behind dimmed (>ask's guide and the utilities
+    // box's "Blocked apps" button use it)
     property string pendingGroup: ""
+    property string stagedId: ""          // the group that was jumped to, while its card is still the focus
+    readonly property bool staged: stagedId !== "" && flyId === stagedId
+    signal jumped()                       // the search field empties itself
+    Connections { target: root; function onFlyIdChanged() { if (root.flyId !== root.stagedId) root.stagedId = "" } }
+    function openCard(id) {
+        if (id === "often" || id === "disabledbar") return          // shown in full on their page, not as a card
+        for (var i = 0; i < pageGroupsNow.length; i++) if (pageGroupsNow[i].id === id) { flyGrow.take(null); flyId = id; stagedId = id; return }
+    }
     function unfoldOnly(id) {
-        page = pageOf(id)
+        jumped()
+        query = ""
+        page = pageOf(id)               // a new page closes any open card, so the card opens after this
         setAll(true)
         var c = {}
         for (var k in collapsed) if (k !== id) c[k] = collapsed[k]
         collapsed = c
         section = ""
+        openCard(id)
     }
     function show(group) {
+        stagedId = ""
         if (group) { if (open) unfoldOnly(group); else pendingGroup = group }
         open = true
     }
@@ -1279,6 +1296,18 @@ Scope {
             anchors.fill: parent
             opacity: root.open ? 1 : 0
             Behavior on opacity { NumberAnimation { duration: root.pal.dMed; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
+            // where the pointer last was: the theme circle starts there
+            HoverHandler { id: at }
+            ThemeWipe {
+                id: wipe
+                z: 200
+                pal: root.pal
+                source: fade
+                ox: at.hovered ? at.point.position.x : width / 2
+                oy: at.hovered ? at.point.position.y : height / 2
+                Component.onCompleted: root.wiper = wipe
+                Component.onDestruction: if (root.wiper === wipe) root.wiper = null
+            }
             // the picture picker of Settings > Profile, over everything in this window
             Loader {
                 z: 100
@@ -1296,7 +1325,7 @@ Scope {
                 z: 110
                 anchors.fill: parent
                 visible: root.borderAsk
-                color: Qt.alpha("#000000", 0.5)
+                color: Qt.alpha(Greys.black, 0.5)
                 MouseArea { anchors.fill: parent; hoverEnabled: true; onClicked: root.borderAsk = false }
                 Rectangle {
                     anchors.centerIn: parent
@@ -1308,7 +1337,7 @@ Scope {
                     Column {
                         id: askCol
                         anchors.fill: parent; anchors.margins: 20
-                        spacing: 14
+                        spacing: 12
                         Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                             width: parent.width
                             text: "Turn the screen border off too?"
@@ -1322,7 +1351,7 @@ Scope {
                             font.family: root.pal.uiFont; font.pixelSize: 12
                         }
                         Row {
-                            spacing: 10
+                            spacing: 8
                             Rectangle {
                                 width: 170; height: 34; radius: 10
                                 color: Qt.alpha(root.pal.accent, 0.22); border.width: 1; border.color: Qt.alpha(root.pal.accent, 0.7)
@@ -1346,7 +1375,7 @@ Scope {
                 anchors.fill: parent
                 visible: opacity > 0.01
                 opacity: root.okOpen ? 1 : 0
-                color: Qt.alpha("#000000", 0.7)
+                color: Qt.alpha(Greys.black, 0.7)
                 Behavior on opacity { NumberAnimation { duration: root.pal.dMed; easing.type: Easing.OutCubic } }
                 MouseArea { anchors.fill: parent; onClicked: root.okOpen = false }
                 Rectangle {
@@ -1396,7 +1425,7 @@ Scope {
                             MouseArea { id: okTickMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.okApply(!root.okOn) }
                         }
                         Row {
-                            spacing: 10
+                            spacing: 8
                             layoutDirection: Qt.RightToLeft
                             width: parent.width
                             Chip { pal: root.pal; label: "Done"; primary: true; onClicked: root.okOpen = false }
@@ -1467,13 +1496,20 @@ Scope {
                         Layout.minimumWidth: 220
                         implicitHeight: 44
                         radius: 14
-                        color: root.pal.field
-                        border.width: search.activeFocus ? 1 : 0
-                        border.color: search.activeFocus ? root.pal.lineFocus : root.pal.line
+                        color: "transparent"
+                        SearchExpand {
+                            id: searchFx
+                            pal: root.pal
+                            input: search
+                            color: root.pal.field
+                            border.width: search.activeFocus ? 1 : 0
+                            border.color: search.activeFocus ? root.pal.lineFocus : root.pal.line
+                        }
                         ShotIcon { x: 13; anchors.verticalCenter: parent.verticalCenter; name: "search"; size: 18; color: search.activeFocus ? root.pal.accent : root.pal.muted }   // no hint text: just the magnifier
                         Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; visible: root.query !== ""; anchors { right: parent.right; rightMargin: 16; verticalCenter: parent.verticalCenter } text: root.shownCount + " settings"; color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: root.pal.tCap }
                         TextInput { font.hintingPreference: Font.PreferNoHinting;
                             id: search
+                            opacity: searchFx.t
                             anchors.fill: parent; anchors.leftMargin: 42; anchors.rightMargin: root.query !== "" ? 110 : 14
                             verticalAlignment: TextInput.AlignVCenter
                             color: root.pal.text
@@ -1483,6 +1519,7 @@ Scope {
                             Component.onCompleted: forceActiveFocus()
                             onTextChanged: { root.scrolling = true; settleT.restart(); qDebounce.restart() }
                             Timer { id: qDebounce; interval: 130; onTriggered: root.query = search.text }
+                            Connections { target: root; function onJumped() { qDebounce.stop(); search.text = "" } }
                             Keys.onEscapePressed: { if (root.okOpen) root.okOpen = false; else if (text !== "") text = ""; else if (root.flyId !== "") root.flyId = ""; else root.hide() }
                         }
                     }
@@ -1495,7 +1532,7 @@ Scope {
                     id: sectionRow
                     visible: !root.pagesMode
                     anchors { left: parent.left; right: parent.right; top: head.bottom; leftMargin: 36; rightMargin: 36; topMargin: 14 }
-                    spacing: 10
+                    spacing: 8
                     opacity: root.query === "" ? 1 : 0.45
                     SChip { pal: root.pal; label: "All"; on: root.query === "" && root.section === ""; onClicked: { root.section = ""; scroll.contentY = 0 } }
                     Repeater {
@@ -1519,12 +1556,12 @@ Scope {
                                     required property var modelData
                                     width: parent ? parent.width : 0
                                     bottomPadding: pg.inFly ? 8 : 24
-                                    spacing: 10
+                                    spacing: 8
                                     Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                         leftPadding: 4
                                         visible: !pg.inFly
                                         text: (root.pal.calm ? pg.modelData.title : pg.modelData.title.toUpperCase()) + (root.query !== "" ? "   \u00b7   " + root.pageOf(pg.modelData.id) : "")
-                                        color: root.pal.zen ? root.pal.muted : root.pal.calm ? Qt.alpha(root.pal.text, 0.72) : root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: root.pal.zen ? 12 : root.pal.calm ? 13 : 11; font.weight: root.pal.calm ? Font.Medium : Font.Medium; font.letterSpacing: root.pal.calm ? 0.2 : (1.6)
+                                        color: root.pal.zen ? root.pal.muted : root.pal.calm ? root.pal.textSoft : root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: root.pal.zen ? 12 : root.pal.calm ? 13 : 11; font.weight: root.pal.calm ? Font.Medium : Font.Medium; font.letterSpacing: root.pal.calm ? 0.2 : (1.6)
                                     }
                                     Rectangle {
                                         width: pg.width
@@ -1556,7 +1593,7 @@ Scope {
                                                     Rectangle {      // the hover: a soft rounded wash that fades in and out (it was a square box that snapped on and off, and light on the light theme)
                                                         anchors { fill: parent; leftMargin: 8; rightMargin: 8; topMargin: 2; bottomMargin: 2 }
                                                         radius: 14
-                                                        color: Qt.alpha(root.pal.text, 0.045)
+                                                        color: root.pal.fill
                                                         opacity: prMa.containsMouse ? 1 : 0
                                                         Behavior on opacity { NumberAnimation { duration: 160; easing.type: Easing.OutCubic } }
                                                     }
@@ -1634,7 +1671,7 @@ Scope {
                             contentWidth: navRow.width
                             clip: true
                             interactive: contentWidth > width
-                            boundsBehavior: Flickable.StopAtBounds
+                            RubberBand { pal: root.pal }
                             Rectangle {
                                 id: navPill
                                 y: 3; height: 34; radius: 17
@@ -1667,12 +1704,12 @@ Scope {
                                             id: navLbl
                                             anchors.centerIn: parent
                                             text: navItem.modelData.id
-                                            color: navItem.cur ? root.pal.accent : (navMa.containsMouse ? root.pal.text : Qt.alpha(root.pal.text, 0.6))
+                                            color: navItem.cur ? root.pal.accent : (navMa.containsMouse ? root.pal.text : root.pal.textDim)
                                             font.family: root.pal.uiFont; font.pixelSize: root.pal.tBody + 1
                                             font.weight: navItem.cur ? Font.Medium : Font.Normal
                                             Behavior on color { ColorAnimation { duration: root.pal.dFast } }
                                         }
-                                        MouseArea { id: navMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: { if (search.text !== "") search.text = ""; root.query = ""; root.page = navItem.modelData.id; pscroll.contentY = 0 } }
+                                        MouseArea { id: navMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: { pageReveal.ox = navMa.mapToItem(pageReveal, navMa.width / 2, 0).x; if (search.text !== "") search.text = ""; root.query = ""; root.page = navItem.modelData.id; pscroll.contentY = 0 } }
                                     }
                                 }
                             }
@@ -1687,7 +1724,7 @@ Scope {
                         width: Math.min(300, pagesView.leftRoom)
                         height: tipCol.implicitHeight + 32
                         x: pagesView.mx - width - 14 + (shown ? 0 : 10)
-                        y: Math.max(pscroll.y, Math.min(pagesView.height - height, pagesView.hovY - height / 2))
+                        y: Math.max(pageReveal.y, Math.min(pagesView.height - height, pagesView.hovY - height / 2))
                         radius: root.pal.rMd
                         color: Qt.rgba(root.pal.surface.r, root.pal.surface.g, root.pal.surface.b, 1)
                         border.width: 1; border.color: root.pal.lineSoft
@@ -1700,7 +1737,7 @@ Scope {
                         Column {
                             id: tipCol
                             anchors { left: parent.left; right: parent.right; top: parent.top; margins: 16 }
-                            spacing: 6
+                            spacing: 4
                             Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                 width: parent.width; elide: Text.ElideRight
                                 text: pagesView.tipG ? pagesView.tipG.title : ""
@@ -1719,21 +1756,24 @@ Scope {
                             }
                         }
                     }
-                    // the dim behind the card when there is no room beside the list
+                    // the dim over the list: when there is no room for the card beside it, and after a jump straight to a group. A click
+                    // on it closes the card (no room) or only lifts the dim (beside)
                     Rectangle {
                         z: 4
                         anchors.fill: pscroll
                         radius: root.pal.rMd
-                        color: Qt.alpha("#000000", 0.38 * pagesView.prog)
-                        visible: !pagesView.beside && pagesView.prog > 0.01
-                        MouseArea { anchors.fill: parent; onClicked: root.flyId = "" }
+                        property real stage: root.staged ? 1 : 0
+                        Behavior on stage { NumberAnimation { duration: root.pal.dMed; easing.type: Easing.InOutSine } }
+                        color: Qt.alpha(Greys.black, 0.38 * pagesView.prog * (pagesView.beside ? stage : 1))
+                        visible: color.a > 0.005
+                        MouseArea { anchors.fill: parent; onClicked: { if (pagesView.beside) root.stagedId = ""; else root.flyId = "" } }
                     }
                     // the card: one type's settings, pops out of the list's right edge
                     Rectangle {
                         id: fly
                         z: 5
                         x: pagesView.beside ? pagesView.mx + pagesView.mainW + 20 : pagesView.width - width
-                        y: pscroll.y
+                        y: pageReveal.y
                         width: pagesView.cardW
                         // as tall as its content needs (title + settings + padding), never taller than the list beside it
                         height: Math.min(pscroll.height, 64 + flyCol.height + 16 + 10)
@@ -1743,7 +1783,11 @@ Scope {
                         border.width: 1; border.color: root.pal.lineSoft
                         visible: pagesView.prog > 0.01
                         opacity: pagesView.prog
-                        transform: Translate { x: (1 - pagesView.prog) * (pagesView.beside ? -44 : 64) }
+                        // grows out of the clicked row; with no row (a jump) it slides in
+                        transform: [
+                            ExpandFrom { id: flyGrow; target: fly; t: root.pal.motion > 0.05 ? pagesView.prog : 1 },
+                            Translate { x: flyGrow.from.width > 0 ? 0 : (1 - pagesView.prog) * (pagesView.beside ? -44 : 64) }
+                        ]
                         MouseArea { anchors.fill: parent; onPressed: m => { m.accepted = true } }
                         Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                             id: flyTitle
@@ -1759,7 +1803,7 @@ Scope {
                             contentWidth: width
                             contentHeight: flyCol.height + 16
                             clip: true
-                            boundsBehavior: Flickable.StopAtBounds
+                            RubberBand { pal: root.pal }
                             Column {
                                 id: flyCol
                                 objectName: "flyCol"
@@ -1776,170 +1820,171 @@ Scope {
                         }
                     }
                     // the page is cut with curved edges, top and bottom, not a straight line (RoundMask.qml)
-                    RoundMask { id: pscrollMask; anchors.fill: pscroll; topRadius: root.pal.rMd; bottomRadius: root.pal.rMd }
-                    Flickable {
-                        id: pscroll
+                    MaskReveal {
+                        id: pageReveal
+                        pal: root.pal
                         anchors { left: parent.left; right: parent.right; top: pagesNav.bottom; topMargin: 14; bottom: parent.bottom }
-                        contentWidth: width
-                        contentHeight: pcol.height + 24
-                        clip: true
-                        layer.enabled: true
-                        layer.effect: MultiEffect { maskEnabled: true; maskSource: pscrollMask; maskThresholdMin: 0.5; maskSpreadAtMin: 1.0 }
-                        boundsBehavior: Flickable.StopAtBounds
-                        pixelAligned: true
-                        flickDeceleration: 2800
-                        maximumFlickVelocity: 3200
-                        readonly property real maxY: Math.max(0, contentHeight - height)
-                        onContentYChanged: { root.scrolling = true; settleT.restart() }
-                        onMovementStarted: pwheelAnim.stop()
-                        NumberAnimation { id: pwheelAnim; target: pscroll; property: "contentY"; duration: 230; easing.type: Easing.OutCubic }
-                        WheelHandler {
-                            acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
-                            onWheel: event => {
-                                var pd = event.pixelDelta.y
-                                if (pd !== 0) { pwheelAnim.stop(); pscroll.contentY = Math.max(0, Math.min(pscroll.maxY, pscroll.contentY - pd)) }
-                                else {
-                                    var base = pwheelAnim.running ? pwheelAnim.to : pscroll.contentY
-                                    var to = Math.max(0, Math.min(pscroll.maxY, base - event.angleDelta.y / 120 * 90))
-                                    pwheelAnim.stop(); pwheelAnim.to = to; pwheelAnim.start()
-                                }
-                                event.accepted = true
-                            }
-                        }
-
-                        Column {
-                            id: pcol
-                            width: pagesView.mainW
-                            x: pagesView.mx
-                            spacing: 0
-                            // a page settles in: a short fade and a small rise
-                            ParallelAnimation {
-                                id: pageIn
-                                NumberAnimation { target: pcol; property: "opacity"; from: 0; to: 1; duration: root.pal.dMed; easing.type: Easing.OutCubic }
-                                NumberAnimation { target: pcol; property: "y"; from: 12; to: 0; duration: root.pal.dSlow; easing.type: Easing.BezierSpline; easing.bezierCurve: root.pal.curve }
-                            }
-                            Connections { target: root; function onPageChanged() { pageIn.restart() } }
-                            // the big tiles: the switches you flip most, one tap each
-                            Grid {
-                                id: tiles
-                                visible: root.page === "Often used" && root.query === ""
-                                width: parent.width
-                                height: visible ? implicitHeight : 0
-                                columns: 4
-                                spacing: 10
-                                bottomPadding: visible ? 24 : 0
-                                Repeater {
-                                    model: tiles.visible ? root.homeTiles : []
-                                    delegate: Rectangle {
-                                        id: tile
-                                        required property var modelData
-                                        readonly property bool isOn: root.boolVal(tile.modelData)
-                                        readonly property bool busy: tile.modelData.type === "tool" && root.toolPending === tile.modelData.key
-                                        width: Math.floor((tiles.width - 3 * tiles.spacing) / 4)
-                                        height: 92
-                                        radius: 18
-                                        color: tile.isOn ? root.pal.accent : (tma.containsMouse ? root.pal.fillHover : root.pal.fill)
-                                        scale: tma.pressed ? 0.97 : (tma.containsMouse ? 1.02 : 1)
-                                        opacity: tile.busy ? 0.7 : 1
-                                        Behavior on color { ColorAnimation { duration: root.pal.dMed; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
-                                        Behavior on scale { NumberAnimation { duration: root.pal.dFast; easing.type: Easing.BezierSpline; easing.bezierCurve: root.pal.curve } }
-                                        Behavior on opacity { NumberAnimation { duration: root.pal.dFast } }
-                                        ShotIcon { x: 16; y: 16; size: 20; name: tile.modelData.ico || "spark"; color: tile.isOn ? root.pal.bg : root.pal.muted; Behavior on color { ColorAnimation { duration: root.pal.dMed } } }
-                                        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
-                                            x: 16; anchors { bottom: parent.bottom; bottomMargin: 14 }
-                                            width: parent.width - 32
-                                            text: tile.modelData.label || ""
-                                            elide: Text.ElideRight
-                                            color: tile.isOn ? root.pal.bg : root.pal.text
-                                            font.family: root.pal.uiFont; font.pixelSize: root.pal.tBody; font.weight: Font.Medium
-                                            Behavior on color { ColorAnimation { duration: root.pal.dMed } }
-                                        }
-                                        MouseArea {
-                                            id: tma
-                                            anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
-                                            onClicked: root.flip(tile.modelData)
-                                        }
+                        oy: 0
+                        RoundMask { id: pscrollMask; anchors.fill: pscroll; topRadius: root.pal.rMd; bottomRadius: root.pal.rMd }
+                        Flickable {
+                            id: pscroll
+                            anchors.fill: parent
+                            contentWidth: width
+                            contentHeight: pcol.height + 24
+                            clip: true
+                            layer.enabled: true
+                            layer.effect: MultiEffect { maskEnabled: true; maskSource: pscrollMask; maskThresholdMin: 0.5; maskSpreadAtMin: 1.0 }
+                            RubberBand { pal: root.pal }
+                            pixelAligned: true
+                            flickDeceleration: 2800
+                            maximumFlickVelocity: 3200
+                            readonly property real maxY: Math.max(0, contentHeight - height)
+                            onContentYChanged: { root.scrolling = true; settleT.restart() }
+                            onMovementStarted: pwheelAnim.stop()
+                            NumberAnimation { id: pwheelAnim; target: pscroll; property: "contentY"; duration: 230; easing.type: Easing.OutCubic }
+                            WheelHandler {
+                                acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
+                                onWheel: event => {
+                                    var pd = event.pixelDelta.y
+                                    if (pd !== 0) { pwheelAnim.stop(); pscroll.contentY = Math.max(0, Math.min(pscroll.maxY, pscroll.contentY - pd)) }
+                                    else {
+                                        var base = pwheelAnim.running ? pwheelAnim.to : pscroll.contentY
+                                        var to = Math.max(0, Math.min(pscroll.maxY, base - event.angleDelta.y / 120 * 90))
+                                        pwheelAnim.stop(); pwheelAnim.to = to; pwheelAnim.start()
                                     }
+                                    event.accepted = true
                                 }
                             }
-                            Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
-                                visible: root.query !== ""      // the open page is already lit in the menu: no title over it
-                                height: visible ? implicitHeight : 0
-                                text: root.query === "" ? root.page : "Search results"
-                                bottomPadding: root.pal.zen && root.pal.hideHints && root.query === "" ? 22 : 0
-                                color: root.pal.text; font.family: root.pal.uiFont; font.pixelSize: 24; font.weight: Font.Medium
-                            }
-                            Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
-                                width: parent.width
-                                topPadding: 6; bottomPadding: 24
-                                visible: root.query !== ""      // no description line under a page
-                                text: root.query === "" ? root.pageInfo(root.page).sub + "  Rarely used options are on the Debug / Advanced page." : root.shownCount + " settings match, from every page."
-                                color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: root.pal.tBody; wrapMode: Text.WordWrap
-                            }
 
-                            Repeater {
-                                model: root.inlineGroups
-                                delegate: groupDelegate
-                            }
-
-                            // the types of this page: a row each; a click opens its settings in the card beside the list
                             Column {
-                                id: typeList
-                                width: parent.width
-                                spacing: 8
-                                Repeater {
-                                    model: root.typeGroups
-                                    delegate: Rectangle {
-                                        id: tr
-                                        required property var modelData
-                                        readonly property bool sel: root.flyId === tr.modelData.id
-                                        width: typeList.width
-                                        height: pagesView.tipRoom ? 56 : 66
-                                        radius: 18
-                                        color: tr.sel ? Qt.alpha(root.pal.accent, 0.16) : (trMa.containsMouse ? root.pal.fillHover : root.pal.fill)
-                                        border.width: tr.sel ? 1 : 0
-                                        border.color: Qt.alpha(root.pal.accent, 0.4)
-                                        scale: trMa.pressed ? 0.985 : 1
-                                        Behavior on color { ColorAnimation { duration: root.pal.dFast; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
-                                        Behavior on scale { NumberAnimation { duration: root.pal.dFast; easing.type: Easing.BezierSpline; easing.bezierCurve: root.pal.curve } }
-                                        Column {
-                                            anchors { left: parent.left; leftMargin: 22; right: chev.left; rightMargin: 14; verticalCenter: parent.verticalCenter }
-                                            spacing: 3
+                                id: pcol
+                                width: pagesView.mainW
+                                x: pagesView.mx
+                                spacing: 0
+                                // a new page is uncovered from the chip that was clicked
+                                Connections { target: root; function onPageChanged() { pageReveal.play() } }
+                                // the big tiles: the switches you flip most, one tap each
+                                Grid {
+                                    id: tiles
+                                    visible: root.page === "Often used" && root.query === ""
+                                    width: parent.width
+                                    height: visible ? implicitHeight : 0
+                                    columns: 4
+                                    spacing: 8
+                                    bottomPadding: visible ? 24 : 0
+                                    Repeater {
+                                        model: tiles.visible ? root.homeTiles : []
+                                        delegate: Rectangle {
+                                            id: tile
+                                            required property var modelData
+                                            readonly property bool isOn: root.boolVal(tile.modelData)
+                                            readonly property bool busy: tile.modelData.type === "tool" && root.toolPending === tile.modelData.key
+                                            width: Math.floor((tiles.width - 3 * tiles.spacing) / 4)
+                                            height: 92
+                                            radius: 18
+                                            color: tile.isOn ? root.pal.accent : (tma.containsMouse ? root.pal.fillHover : root.pal.fill)
+                                            scale: tma.pressed ? 0.97 : (tma.containsMouse ? 1.02 : 1)
+                                            opacity: tile.busy ? 0.7 : 1
+                                            Behavior on color { ColorAnimation { duration: root.pal.dMed; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
+                                            Behavior on scale { NumberAnimation { duration: root.pal.dFast; easing.type: Easing.BezierSpline; easing.bezierCurve: root.pal.curve } }
+                                            Behavior on opacity { NumberAnimation { duration: root.pal.dFast } }
+                                            ShotIcon { x: 16; y: 16; size: 20; name: tile.modelData.ico || "spark"; color: tile.isOn ? root.pal.bg : root.pal.muted; Behavior on color { ColorAnimation { duration: root.pal.dMed } } }
                                             Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
-                                                width: parent.width; elide: Text.ElideRight
-                                                text: tr.modelData.title
-                                                color: tr.sel ? root.pal.accent : root.pal.text
-                                                font.family: root.pal.uiFont; font.pixelSize: root.pal.tBody + 2; font.weight: Font.Medium
-                                                Behavior on color { ColorAnimation { duration: root.pal.dFast } }
+                                                x: 16; anchors { bottom: parent.bottom; bottomMargin: 14 }
+                                                width: parent.width - 32
+                                                text: tile.modelData.label || ""
+                                                elide: Text.ElideRight
+                                                color: tile.isOn ? root.pal.bg : root.pal.text
+                                                font.family: root.pal.uiFont; font.pixelSize: root.pal.tBody; font.weight: Font.Medium
+                                                Behavior on color { ColorAnimation { duration: root.pal.dMed } }
                                             }
-                                            // no room for the popup on the left: keep the short list under the title
-                                            Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
-                                                visible: !pagesView.tipRoom
-                                                width: parent.width; elide: Text.ElideRight
-                                                text: root.groupSummary(tr.modelData)
-                                                color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: root.pal.tBody - 1
-                                            }
-                                        }
-                                        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
-                                            id: chev
-                                            anchors { right: parent.right; rightMargin: 22; verticalCenter: parent.verticalCenter }
-                                            text: "\u203a"
-                                            color: tr.sel ? root.pal.accent : root.pal.muted
-                                            font.family: root.pal.uiFont; font.pixelSize: 22
-                                            transform: Translate { x: tr.sel || trMa.containsMouse ? 3 : 0; Behavior on x { NumberAnimation { duration: root.pal.dFast; easing.type: Easing.OutCubic } } }
-                                        }
-                                        MouseArea {
-                                            id: trMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
-                                            onClicked: root.flyId = tr.sel ? "" : tr.modelData.id
-                                            onContainsMouseChanged: {
-                                                if (containsMouse) { pagesView.hovY = tr.mapToItem(pagesView, 0, tr.height / 2).y; pagesView.hovG = tr.modelData }
-                                                else if (pagesView.hovG === tr.modelData) pagesView.hovG = null
+                                            MouseArea {
+                                                id: tma
+                                                anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+                                                onClicked: root.flip(tile.modelData)
                                             }
                                         }
                                     }
                                 }
-                            }
+                                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
+                                    visible: root.query !== ""      // the open page is already lit in the menu: no title over it
+                                    height: visible ? implicitHeight : 0
+                                    text: root.query === "" ? root.page : "Search results"
+                                    bottomPadding: root.pal.zen && root.pal.hideHints && root.query === "" ? 22 : 0
+                                    color: root.pal.text; font.family: root.pal.uiFont; font.pixelSize: 24; font.weight: Font.Medium
+                                }
+                                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
+                                    width: parent.width
+                                    topPadding: 6; bottomPadding: 24
+                                    visible: root.query !== ""      // no description line under a page
+                                    text: root.query === "" ? root.pageInfo(root.page).sub + "  Rarely used options are on the Debug / Advanced page." : root.shownCount + " settings match, from every page."
+                                    color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: root.pal.tBody; wrapMode: Text.WordWrap
+                                }
 
+                                Repeater {
+                                    model: root.inlineGroups
+                                    delegate: groupDelegate
+                                }
+
+                                // the types of this page: a row each; a click opens its settings in the card beside the list
+                                Column {
+                                    id: typeList
+                                    width: parent.width
+                                    spacing: 8
+                                    Repeater {
+                                        model: root.typeGroups
+                                        delegate: Rectangle {
+                                            id: tr
+                                            required property var modelData
+                                            readonly property bool sel: root.flyId === tr.modelData.id
+                                            width: typeList.width
+                                            height: pagesView.tipRoom ? 56 : 66
+                                            radius: 18
+                                            color: tr.sel ? Qt.alpha(root.pal.accent, 0.16) : (trMa.containsMouse ? root.pal.fillHover : root.pal.fill)
+                                            border.width: tr.sel ? 1 : 0
+                                            border.color: Qt.alpha(root.pal.accent, 0.4)
+                                            scale: trMa.pressed ? 0.985 : 1
+                                            Behavior on color { ColorAnimation { duration: root.pal.dFast; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
+                                            Behavior on scale { NumberAnimation { duration: root.pal.dFast; easing.type: Easing.BezierSpline; easing.bezierCurve: root.pal.curve } }
+                                            Column {
+                                                anchors { left: parent.left; leftMargin: 22; right: chev.left; rightMargin: 14; verticalCenter: parent.verticalCenter }
+                                                spacing: 3
+                                                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
+                                                    width: parent.width; elide: Text.ElideRight
+                                                    text: tr.modelData.title
+                                                    color: tr.sel ? root.pal.accent : root.pal.text
+                                                    font.family: root.pal.uiFont; font.pixelSize: root.pal.tBody + 2; font.weight: Font.Medium
+                                                    Behavior on color { ColorAnimation { duration: root.pal.dFast } }
+                                                }
+                                                // no room for the popup on the left: keep the short list under the title
+                                                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
+                                                    visible: !pagesView.tipRoom
+                                                    width: parent.width; elide: Text.ElideRight
+                                                    text: root.groupSummary(tr.modelData)
+                                                    color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: root.pal.tBody - 1
+                                                }
+                                            }
+                                            Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
+                                                id: chev
+                                                anchors { right: parent.right; rightMargin: 22; verticalCenter: parent.verticalCenter }
+                                                text: "\u203a"
+                                                color: tr.sel ? root.pal.accent : root.pal.muted
+                                                font.family: root.pal.uiFont; font.pixelSize: 22
+                                                transform: Translate { x: tr.sel || trMa.containsMouse ? 3 : 0; Behavior on x { NumberAnimation { duration: root.pal.dFast; easing.type: Easing.OutCubic } } }
+                                            }
+                                            MouseArea {
+                                                id: trMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+                                                onClicked: { if (!tr.sel) flyGrow.take(tr); root.flyId = tr.sel ? "" : tr.modelData.id }
+                                                onContainsMouseChanged: {
+                                                    if (containsMouse) { pagesView.hovY = tr.mapToItem(pagesView, 0, tr.height / 2).y; pagesView.hovG = tr.modelData }
+                                                    else if (pagesView.hovG === tr.modelData) pagesView.hovG = null
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+
+                            }
                         }
                     }
                 }
@@ -1952,7 +1997,7 @@ Scope {
                     contentWidth: width
                     contentHeight: tree.height + 12
                     clip: true
-                    boundsBehavior: Flickable.StopAtBounds
+                    RubberBand { pal: root.pal }
                     pixelAligned: true                 // whole-pixel positions: text does not shimmer while it moves
                     flickDeceleration: 2800
                     maximumFlickVelocity: 3200
@@ -2019,7 +2064,7 @@ Scope {
                             Row {
                                 id: rootRow
                                 anchors.centerIn: parent
-                                spacing: 10
+                                spacing: 8
                                 Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; text: String.fromCodePoint(0xF0493); color: root.pal.accent; font.family: root.pal.font; font.pixelSize: 17; anchors.verticalCenter: parent.verticalCenter }
                                 Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; text: "Halcyon"; color: root.pal.text; font.family: root.pal.uiFont; font.pixelSize: root.pal.tTitle; font.weight: Font.Medium; anchors.verticalCenter: parent.verticalCenter }
                                 Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; text: root.groupsNow.length + " branches  ·  everything applies at once"; color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: root.pal.tCap; anchors.verticalCenter: parent.verticalCenter }
@@ -2116,7 +2161,7 @@ Scope {
                                                 text: (grp.modelData.section || "").toLowerCase()
                                                 color: root.pal.muted
                                                 font.family: root.pal.uiFont
-                                                font.pixelSize: 10
+                                                font.pixelSize: 12
                                                 opacity: 0.75
                                             }
                                             Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
@@ -2125,7 +2170,7 @@ Scope {
                                                 text: grp.modelData.items.length + "  " + (grp.shut ? "▸" : "▾")
                                                 color: root.pal.muted
                                                 font.family: root.pal.uiFont
-                                                font.pixelSize: 11
+                                                font.pixelSize: 12
                                             }
                                             MouseArea { anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.toggleGroup(grp.modelData.id) }
                                         }
@@ -2166,7 +2211,7 @@ Scope {
                                                         Rectangle {
                                                             anchors { fill: content; margins: -10; rightMargin: -8 }
                                                             radius: 12
-                                                            color: leafMa.containsMouse ? Qt.alpha(root.pal.text, 0.05) : "transparent"
+                                                            color: leafMa.containsMouse ? root.pal.wash1 : "transparent"
                                                             Behavior on color { ColorAnimation { duration: root.pal.dFast; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
                                                         }
                                                         MouseArea { id: leafMa; anchors.fill: content; hoverEnabled: true; acceptedButtons: Qt.NoButton }
@@ -2176,7 +2221,7 @@ Scope {
                                                         SettingRow {
                                                             id: content
                                                             m: leaf.modelData; st: root
-                                                            x: 70; y: 16; width: leaf.width - 70 - 10; spacing: 14
+                                                            x: 70; y: 16; width: leaf.width - 70 - 10; spacing: 12
                                                             labelSize: root.pal.tBody; descSize: 11; descLine: 1.3; labelReserve: 140
                                                             controlAlign: Qt.AlignTop
                                                             infoInline: true; autoDrop: false; shortSegInline: false; confirmFlip: false
@@ -2202,8 +2247,8 @@ Scope {
                                                             id: advRow
                                                             anchors.centerIn: parent
                                                             spacing: 8
-                                                            Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; text: grp.modelData.advShow ? "▾" : "▸"; color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: 11; anchors.verticalCenter: parent.verticalCenter }
-                                                            Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; text: grp.modelData.advShow ? "Hide advanced" : "Advanced  ·  " + grp.modelData.advN; color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: 11; anchors.verticalCenter: parent.verticalCenter }
+                                                            Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; text: grp.modelData.advShow ? "▾" : "▸"; color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: 12; anchors.verticalCenter: parent.verticalCenter }
+                                                            Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; text: grp.modelData.advShow ? "Hide advanced" : "Advanced  ·  " + grp.modelData.advN; color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: 12; anchors.verticalCenter: parent.verticalCenter }
                                                         }
                                                         MouseArea { id: advMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.toggleAdv(grp.modelData.id) }
                                                     }

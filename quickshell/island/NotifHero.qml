@@ -83,10 +83,10 @@ Rectangle {
             }
             Rectangle {
                 implicitWidth: 24; implicitHeight: 24; radius: 12
-                color: xMa.containsMouse ? Qt.alpha(hero.pal.text, 0.12) : "transparent"
+                color: xMa.containsMouse ? hero.pal.wash2 : "transparent"
                 opacity: hov.hovered ? 1 : 0
                 Behavior on opacity { NumberAnimation { duration: hero.pal.dFast; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
-                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; anchors.centerIn: parent; text: "✕"; color: xMa.containsMouse ? hero.pal.text : hero.pal.muted; font.pixelSize: 11 }
+                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; anchors.centerIn: parent; text: "✕"; color: xMa.containsMouse ? hero.pal.text : hero.pal.muted; font.pixelSize: 12 }
                 MouseArea { id: xMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: hero.dismissRequested() }
             }
         }
@@ -107,7 +107,7 @@ Rectangle {
             visible: text !== ""
             text: hero.notif && hero.notif.body ? hero.notif.body.replace(/\n/g, "<br>") : ""
             textFormat: Text.StyledText
-            color: Qt.alpha(hero.pal.text, 0.72)
+            color: hero.pal.textSoft
             font.family: hero.pal.uiFont
             font.pixelSize: hero.pal.tBody + 1
             lineHeight: 1.18

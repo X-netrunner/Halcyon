@@ -2,8 +2,7 @@ import QtQuick
 
 // The dashboard of a rail bar: ONE box, one look. A quiet strip of three tabs on top, Media, Calendar and Performance, and the page of the
 // chosen tab under it, with plenty of air round everything. Calendar is the middle tab and the one it opens on: it is in the spotlight (a
-// soft pill glides behind it, full colour) and the other two are faded back; click one and it takes the spotlight. Switching slides the
-// pages sideways and the box glides to the new page's height; the wheel over the strip and the Left / Right keys step through the tabs.
+// soft pill glides behind it, full colour) and the other two are faded back; click one and it takes the spotlight. Switching reveals the new page in a circle from under its tab, and the box glides to the new page's height; the wheel over the strip and the Left / Right keys step through the tabs.
 // RailPages.qml hangs it from the top edge of the screen (or grows it out of the middle island), centred. The box's size is
 // implicitWidth / implicitHeight; RailPages.qml and Glass only read those two. (The Bento and Command styles are gone: one dashboard.)
 //
@@ -53,6 +52,7 @@ Item {
     implicitWidth: paneW + pad * 2
     implicitHeight: tabsH
 
+    onTabChanged: if (open) { view.ox = (tab + 0.5) * paneW / 3; view.oy = 0; view.play() }
     function step(d) { var t = Math.max(0, Math.min(2, root.tab + d)); if (t !== root.tab) root.tabPicked(t) }
 
     // ---- the tab strip
@@ -110,9 +110,10 @@ Item {
             onWheel: e => { if (e.angleDelta.y < 0) root.step(1); else if (e.angleDelta.y > 0) root.step(-1) }
         }
     }
-    // ---- the pages: side by side, the strip slides them
-    Item {
+    // ---- the pages: side by side; the strip jumps to one and MaskReveal uncovers it
+    MaskReveal {
         id: view
+        pal: root.pal
         x: root.pad
         y: root.pad + root.stripH + root.stripGap
         width: root.paneW
@@ -122,7 +123,6 @@ Item {
         Row {
             id: panes
             x: -root.tab * root.paneW
-            Behavior on x { NumberAnimation { duration: root.pal.dSlow; easing.type: Easing.BezierSpline; easing.bezierCurve: root.pal.curve } }
 
             MusicTab {
                 id: music
@@ -133,7 +133,6 @@ Item {
                 cava: root.cava
                 active: root.open && root.tab === 0
                 opacity: root.tab === 0 ? 1 : 0
-                Behavior on opacity { NumberAnimation { duration: root.pal.dMed; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
                 onOpenMusic: t => root.openMusic(t)
             }
             CalTab {
@@ -144,7 +143,6 @@ Item {
                 cal: root.cal
                 active: root.open && root.tab === 1
                 opacity: root.tab === 1 ? 1 : 0
-                Behavior on opacity { NumberAnimation { duration: root.pal.dMed; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
                 onOpenFull: root.openCalendar()
             }
             PerfTab {
@@ -164,7 +162,6 @@ Item {
                 sysmode: root.sysmode
                 active: root.open && root.tab === 2
                 opacity: root.tab === 2 ? 1 : 0
-                Behavior on opacity { NumberAnimation { duration: root.pal.dMed; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
                 onToggleWifi: root.toggleWifi()
                 onToggleBt: root.toggleBt()
                 onSetProfile: p => root.setProfile(p)

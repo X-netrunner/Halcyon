@@ -1,5 +1,7 @@
 import QtQuick
+import Quickshell.Services.Mpris
 import "WidgetData.js" as WD
+import "Greys.js" as Greys
 
 // One desktop widget: the frame (the surface, the colours, the position) around a body (WClock, WMetric, WMusic ...).
 //   Normal: it sits where the Desktop builder put it and the body works (buttons, scroll).
@@ -176,7 +178,7 @@ Item {
             var q = Qt.color(sw[i])
             cands.push(Qt.hsla(Math.max(0, q.hslHue), Math.min(1, Math.max(0.65, q.hslSaturation)), Math.max(0.62, q.hslLightness), 1))
         }
-        cands.push(Qt.color("#ffffff"))
+        cands.push(Qt.color(Greys.white))
         var rgb = backRgb, bHue = -1, bSat = 0
         if (rgb) { var bc = Qt.rgba(rgb[0], rgb[1], rgb[2], 1); bHue = bc.hslHue; bSat = bc.hslSaturation }
         var sc = []
@@ -197,7 +199,7 @@ Item {
     }
     readonly property color boxTint: Qt.alpha(accentRaw, 0.7 * depth)       // laid over the surface colour
     readonly property color fgPick: textToneEff === "custom" ? look.textColor
-                                : (textToneEff === "light" ? "#ffffff" : (textToneEff === "dark" ? "#14151c"
+                                : (textToneEff === "light" ? Greys.white : (textToneEff === "dark" ? "#14151c"
                                    : (textToneEff === "accent" || textToneEff === "split" ? vividA : (textToneEff === "second" ? vividB
                                    : (onBright ? Qt.hsla(Math.max(0, accentRaw.hslHue), Math.min(0.7, accentRaw.hslSaturation), 0.10, 1)
                                       : ((onMixed || autoTone) ? autoPair[0]
@@ -213,7 +215,7 @@ Item {
     // 3:1 is the WCAG bar for large text; the thin lines of a bar need 2:1.
     readonly property real contrastBack: 0.5 * effLum + 0.5 * (backMax * (1 - bodyOp) + 0.012 * bodyOp)
     function ratio(c, l) { var a = relLum(c); return (Math.max(a, l) + 0.05) / (Math.min(a, l) + 0.05) }
-    readonly property color readable: ratio("#ffffff", contrastBack) >= ratio("#14151c", contrastBack) ? Qt.color("#ffffff") : Qt.color("#14151c")
+    readonly property color readable: ratio(Greys.white, contrastBack) >= ratio("#14151c", contrastBack) ? Qt.color(Greys.white) : Qt.color("#14151c")
     readonly property bool fgWeak: ratio(fgPick, contrastBack) < 3
     readonly property color fg: fgWeak ? readable : fgPick
     readonly property color dim: fgWeak ? Qt.alpha(readable, 0.74) : dimPick
@@ -278,6 +280,10 @@ Item {
     visible: item !== null && (!bodyHidden || editing || preview)
     opacity: (bodyHidden && editing) ? 0.4 : 1
 
+    // held in the editor: raised a little, over an accent shadow
+    transform: Translate { y: host.dragging ? -3 / Math.max(0.2, host.viewScale) : 0 }
+    DragLift { pal: host.pal; up: host.editing && host.dragging; radius: host.corner; unit: 1 / Math.max(0.2, host.viewScale) }
+
     // ---- the surface
     // ---- style families (WidgetData.js families): the colour of a solid box, of the hairline, and of a dark glass box
     readonly property color fillBase: look.fill === "ink" ? "#0c0d12" : (look.fill === "paper" ? "#f3eee3" : pal.surface)
@@ -325,7 +331,8 @@ Item {
     Item {
         visible: host.look.surface === "solid"
         anchors.fill: parent
-        Shadow { visible: host.look.shadow; z: -1; anchors.fill: parent; radius: host.corner; spread: 16; drop: 4; strength: 0.011 }
+        ArtTint { id: coverTint; z: -2; art: host.type === "music" && host.look.shadow && Mpris.players.values.length > 0 ? (Mpris.players.values.find(p => p.isPlaying) || Mpris.players.values[0]).trackArtUrl : "" }
+        Shadow { tint: coverTint.tint; visible: host.look.shadow; z: -1; anchors.fill: parent; radius: host.corner; spread: 16; drop: 4; strength: 0.011 }
         Rectangle {
             anchors.fill: parent
             radius: host.corner
@@ -432,7 +439,7 @@ Item {
         radius: host.corner + 2
         color: (host.selected || host.grouped) ? Qt.alpha(host.pal.accent, 0.08) : "transparent"
         border.width: ((host.selected || host.grouped) ? 2 : 1) / Math.max(0.2, host.viewScale)
-        border.color: (host.selected || host.grouped) ? host.pal.accent : Qt.alpha(host.pal.text, 0.45)
+        border.color: (host.selected || host.grouped) ? host.pal.accent : host.pal.textFaint
     }
     MouseArea {
         id: grab
@@ -608,14 +615,14 @@ Item {
                 readonly property bool on: modelData[0] === styleRow.current
                 height: 26; width: lbl.implicitWidth + 20; radius: 13
                 color: on ? Qt.alpha(host.pal.accent, 0.92) : Qt.alpha(host.pal.bg, 0.92)
-                border.width: 1; border.color: on ? "transparent" : Qt.alpha(host.pal.text, 0.35)
+                border.width: 1; border.color: on ? "transparent" : host.pal.textFaint
                 Text { id: lbl; anchors.centerIn: parent; text: modelData[1]; font.pixelSize: 12; font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; renderTypeQuality: Text.VeryHighRenderTypeQuality; color: on ? host.pal.bg : host.pal.text }
                 MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: host.styleRequested(host.uid, modelData[0]) }
             }
         }
         Rectangle {
             height: 26; width: moreT.implicitWidth + 20; radius: 13
-            color: Qt.alpha(host.pal.bg, 0.92); border.width: 1; border.color: Qt.alpha(host.pal.text, 0.35)
+            color: Qt.alpha(host.pal.bg, 0.92); border.width: 1; border.color: host.pal.textFaint
             Text { id: moreT; anchors.centerIn: parent; text: "More options"; font.pixelSize: 12; font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; renderTypeQuality: Text.VeryHighRenderTypeQuality; color: host.pal.text }
             MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: { host.styleOpen = false; host.openRequested(host.uid) } }
         }
@@ -652,7 +659,7 @@ Item {
         Rectangle {
             height: 26; width: offT.implicitWidth + 20; radius: 13
             color: host.off ? Qt.alpha(host.pal.warn, 0.92) : Qt.alpha(host.pal.bg, 0.92)
-            border.width: 1; border.color: Qt.alpha(host.pal.text, 0.35)
+            border.width: 1; border.color: host.pal.textFaint
             Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; renderTypeQuality: Text.VeryHighRenderTypeQuality; id: offT; anchors.centerIn: parent; text: host.off ? "Switch on" : "Switch off"; color: host.off ? host.pal.bg : host.pal.text; font.family: host.pal.uiFont; font.pixelSize: 12; font.weight: Font.Medium }
             MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: host.toggleOffRequested(host.uid) }
         }
@@ -660,7 +667,7 @@ Item {
             height: 26; width: 26; radius: 13
             color: Qt.alpha(host.pal.bad, 0.9)
             Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; renderTypeQuality: Text.VeryHighRenderTypeQuality; anchors.centerIn: parent; text: "✕"; color: host.pal.bg; font.family: host.pal.uiFont; font.pixelSize: 12; font.weight: Font.DemiBold }
-            MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: host.removeRequested(host.uid) }
+            MouseArea { anchors.fill: parent; anchors.margins: -3; cursorShape: Qt.PointingHandCursor; onClicked: host.removeRequested(host.uid) }
         }
     }
 }

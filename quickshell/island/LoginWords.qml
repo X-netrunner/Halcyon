@@ -29,7 +29,7 @@ Grid {
             font.capitalization: w.upper ? Font.AllUppercase : Font.MixedCase
             font.letterSpacing: w.upper ? 1.5 : 0
             Behavior on color { ColorAnimation { duration: w.pal.dFast } }
-            MouseArea { id: ma; anchors.fill: parent; anchors.margins: -8; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; enabled: host.interactive; onClicked: host.powerPress(modelData) }
+            HoldArea { id: ma; anchors.fill: parent; anchors.margins: -8; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; enabled: host.interactive; hold: modelData !== "Sleep"; barColor: host.pal.bad; onTapped: host.powerPress(modelData); onConfirmed: host.powerHeld(modelData) }
         }
     }
 }

@@ -116,7 +116,7 @@ Item {
         }
     }
 
-    Rectangle { x: left.x + left.width + 16; y: pg.topPad + 4; width: 1; height: parent.height - pg.topPad - 24; color: Qt.alpha(pg.pal.text, 0.10) }
+    Rectangle { x: left.x + left.width + 16; y: pg.topPad + 4; width: 1; height: parent.height - pg.topPad - 24; color: pg.pal.fillHover }
 
     // ---------------- right: the selected day
     Item {
@@ -125,7 +125,7 @@ Item {
         width: parent.width - x - 20; height: parent.height - pg.topPad - 16
         visible: pg.cal.cfg.configured
 
-        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
+        Text { font.features: ({ "zero": 1 }); font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
             id: dayTitle
             text: Qt.formatDate(pg.cal.sel, "dddd d MMMM")
             color: pg.pal.text; font.family: pg.pal.uiFont; font.pixelSize: pg.pal.tBody + 3; font.weight: Font.Medium
@@ -139,7 +139,8 @@ Item {
         Flickable {
             id: fl
             anchors { top: dayCount.bottom; topMargin: 10; left: parent.left; right: parent.right; bottom: foot.top; bottomMargin: 8 }
-            clip: true; contentHeight: col.implicitHeight; boundsBehavior: Flickable.StopAtBounds
+            clip: true; contentHeight: col.implicitHeight
+            RubberBand { pal: pg.pal }
             Column {
                 id: col
                 width: fl.width; spacing: 6

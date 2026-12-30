@@ -54,6 +54,11 @@ QL=""
 for c in /usr/lib/qt6/bin/qmllint qmllint6 qmllint-qt6; do command -v "$c" >/dev/null 2>&1 && { QL=$c; break; }; done
 if [ -n "$QL" ]; then
   "$QL" -I "$DIR/quickshell/island" "$DIR"/quickshell/island/*.qml > "$tmp/qml" 2>&1
+  # Some Qt 6 versions of qmllint cannot read Quickshell.Hyprland's type data and warn that the import failed although the island
+  # loads it. That one line is let through only when the module really is installed.
+  for d in /usr/lib/qt6/qml /usr/lib64/qt6/qml; do
+    [ -f "$d/Quickshell/Hyprland/qmldir" ] && sed -i '/Failed to import Quickshell\.Hyprland\. /d' "$tmp/qml"
+  done
   if grep -iE "is not a type|failed to import|could not resolve|syntax error|unexpected token|expected token" "$tmp/qml" > "$tmp/qmlbad"; then
     fail "QML lint (load-breaking errors)" "$(cat "$tmp/qmlbad")"
   else

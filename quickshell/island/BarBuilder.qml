@@ -7,6 +7,14 @@ import "BarLayout.js" as BL
 // the Performance tab look are ordinary rows of Settings > Bar now (drop-down menus; the `bl:` keys of Settings.qml), so nothing
 // is set twice. The picture follows every change at once.
 ColumnLayout {
+    Pending { id: pend }
+    UndoBar { Layout.fillWidth: true; pal: bb.pal; pending: pend }
+    function resetLayout() {
+        pend.flush()
+        var old = layout
+        edited(BL.defaults())
+        pend.ask("bar", "Layout reset", function () {}, function () { bb.edited(old) })
+    }
     id: bb
     property var pal
     property var layout: null                  // opt.barLayout (anything: it is cleaned up here)
@@ -33,11 +41,12 @@ ColumnLayout {
         text: "The " + bb.barStyle + " bar has no layout. Use Rail or Custom."
         color: bb.pal.muted
         font.family: bb.pal.uiFont
-        font.pixelSize: 11
+        font.pixelSize: 12
     }
 
     // a small picture of the bar as it is now
     Rectangle {
+        id: preview
         visible: bb.editable
         Layout.fillWidth: true
         implicitHeight: pvRow.implicitHeight + 20
@@ -66,7 +75,7 @@ ColumnLayout {
                             required property string modelData
                             width: pvT.implicitWidth + 12
                             height: 20
-                            radius: 10
+                            radius: preview.radius - pvRow.anchors.margins
                             color: Qt.alpha(bb.pal.accent, 0.20)
                             Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                 id: pvT
@@ -74,7 +83,7 @@ ColumnLayout {
                                 text: BL.shortOf(parent.modelData)
                                 color: bb.pal.text
                                 font.family: bb.pal.uiFont
-                                font.pixelSize: 10
+                                font.pixelSize: 12
                             }
                         }
                     }
@@ -83,7 +92,7 @@ ColumnLayout {
                         text: "empty"
                         color: bb.pal.muted
                         font.family: bb.pal.uiFont
-                        font.pixelSize: 10
+                        font.pixelSize: 12
                         font.italic: true
                     }
                 }
@@ -96,6 +105,6 @@ ColumnLayout {
         Layout.fillWidth: true
         spacing: 12
         ActionChip { pal: bb.pal; label: "Open the bar builder"; on: true; onClicked: bb.openRequested() }
-        ActionChip { pal: bb.pal; label: "Reset to the default layout"; doneLabel: "Reset"; onClicked: bb.edited(BL.defaults()) }
+        ActionChip { pal: bb.pal; label: "Reset to the default layout"; doneLabel: "Reset"; onClicked: bb.resetLayout() }
     }
 }

@@ -3,6 +3,8 @@ import QtQuick.Effects
 import Quickshell
 import Quickshell.Io
 import Quickshell.Wayland
+import Quickshell.Services.Mpris
+import "Greys.js" as Greys
 
 PanelWindow {
     id: wallpaper
@@ -56,17 +58,40 @@ PanelWindow {
     readonly property int decodeW: Math.max(1, Math.round(width))
     readonly property int decodeH: Math.max(1, Math.round(height))
 
+    // ---- Alive wallpaper (opt.deskAlive, off by default): makes the depth map by itself. AliveCard.qml is its UI.
+    readonly property alias alive: aliveJob
+    readonly property bool aliveReady: aliveJob.depthPath !== "" && aliveJob.forPicture === currentPath
+    // music reaction: cava runs only while this is on, something plays and the wallpaper is being drawn
+    property real beat: 0
+    // Auto: what was found in this picture overrides the switches, without saving over them
+    readonly property var aliveOpt: opt && opt.deskAliveAuto === true && aliveJob.auto && aliveJob.motionFor === currentPath ? Object.assign({}, opt, aliveJob.auto) : opt
+    Process {
+        running: wallpaper.aliveReady && !!wallpaper.opt && wallpaper.opt.deskAliveMusic === true && wallpaper.visible && wallpaper.liveRun
+                 && Mpris.players.values.some(p => p.isPlaying)
+        command: ["cava", "-p", Quickshell.shellPath("cava-light.conf")]
+        stdout: SplitParser {
+            onRead: d => {
+                var a = d.split(";"), sum = 0, n = 0
+                for (var i = 0; i < a.length; i++) if (a[i] !== "") { sum += parseInt(a[i]) || 0; n++ }
+                var v = n ? Math.min(1, sum / n / 60) : 0
+                wallpaper.beat = Math.max(v, wallpaper.beat * 0.85)      // quick up, soft down
+            }
+        }
+        onRunningChanged: if (!running) wallpaper.beat = 0
+    }
+    AliveWallpaper { id: aliveJob; opt: wallpaper.opt; picture: wallpaper.lastPath; usable: wallpaper.wpOn }
+
     // ---- what shows when the wallpaper picture is switched off (or has not loaded yet)
     Rectangle {
         id: bgFill
         anchors.fill: parent
         visible: (!wallpaper.wpOn || !wallpaper.shown) && !wallpaper.liveOn
-        color: wallpaper.bgKind === "black" ? "#000000" : (wallpaper.pal ? wallpaper.pal.bg : "#000000")
+        color: wallpaper.bgKind === "black" ? Greys.black : (wallpaper.pal ? wallpaper.pal.bg : Greys.black)
         gradient: wallpaper.bgKind === "gradient" && wallpaper.pal ? bgGrad : null
         Gradient {
             id: bgGrad
-            GradientStop { position: 0.0; color: wallpaper.pal ? wallpaper.pal.bg : "#000000" }
-            GradientStop { position: 1.0; color: wallpaper.pal ? Qt.tint(wallpaper.pal.bg, Qt.alpha(wallpaper.pal.accent, 0.30)) : "#000000" }
+            GradientStop { position: 0.0; color: wallpaper.pal ? wallpaper.pal.bg : Greys.black }
+            GradientStop { position: 1.0; color: wallpaper.pal ? Qt.tint(wallpaper.pal.bg, Qt.alpha(wallpaper.pal.accent, 0.30)) : Greys.black }
         }
     }
 
@@ -94,6 +119,42 @@ PanelWindow {
                 wallpaper.shown = true
                 if (wallpaper.swapping) wallpaper.settle()
             }
+        }
+
+        // ---- 3D depth (opt.deskDepth): only for a picture that has a depth map (scripts/depth-map.py)
+        DepthPicture {
+            anchors.fill: cur
+            opacity: cur.opacity
+            source: cur
+            strength: {
+                if (!wallpaper.wpOn) return 0
+                var o = wallpaper.aliveOpt || ({})
+                var v = wallpaper.aliveReady ? (o.deskAliveStrength !== undefined ? o.deskAliveStrength : 50) : (o.deskDepth || 0)
+                return Math.max(0, Math.min(1, Number(v) / 100))
+            }
+            running: wallpaper.visible && wallpaper.liveRun && !(wallpaper.pal && wallpaper.pal.motion <= 0.05)
+            active: !wallpaper.revealing && !wallpaper.swapping && wallpaper.blurAmt <= 0.001 && wallpaper.currentPath !== ""
+            depthUrl: wallpaper.aliveReady ? "file://" + aliveJob.depthPath : wallpaper.currentPath !== "" ? "file://" + Quickshell.env("HOME") + "/.cache/halcyon/depth/" + Qt.md5(wallpaper.currentPath) + ".png" : ""
+            shader: "file://" + Quickshell.env("HOME") + "/.cache/halcyon/depth.frag.qsb"
+            motionUrl: wallpaper.aliveReady && aliveJob.motionOn && aliveJob.motionFor === wallpaper.currentPath && aliveJob.types.length > 0 ? "file://" + aliveJob.motionPath : ""
+            motionOff: (wallpaper.aliveOpt && wallpaper.aliveOpt.deskAliveOff) || ""
+            rain: wallpaper.aliveReady && !!wallpaper.aliveOpt && wallpaper.aliveOpt.deskAliveRain === true
+            fire: wallpaper.aliveReady && !!wallpaper.aliveOpt && wallpaper.aliveOpt.deskAliveFire === true
+            sky: { var o = wallpaper.aliveReady && wallpaper.aliveOpt || ({}); return Qt.vector4d(o.deskAliveSnow === true, o.deskAlivePetals === true, o.deskAliveFlies === true, o.deskAliveFog === true) }
+            breath: wallpaper.aliveReady && !!wallpaper.aliveOpt && wallpaper.aliveOpt.deskAliveBreath === true
+            shoot: wallpaper.aliveReady && !!wallpaper.aliveOpt && wallpaper.aliveOpt.deskAliveStars === true
+            beat: wallpaper.beat
+            drift: !wallpaper.aliveReady || (!!wallpaper.aliveOpt && wallpaper.aliveOpt.deskAliveDrift === true) ? 1 : 0
+            behind: wallpaper.aliveReady && !!wallpaper.aliveOpt && wallpaper.aliveOpt.deskAliveBehind === true
+            subjectUrl: aliveJob.motionFor === wallpaper.currentPath && aliveJob.subjectPath !== "" ? "file://" + aliveJob.subjectPath : ""
+            life: wallpaper.aliveReady ? (wallpaper.aliveOpt && wallpaper.aliveOpt.deskAliveStrength !== undefined ? wallpaper.aliveOpt.deskAliveStrength : 50) / 100 : 0
+            // people who may blink: found, and not rejected in the card
+            lids: {
+                if (!wallpaper.aliveReady || !aliveJob.blinkOn || aliveJob.blinkFor !== wallpaper.currentPath) return []
+                var off = String((wallpaper.aliveOpt && wallpaper.aliveOpt.deskAliveEyesOff) || "").split(",")
+                return aliveJob.people.filter(p => !p.why && off.indexOf(aliveJob.eyesKey + ":" + p.slot) < 0).map(p => p.eyes)
+            }
+            lidsUrl: lids.length > 0 ? "file://" + aliveJob.lidsPath : ""
         }
 
         // ---- the new wallpaper, loaded in the background and shown through a growing circle
@@ -143,7 +204,7 @@ PanelWindow {
             radius: width / 2
             color: "transparent"
             border.width: 2
-            border.color: "#ffffff"
+            border.color: Greys.white
             visible: wallpaper.revealing
             opacity: 0.4 * (1 - Math.min(1, wallpaper.maskSize / wallpaper.diag))
         }

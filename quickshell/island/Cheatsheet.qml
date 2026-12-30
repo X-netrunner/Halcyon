@@ -39,6 +39,7 @@ Scope {
     property var customs: []           // [{ label, keys, cmd }]
     signal rebind(string id, string keys)                                // keys "" = back to the default
     signal customSaved(int index, string label, string keys, string cmd) // index -1 = new
+    property var undoer: null
     signal customRemoved(int index)
 
     function show() { open = true }
@@ -221,7 +222,7 @@ Scope {
             text: cap.label
             color: cap.dim ? cap.pal.muted : cap.pal.text
             font.family: cap.pal.uiFont
-            font.pixelSize: 11
+            font.pixelSize: 12
             font.weight: Font.Medium
         }
     }
@@ -288,6 +289,7 @@ Scope {
 
             Glass {
                 id: card
+                UndoBar { pal: root.pal; pending: root.undoer; z: 50; anchors.horizontalCenter: parent.horizontalCenter; anchors.bottom: parent.bottom; anchors.bottomMargin: 8; width: 320 }
                 pal: root.pal
                 anchors.centerIn: parent
                 width: Math.min(parent.width - 80, 1360)
@@ -325,18 +327,31 @@ Scope {
                         Layout.maximumWidth: 560
                         implicitHeight: 38
                         radius: 19
-                        color: root.pal.zen ? root.pal.field : Qt.alpha(root.pal.bg, 0.55)
-                        border.width: root.pal.zen && !search.activeFocus ? 0 : 1
-                        border.color: search.activeFocus ? root.pal.lineFocus : root.pal.line
+                        color: "transparent"
+                        SearchExpand {
+                            id: searchFx
+                            pal: root.pal
+                            input: search
+                            color: root.pal.zen ? root.pal.field : Qt.alpha(root.pal.bg, 0.55)
+                            border.width: root.pal.zen && !search.activeFocus ? 0 : 1
+                            border.color: search.activeFocus ? root.pal.lineFocus : root.pal.line
+                        }
                         Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
-                            anchors.left: parent.left; anchors.leftMargin: 14; anchors.verticalCenter: parent.verticalCenter
+                            x: 12; anchors.verticalCenter: parent.verticalCenter
+                            text: String.fromCodePoint(0xF0349)
+                            color: root.pal.muted; font.family: root.pal.font; font.pixelSize: 15
+                        }
+                        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
+                            anchors.left: parent.left; anchors.leftMargin: 38; anchors.verticalCenter: parent.verticalCenter
                             visible: search.text === ""
-                            text: root.pal.zen ? "Search shortcuts" : String.fromCodePoint(0xF0349) + "  search shortcuts"
-                            color: root.pal.muted; font.family: root.pal.zen ? root.pal.uiFont : root.pal.font; font.pixelSize: root.pal.tBody
+                            opacity: searchFx.t
+                            text: "Search shortcuts"
+                            color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: root.pal.tBody
                         }
                         TextInput { font.hintingPreference: Font.PreferNoHinting;
                             id: search
-                            anchors.fill: parent; anchors.leftMargin: 14; anchors.rightMargin: 14
+                            opacity: searchFx.t
+                            anchors.fill: parent; anchors.leftMargin: 38; anchors.rightMargin: 14
                             verticalAlignment: TextInput.AlignVCenter
                             color: root.pal.text
                             selectionColor: Qt.alpha(root.pal.accent, 0.4)
@@ -373,7 +388,7 @@ Scope {
                     clip: true
                     layer.enabled: true         // curved edges: the content is cut by menuMask (RoundMask.qml), not by a straight line
                     layer.effect: MultiEffect { maskEnabled: true; maskSource: menuMask; maskThresholdMin: 0.5; maskSpreadAtMin: 1.0 }
-                    boundsBehavior: Flickable.StopAtBounds
+                    RubberBand { pal: root.pal }
                     Column {
                         id: menuCol
                         width: menu.width
@@ -425,7 +440,7 @@ Scope {
                     clip: true
                     layer.enabled: true         // curved edges: the content is cut by scrollMask (RoundMask.qml), not by a straight line
                     layer.effect: MultiEffect { maskEnabled: true; maskSource: scrollMask; maskThresholdMin: 0.5; maskSpreadAtMin: 1.0 }
-                    boundsBehavior: Flickable.StopAtBounds
+                    RubberBand { pal: root.pal }
 
                     Item {
                         id: tree
@@ -559,7 +574,7 @@ Scope {
                                                 text: (root.pal.calm ? grp.modelData.title : grp.modelData.title.toUpperCase())
                                                 color: root.pal.accent
                                                 font.family: root.pal.uiFont
-                                                font.pixelSize: 11
+                                                font.pixelSize: 12
                                                 font.weight: Font.Medium
                                                 font.letterSpacing: root.pal.calm ? 0.2 : (1.4)
                                             }
@@ -644,7 +659,7 @@ Scope {
                                                                 elide: Text.ElideRight
                                                                 color: root.pal.muted
                                                                 font.family: root.pal.mono
-                                                                font.pixelSize: 10
+                                                                font.pixelSize: 12
                                                             }
                                                         }
                                                         MouseArea {
@@ -935,7 +950,7 @@ Scope {
                                                                         font.family: root.pal.uiFont; font.pixelSize: root.pal.tBody
                                                                         font.weight: root.editKey !== "" && !root.capturing ? Font.Medium : Font.Normal
                                                                     }
-                                                                    MouseArea { anchors.fill: parent; onClicked: { root.capturing = true; root.editError = ""; capBox2.forceActiveFocus() } }
+                                                                    MouseArea { anchors.fill: parent; anchors.margins: -1; onClicked: { root.capturing = true; root.editError = ""; capBox2.forceActiveFocus() } }
                                                                     Keys.onPressed: e => {
                                                                         if (!root.capturing) return
                                                                         if (e.key === Qt.Key_Escape) { root.capturing = false; e.accepted = true; return }

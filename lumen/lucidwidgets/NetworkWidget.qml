@@ -468,7 +468,7 @@ WidgetBody {
                 text: w.vpn !== "" ? w.vpn : (w.signal >= 0 ? w.signal + "%" : "")
                 color: w.vpn !== "" ? Theme.accent : Theme.subtextDim
                 font.family: Theme.fontFamily
-                font.pixelSize: Theme.dp(11)
+                font.pixelSize: Theme.dp(12)
                 font.bold: true
             }
 
@@ -502,7 +502,7 @@ WidgetBody {
                 text: cell.label
                 color: Theme.subtextDim
                 font.family: Theme.fontFamily
-                font.pixelSize: Theme.dp(10)
+                font.pixelSize: Theme.dp(12)
                 font.bold: true
                 font.letterSpacing: 1.2
             }

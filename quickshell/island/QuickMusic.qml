@@ -149,7 +149,7 @@ Scope {
                     width: 24; height: 24; radius: 12
                     anchors.top: parent.top; anchors.right: parent.right
                     anchors.topMargin: 10; anchors.rightMargin: 10
-                    color: xMa.containsMouse ? Qt.alpha(root.pal.accent, 0.28) : Qt.alpha(root.pal.text, 0.08)
+                    color: xMa.containsMouse ? Qt.alpha(root.pal.accent, 0.28) : root.pal.wash2
                     opacity: (xMa.containsMouse || root.zoneHover || root.pinned || root.clickMode) ? 1 : 0
                     Behavior on opacity { NumberAnimation { duration: root.pal.dFast } }
                     Behavior on color { ColorAnimation { duration: root.pal.dFast } }
@@ -158,10 +158,10 @@ Scope {
                         text: String.fromCodePoint(0x2715)
                         color: root.pal.text
                         font.family: root.pal.uiFont
-                        font.pixelSize: 11
+                        font.pixelSize: 12
                         renderType: Text.QtRendering
                     }
-                    MouseArea { id: xMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.close() }
+                    MouseArea { id: xMa; anchors.fill: parent; anchors.margins: -4; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.close() }
                 }
             }
         }
