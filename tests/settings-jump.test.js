@@ -13,7 +13,6 @@ const make = new Function(`
   // as in QML: a new page closes the open card
   Object.defineProperty(this, "page", { configurable: true, set(v) { if (v !== _page) { _page = v; flyId = "" } } })
   const s = this
-  const flyGrow = { take() {} }   // the card's grow-from-row transform: looks only
   function pageOf(id) { for (var p in groups) if (groups[p].includes(id)) return p; return "Often used" }
   function setAll() {}
   function jumped() { cleared++ }

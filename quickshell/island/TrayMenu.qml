@@ -137,6 +137,7 @@ Item {
                     font.family: root.pal.uiFont
                     font.pixelSize: root.pal.tBody
                 }
+                PressTint { pal: root.pal; area: moreMa; hover: false }
                 MouseArea { id: moreMa; anchors.fill: parent; hoverEnabled: true; onClicked: root.all = true }
             }
         }

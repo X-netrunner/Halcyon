@@ -68,6 +68,8 @@ WBase {
     implicitHeight: body.item ? body.item.implicitHeight : sz(100)
     Loader { id: body; width: root.bw; sourceComponent: root.style === "bars" ? barsC : railC }
     MouseArea {
+        PressTint { pal: root; area: parent }
+        hoverEnabled: true
         anchors.fill: parent
         enabled: !root.editing && !!root.env && typeof root.env.openFocusStreak === "function"
         cursorShape: Qt.PointingHandCursor

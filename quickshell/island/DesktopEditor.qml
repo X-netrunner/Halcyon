@@ -321,7 +321,7 @@ PanelWindow {
                 Rectangle { width: parent.width; height: 1; color: win.pal.lineSoft }
                 Item {
                     width: parent.width; height: 34
-                    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; anchors.verticalCenter: parent.verticalCenter; text: "How it works"; color: hqa.containsMouse ? win.pal.accent : win.pal.muted; font.family: win.pal.uiFont; font.pixelSize: win.pal.tBody }
+                    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; anchors.verticalCenter: parent.verticalCenter; text: "How it works"; color: hqa.containsMouse ? win.pal.accent : win.pal.muted; scale: hqa.pressed ? 0.97 : 1; Behavior on scale { NumberAnimation { duration: win.pal.dFast; easing.type: Easing.BezierSpline; easing.bezierCurve: win.pal.curve } } font.family: win.pal.uiFont; font.pixelSize: win.pal.tBody }
                     MouseArea { id: hqa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: { win.viewOpen = false; win.helpOpen = true } }
                 }
             }
@@ -352,8 +352,8 @@ PanelWindow {
                     Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; text: "How to place widgets"; color: win.pal.text; font.family: win.pal.uiFont; font.pixelSize: 13; font.weight: Font.Medium; anchors.verticalCenter: parent.verticalCenter }
                     Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                         anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter
-                        text: "✕"; color: hx.containsMouse ? win.pal.text : win.pal.muted; font.family: win.pal.uiFont; font.pixelSize: 13
-                        MouseArea { id: hx; anchors.fill: parent; anchors.margins: -6; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: win.helpOpen = false }
+                        text: "✕"; color: hx.containsMouse ? win.pal.text : win.pal.muted; scale: hx.pressed ? 0.92 : 1; Behavior on scale { NumberAnimation { duration: win.pal.dFast; easing.type: Easing.BezierSpline; easing.bezierCurve: win.pal.curve } } font.family: win.pal.uiFont; font.pixelSize: 13
+                        MouseArea { id: hx; anchors.fill: parent; anchors.margins: -9; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: win.helpOpen = false }
                     }
                 }
                 Repeater {

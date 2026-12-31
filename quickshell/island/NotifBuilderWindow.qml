@@ -64,6 +64,13 @@ Item {
         property string iconMode: "symbol"
         property bool dnd: root.sampleDnd
     }
+    Pending { id: resetPend }
+    function resetBox() {
+        resetPend.flush()
+        var old = root.layout
+        root.edited(NL.defaults())
+        resetPend.ask("notif", "Box reset", function () {}, function () { root.edited(old) })
+    }
     Timer { interval: 30000; running: root.open; repeat: true; onTriggered: root.now = Date.now() }
 
     // ---------------------------------------------------------------- the window
@@ -106,6 +113,7 @@ Item {
         scale: root.open ? 1 : 0.96
         Behavior on scale { NumberAnimation { duration: root.pal.dSlow; easing.type: Easing.BezierSpline; easing.bezierCurve: root.pal.curve } }
         MouseArea { anchors.fill: parent; onPressed: m => { root.forceActiveFocus(); m.accepted = true } }
+        UndoBar { pal: root.pal; pending: resetPend; anchors.horizontalCenter: parent.horizontalCenter; anchors.bottom: parent.bottom; anchors.bottomMargin: 12; width: 320; z: 50 }
 
         ColumnLayout {
             anchors.fill: parent
@@ -120,7 +128,7 @@ Item {
                 sub: root.pal.cap(root.look) + "  ·  " + root.cur.width + " px"
                 leading: [
                     CalmIconBtn { pal: root.pal; glyph: 0xF099B; tip: "Restore the sample notifications"; onClicked: { root.removed = ({}); root.sampleDnd = false } },
-                    CalmIconBtn { pal: root.pal; glyph: 0xF01FE; tip: "Reset the box"; onClicked: root.edited(NL.defaults()) }
+                    CalmIconBtn { pal: root.pal; glyph: 0xF01FE; tip: "Reset the box"; onClicked: root.resetBox() }
                 ]
                 onClosed: root.closed()
             }

@@ -55,7 +55,10 @@ ColumnLayout {
                 color: root && root.pal ? root.pal.muted : "transparent"
                 font.pixelSize: 14
             }
+            BusySweep { pal: am.root ? am.root.pal : null; active: am.pulling || (!!am.root && am.root.aiLoading && am.menu); outerRadius: parent.radius }
             MouseArea {
+                PressTint { pal: root.pal; area: parent; radius: parent.parent.radius }
+                hoverEnabled: true
                 anchors.fill: parent
                 cursorShape: Qt.PointingHandCursor
                 onClicked: {
@@ -67,6 +70,8 @@ ColumnLayout {
         SChip {
             pal: root ? root.pal : null
             label: "Refresh list"
+            busy: !!root && root.aiLoading
+            enabled: !busy
             onClicked: { if (root && typeof root.aiLoad === "function") root.aiLoad(true) }
         }
     }
@@ -164,6 +169,7 @@ ColumnLayout {
                         color: (!head && !blocked && mma.containsMouse) ? (root && root.pal ? Qt.alpha(root.pal.accent, 0.14) : "transparent") : (isCur ? (root && root.pal ? Qt.alpha(root.pal.accent, 0.10) : "transparent") : "transparent")
                         opacity: blocked ? 0.45 : 1
 
+                        BusySweep { pal: am.root ? am.root.pal : null; active: mr.blocked && am.pull.name === mr.modelData.n; outerRadius: mr.radius }
                         Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                             visible: mr.head
                             anchors.verticalCenter: parent.verticalCenter
@@ -212,6 +218,7 @@ ColumnLayout {
                         }
 
                         MouseArea {
+                            PressTint { pal: root.pal; area: parent; hover: false; radius: parent.parent.radius }
                             id: mma
                             anchors.fill: parent
                             enabled: !mr.head && !mr.blocked

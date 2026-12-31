@@ -18,7 +18,7 @@ Item {
         color: hr.tint
         opacity: hr.main ? 0.55 : 0.35
         font.family: hr.pal.uiFont
-        font.pixelSize: hr.main ? 11 : 9
+        font.pixelSize: 12
     }
     Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
         x: 19
@@ -29,16 +29,16 @@ Item {
         color: hr.pal.muted
         opacity: hr.main ? 0.85 : 0.6
         font.family: hr.main ? hr.pal.uiFont : hr.pal.font
-        font.pixelSize: hr.main ? 12 : 10
+        font.pixelSize: 12
     }
     Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
         id: valT
         anchors.right: parent.right
         anchors.verticalCenter: parent.verticalCenter
-        text: hr.value
+        font.features: ({ "zero": 1 }); text: hr.value
         color: hr.pal.text
         opacity: hr.main ? 0.7 : 0.45
         font.family: hr.pal.font
-        font.pixelSize: hr.main ? 11 : 10
+        font.pixelSize: 12
     }
 }

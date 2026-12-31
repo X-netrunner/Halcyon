@@ -12,6 +12,7 @@ Rectangle {
     color: Qt.alpha(pal.bg, 0.7)
     border.width: on ? 2 : 1
     border.color: on ? pal.accent : (ma.containsMouse ? pal.lineFocus : pal.line)
+    transform: PressShrink { pal: pal; area: ma }
     Behavior on border.color { ColorAnimation { duration: pal.dFast } }
     readonly property color ink: pal.textSoft
     readonly property color dim: pal.mutedFaint

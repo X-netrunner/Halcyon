@@ -130,7 +130,7 @@ ColumnLayout {
                 width: list.width
                 height: 34
                 radius: box.radius - list.anchors.margins
-                color: rowMa.containsMouse ? Qt.alpha(root.pal.surfaceHi, 0.8) : "transparent"
+                color: rowMa.pressed ? root.pal.surfaceHi : (rowMa.containsMouse ? Qt.alpha(root.pal.surfaceHi, 0.8) : "transparent")
                 Behavior on color { ColorAnimation { duration: root.pal.dFast; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
                 Image {
                     id: ic

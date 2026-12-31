@@ -168,6 +168,7 @@ WBase {
                         WLbl { b: root; visible: modelData.kind !== "task"; anchors.centerIn: parent
                                text: modelData.kind === "event" ? "\u2022" : (modelData.pinned ? "\u2605" : "\u203a")
                                color: modelData.pinned && modelData.kind !== "event" ? "#f5a623" : root.accent; font.pixelSize: root.fz(12) }
+                        transform: PressShrink { pal: root.pal; area: ringMa }
                         MouseArea {
                             id: ringMa
                             anchors.fill: parent; anchors.margins: -root.sz(3)
@@ -177,7 +178,7 @@ WBase {
                             onClicked: { Quickshell.execDetached(["python3", Quickshell.env("HOME") + "/.config/Halcyon/scripts/halcyon-notes.py", "done", modelData.id]); root.lastNotes = ""; root.refresh() }
                         }
                     }
-                    WLbl { id: ln; b: root; width: parent.width - root.sz(20); color: modelData.kind === "task" ? (modelData.overdue ? Qt.tint(root.fg, Qt.alpha("#ff6b6b", 0.35)) : root.fg) : root.fg; text: modelData.t; wrapMode: Text.Wrap; font.pixelSize: root.fz(12); anchors.verticalCenter: parent.verticalCenter }
+                    WLbl { id: ln; leftPadding: -opening.advanceWidth; TextMetrics { id: opening; font: ln.font; text: /^["\u201c\u2018\u00ab]/.test(ln.text) ? ln.text.charAt(0) : "" } b: root; width: parent.width - root.sz(20); color: modelData.kind === "task" ? (modelData.overdue ? Qt.tint(root.fg, Qt.alpha("#ff6b6b", 0.35)) : root.fg) : root.fg; text: modelData.t; wrapMode: Text.Wrap; font.pixelSize: root.fz(12); anchors.verticalCenter: parent.verticalCenter }
                 }
             }
         }
@@ -191,6 +192,7 @@ WBase {
             border.color: Qt.alpha(root.accent, addMa.containsMouse ? 0.5 : 0.22)
             WLbl { id: addTxt; b: root; anchors.centerIn: parent; text: root.quietHints ? "+" : "+  Add a note"; color: root.accent; font.pixelSize: root.fz(12) }
             MouseArea {
+                PressTint { pal: root; area: parent; hover: false; radius: parent.parent.radius }
                 id: addMa
                 anchors.fill: parent
                 hoverEnabled: true

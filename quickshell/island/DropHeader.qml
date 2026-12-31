@@ -121,6 +121,9 @@ Item {
                 Row {
                     anchors.centerIn: parent
                     spacing: 8
+                    opacity: tab.act > 0.5 ? 1 : (tabHv.hovered ? 0.95 : 0.78)
+                    transform: PressShrink { pal: root.pal; area: tabTap }
+                    Behavior on opacity { NumberAnimation { duration: root.pal.dFast } }
 
                     // the icon; on the Notifications tab the unread count sits on the bell's corner like a phone's app badge (not as
                     // a loose number beside the label)
@@ -156,7 +159,8 @@ Item {
                         font.weight: tab.act > 0.5 ? Font.Medium : Font.Medium
                     }
                 }
-                TapHandler { gesturePolicy: TapHandler.ReleaseWithinBounds; onTapped: root.pick(tab.index) }
+                HoverHandler { id: tabHv; cursorShape: Qt.PointingHandCursor }
+                TapHandler { id: tabTap; gesturePolicy: TapHandler.ReleaseWithinBounds; onTapped: root.pick(tab.index) }
             }
         }
     }

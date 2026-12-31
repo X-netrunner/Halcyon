@@ -43,10 +43,10 @@ Rectangle {
         id: pwField
         Rectangle {
             implicitHeight: 36
-            radius: 10          // the row's 14 less the 4 px gap
+            radius: root.radius - col.anchors.margins - (parent ? parent.x : 0)
             color: root.pal.bg
-            border.width: 1
-            border.color: Qt.alpha(root.pal.accent, 0.5)
+            border.width: pwIn.activeFocus ? root.pal.focusRing : 1
+            border.color: pwIn.activeFocus ? root.pal.lineFocus : Qt.alpha(root.pal.accent, 0.5)
             RowLayout {
                 anchors { fill: parent; leftMargin: 12; rightMargin: 6 }
                 spacing: 8
@@ -61,8 +61,8 @@ Rectangle {
                     font.pixelSize: 13
                     clip: true
                     selectByMouse: true
-                    Keys.onReturnPressed: root.passwordSubmitted(text)
-                    Keys.onEnterPressed: root.passwordSubmitted(text)
+                    Keys.onReturnPressed: if (!root.logBusy) root.passwordSubmitted(text)
+                    Keys.onEnterPressed: if (!root.logBusy) root.passwordSubmitted(text)
                     Keys.onEscapePressed: root.askCancelled()
                     Text { 
                         visible: pwIn.text === ""
@@ -74,7 +74,7 @@ Rectangle {
                         width: parent.width
                     }
                 }
-                Chip { pal: root.pal; implicitHeight: 28; label: "Join"; on: true; onClicked: root.passwordSubmitted(pwIn.text) }
+                Chip { pal: root.pal; implicitHeight: 28; label: "Join"; on: true; busy: root.logBusy; onClicked: root.passwordSubmitted(pwIn.text) }
                 Chip { pal: root.pal; implicitHeight: 28; label: "✕"; onClicked: root.askCancelled() }
             }
         }
@@ -85,6 +85,7 @@ Rectangle {
     color: Qt.alpha(pal.surface, 0.55)
     border.width: pal.calm ? 0 : 1
     border.color: pal.lineSoft
+    transform: GrowFrom { pal: root.pal; shown: root.visible; ox: root.width / 2; oy: 0 }
 
     ColumnLayout {
         id: col
@@ -106,7 +107,7 @@ Rectangle {
                     font.pixelSize: 13
                     rotation: 0
                     NumberAnimation on rotation {
-                        running: root.scanning || root.loading
+                        running: (root.scanning || root.loading) && root.visible && root.pal.motion > 0.3
                         from: 0; to: 360; duration: 1200; loops: Animation.Infinite
                     }
                 }
@@ -145,7 +146,7 @@ Rectangle {
         }
 
         // what the connection is doing, step by step (obtaining the IP, authenticating ...)
-        SkeletonRows { pal: root.pal; loading: root.loading && root.items.length === 0; rowRadius: 14; Layout.fillWidth: true }
+        SkeletonRows { pal: root.pal; loading: (root.loading || root.scanning) && root.items.length === 0; rowRadius: 14; Layout.fillWidth: true }
         Rectangle {
             id: logBox
             visible: root.log.length > 0
@@ -167,7 +168,7 @@ Rectangle {
                     color: root.pal.accent
                     font.family: root.pal.font
                     font.pixelSize: 12
-                    NumberAnimation on rotation { running: root.logBusy && logBox.visible; from: 0; to: 360; duration: 1200; loops: Animation.Infinite }
+                    NumberAnimation on rotation { running: root.logBusy && logBox.visible && root.pal.motion > 0.3; from: 0; to: 360; duration: 1200; loops: Animation.Infinite }
                 }
                 Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                     Layout.fillWidth: true
@@ -184,7 +185,8 @@ Rectangle {
                     font.family: root.pal.uiFont
                     font.pixelSize: 12
                     rightPadding: 4
-                    MouseArea { id: xma; anchors.fill: parent; anchors.margins: -6; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.logDismissed() }
+                    transform: PressShrink { pal: root.pal; area: xma }
+                    MouseArea { id: xma; anchors.fill: parent; anchors.margins: -10; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.logDismissed() }
                 }
             }
             Flickable {
@@ -228,7 +230,7 @@ Rectangle {
         }
 
         Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
-            visible: root.realCount === 0 || root.loading
+            visible: root.realCount === 0 && !root.loading && !root.scanning
             Layout.fillWidth: true
             Layout.topMargin: 4
             Layout.bottomMargin: 4
@@ -261,6 +263,7 @@ Rectangle {
                         required property int index
                         readonly property bool heading: !!modelData.section
                         readonly property bool asking: !heading && root.askFor !== "" && modelData.title === root.askFor
+                        readonly property bool rowBusy: !heading && !!modelData.title && (modelData.title === root.busyTitle || (root.logBusy && modelData.title === root.logTitle))
                         width: list.width
                         height: heading ? 26 : (asking ? 82 : 42)
                         Behavior on height { enabled: root.pal.motion > 0.05; NumberAnimation { duration: root.pal.dMed; easing.type: Easing.BezierSpline; easing.bezierCurve: root.pal.curve } }
@@ -273,16 +276,16 @@ Rectangle {
                             text: root.pal.calm ? String(row.modelData.section || "") : String(row.modelData.section || "").toUpperCase()     // ordinary rows have no section
                             color: root.pal.muted
                             font.family: root.pal.uiFont
-                            font.pixelSize: root.pal.calm ? 11 : 9
+                            font.pixelSize: 12
                             font.letterSpacing: root.pal.calm ? 0.2 : (1)
                         }
 
                         Rectangle {
                             visible: !row.heading
                             anchors.fill: parent
-                            radius: 14
-                            color: row.modelData.active ? Qt.alpha(root.pal.accent, 0.18)
-                                 : (ma.containsMouse ? Qt.alpha(root.pal.accent, 0.09) : "transparent")
+                            radius: root.radius - col.anchors.margins
+                            color: row.modelData.active ? (ma.pressed && !row.rowBusy ? Qt.alpha(root.pal.accent, 0.25) : Qt.alpha(root.pal.accent, 0.18))
+                                 : (ma.pressed && !row.rowBusy ? Qt.alpha(root.pal.accent, 0.16) : (ma.containsMouse && !row.rowBusy ? Qt.alpha(root.pal.accent, 0.09) : "transparent"))
                             border.width: row.modelData.active ? 1 : 0
                             border.color: root.pal.calm ? root.pal.line : Qt.alpha(root.pal.accent, 0.45)
                             Behavior on color { ColorAnimation { duration: 120; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
@@ -291,10 +294,10 @@ Rectangle {
                                 anchors { left: parent.left; right: parent.right; top: parent.top; leftMargin: 10; rightMargin: 10 }
                                 height: 42
                                 spacing: 10
-                                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
+                                GlyphFade { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                     anchors.verticalCenter: parent.verticalCenter
                                     width: 22
-                                    text: row.modelData.glyph || ""
+                                    glyph: row.modelData.glyph || ""
                                     color: row.modelData.active ? root.pal.accent : root.pal.muted
                                     font.family: root.pal.font
                                     font.pixelSize: 16
@@ -315,7 +318,7 @@ Rectangle {
                                     Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                         visible: !!row.modelData.sub
                                         width: parent.width
-                                        text: row.modelData.sub || ""
+                                        font.features: ({ "zero": 1 }); text: row.modelData.sub || ""
                                         elide: Text.ElideRight
                                         color: root.pal.muted
                                         font.family: root.pal.uiFont
@@ -329,14 +332,14 @@ Rectangle {
                                     CheckDraw { anchors.right: parent.right; width: 16; height: 16; visible: !!row.modelData.active; pal: root.pal; color: root.pal.accent }
                                 }
                             }
-                            BusySweep { pal: root.pal; outerRadius: 14; active: !!row.modelData.title && (row.modelData.title === root.busyTitle || (root.logBusy && row.modelData.title === root.logTitle)) }
+                            BusySweep { pal: root.pal; outerRadius: parent.radius; active: row.rowBusy }
                             MouseArea {
                                 id: ma
                                 anchors { left: parent.left; right: parent.right; top: parent.top }
                                 height: 42
                                 hoverEnabled: true
-                                cursorShape: Qt.PointingHandCursor
-                                onClicked: root.picked(row.index)
+                                cursorShape: row.rowBusy ? Qt.ArrowCursor : Qt.PointingHandCursor
+                                onClicked: if (!row.rowBusy) root.picked(row.index)
                             }
                             Loader {
                                 x: 4; y: 42
@@ -358,7 +361,8 @@ Rectangle {
             color: fma.containsMouse ? root.pal.accent : root.pal.muted
             font.family: root.pal.uiFont
             font.pixelSize: 12
-            MouseArea { id: fma; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.footerClicked() }
+            transform: PressShrink { pal: root.pal; area: fma }
+            MouseArea { id: fma; anchors.fill: parent; anchors.margins: -10; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.footerClicked() }
         }
     }
 }

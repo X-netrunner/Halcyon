@@ -39,7 +39,9 @@ ColumnLayout {
                 opacity: Math.min(1, appear * 1.5)
                 scale: 0.85 + 0.15 * appear
                 Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; id: tgTxt; anchors.centerIn: parent; text: modelData.tag; color: vc.pal.text; font.family: vc.pal.mono; font.pixelSize: vc.pal.tCap }
-                MouseArea { id: tgMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; enabled: !vc.locked; onClicked: vc.ask("install", card.comp.id, modelData.tag, modelData.tag) }
+                BusySweep { pal: vc.pal; active: vc.installingRef === tg.modelData.tag; outerRadius: tg.radius }
+                PressTint { pal: vc.pal; area: tgMa; hover: false }
+                MouseArea { id: tgMa; anchors.fill: parent; anchors.topMargin: -4; anchors.bottomMargin: -4; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; enabled: !vc.locked && !vc.planBusy; onClicked: vc.ask("install", card.comp.id, modelData.tag, modelData.tag) }
             }
         }
     }
@@ -85,11 +87,12 @@ ColumnLayout {
                     visible: cr.modelData.rel !== "installed"
                     implicitWidth: ib.implicitWidth
                     implicitHeight: 26
-                    opacity: crHv.hovered ? 1 : 0
+                    opacity: crHv.hovered || ib.busy ? 1 : 0
                     Behavior on opacity { NumberAnimation { duration: vc.pal.dFast } }
                     VersionBtn { id: ib; pal: vc.pal
                         label: "Install"
                         implicitHeight: 26
+                        busy: vc.installingRef === cr.modelData.sha
                         disabled: vc.locked || vc.planBusy
                         onClicked: vc.ask("install", card.comp.id, cr.modelData.sha, cr.modelData.short)
                     }
@@ -100,7 +103,7 @@ ColumnLayout {
     RowLayout {
         Layout.fillWidth: true
         visible: !!(card.lst && (card.lst.more || card.lst.loading))
-        VersionBtn { pal: vc.pal; label: card.lst && card.lst.loading ? "Loading…" : "Load 30 more"; disabled: !!(card.lst && card.lst.loading); onClicked: vc.loadLog(card.comp.id, card.lst.commits.length) }
+        VersionBtn { pal: vc.pal; label: card.lst && card.lst.loading ? "Loading…" : "Load 30 more"; busy: !!(card.lst && card.lst.loading); disabled: !!(card.lst && card.lst.loading); onClicked: vc.loadLog(card.comp.id, card.lst.commits.length) }
     }
     VersionText { pal: vc.pal; kind: "small"; visible: !!(card.lst && !card.lst.loading && card.lst.commits.length === 0); text: "No history yet. Check now will bring it in." }
 }

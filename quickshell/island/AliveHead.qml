@@ -12,7 +12,8 @@ Rectangle {
     Layout.fillWidth: true
     implicitHeight: 40
     radius: pal.rSm
-    color: ma.containsMouse ? pal.wash2 : pal.fill
+    color: ma.pressed ? pal.wash3 : (ma.containsMouse ? pal.wash2 : pal.fill)
+    Behavior on color { ColorAnimation { duration: pal.dFast } }
     border.width: activeFocus ? pal.focusRing : 0
     border.color: pal.lineFocus
     activeFocusOnTab: true

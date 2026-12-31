@@ -67,11 +67,13 @@ FloatingWindow {
         property string uiFont: "sans-serif"
         property string serifFont: "serif"       // the new login layouts: the clock
         property string mono: "monospace"        // the new login layouts: small captions
-        property int tCap: 11
+        property int tCap: 12
         property int tBody: 13
         property int tTitle: 18
         property int tDisplay: 24
         property int dFast: 140
+        readonly property int dMed: Math.round(240 * motion)
+        readonly property var curve: [0.34, 0.8, 0.34, 1, 1, 1]
         property real motion: 1
         property real decor: 0.35
         property real starSlow: 1
@@ -81,6 +83,7 @@ FloatingWindow {
         property int artFps: 0
         property bool gpuLines: true
     }
+    readonly property var look: pal
     // the lock screen's own settings, plus the greeter's small switches (Settings > Login screen)
     property bool optStars: true          // the constellation: the SAME switch as the lock screen's (opt.starsLock)
     property bool optAvatar: true
@@ -705,9 +708,10 @@ FloatingWindow {
             Text {
                 visible: win.users.length > 1
                 anchors.verticalCenter: parent.verticalCenter
-                text: "‹"; color: pal.muted
+                text: "‹"; color: prevMa.containsMouse ? pal.text : pal.muted
                 font.family: pal.uiFont; font.pixelSize: pal.tDisplay
-                MouseArea { anchors.fill: parent; anchors.margins: -12; onClicked: { win.cycleUser(-1); win.focusInput() } }
+                transform: PressShrink { pal: win.look; area: prevMa }
+                MouseArea { id: prevMa; anchors.fill: parent; anchors.margins: -12; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: { win.cycleUser(-1); win.focusInput() } }
             }
             Text {
                 text: win.shownName
@@ -724,9 +728,10 @@ FloatingWindow {
             Text {
                 visible: win.users.length > 1
                 anchors.verticalCenter: parent.verticalCenter
-                text: "›"; color: pal.muted
+                text: "›"; color: nextMa.containsMouse ? pal.text : pal.muted
                 font.family: pal.uiFont; font.pixelSize: pal.tDisplay
-                MouseArea { anchors.fill: parent; anchors.margins: -12; onClicked: { win.cycleUser(1); win.focusInput() } }
+                transform: PressShrink { pal: win.look; area: nextMa }
+                MouseArea { id: nextMa; anchors.fill: parent; anchors.margins: -12; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: { win.cycleUser(1); win.focusInput() } }
             }
         }
 
@@ -747,7 +752,7 @@ FloatingWindow {
                 NumberAnimation { target: pill; property: "anchors.horizontalCenterOffset"; to: -8; duration: 80 }
                 NumberAnimation { target: pill; property: "anchors.horizontalCenterOffset"; to: 0; duration: 60 }
             }
-            Connections { target: win; function onShakeTickChanged() { shake.restart() } }
+            Connections { target: win; function onShakeTickChanged() { if (pal.motion > 0.05) shake.restart() } }
 
             // the fingerprint reader is listening: a soft ring breathes round the box
             Rectangle {
@@ -781,7 +786,7 @@ FloatingWindow {
 
             // the password as dots: each one pops in with a little overshoot; they ripple while PAM checks
             property real wave: 0
-            NumberAnimation on wave { from: 0; to: 6.2832; duration: 900; loops: Animation.Infinite; running: win.classic && win.busy }
+            NumberAnimation on wave { from: 0; to: 6.2832; duration: 900; loops: Animation.Infinite; running: win.classic && win.busy && pal.motion > 0.3 }
             Row {
                 anchors.centerIn: parent
                 spacing: 8
@@ -792,7 +797,7 @@ FloatingWindow {
                         required property int index
                         width: 9; height: 9; radius: 4.5
                         color: win.failure !== "" ? pal.bad : pal.text
-                        NumberAnimation on scale { from: 0.2; to: 1; duration: 240; easing.type: Easing.OutBack; easing.overshoot: 2.4 }
+                        NumberAnimation on scale { from: pal.motion > 0.05 ? 0.2 : 1; to: 1; duration: 240; easing.type: Easing.OutBack; easing.overshoot: 2.4 }
                         NumberAnimation on opacity { from: 0; to: 1; duration: 150 }
                         transform: Translate { y: win.busy ? -4 * Math.sin(pill.wave - index * 0.7) : 0 }
                     }
@@ -843,7 +848,8 @@ FloatingWindow {
                 text: win.reveal ? "hide" : "show"
                 color: eyeMa.containsMouse ? pal.text : pal.muted
                 font.family: pal.uiFont; font.pixelSize: pal.tCap
-                MouseArea { id: eyeMa; anchors.fill: parent; anchors.margins: -8; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: { win.reveal = !win.reveal; win.focusInput() } }
+                transform: PressShrink { pal: win.look; area: eyeMa }
+                MouseArea { id: eyeMa; anchors.fill: parent; anchors.margins: -9; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: { win.reveal = !win.reveal; win.focusInput() } }
             }
             Text {
                 anchors.centerIn: parent
@@ -932,10 +938,11 @@ FloatingWindow {
         signal prev()
         signal next()
         width: chipRow.implicitWidth + 30; height: 34; radius: 17
-        color: chipMa.containsMouse || on ? Qt.alpha(pal.accent, 0.22) : Qt.alpha(pal.surface, 0.7)
+        color: chipMa.pressed ? Qt.alpha(pal.accent, 0.34) : chipMa.containsMouse || on ? Qt.alpha(pal.accent, 0.22) : Qt.alpha(pal.surface, 0.7)
         border.width: 1
         border.color: pal.line
         Behavior on color { ColorAnimation { duration: pal.dFast } }
+        transform: PressShrink { pal: win.look; area: chipMa }
         MouseArea { id: chipMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: chip.clicked() }
         Row {
             id: chipRow
@@ -945,7 +952,7 @@ FloatingWindow {
                 visible: chip.arrows
                 anchors.verticalCenter: parent.verticalCenter
                 text: "‹"; color: arrL.containsMouse ? pal.text : pal.muted; font.family: pal.uiFont; font.pixelSize: pal.tCap + 5
-                MouseArea { id: arrL; anchors.fill: parent; anchors.margins: -7; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: chip.prev() }
+                MouseArea { id: arrL; anchors.fill: parent; anchors.margins: -7; anchors.leftMargin: -15; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: chip.prev() }
             }
             Text { visible: chip.glyph !== ""; anchors.verticalCenter: parent.verticalCenter; text: chip.glyph; color: pal.accent; font.family: pal.uiFont; font.pixelSize: pal.tCap + 2 }
             Text {
@@ -962,7 +969,7 @@ FloatingWindow {
                 visible: chip.arrows
                 anchors.verticalCenter: parent.verticalCenter
                 text: "›"; color: arrR.containsMouse ? pal.text : pal.muted; font.family: pal.uiFont; font.pixelSize: pal.tCap + 5
-                MouseArea { id: arrR; anchors.fill: parent; anchors.margins: -7; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: chip.next() }
+                MouseArea { id: arrR; anchors.fill: parent; anchors.margins: -7; anchors.rightMargin: -15; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: chip.next() }
             }
         }
     }
@@ -975,8 +982,9 @@ FloatingWindow {
         property bool current: false
         property bool showPic: true
         signal clicked()
-        width: parent ? parent.width : 230; height: 40; radius: 10
-        color: srMa.containsMouse ? Qt.alpha(pal.accent, 0.2) : (current ? Qt.alpha(pal.accent, 0.1) : "transparent")
+        width: parent ? parent.width : 230; height: 40; radius: 6
+        transform: PressShrink { pal: win.look; area: srMa }
+        color: srMa.pressed ? Qt.alpha(pal.accent, 0.3) : srMa.containsMouse ? Qt.alpha(pal.accent, 0.2) : (current ? Qt.alpha(pal.accent, 0.1) : "transparent")
         Item {
             id: srPic
             visible: sr.showPic
@@ -1015,11 +1023,8 @@ FloatingWindow {
             Rectangle {
                 id: listBox
                 visible: win.menu !== ""
-                property real pop: 1
-                opacity: pop
-                transform: Translate { y: 10 * (1 - listBox.pop) }
-                NumberAnimation { id: popAnim; target: listBox; property: "pop"; from: 0; to: 1; duration: 190; easing.type: Easing.OutCubic }
-                Connections { target: win; function onMenuChanged() { if (win.menu !== "" && pal.motion > 0.05) popAnim.restart() } }
+                opacity: listGrow.t
+                transform: GrowFrom { id: listGrow; pal: win.look; shown: win.menu !== ""; ox: win.menu === "session" ? Math.min(listBox.width, userChip.width + 30) : 30; oy: listBox.height }
                 width: 250
                 height: Math.min(listCol.height + 16, win.height * 0.45)     // many desktops installed: the list scrolls
                 radius: 14
@@ -1033,6 +1038,7 @@ FloatingWindow {
                     clip: true
                     interactive: contentHeight > height
                     boundsBehavior: Flickable.StopAtBounds
+                    RubberBand { pal: win.look }
                 Column {
                     id: listCol
                     x: 8; y: 8
@@ -1074,6 +1080,7 @@ FloatingWindow {
             Row {
                 spacing: 10
                 SwChip {
+                    id: userChip
                     glyph: "◎"
                     label: win.users.length > 1 ? "Switch user" : win.curUser.name
                     on: win.menu === "user"
@@ -1129,10 +1136,14 @@ FloatingWindow {
                 font.family: pal.uiFont
                 font.pixelSize: pal.tCap + 2
                 Behavior on color { ColorAnimation { duration: pal.dFast } }
-                MouseArea {
+                transform: PressShrink { pal: win.look; area: hov }
+                HoldArea {
                     id: hov
-                    anchors.fill: parent; anchors.margins: -8; hoverEnabled: true
-                    onClicked: win.powerDo(modelData.t)
+                    anchors.fill: parent; anchors.margins: -9
+                    hold: modelData.ask
+                    barColor: pal.bad
+                    onTapped: win.powerDo(modelData.t)
+                    onConfirmed: { win.powerAsk = modelData.t; win.powerDo(modelData.t) }
                 }
             }
         }

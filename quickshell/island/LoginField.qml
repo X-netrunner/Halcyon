@@ -75,7 +75,7 @@ Item {
 
     // the password as dots; they ripple while PAM checks
     property real wave: 0
-    NumberAnimation on wave { from: 0; to: 6.2832; duration: 900; loops: Animation.Infinite; running: host.busy && host.interactive }
+    NumberAnimation on wave { from: 0; to: 6.2832; duration: 900; loops: Animation.Infinite; running: f.visible && host.busy && host.interactive && f.pal.motion > 0.3 }
     Row {
         anchors.centerIn: parent
         spacing: 8
@@ -138,6 +138,8 @@ Item {
         text: host.reveal ? "hide" : "show"
         color: eyeMa.containsMouse ? f.pal.text : f.pal.muted
         font.family: f.pal.uiFont; font.pixelSize: f.pal.tCap
+        transform: PressShrink { pal: f.pal; area: eyeMa }
+        Behavior on color { ColorAnimation { duration: f.pal.dFast } }
         MouseArea { id: eyeMa; anchors.fill: parent; anchors.margins: -8; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: host.revealToggle() }
     }
     Text { renderType: Text.QtRendering; font.hintingPreference: Font.PreferNoHinting; 

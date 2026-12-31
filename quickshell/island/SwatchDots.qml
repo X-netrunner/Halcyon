@@ -1,4 +1,5 @@
 import QtQuick
+import "Greys.js" as Greys
 import Quickshell
 
 // The colours of a wallpaper as filled circles, hung in a small glass capsule (WallpaperGallery.qml).
@@ -50,7 +51,7 @@ Item {
 
                 width: root.size
                 height: root.size
-                scale: !has ? 0.7 : (ma.pressed ? 0.88 : (ma.containsMouse ? 1.12 : 1.0))
+                scale: !has ? 0.7 : (ma.pressed ? 0.88 : 1.0)
                 Behavior on scale {
                     SequentialAnimation {
                         PauseAnimation { duration: (dot.has && !ma.containsMouse && !ma.pressed) ? dot.index * 50 : 0 }
@@ -106,8 +107,8 @@ Item {
                         radius: height / 2
                         antialiasing: true
                         gradient: Gradient {
-                            GradientStop { position: 0.0; color: "#60ffffff" }
-                            GradientStop { position: 1.0; color: "#00ffffff" }
+                            GradientStop { position: 0.0; color: Qt.alpha(Greys.white, 0.38) }
+                            GradientStop { position: 1.0; color: Qt.alpha(Greys.white, 0) }
                         }
                     }
                 }

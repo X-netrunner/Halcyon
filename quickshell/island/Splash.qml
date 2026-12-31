@@ -262,7 +262,7 @@ Item {
         color: root.ink
         font.family: root.pal.uiFont
         font.pixelSize: Math.max(18, Math.round(root.markRadius * 0.5))
-        font.weight: Font.Light
+        font.weight: font.pixelSize < 20 ? Font.Normal : Font.Light
         font.letterSpacing: Math.max(8, root.markRadius * 0.34) * (1.4 - 0.4 * root.eo(root.seg(0.52, 0.9)))
         opacity: root.eo(root.seg(0.52, 0.82))
     }

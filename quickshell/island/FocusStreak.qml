@@ -119,7 +119,7 @@ Scope {
 
                 // the intro: 0 .. 1 once when the view opens (the number counts up, the ring fills, the bars grow in turn)
                 property real t: 0
-                NumberAnimation on t { id: intro; running: false; from: 0; to: 1; duration: 1400; easing.type: Easing.OutCubic }
+                NumberAnimation on t { id: intro; running: false; from: 0; to: 1; duration: Math.round(1400 * root.pal.motion); easing.type: Easing.OutCubic }
                 // the flame flickers while the view is open
                 property real flick: 0
                 NumberAnimation on flick { running: false; from: 0; to: 2 * Math.PI; duration: 2600; loops: Animation.Infinite }
@@ -220,7 +220,7 @@ Scope {
 
                         // ---- the last 14 days
                         // (the goal is said here: written at the end of the line it sat on top of today's bar)
-                        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; text: root.pal.capOf("THE LAST 14 DAYS") + "   ·   goal " + root.goal + " min a day, the faint line"; color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: root.pal.zen ? 12 : 11; font.letterSpacing: root.pal.zen ? 0 : 2 }
+                        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; text: root.pal.capOf("THE LAST 14 DAYS") + "   ·   goal " + root.goal + " min a day, the faint line"; color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: 12; font.letterSpacing: root.pal.zen ? 0 : 2 }
                         Item {
                             id: plot
                             Layout.fillWidth: true
@@ -280,7 +280,7 @@ Scope {
                             spacing: 32
                             ColumnLayout {
                                 spacing: 8
-                                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; text: root.pal.capOf("12 WEEKS"); color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: root.pal.zen ? 12 : 11; font.letterSpacing: root.pal.zen ? 0 : 2 }
+                                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; text: root.pal.capOf("12 WEEKS"); color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: 12; font.letterSpacing: root.pal.zen ? 0 : 2 }
                                 Row {
                                     spacing: 4
                                     Repeater {
@@ -324,7 +324,7 @@ Scope {
                                             scale: got ? 1 + 0.04 * Math.sin(stage.flick * 2 + modelData) : 1
                                             Column {
                                                 anchors.centerIn: parent
-                                                Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; anchors.horizontalCenter: parent.horizontalCenter; text: String.fromCodePoint(parent.parent.got ? 0xF0538 : 0xF04CE); font.family: root.pal.font; font.pixelSize: 20; color: parent.parent.got ? root.pal.accent : root.pal.mutedFaint }
+                                                GlyphFade { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; anchors.horizontalCenter: parent.horizontalCenter; glyph: String.fromCodePoint(parent.parent.got ? 0xF0538 : 0xF04CE); font.family: root.pal.font; font.pixelSize: 20; color: parent.parent.got ? root.pal.accent : root.pal.mutedFaint }
                                                 Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; anchors.horizontalCenter: parent.horizontalCenter; text: parent.parent.modelData + " days"; font.family: root.pal.uiFont; font.pixelSize: 12; color: parent.parent.got ? root.pal.text : root.pal.muted }
                                             }
                                         }

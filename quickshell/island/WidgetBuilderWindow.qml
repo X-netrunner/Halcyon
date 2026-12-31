@@ -161,6 +161,14 @@ Item {
         newName = ""
     }
     Pending { id: styleUndo }
+    Pending { id: widgetUndo }
+    function removeCurWidget() {
+        if (!root.cur) return
+        widgetUndo.flush()
+        var old = root.layout
+        root.edit(WD.remove(root.layout, root.sel), false)
+        widgetUndo.ask("widget", "Widget removed", function () {}, function () { root.edit(old, false) })
+    }
     function askDropStyle(n) { styleUndo.ask(n, "Deleted style " + n, function () { root.dropStyle(n) }, function () {}) }
     function dropStyle(n) {
         var out = []
@@ -240,7 +248,7 @@ Item {
                     z: 2
                     anchors { left: parent.left; top: parent.top; bottom: parent.bottom; margins: 12 }
                     width: 260
-                    radius: root.pal.rLg
+                    radius: stage.radius - anchors.margins
                     color: Qt.alpha(root.pal.bg, 0.88)
                     border.width: root.pal.calm ? 0 : 1; border.color: root.pal.lineTint
 
@@ -298,7 +306,7 @@ Item {
                                             Behavior on color { ColorAnimation { duration: root.pal.dMed } }
                                             border.width: root.pal.calm ? 0 : 1; border.color: rowD.on ? Qt.alpha(root.pal.accent, 0.5) : (rowD.grouped ? Qt.alpha(rowD.grpCol, 0.35) : root.pal.lineSoft)
                                             Row {
-                                                anchors.fill: parent; anchors.leftMargin: 12; anchors.rightMargin: 10
+                                                anchors.fill: parent; anchors.leftMargin: 12; anchors.rightMargin: 12
                                                 spacing: 8
                                                 Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; text: String.fromCodePoint(WD.iconOf(rowD.itm.type)); color: rowD.on ? root.pal.accent : root.pal.muted; font.family: root.pal.font; font.pixelSize: 18; anchors.verticalCenter: parent.verticalCenter }
                                                 Column {
@@ -308,12 +316,14 @@ Item {
                                                     Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; width: parent.width; text: (rowD.modelData.rel !== "" ? rowD.modelData.rel : WD.spotName(rowD.itm)) + (rowD.itm.off === true ? "  ·  switched off" : ""); elide: Text.ElideRight; color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: 12 }
                                                 }
                                             }
+                                            PressTint { pal: root.pal; area: lm; hover: false }
                                             MouseArea { id: lm; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.select(rowD.itm.uid) }
                                         }
                                     }
                                 }
                             }
                         }
+                        UndoBar { Layout.fillWidth: true; pal: root.pal; pending: widgetUndo }
                         // The column is only ~222 px wide: "Add a widget" + Copy + Remove on one line squeezed the first
                         // button to ~46 px and its label spilled out. So: Add on its own line, Copy / Remove share the next.
                         CalmIconBtn {
@@ -330,7 +340,7 @@ Item {
                             Layout.fillWidth: true
                             spacing: 8
                             CalmIconBtn { Layout.fillWidth: true; pal: root.pal; glyph: 0xF018F; tip: "Copy this widget"; enabledBtn: root.cur !== null; onClicked: root.edit(WD.duplicate(root.layout, root.sel), false) }
-                            CalmIconBtn { Layout.fillWidth: true; pal: root.pal; glyph: 0xF01B4; tip: "Remove this widget"; danger: true; enabledBtn: root.cur !== null; onClicked: root.edit(WD.remove(root.layout, root.sel), false) }
+                            CalmIconBtn { Layout.fillWidth: true; pal: root.pal; glyph: 0xF01B4; tip: "Remove this widget"; danger: true; enabledBtn: root.cur !== null; onClicked: root.removeCurWidget() }
                         }
                         // the master switch: every desktop widget off / on at once (they stay in your layout)
                         RowLayout {
@@ -356,7 +366,7 @@ Item {
                     opacity: Math.min(1, w / 520 * 1.5)
                     Rectangle {
                         anchors.fill: parent
-                        radius: root.pal.rLg
+                        radius: stage.radius - ctlWrap.anchors.margins
                         color: Qt.alpha(root.pal.bg, 0.92)
                         border.width: 1; border.color: root.pal.lineTint
                     }
@@ -528,6 +538,7 @@ Item {
                                                 border.width: 1; border.color: spm.containsMouse ? Qt.alpha(root.pal.accent, 0.6) : "transparent"
                                                 Behavior on color { ColorAnimation { duration: 120; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
                                                 Rectangle { anchors.centerIn: parent; width: 14; height: 6; radius: 3; color: spm.containsMouse ? root.pal.accent : root.pal.mutedFaint }
+                                                transform: PressShrink { pal: root.pal; area: spm }
                                                 MouseArea { id: spm; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.edit(WD.placeAt(root.layout, root.sel, parent.modelData[0]), false) }
                                                 HoverHandler { onHoveredChanged: if (hovered) spotTip.text = parent.modelData[1] }
                                             }
@@ -711,7 +722,9 @@ Item {
                                             width: 26; height: 26; radius: 13; color: modelData
                                             border.width: root.curLook.color.toLowerCase() === modelData ? 3 : 1
                                             border.color: root.curLook.color.toLowerCase() === modelData ? root.pal.text : root.pal.line
-                                            MouseArea { anchors.fill: parent; anchors.margins: -3; cursorShape: Qt.PointingHandCursor; onClicked: root.setLookV("color", parent.modelData) }
+                                            transform: PressShrink { pal: root.pal; area: colorMa }
+                                            PressTint { pal: root.pal; area: colorMa }
+                                            MouseArea { hoverEnabled: true; id: colorMa; anchors.fill: parent; anchors.margins: -3; cursorShape: Qt.PointingHandCursor; onClicked: root.setLookV("color", parent.modelData) }
                                         }
                                     }
                                     WbText {
@@ -739,7 +752,9 @@ Item {
                                             width: 26; height: 26; radius: 13; color: modelData
                                             border.width: root.curLook.textColor.toLowerCase() === modelData ? 3 : 1
                                             border.color: root.curLook.textColor.toLowerCase() === modelData ? root.pal.text : root.pal.line
-                                            MouseArea { anchors.fill: parent; anchors.margins: -3; cursorShape: Qt.PointingHandCursor; onClicked: root.setLookV("textColor", parent.modelData) }
+                                            transform: PressShrink { pal: root.pal; area: textColorMa }
+                                            PressTint { pal: root.pal; area: textColorMa }
+                                            MouseArea { hoverEnabled: true; id: textColorMa; anchors.fill: parent; anchors.margins: -3; cursorShape: Qt.PointingHandCursor; onClicked: root.setLookV("textColor", parent.modelData) }
                                         }
                                     }
                                     WbText {
@@ -802,6 +817,7 @@ Item {
                                             Rectangle {
                                                 width: 32; height: 32; radius: 16; color: dm.containsMouse ? Qt.alpha(root.pal.bad, 0.3) : Qt.alpha(root.pal.surface, 0.8); border.width: root.pal.calm ? 0 : 1; border.color: root.pal.lineSoft
                                                 Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; anchors.centerIn: parent; text: "✕"; color: root.pal.text; font.pixelSize: 12 }
+                                                transform: PressShrink { pal: root.pal; area: dm }
                                                 MouseArea { id: dm; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.askDropStyle(parent.parent.modelData.name) }
                                             }
                                         }
@@ -903,8 +919,9 @@ Item {
                                         readonly property bool on: root.pvBack === modelData[0]
                                         width: pbT.implicitWidth + 20; height: 24; radius: 12
                                         color: on ? Qt.alpha(root.pal.accent, 0.22) : (pbMa.containsMouse ? root.pal.wash2 : "transparent")
-                                        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; id: pbT; anchors.centerIn: parent; text: pbB.modelData[1]; color: pbB.on ? root.pal.accent : root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: 12; font.weight: pbB.on ? Font.Medium : Font.Normal }
-                                        MouseArea { id: pbMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.changed("wbPreviewBack", pbB.modelData[0]) }
+                                        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; id: pbT; anchors.centerIn: parent; text: pbB.modelData[1]; color: pbB.on ? root.pal.accent : root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: 12; font.weight: Font.Medium }
+                                        transform: PressShrink { pal: root.pal; area: pbMa }
+                                        MouseArea { id: pbMa; anchors.fill: parent; anchors.topMargin: -4; anchors.bottomMargin: -4; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.changed("wbPreviewBack", pbB.modelData[0]) }
                                     }
                                 }
                             }
@@ -985,6 +1002,7 @@ Item {
                                                     Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; anchors.verticalCenter: parent.verticalCenter; text: modelData.name; color: root.pal.text; font.family: root.pal.uiFont; font.pixelSize: root.pal.tBody; font.weight: Font.Medium; elide: Text.ElideRight; width: parent.parent.priv ? 100 : 132 }
                                                 }
                                                 Rectangle { visible: parent.priv; anchors.right: parent.right; anchors.rightMargin: 10; anchors.verticalCenter: parent.verticalCenter; width: 6; height: 6; radius: 3; color: root.pal.warn }
+                                                PressTint { pal: root.pal; area: am; hover: false }
                                                 MouseArea { id: am; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.addWidget(modelData.id) }
                                             }
                                         }
@@ -1000,6 +1018,7 @@ Item {
 
         // the one bubble every "?" shows
         Rectangle {
+            id: tipBubble
             z: 40
             visible: root.tipItem !== null
             width: Math.min(320, card.width - 40)
@@ -1010,6 +1029,7 @@ Item {
             border.color: Qt.alpha(root.pal.accent, 0.5)
             x: Math.max(12, Math.min(card.width - width - 12, root.tipCx - width / 2))
             y: root.tipBottom + 10 + height > card.height - 8 ? root.tipTop - height - 10 : root.tipBottom + 10
+            transform: GrowFrom { pal: root.pal; shown: root.tipItem !== null; ox: Math.max(0, Math.min(tipBubble.width, root.tipCx - tipBubble.x)); oy: root.tipBottom + 10 + tipBubble.height > card.height - 8 ? tipBubble.height : 0 }
             Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                 id: tipBody
                 x: 12; y: 11

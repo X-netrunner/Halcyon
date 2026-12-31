@@ -25,6 +25,13 @@ Item {
 
     opacity: dragging ? 0.35 : 1
 
+    Rectangle {
+        anchors.fill: parent
+        radius: t.pal.rSm
+        color: ma.pressed && !t.dragging ? t.pal.wash2 : "transparent"
+        Behavior on color { ColorAnimation { duration: t.pal.dFast } }
+    }
+
     // an icon that has not loaded yet leaves a quiet square, not a hole
     Rectangle {
         visible: ico.status !== Image.Ready
@@ -77,6 +84,8 @@ Item {
         width: 32; height: 28
         radius: t.pal.rSm - 4
         color: moreMa.containsMouse ? t.pal.fillHover : "transparent"
+        transform: PressShrink { pal: t.pal; area: moreMa }
+        Behavior on color { ColorAnimation { duration: t.pal.dFast } }
         LText {
             pal: t.pal
             anchors.centerIn: parent

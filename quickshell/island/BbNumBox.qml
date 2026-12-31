@@ -24,6 +24,8 @@ Row {
         width: 26; height: 28; radius: 8
         anchors.verticalCenter: parent.verticalCenter
         color: mma.containsMouse ? Qt.alpha(bb.pal.surfaceHi, 0.9) : Qt.alpha(bb.pal.surface, 0.8)
+        transform: PressShrink { pal: bb.pal; area: mma }
+        Behavior on color { ColorAnimation { duration: bb.pal.dFast } }
         border.width: bb.pal.calm ? 0 : 1; border.color: bb.pal.lineSoft
         Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; anchors.centerIn: parent; text: "−"; color: bb.pal.text; font.family: bb.pal.uiFont; font.pixelSize: 14 }
         MouseArea { id: mma; anchors.fill: parent; anchors.margins: -3; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: nb.commit(Math.max(0, nb.now() - 1)) }
@@ -65,6 +67,8 @@ Row {
         width: 26; height: 28; radius: 8
         anchors.verticalCenter: parent.verticalCenter
         color: pma.containsMouse ? Qt.alpha(bb.pal.surfaceHi, 0.9) : Qt.alpha(bb.pal.surface, 0.8)
+        transform: PressShrink { pal: bb.pal; area: pma }
+        Behavior on color { ColorAnimation { duration: bb.pal.dFast } }
         border.width: bb.pal.calm ? 0 : 1; border.color: bb.pal.lineSoft
         Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; anchors.centerIn: parent; text: "+"; color: bb.pal.text; font.family: bb.pal.uiFont; font.pixelSize: 14 }
         MouseArea { id: pma; anchors.fill: parent; anchors.margins: -3; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: nb.commit(Math.min(nb.maxV, nb.now() + 1)) }
@@ -75,6 +79,7 @@ Row {
         anchors.verticalCenter: parent.verticalCenter
         text: "↺ auto"
         color: ama.containsMouse ? bb.pal.accent : bb.pal.muted
+        transform: PressShrink { pal: bb.pal; area: ama }
         font.family: bb.pal.uiFont
         font.pixelSize: bb.pal.tCap
         MouseArea { id: ama; anchors.fill: parent; anchors.margins: -4; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: nb.commit(null) }

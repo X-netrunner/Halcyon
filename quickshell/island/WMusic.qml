@@ -45,10 +45,10 @@ WBase {
                     required property int modelData
                     readonly property bool mid: modelData === 1
                     width: root.sz(mid ? 40 : 32); height: width; radius: width / 2
-                    color: mid ? root.accent : (bm.containsMouse ? root.track : "transparent")
+                    color: mid ? (bm.containsMouse ? Qt.lighter(root.accent, 1.08) : root.accent) : (bm.containsMouse ? root.track : "transparent")
                     opacity: root.has ? 1 : 0.35
                     scale: bm.pressed ? 0.93 : 1
-                    Behavior on scale { NumberAnimation { duration: 120; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
+                    Behavior on scale { NumberAnimation { duration: root.pal ? root.pal.dFast : 0; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
                     WIco {
                         b: root
                         anchors.centerIn: parent
@@ -78,6 +78,8 @@ WBase {
                     Behavior on width { NumberAnimation { duration: 480; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.88, 0.34, 1, 1, 1] } } }
             }
             MouseArea {
+                hoverEnabled: true
+                PressTint { pal: root; area: parent; radius: height / 2 }
                 anchors.fill: parent
                 enabled: root.has && root.pl.canSeek && root.pl.lengthSupported && !root.editing
                 onClicked: m => root.pl.position = (m.x / width) * root.pl.length
@@ -130,7 +132,9 @@ WBase {
                 width: root.sz(40); height: width; radius: width / 2; color: root.accent; anchors.verticalCenter: parent.verticalCenter
                 opacity: root.has ? 1 : 0.35
                 WIco { b: root; anchors.centerIn: parent; text: root.playing ? root.icoPause : root.icoPlay; color: root.pal ? root.pal.bg : "black"; font.pixelSize: root.fz(20) }
-                MouseArea { anchors.fill: parent; enabled: root.has && !root.editing; onClicked: root.pl.togglePlaying() }
+                transform: PressShrink { pal: root.pal; area: playMa }
+                PressTint { pal: root.pal; area: playMa }
+                MouseArea { hoverEnabled: true; id: playMa; anchors.fill: parent; enabled: root.has && !root.editing; onClicked: root.pl.togglePlaying() }
             }
         }
     }
@@ -153,7 +157,8 @@ WBase {
                 WLbl { b: root; width: parent.width; text: root.has ? (root.pl.trackArtist || "") : ""; elide: Text.ElideRight; color: Qt.rgba(1, 1, 1, 0.75); font.pixelSize: root.fz(12) }
             }
             Rectangle { anchors.left: parent.left; anchors.bottom: parent.bottom; height: 3; width: parent.width * root.frac; color: root.accent; visible: root.showBar }
-            MouseArea { anchors.fill: parent; enabled: root.has && root.showBtn && !root.editing; onClicked: root.pl.togglePlaying() }
+            PressTint { pal: root; area: coverMa }
+            MouseArea { id: coverMa; hoverEnabled: true; anchors.fill: parent; enabled: root.has && root.showBtn && !root.editing; onClicked: root.pl.togglePlaying() }
         }
     }
     // ---- minimal: one line of text

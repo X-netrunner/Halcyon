@@ -30,9 +30,10 @@ Rectangle {
             color: ch.current ? ch.pal.chosenText : (ch.dim ? ch.pal.mutedHi : ch.pal.text)
             font.family: ch.pal.mono
             font.pixelSize: 12
-            font.weight: ch.current ? Font.Medium : Font.Normal
+            font.weight: Font.Medium
         }
     }
     HoverHandler { id: hov }
-    TapHandler { onTapped: ch.clicked() }
+    transform: PressShrink { pal: ch.pal; area: expandTap }
+    TapHandler { id: expandTap; onTapped: ch.clicked() }
 }

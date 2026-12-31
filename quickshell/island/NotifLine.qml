@@ -48,11 +48,11 @@ Item {
     Rectangle {
         anchors { fill: parent; leftMargin: 62; bottomMargin: 8 }
         radius: row.pal.rSm
-        color: Qt.alpha(row.pal.surfaceHi, hov.hovered ? 0.55 : 0)
+        color: Qt.alpha(row.pal.surfaceHi, defaultMa.pressed ? 0.9 : hov.hovered ? 0.55 : 0)
         Behavior on color { ColorAnimation { duration: row.pal.dFast; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
     }
     HoverHandler { id: hov }
-    MouseArea { anchors.fill: parent; onClicked: { row.runDefault() } }
+    MouseArea { id: defaultMa; anchors.fill: parent; onClicked: { row.runDefault() } }
 
     Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
         x: 0; y: 4; width: 38
@@ -88,7 +88,8 @@ Item {
                 opacity: hov.hovered ? 1 : 0
                 Behavior on opacity { NumberAnimation { duration: row.pal.dFast; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
                 Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; anchors.centerIn: parent; text: "✕"; color: xMa.containsMouse ? row.pal.text : row.pal.muted; font.pixelSize: 12 }
-                MouseArea { id: xMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: row.dismissRequested() }
+                transform: PressShrink { pal: row.pal; area: xMa }
+                MouseArea { id: xMa; anchors.fill: parent; anchors.margins: -6; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: row.dismissRequested() }
             }
         }
         Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;

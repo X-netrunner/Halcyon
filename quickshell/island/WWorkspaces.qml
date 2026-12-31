@@ -67,7 +67,10 @@ WBase {
                     font.weight: cell.cur ? Font.DemiBold : Font.Medium
                 }
                 Rectangle { visible: root.style === "roman" && cell.cur; anchors.horizontalCenter: parent.horizontalCenter; anchors.bottom: parent.bottom; width: root.sz(14); height: 1; color: root.accent }
-                MouseArea {
+                transform: PressShrink { pal: root.pal; area: pressMa }
+                PressTint { pal: root.pal; area: pressMa }
+                MouseArea { id: pressMa;
+                    hoverEnabled: true
                     anchors.fill: parent
                     anchors.margins: -3
                     enabled: !root.editing

@@ -5,7 +5,10 @@ Rectangle {
     id: b
     property var pal
     property string label
+    property bool hold: false
+    property color barColor: pal ? pal.bad : "red"
     signal clicked()
+    signal confirmed()
     implicitWidth: t.implicitWidth + 24
     implicitHeight: 32
     radius: pal.rSm
@@ -18,5 +21,5 @@ Rectangle {
     Keys.onReturnPressed: clicked()
     Keys.onSpacePressed: clicked()
     Text { id: t; anchors.centerIn: parent; text: b.label; color: b.pal.text; font.family: b.pal.uiFont; font.pixelSize: b.pal.tBody }
-    MouseArea { id: ma; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: b.clicked() }
+    HoldArea { id: ma; anchors.fill: parent; hold: b.hold; barColor: b.barColor; onTapped: b.clicked(); onConfirmed: b.confirmed() }
 }

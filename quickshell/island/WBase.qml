@@ -1,4 +1,5 @@
 import QtQuick
+import "Greys.js" as Greys
 
 // The common ground of every desktop widget body (WClock, WMetric, WMusic ...). WidgetHost.qml (the frame) creates the body and
 // hands itself over as `w`; everything a body needs comes from there: the palette, the feeds (`env` = the shell), the look
@@ -14,7 +15,7 @@ Item {
     readonly property color accent: w ? w.accent : "#9aa9d4"
     readonly property color fg: w ? w.fg : "#dcdde8"
     readonly property color dim: w ? w.dim : "#9496a8"
-    readonly property color track: w ? w.track : "#26ffffff"
+    readonly property color track: w ? w.track : Qt.alpha(Greys.white, 0.15)
     readonly property string face: w ? w.face : "sans-serif"
     readonly property string icons: w ? w.iconFont : "JetBrainsMono Nerd Font"
     readonly property real fs: w ? w.fs : 1

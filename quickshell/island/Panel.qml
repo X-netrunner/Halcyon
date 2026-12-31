@@ -402,6 +402,7 @@ Glass {
         id: wifiFly
         pal: root.pal
         shown: root.wifiFlyShown
+        connected: wifiHideT.running
         quick: !root.active
         toLeft: root.flyLeft
         atBottom: root.flyBottom
@@ -888,7 +889,7 @@ Glass {
         }
 
         // power mode
-        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; visible: root.classic && root.shown("Power"); text: root.pal.cap("POWER MODE"); color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: root.pal.calm ? 12 : 10; font.weight: Font.Medium; font.letterSpacing: root.pal.calm ? 0.2 : 1.4; Layout.topMargin: 10 }
+        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; visible: root.classic && root.shown("Power"); text: root.pal.cap("POWER MODE"); color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: 12; font.weight: Font.Medium; font.letterSpacing: root.pal.calm ? 0.2 : 1.4; Layout.topMargin: 10 }
         RowLayout {
             HoverRaise {}
             Layout.fillWidth: true

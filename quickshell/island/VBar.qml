@@ -63,6 +63,8 @@ Rectangle {
         onCanceled: { root.dragging = false; over = 0 }
     }
     MouseArea {
+        PressTint { pal: root.pal; area: parent; radius: parent.parent.radius }
+        hoverEnabled: true
         anchors.left: parent.left; anchors.right: parent.right; anchors.bottom: parent.bottom
         height: 40
         onClicked: root.glyphClicked()

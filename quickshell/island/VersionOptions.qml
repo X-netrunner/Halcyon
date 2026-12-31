@@ -51,13 +51,13 @@ Rectangle {
             actions: {
                 var c = opts.comp, no = opts.blocked
                 return [
-                    { text: opts.behind ? "Update" : "Up to date", off: no || !(c && (c.state === "behind" || c.state === "unreg")), run: () => opts.vc.askUpdate(c.id) },
+                    { text: opts.behind ? "Update" : "Up to date", busy: !!c && opts.vc.activeUpdate === c.id, off: no || !(c && (c.state === "behind" || c.state === "unreg")), run: () => opts.vc.askUpdate(c.id) },
                     { text: "Roll back", off: no || !(c && c.previous), run: () => opts.vc.askRollback(c.id) },
                     { text: c && c.pinned ? "Unpin" : "Pin", off: no || !(c && (c.pinned || (c.installed && c.installed.sha))), run: () => opts.vc.pinToggle(c.id) },
                     { text: "Put copy back", off: no, run: () => opts.vc.askRestore(c.id) }
                 ]
             }
-            button: Component { VersionBtn { pal: opts.vc.pal; label: parent.action.text; disabled: parent.action.off === true } }
+            button: Component { VersionBtn { pal: opts.vc.pal; label: parent.action.text; busy: parent.action.busy === true; disabled: parent.action.off === true } }
             onPicked: i => actions[i].run()
         }
         VersionBtn {
@@ -102,6 +102,7 @@ Rectangle {
                         font.pixelSize: opts.vc.pal.tBody - 1
                         renderType: Text.QtRendering
                     }
+                    transform: PressShrink { pal: opts.vc.pal; area: tbMa }
                     MouseArea { id: tbMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: opts.tab = tb.index }
                 }
             }
@@ -155,9 +156,10 @@ Rectangle {
                             VersionBtn {
                                 pal: opts.vc.pal
                                 visible: !tr.installed
-                                opacity: trHv.hovered ? 1 : 0
+                                opacity: trHv.hovered || busy ? 1 : 0
                                 label: "Install"
                                 implicitHeight: 26
+                                busy: opts.vc.installingRef === tr.modelData.sha
                                 disabled: opts.vc.locked || opts.vc.planBusy
                                 onClicked: opts.vc.ask("install", opts.comp.id, tr.modelData.sha, tr.modelData.tag)
                             }

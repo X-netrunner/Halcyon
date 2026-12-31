@@ -442,6 +442,7 @@ Scope {
                             color: moreMa.containsMouse ? root.pal.text : root.pal.accent
                             font.family: root.pal.uiFont
                             font.pixelSize: root.pal.tCap
+                            transform: PressShrink { pal: root.pal; area: moreMa }
                             MouseArea { id: moreMa; anchors.fill: parent; anchors.margins: -6; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: card.more = !card.more }
                         }
 
@@ -485,6 +486,7 @@ Scope {
                                     font.family: root.pal.uiFont
                                     font.pixelSize: root.pal.tCap
                                     font.underline: showMa.containsMouse
+                                    transform: PressShrink { pal: root.pal; area: showMa }
                                     MouseArea { id: showMa; anchors.fill: parent; anchors.margins: -6; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.showMe() }
                                 }
                             }
@@ -550,6 +552,7 @@ Scope {
                                 font.family: root.pal.uiFont
                                 font.pixelSize: root.pal.tCap
                                 Behavior on color { ColorAnimation { duration: root.pal.dFast; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
+                                transform: PressShrink { pal: root.pal; area: skipMa }
                                 MouseArea { id: skipMa; anchors.fill: parent; anchors.margins: -6; hoverEnabled: true; onClicked: root.end(false) }
                             }
                             Row {
@@ -563,6 +566,7 @@ Scope {
                                     border.width: root.pal.calm ? 0 : 1; border.color: root.pal.line
                                     Behavior on color { ColorAnimation { duration: root.pal.dFast; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
                                     Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; id: backText; anchors.centerIn: parent; text: btns.chooser ? "Everything (" + root.steps.length + ")" : "Back"; color: root.pal.text; font.family: root.pal.uiFont; font.pixelSize: root.pal.tBody }
+                                    transform: PressShrink { pal: root.pal; area: backMa }
                                     MouseArea { id: backMa; anchors.fill: parent; hoverEnabled: true; onClicked: btns.chooser ? root.next() : root.back() }
                                 }
                                 Rectangle {

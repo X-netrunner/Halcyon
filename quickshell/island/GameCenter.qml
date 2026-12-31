@@ -62,6 +62,13 @@ Scope {
     property bool triaged: false
     property var lastSession: null
     property bool confirmRemove: false
+    Pending { id: rtPend }
+    function askRemoveRuntime(name) {
+        rtPend.flush()
+        var old = runtimes
+        rtPend.ask(name, "Removed " + name, function () { act([hgl, "proton", "remove", name], "Removed " + name) }, function () { runtimes = old })
+        runtimes = old.filter(function (r) { return r.name !== name })
+    }
     property bool busy: false
     readonly property string doing: busy && curAct ? curAct.ok : ""   // which action runs, by its done note
     property string note: ""
@@ -276,6 +283,7 @@ Scope {
     Process {
         id: gamesProc
         command: [root.hgl, "list", "--json"]
+        onExited: root.gamesLoaded = true
         stdout: StdioCollector {
             onStreamFinished: {
                 try {
@@ -310,6 +318,7 @@ Scope {
     Process {
         id: docProc
         command: [root.hgl, "doctor", "--json"]
+        onExited: root.checksLoaded = true
         stdout: StdioCollector {
             onStreamFinished: {
                 try { var l = JSON.parse(text); root.checks = Array.isArray(l) ? l : []; root.checksLoaded = true } catch (e) { /* keep */ }
@@ -635,20 +644,21 @@ Scope {
         property bool danger: false
         property bool disabled: false
         property bool busy: false
+        readonly property bool off: disabled || busy
         signal clicked()
         implicitWidth: pbRow.implicitWidth + 32
         implicitHeight: 38
         radius: 10
         opacity: disabled && !busy ? 0.45 : 1
-        color: danger ? Qt.alpha(root.pal.bad, pbMa.containsMouse ? 0.30 : 0.18)
-                      : (pbMa.containsMouse && !disabled ? Qt.lighter(root.pal.accent, 1.08) : root.pal.accent)
-        scale: pbMa.pressed && !disabled ? 0.97 : 1
+        color: danger ? Qt.alpha(root.pal.bad, pbMa.containsMouse && !off ? 0.30 : 0.18)
+                      : (pbMa.containsMouse && !off ? Qt.lighter(root.pal.accent, 1.08) : root.pal.accent)
+        scale: pbMa.pressed && !off ? 0.97 : 1
         Behavior on color { ColorAnimation { duration: root.pal.dFast; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
         Behavior on scale { NumberAnimation { duration: root.pal.dFast; easing.type: Easing.BezierSpline; easing.bezierCurve: root.pal.curve } }
         BusySweep { pal: root.pal; active: pb.busy; outerRadius: pb.radius }
         Row {
             id: pbRow
-            transform: Magnet { pal: root.pal; area: pbMa; on: !pb.disabled }
+            transform: Magnet { pal: root.pal; area: pbMa; on: !pb.off }
             anchors.centerIn: parent
             spacing: 8
             GlyphFade { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
@@ -668,7 +678,7 @@ Scope {
                 font.weight: Font.Medium
             }
         }
-        MouseArea { id: pbMa; anchors.fill: parent; hoverEnabled: true; cursorShape: pb.disabled ? Qt.ArrowCursor : Qt.PointingHandCursor; onClicked: if (!pb.disabled) pb.clicked() }
+        MouseArea { id: pbMa; anchors.fill: parent; hoverEnabled: true; cursorShape: pb.off ? Qt.ArrowCursor : Qt.PointingHandCursor; onClicked: if (!pb.off) pb.clicked() }
     }
     // a heading inside the drawer
     component SectionTitle: Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
@@ -883,8 +893,9 @@ Scope {
                                                         delegate: Rectangle {
                                                             id: srcRow
                                                             required property var modelData
-                                                            width: srcCol.width; height: 34; radius: height / 2
-                                                            color: root.filter === modelData ? root.pal.chosenFill : (srcMa.containsMouse ? root.pal.fill : "transparent")
+                                                            width: srcCol.width; height: 34; radius: srcMenu.radius - srcCol.x
+                                                            color: root.filter === modelData ? (srcMa.pressed ? Qt.alpha(root.pal.accent, 0.24) : root.pal.chosenFill) : (srcMa.pressed ? root.pal.fillHover : (srcMa.containsMouse ? root.pal.fill : "transparent"))
+                                                            Behavior on color { ColorAnimation { duration: root.pal.dFast; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
                                                             Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                                                 x: 14; anchors.verticalCenter: parent.verticalCenter
                                                                 text: srcRow.modelData === "all" ? "All games" : root.srcLabel(srcRow.modelData)
@@ -920,6 +931,7 @@ Scope {
                                     pal: root.pal
                                     glyph: 0xF0450
                                     tip: "Refresh library"
+                                    busy: root.doing === "Library refreshed" || gamesProc.running
                                     enabledBtn: !root.busy
                                     onClicked: root.refreshLibrary()
                                 }
@@ -965,6 +977,7 @@ Scope {
 
                                 // the .exe that was picked (or pasted): name it, add it
                                 Rectangle {
+                                    id: addBar
                                     Layout.fillWidth: true
                                     visible: root.addOpen
                                     implicitHeight: 64
@@ -973,10 +986,11 @@ Scope {
                                     border.width: root.pal.bw
                                     border.color: root.pal.calm ? root.pal.line : Qt.alpha(root.pal.accent, 0.30)
                                     RowLayout {
+                                        id: addRow
                                         anchors { fill: parent; leftMargin: 14; rightMargin: 12 }
                                         spacing: 10
                                         Rectangle {
-                                            width: 36; height: 36; radius: 11
+                                            width: 36; height: 36; radius: addBar.radius - addRow.anchors.leftMargin
                                             color: Qt.alpha(root.pal.accent, 0.12)
                                             Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; anchors.centerIn: parent; text: String.fromCodePoint(0xF0296); color: root.pal.accent; font.family: root.pal.font; font.pixelSize: 18 }
                                         }
@@ -1034,6 +1048,7 @@ Scope {
                                             glyph: 0xF012C
                                             tip: "Add to the library"
                                             primary: true
+                                            busy: root.doing === "Added to the library"
                                             enabledBtn: !root.busy && root.addPath !== ""
                                             onClicked: root.addGame()
                                         }
@@ -1283,6 +1298,7 @@ Scope {
                                                 width: 30; height: 30; radius: 15
                                                 visible: cell.modelData.fav || (cell.cur && (cardMa.containsMouse || favMa.containsMouse))
                                                 color: Qt.alpha(root.pal.bg, favMa.containsMouse ? 0.92 : 0.72)
+                                                transform: PressShrink { pal: root.pal; area: favMa }
                                                 GlyphFade { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                                     anchors.centerIn: parent
                                                     glyph: String.fromCodePoint(cell.modelData.fav ? 0xF04CE : 0xF04D2)
@@ -1351,24 +1367,24 @@ Scope {
                                     }
                                 }
 
-                                // the library is still being read: three covers in outline
-                                Row {
-                                    anchors.centerIn: parent
-                                    visible: !root.gamesLoaded
-                                    spacing: 16
-                                    Repeater {
-                                        model: 3
-                                        Skeleton { pal: root.pal; loading: !root.gamesLoaded; width: 130; height: 190; radius: root.pal.rLg }
-                                    }
-                                }
-
                                 // nothing to show
                                 Item {
                                     Layout.fillWidth: true
                                     Layout.fillHeight: true
                                     visible: root.shown.length === 0
+                                    // the library is still being read: three covers in outline
+                                    Row {
+                                        anchors.centerIn: parent
+                                        visible: !root.gamesLoaded
+                                        spacing: 16
+                                        Repeater {
+                                            model: 3
+                                            Skeleton { pal: root.pal; loading: !root.gamesLoaded; width: 130; height: 190; radius: root.pal.rLg }
+                                        }
+                                    }
                                     Column {
                                         anchors.centerIn: parent
+                                        visible: root.gamesLoaded
                                         spacing: 12
                                         width: Math.min(400, parent.width - 40)
                                         Rectangle {
@@ -1404,7 +1420,7 @@ Scope {
                                             anchors.horizontalCenter: parent.horizontalCenter
                                             spacing: 8
                                             PrimaryBtn { glyph: String.fromCodePoint(0xF0415); label: "Add game"; onClicked: root.browseExe() }
-                                            CalmIconBtn { pal: root.pal; glyph: 0xF0450; tip: "Find my games"; enabledBtn: !root.busy; onClicked: root.refreshLibrary() }
+                                            CalmIconBtn { pal: root.pal; glyph: 0xF0450; tip: "Find my games"; busy: root.doing === "Library refreshed" || gamesProc.running; enabledBtn: !root.busy; onClicked: root.refreshLibrary() }
                                         }
                                     }
                                 }
@@ -1427,21 +1443,26 @@ Scope {
                                 font.family: root.pal.uiFont
                                 font.pixelSize: root.pal.tBody
                             }
-                            Flow {
+                            ActionRow {
                                 Layout.fillWidth: true
-                                spacing: 8
-                                ActionChip { pal: root.pal; label: "Install GE-Proton"; busy: root.doing === "GE-Proton installed"; disabled: root.busy; onClicked: root.act([root.hgl, "proton", "install", "latest"], "GE-Proton installed") }
-                                ActionChip { pal: root.pal; label: "Install Proton-CachyOS"; busy: root.doing === "Proton-CachyOS installed"; disabled: root.busy; onClicked: root.act([root.hgl, "proton", "install", "latest", "--family", "cachyos"], "Proton-CachyOS installed") }
-                                ActionChip { pal: root.pal; label: "Roll back the default"; disabled: root.busy || root.runtimes.length < 2; onClicked: root.act([root.hgl, "proton", "rollback"], "Default rolled back") }
-                                ActionChip { pal: root.pal; label: "Remove old versions"; busy: root.doing === "Old versions removed"; disabled: root.busy; onClicked: root.act([root.hgl, "proton", "prune"], "Old versions removed") }
-                                Chip {
-                                    pal: root.pal
-                                    implicitHeight: 36
-                                    label: "Show in Steam"
-                                    on: root.steamLink
-                                    onClicked: root.act(root.steamLink ? [root.hgl, "proton", "link-steam", "--off"] : [root.hgl, "proton", "link-steam"], root.steamLink ? "Removed from Steam" : "Linked. Restart Steam to see them")
-                                }
+                                gap: 8
+                                pal: root.pal
+                                controls: [
+                                    ActionChip { pal: root.pal; label: "Install GE-Proton"; busy: root.doing === "GE-Proton installed"; disabled: root.busy; onClicked: root.act([root.hgl, "proton", "install", "latest"], "GE-Proton installed") },
+                                    ActionChip { pal: root.pal; label: "Install Proton-CachyOS"; busy: root.doing === "Proton-CachyOS installed"; disabled: root.busy; onClicked: root.act([root.hgl, "proton", "install", "latest", "--family", "cachyos"], "Proton-CachyOS installed") },
+                                    ActionChip { pal: root.pal; label: "Roll back the default"; busy: root.doing === "Default rolled back"; disabled: root.busy || root.runtimes.length < 2; onClicked: root.act([root.hgl, "proton", "rollback"], "Default rolled back") },
+                                    ActionChip { pal: root.pal; label: "Remove old versions"; busy: root.doing === "Old versions removed"; disabled: root.busy || rtPend.key === "prune"; onClicked: rtPend.ask("prune", "Old versions removed", function () { root.act([root.hgl, "proton", "prune"], "Old versions removed") }, function () {}) },
+                                    Chip {
+                                        pal: root.pal
+                                        implicitHeight: 36
+                                        label: "Show in Steam"
+                                        on: root.steamLink
+                                        busy: root.doing === "Removed from Steam" || root.doing === "Linked. Restart Steam to see them"
+                                        onClicked: root.act(root.steamLink ? [root.hgl, "proton", "link-steam", "--off"] : [root.hgl, "proton", "link-steam"], root.steamLink ? "Removed from Steam" : "Linked. Restart Steam to see them")
+                                    }
+                                ]
                             }
+                            UndoBar { Layout.fillWidth: true; pal: root.pal; pending: rtPend }
                             ListView {
                                 Layout.fillWidth: true
                                 Layout.fillHeight: true
@@ -1474,8 +1495,13 @@ Scope {
                                                 font.pixelSize: root.pal.tCap
                                             }
                                         }
-                                        CalmIconBtn { Layout.alignment: Qt.AlignVCenter; pal: root.pal; size: 30; glyph: 0xF012C; tip: "Make default"; visible: !rrow.modelData["default"]; enabledBtn: !root.busy; onClicked: root.act([root.hgl, "proton", "default", rrow.modelData.name], "Default: " + rrow.modelData.name) }
-                                        CalmIconBtn { Layout.alignment: Qt.AlignVCenter; pal: root.pal; size: 30; glyph: 0xF01B4; tip: "Remove"; visible: !rrow.modelData["default"] && !rrow.modelData.pinned; enabledBtn: !root.busy; onClicked: root.act([root.hgl, "proton", "remove", rrow.modelData.name], "Removed " + rrow.modelData.name) }
+                                        CalmIconBtn { Layout.alignment: Qt.AlignVCenter; pal: root.pal; size: 30; glyph: 0xF012C; tip: "Make default"; visible: !rrow.modelData["default"]; busy: root.doing === "Default: " + rrow.modelData.name; enabledBtn: !root.busy; onClicked: root.act([root.hgl, "proton", "default", rrow.modelData.name], "Default: " + rrow.modelData.name) }
+                                        CalmIconBtn {
+                                            Layout.alignment: Qt.AlignVCenter; pal: root.pal; size: 30; glyph: 0xF01B4; tip: "Remove"
+                                            visible: !rrow.modelData["default"] && !rrow.modelData.pinned
+                                            busy: root.doing === "Removed " + rrow.modelData.name; enabledBtn: !root.busy
+                                            onClicked: root.askRemoveRuntime(rrow.modelData.name)
+                                        }
                                     }
                                 }
                                 Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
@@ -1507,7 +1533,7 @@ Scope {
                             Flow {
                                 Layout.fillWidth: true
                                 spacing: 8
-                                ActionChip { pal: root.pal; label: "Get cover art"; disabled: root.busy; onClicked: root.act([root.hgl, "art"], "Cover art updated") }
+                                ActionChip { pal: root.pal; label: "Get cover art"; busy: root.doing === "Cover art updated"; disabled: root.busy; onClicked: root.act([root.hgl, "art"], "Cover art updated") }
                                 Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                     height: 36
                                     verticalAlignment: Text.AlignVCenter
@@ -1549,9 +1575,9 @@ Scope {
                                             Layout.fillWidth: true
                                             spacing: 2
                                             CalmIconBtn { pal: root.pal; size: 32; glyph: 0xF0342; tip: "Log in to Epic"; visible: root.epicSt.installed && !root.epicSt.loggedIn; onClicked: root.runInConsole(root.hgl + " epic login") }
-                                            CalmIconBtn { pal: root.pal; size: 32; glyph: 0xF0343; tip: "Log out"; visible: root.epicSt.loggedIn; enabledBtn: !root.busy; onClicked: root.act([root.hgl, "epic", "logout"], "Logged out of Epic", false) }
-                                            CalmIconBtn { pal: root.pal; size: 32; glyph: 0xF0331; tip: "My library"; visible: root.epicSt.loggedIn; enabledBtn: !root.storeBusy; onClicked: root.loadEpicList() }
-                                            CalmIconBtn { pal: root.pal; size: 32; glyph: 0xF01DA; tip: "Read installed"; visible: root.epicSt.installed; enabledBtn: !root.busy; onClicked: root.act([root.hgl, "import", "epic"], "Epic games read") }
+                                            CalmIconBtn { pal: root.pal; size: 32; glyph: 0xF0343; tip: "Log out"; visible: root.epicSt.loggedIn; busy: root.doing === "Logged out of Epic"; enabledBtn: !root.busy; onClicked: root.act([root.hgl, "epic", "logout"], "Logged out of Epic", false) }
+                                            CalmIconBtn { pal: root.pal; size: 32; glyph: 0xF0331; tip: "My library"; visible: root.epicSt.loggedIn; busy: epicListProc.running; enabledBtn: !root.storeBusy; onClicked: root.loadEpicList() }
+                                            CalmIconBtn { pal: root.pal; size: 32; glyph: 0xF01DA; tip: "Read installed"; visible: root.epicSt.installed; busy: root.doing === "Epic games read"; enabledBtn: !root.busy; onClicked: root.act([root.hgl, "import", "epic"], "Epic games read") }
                                         }
                                         ListView {
                                             Layout.fillWidth: true
@@ -1575,9 +1601,10 @@ Scope {
                                                     CalmIconBtn { Layout.alignment: Qt.AlignVCenter; pal: root.pal; size: 28; glyph: 0xF01DA; tip: "Install"; visible: !erow.modelData.installed; onClicked: root.runInConsole(root.hgl + " epic install " + root.q(erow.modelData.app)) }
                                                 }
                                             }
+                                            SkeletonRows { pal: root.pal; width: parent.width; rowHeight: 44; rowRadius: epicCard.radius - 14; loading: epicListProc.running && root.epicList.length === 0 }
                                             Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                                 anchors.centerIn: parent
-                                                visible: root.epicList.length === 0
+                                                visible: root.epicList.length === 0 && !epicListProc.running
                                                 text: root.epicListed ? "Your Epic library is empty" : (root.epicSt.loggedIn ? "Read your library" : "")
                                                 color: root.pal.muted
                                                 font.family: root.pal.uiFont
@@ -1613,8 +1640,8 @@ Scope {
                                             Layout.fillWidth: true
                                             spacing: 2
                                             CalmIconBtn { pal: root.pal; size: 32; glyph: 0xF03CC; tip: "Open sign-in page"; visible: root.gogSt.installed && !root.gogSt.loggedIn; onClicked: Quickshell.execDetached(["xdg-open", root.gogSt.url]) }
-                                            CalmIconBtn { pal: root.pal; size: 32; glyph: 0xF0331; tip: "My library"; visible: root.gogSt.loggedIn; enabledBtn: !root.storeBusy; onClicked: root.loadGogList() }
-                                            CalmIconBtn { pal: root.pal; size: 32; glyph: 0xF01DA; tip: "Read installed"; enabledBtn: !root.busy; onClicked: root.act([root.hgl, "import", "gog"], "GOG games read") }
+                                            CalmIconBtn { pal: root.pal; size: 32; glyph: 0xF0331; tip: "My library"; visible: root.gogSt.loggedIn; busy: gogListProc.running; enabledBtn: !root.storeBusy; onClicked: root.loadGogList() }
+                                            CalmIconBtn { pal: root.pal; size: 32; glyph: 0xF01DA; tip: "Read installed"; busy: root.doing === "GOG games read"; enabledBtn: !root.busy; onClicked: root.act([root.hgl, "import", "gog"], "GOG games read") }
                                         }
                                         RowLayout {
                                             Layout.fillWidth: true
@@ -1645,7 +1672,7 @@ Scope {
                                                     Text {  anchors.verticalCenter: parent.verticalCenter; visible: gogIn.text.length === 0; text: "Paste the address"; color: root.pal.muted; font: gogIn.font }
                                                 }
                                             }
-                                            CalmIconBtn { Layout.alignment: Qt.AlignVCenter; pal: root.pal; size: 32; glyph: 0xF0342; tip: "Log in to GOG"; enabledBtn: !root.busy; onClicked: root.gogLogin() }
+                                            CalmIconBtn { Layout.alignment: Qt.AlignVCenter; pal: root.pal; size: 32; glyph: 0xF0342; tip: "Log in to GOG"; busy: root.doing === "Logged in to GOG"; enabledBtn: !root.busy; onClicked: root.gogLogin() }
                                         }
                                         ListView {
                                             Layout.fillWidth: true
@@ -1669,9 +1696,10 @@ Scope {
                                                     CalmIconBtn { Layout.alignment: Qt.AlignVCenter; pal: root.pal; size: 28; glyph: 0xF01DA; tip: "Install"; visible: !grow.modelData.installed && root.gogSt.installed; onClicked: root.runInConsole(root.hgl + " gog install " + root.q(grow.modelData.id) + " --title " + root.q(grow.modelData.title)) }
                                                 }
                                             }
+                                            SkeletonRows { pal: root.pal; width: parent.width; rowHeight: 44; rowRadius: gogCard.radius - 14; loading: gogListProc.running && root.gogList.length === 0 }
                                             Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                                 anchors.centerIn: parent
-                                                visible: root.gogList.length === 0
+                                                visible: root.gogList.length === 0 && !gogListProc.running
                                                 text: root.gogListed ? "Your GOG library is empty" : (root.gogSt.loggedIn ? "Read your library" : "")
                                                 color: root.pal.muted
                                                 font.family: root.pal.uiFont
@@ -1701,7 +1729,7 @@ Scope {
                                     font.family: root.pal.uiFont
                                     font.pixelSize: root.pal.tBody
                                 }
-                                CalmIconBtn { pal: root.pal; glyph: 0xF0450; tip: "Check again"; onClicked: root.loadChecks() }
+                                CalmIconBtn { pal: root.pal; glyph: 0xF0450; tip: "Check again"; busy: docProc.running; onClicked: root.loadChecks() }
                                 CalmIconBtn { pal: root.pal; glyph: 0xF1064; tip: "Fix what is missing (asks for a password)"; onClicked: root.runInConsole(root.hgl + " doctor --fix") }
                             }
                             ListView {
@@ -1751,10 +1779,11 @@ Scope {
                                         }
                                     }
                                 }
+                                SkeletonRows { pal: root.pal; width: parent.width; rowHeight: 56; rowRadius: root.pal.rMd; loading: !root.checksLoaded && root.checks.length === 0 }
                                 Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                     anchors.centerIn: parent
-                                    visible: root.checks.length === 0
-                                    text: root.checksLoaded ? "Nothing to report" : "Checking the system"
+                                    visible: root.checksLoaded && root.checks.length === 0
+                                    text: "Nothing to report"
                                     color: root.pal.muted
                                     font.family: root.pal.uiFont
                                     font.pixelSize: root.pal.tBody
@@ -1908,7 +1937,7 @@ Scope {
                                                         Item {
                                                             id: lpulse
                                                             property real tp: 0
-                                                            NumberAnimation on tp { from: 0; to: 1; duration: 1100; loops: Animation.Infinite; running: root.phase === "starting" }
+                                                            NumberAnimation on tp { from: 0; to: 1; duration: 1100; loops: Animation.Infinite; running: root.phase === "starting" && launchCard.visible && root.pal.motion > 0.3 }
                                                         }
                                                     }
                                                     Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
@@ -1981,7 +2010,7 @@ Scope {
                                                             clip: true
                                                             Rectangle {
                                                                 visible: root.dlTotal <= 0
-                                                                width: parent.width * 0.3; height: parent.height; radius: 3
+                                                                width: parent.width * 0.3; height: parent.height; radius: parent.radius
                                                                 x: -width + (parent.width + width) * lpulse.tp
                                                                 color: Qt.alpha(root.pal.accent, 0.7)
                                                             }
@@ -1991,7 +2020,7 @@ Scope {
                                                             visible: root.dlTotal > 0
                                                             anchors.verticalCenter: parent.verticalCenter
                                                             width: Math.max(height, dlTrack.width * Math.min(1, root.dlDone / Math.max(1, root.dlTotal)))
-                                                            height: 6; radius: 3
+                                                            height: 6; radius: dlTrack.radius
                                                             color: root.pal.accent
                                                             Behavior on width { NumberAnimation { duration: 900; easing.type: Easing.OutCubic } }
                                                         }
@@ -2086,7 +2115,8 @@ Scope {
                                             visible: root.sel !== null && root.sel.status === "attention"
                                             implicitHeight: attTxt.implicitHeight + 20
                                             radius: root.pal.rMd
-                                            color: Qt.alpha(root.pal.warn, 0.10)
+                                            color: Qt.alpha(root.pal.warn, attMa.enabled ? (attMa.pressed ? 0.22 : (attMa.containsMouse ? 0.16 : 0.10)) : 0.10)
+                                            Behavior on color { ColorAnimation { duration: root.pal.dFast; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
                                             border.width: 1
                                             border.color: Qt.alpha(root.pal.warn, 0.35)
                                             Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
@@ -2103,6 +2133,7 @@ Scope {
                                                 id: attMa
                                                 readonly property string to: !root.sel ? "" : (/Doctor/.test(root.sel.statusReason || "") ? "doctor" : (/Runtimes|Proton/.test(root.sel.statusReason || "") ? "runtimes" : ""))
                                                 anchors.fill: parent
+                                                hoverEnabled: true
                                                 enabled: to !== ""
                                                 cursorShape: Qt.PointingHandCursor
                                                 onClicked: root.setTab(to)
@@ -2140,6 +2171,7 @@ Scope {
                                                         implicitHeight: 30
                                                         label: modelData.fixLabel !== "" ? "Fix: " + modelData.fixLabel : "Fix"
                                                         maxLabel: 260
+                                                        busy: root.doing === "Fixed: " + modelData.title
                                                         disabled: root.busy
                                                         onClicked: root.fixFinding(modelData)
                                                     }
@@ -2246,6 +2278,7 @@ Scope {
                                                     implicitHeight: 32
                                                     glyph: String.fromCodePoint(0xF012C)
                                                     label: root.sugRows.length === 1 ? "Apply" : "Apply " + root.sugRows.length
+                                                    busy: root.doing === "Suggested settings applied"
                                                     disabled: root.busy || root.selRunning
                                                     onClicked: root.applySuggest()
                                                 }
@@ -2263,7 +2296,8 @@ Scope {
                                                     width: parent.width
                                                     height: 28
                                                     radius: root.pal.rSm
-                                                    color: tipsMa.containsMouse ? root.pal.wash1 : "transparent"
+                                                    color: tipsMa.pressed ? root.pal.wash2 : (tipsMa.containsMouse ? root.pal.wash1 : "transparent")
+                                                    Behavior on color { ColorAnimation { duration: root.pal.dFast; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
                                                     Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                                         anchors { left: parent.left; verticalCenter: parent.verticalCenter }
                                                         text: "In-game settings"
@@ -2308,7 +2342,8 @@ Scope {
                                                 width: parent.width
                                                 height: 36
                                                 radius: root.pal.rSm
-                                                color: protonMa.containsMouse ? Qt.alpha(root.pal.bg, 0.7) : Qt.alpha(root.pal.bg, 0.5)
+                                                color: protonMa.pressed ? Qt.alpha(root.pal.bg, 0.85) : (protonMa.containsMouse ? Qt.alpha(root.pal.bg, 0.7) : Qt.alpha(root.pal.bg, 0.5))
+                                                Behavior on color { ColorAnimation { duration: root.pal.dFast; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
                                                 border.width: root.pal.zen && !(root.protonOpen) ? 0 : 1
                                                 border.color: root.protonOpen ? root.pal.accent : root.pal.lineSoft
                                                 Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
@@ -2349,7 +2384,8 @@ Scope {
                                                         width: parent.width
                                                         height: 32
                                                         radius: root.pal.rSm
-                                                        color: optMa.containsMouse ? Qt.alpha(root.pal.accent, 0.14) : "transparent"
+                                                        color: optMa.pressed ? Qt.alpha(root.pal.accent, 0.24) : (optMa.containsMouse ? Qt.alpha(root.pal.accent, 0.14) : "transparent")
+                                                        Behavior on color { ColorAnimation { duration: root.pal.dFast; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
                                                         Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                                             anchors { left: parent.left; right: parent.right; verticalCenter: parent.verticalCenter; leftMargin: 12; rightMargin: 12 }
                                                             elide: Text.ElideRight
@@ -2390,7 +2426,7 @@ Scope {
                                                     font.family: root.pal.uiFont
                                                     font.pixelSize: root.pal.tCap
                                                 }
-                                                ActionChip { pal: root.pal; label: "Close Steam and apply"; disabled: root.busy; onClicked: root.act([root.hgl, "steam", "apply", root.sel.id, "--close"], "Steam closed: it will use " + root.sel.proton) }
+                                                ActionChip { pal: root.pal; label: "Close Steam and apply"; busy: !!root.sel && root.doing === "Steam closed: it will use " + root.sel.proton; disabled: root.busy; onClicked: root.act([root.hgl, "steam", "apply", root.sel.id, "--close"], "Steam closed: it will use " + root.sel.proton) }
                                             }
                                             Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; visible: root.isWine(root.sel); text: "Gamescope"; color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: root.pal.tCap + 1; topPadding: 4 }
                                             Flow {
@@ -2460,7 +2496,8 @@ Scope {
                                             width: parent.width
                                             height: 34
                                             radius: root.pal.rSm
-                                            color: advMa.containsMouse ? root.pal.wash1 : "transparent"
+                                            color: advMa.pressed ? root.pal.wash2 : (advMa.containsMouse ? root.pal.wash1 : "transparent")
+                                            Behavior on color { ColorAnimation { duration: root.pal.dFast; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
                                             Row {
                                                 anchors { left: parent.left; leftMargin: 2; verticalCenter: parent.verticalCenter }
                                                 spacing: 8
@@ -2612,8 +2649,8 @@ Scope {
                                                     spacing: 2
                                                     CalmIconBtn { pal: root.pal; size: 32; visible: root.isWine(root.sel); glyph: 0xF024B; tip: "Prefix folder"; onClicked: root.prefixFolder() }
                                                     CalmIconBtn { pal: root.pal; size: 32; visible: root.isWine(root.sel); glyph: 0xF0876; tip: "Wine settings"; onClicked: root.wineSettings() }
-                                                    CalmIconBtn { pal: root.pal; size: 32; glyph: 0xF018D; active: root.logOpen; tip: root.logOpen ? "Hide log" : "Show log"; onClicked: { root.logOpen = !root.logOpen; if (root.logOpen) root.loadLog() } }
-                                                    CalmIconBtn { pal: root.pal; size: 32; glyph: 0xF04D9; tip: "Check last run"; onClicked: root.loadTriage() }
+                                                    CalmIconBtn { pal: root.pal; size: 32; glyph: 0xF018D; active: root.logOpen; busy: logProc.running; tip: root.logOpen ? "Hide log" : "Show log"; onClicked: { root.logOpen = !root.logOpen; if (root.logOpen) root.loadLog() } }
+                                                    CalmIconBtn { pal: root.pal; size: 32; glyph: 0xF04D9; busy: triageProc.running; tip: "Check last run"; onClicked: root.loadTriage() }
                                                 }
                                                 Rectangle {
                                                     width: parent.width
@@ -2665,6 +2702,7 @@ Scope {
                                                 size: 32
                                                 glyph: 0xF01B4
                                                 active: root.confirmRemove
+                                                busy: root.doing === "Removed from the library"
                                                 tip: root.confirmRemove ? "Click again to remove" : "Remove from library"
                                                 enabledBtn: !root.selRunning
                                                 onClicked: {

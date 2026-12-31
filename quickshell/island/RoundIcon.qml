@@ -16,6 +16,7 @@ Rectangle {
     Behavior on color { ColorAnimation { duration: ri.pal.dFast; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
 
     Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; anchors.centerIn: parent; text: ri.glyph; color: ri.pal.text; font.family: ri.pal.font; font.pixelSize: 12 }
+    transform: PressShrink { pal: ri.pal; area: ma }
     MouseArea {
         id: ma
         anchors.fill: parent

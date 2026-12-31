@@ -38,7 +38,7 @@ Item {
             Lab { text: "time"; anchors.verticalCenter: parent.verticalCenter }
             Text { renderType: Text.QtRendering; font.hintingPreference: Font.PreferNoHinting; 
                 anchors.verticalCenter: parent.verticalCenter
-                text: (host.pClock ? host.timeText + (host.ampm !== "" ? " " + host.ampm.toLowerCase() : "") : "") + (host.pClock && host.pDate ? "   " : "") + (host.pDate ? host.dateText.toLowerCase() : "")
+                font.features: ({ "zero": 1 }); text: (host.pClock ? host.timeText + (host.ampm !== "" ? " " + host.ampm.toLowerCase() : "") : "") + (host.pClock && host.pDate ? "   " : "") + (host.pDate ? host.dateText.toLowerCase() : "")
                 color: lay.pal.text; font.family: lay.pal.mono; font.pixelSize: lay.fs
             }
         }
@@ -57,7 +57,8 @@ Item {
                         required property var modelData
                         readonly property bool sel: modelData.i === host.userIdx
                         width: Math.max(lay.cw * 18, nm.width + lay.cw * 4); height: lay.fs * 1.7
-                        color: sel ? Qt.alpha(lay.pal.accent, 0.2) : (uma.containsMouse ? lay.pal.wash1 : "transparent")
+                        color: uma.pressed ? Qt.alpha(lay.pal.accent, 0.3) : (sel ? Qt.alpha(lay.pal.accent, 0.2) : (uma.containsMouse ? lay.pal.wash1 : "transparent"))
+                        Behavior on color { ColorAnimation { duration: lay.pal.dFast } }
                         Text { renderType: Text.QtRendering; font.hintingPreference: Font.PreferNoHinting; 
                             id: nm
                             x: lay.cw; anchors.verticalCenter: parent.verticalCenter
@@ -73,7 +74,8 @@ Item {
                     visible: (host.users || []).length <= 1 && host.canSwitchMenu
                     text: "  switch user  ▾"; color: swMa.containsMouse ? lay.pal.text : lay.pal.muted
                     font.family: lay.pal.mono; font.pixelSize: lay.fs - 1
-                    MouseArea { id: swMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; enabled: host.interactive; onClicked: host.menuToggle("user") }
+                    transform: PressShrink { pal: lay.pal; area: swMa }
+                    MouseArea { id: swMa; anchors.fill: parent; anchors.topMargin: -8; anchors.bottomMargin: -8; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; enabled: host.interactive; onClicked: host.menuToggle("user") }
                 }
             }
         }
@@ -87,11 +89,11 @@ Item {
             Row {
                 anchors.verticalCenter: parent.verticalCenter
                 spacing: 0
-                Text { renderType: Text.QtRendering; font.hintingPreference: Font.PreferNoHinting;  text: "< "; color: pma.containsMouse ? lay.pal.accent : lay.pal.muted; font.family: lay.pal.mono; font.pixelSize: lay.fs
+                Text { renderType: Text.QtRendering; font.hintingPreference: Font.PreferNoHinting;  text: "< "; color: pma.containsMouse ? lay.pal.accent : lay.pal.muted; font.family: lay.pal.mono; font.pixelSize: lay.fs; scale: pma.pressed ? 0.94 : 1; Behavior on scale { NumberAnimation { duration: lay.pal.dFast; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
                     MouseArea { id: pma; anchors.fill: parent; anchors.margins: -6; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; enabled: host.interactive && host.sessionCount > 1; onClicked: host.sessionStep(-1) } }
-                Text { renderType: Text.QtRendering; font.hintingPreference: Font.PreferNoHinting;  text: host.sessionName.toLowerCase(); color: lay.pal.text; opacity: 1 - 0.8 * host.sspin; font.family: lay.pal.mono; font.pixelSize: lay.fs
-                    MouseArea { anchors.fill: parent; anchors.margins: -4; cursorShape: Qt.PointingHandCursor; enabled: host.interactive && host.sessionCount > 1; onClicked: host.menuToggle("session") } }
-                Text { renderType: Text.QtRendering; font.hintingPreference: Font.PreferNoHinting;  text: " >"; color: nma.containsMouse ? lay.pal.accent : lay.pal.muted; font.family: lay.pal.mono; font.pixelSize: lay.fs
+                Text { renderType: Text.QtRendering; font.hintingPreference: Font.PreferNoHinting;  text: host.sessionName.toLowerCase(); color: smma.containsMouse && smma.enabled ? lay.pal.accent : lay.pal.text; opacity: 1 - 0.8 * host.sspin; font.family: lay.pal.mono; font.pixelSize: lay.fs; scale: smma.pressed ? 0.97 : 1; Behavior on scale { NumberAnimation { duration: lay.pal.dFast; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
+                    MouseArea { id: smma; anchors.fill: parent; anchors.margins: -4; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; enabled: host.interactive && host.sessionCount > 1; onClicked: host.menuToggle("session") } }
+                Text { renderType: Text.QtRendering; font.hintingPreference: Font.PreferNoHinting;  text: " >"; color: nma.containsMouse ? lay.pal.accent : lay.pal.muted; font.family: lay.pal.mono; font.pixelSize: lay.fs; scale: nma.pressed ? 0.94 : 1; Behavior on scale { NumberAnimation { duration: lay.pal.dFast; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
                     MouseArea { id: nma; anchors.fill: parent; anchors.margins: -6; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; enabled: host.interactive && host.sessionCount > 1; onClicked: host.sessionStep(1) } }
             }
         }
@@ -128,6 +130,7 @@ Item {
                 text: host.powerAsk === modelData.t ? (modelData.k + " " + modelData.w + "? again") : (modelData.k + " " + modelData.w)
                 color: host.powerAsk === modelData.t ? lay.pal.bad : (hma.containsMouse ? lay.pal.text : lay.pal.muted)
                 font.family: lay.pal.mono; font.pixelSize: lay.fs - 2
+                transform: PressShrink { pal: lay.pal; area: hma }
                 HoldArea { id: hma; anchors.fill: parent; anchors.margins: -6; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; enabled: host.interactive; hold: modelData.t !== "Sleep"; barColor: host.pal.bad; onTapped: host.powerPress(modelData.t); onConfirmed: host.powerHeld(modelData.t) }
             }
         }

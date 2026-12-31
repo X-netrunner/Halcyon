@@ -32,7 +32,7 @@ ColumnLayout {
                 Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; visible: !parent.text && !parent.activeFocus; anchors.verticalCenter: parent.verticalCenter; text: "Search word, e.g. cyberpunk, mountains, gengar"; color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: root.pal.tBody }
             }
         }
-        ActionChip { pal: root.pal; glyph: String.fromCodePoint(0xF0976); label: "Fetch"; onClicked: { root.change("opt:wpQuery", wpQueryIn.text.trim()); wpFetchSoon.restart() } }
+        ActionChip { pal: root.pal; glyph: String.fromCodePoint(0xF0976); label: "Fetch"; busy: wpFetchSoon.running || root.pendingWallpaper === "next"; enabled: !busy; onClicked: { root.change("opt:wpQuery", wpQueryIn.text.trim()); wpFetchSoon.restart() } }
     }
     RowLayout {
         Layout.fillWidth: true
@@ -48,25 +48,31 @@ ColumnLayout {
         Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; text: (root.wp.files ? root.wp.files.length : 0) + " images"; color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: root.pal.tCap }
     }
     // the everyday actions stay in view; the folder tools fold away behind "Folder tools"
-    Flow {
+    ActionRow {
         Layout.fillWidth: true
-        spacing: 8
-        ActionChip { pal: root.pal; glyph: String.fromCodePoint(0xF03E); label: "Gallery"; onClicked: root.galleryOpen = true }
-        ActionChip { pal: root.pal; glyph: String.fromCodePoint(0xF0976); label: "Next"; onClicked: root.action("wallpaper") }
-        ActionChip { pal: root.pal; glyph: String.fromCodePoint(0xF0E2); label: "Back"; onClicked: root.action("wallpaper-back") }
-        ActionChip { visible: root.opt.wpSource !== "local"; pal: root.pal; glyph: String.fromCodePoint(0xF0C7); label: "Keep this one"; onClicked: root.action("wallpaper-keep") }
-        Chip { visible: !wpCol.onlineOnly; pal: root.pal; label: wpCol.moreOpen ? "Folder tools  \u25b4" : "Folder tools  \u25be"; on: wpCol.moreOpen; onClicked: wpCol.moreOpen = !wpCol.moreOpen }
+        gap: 8
+        pal: root.pal
+        controls: [
+            ActionChip { pal: root.pal; glyph: String.fromCodePoint(0xF03E); label: "Gallery"; onClicked: root.galleryOpen = true },
+            ActionChip { pal: root.pal; glyph: String.fromCodePoint(0xF0976); label: "Next"; busy: root.pendingWallpaper === "next"; enabled: !busy; onClicked: root.action("wallpaper") },
+            ActionChip { pal: root.pal; glyph: String.fromCodePoint(0xF0E2); label: "Back"; busy: root.pendingWallpaper === "back"; enabled: !busy; onClicked: root.action("wallpaper-back") },
+            ActionChip { property bool offered: root.opt.wpSource !== "local"; pal: root.pal; glyph: String.fromCodePoint(0xF0C7); label: "Keep this one"; onClicked: root.action("wallpaper-keep") },
+            Chip { property bool offered: !wpCol.onlineOnly; pal: root.pal; label: wpCol.moreOpen ? "Folder tools  \u25b4" : "Folder tools  \u25be"; on: wpCol.moreOpen; onClicked: wpCol.moreOpen = !wpCol.moreOpen }
+        ]
     }
     SetFold {
         pal: root.pal
         open: wpCol.moreOpen && !wpCol.onlineOnly
-        Flow {
+        ActionRow {
             Layout.fillWidth: true
-            spacing: 8
-            ActionChip { pal: root.pal; glyph: String.fromCodePoint(0xF0770); label: "Open folder"; onClicked: root.wpAct("open") }
-            ActionChip { pal: root.pal; glyph: String.fromCodePoint(0xF0415); label: "Add wallpapers\u2026"; onClicked: root.wpAct("add") }
-            ActionChip { pal: root.pal; label: "Change folder\u2026"; onClicked: root.wpAct("choose-dir") }
-            ActionChip { pal: root.pal; label: "Default folder"; doneLabel: "Done"; onClicked: root.wpAct("reset-dir") }
+            gap: 8
+            pal: root.pal
+            controls: [
+                ActionChip { pal: root.pal; glyph: String.fromCodePoint(0xF0770); label: "Open folder"; onClicked: root.wpAct("open") },
+                ActionChip { pal: root.pal; glyph: String.fromCodePoint(0xF0415); label: "Add wallpapers\u2026"; onClicked: root.wpAct("add") },
+                ActionChip { pal: root.pal; label: "Change folder\u2026"; onClicked: root.wpAct("choose-dir") },
+                ActionChip { pal: root.pal; label: "Default folder"; doneLabel: "Done"; onClicked: root.wpAct("reset-dir") }
+            ]
         }
     }
     Flickable {
@@ -91,7 +97,9 @@ ColumnLayout {
                     color: root.pal.surface
                     border.width: th.now ? 2 : 1
                     border.color: th.now ? root.pal.accent : root.pal.line
+                    Skeleton { pal: root.pal; anchors.fill: parent; anchors.margins: 4; loading: thumbImage.status === Image.Loading }
                     Image {
+                        id: thumbImage
                         anchors.fill: parent; anchors.margins: 4
                         source: "file://" + th.modelData.path
                         sourceSize.width: 280; sourceSize.height: 170
@@ -106,7 +114,9 @@ ColumnLayout {
                         width: 18; height: 18; radius: 9; color: root.pal.accent
                         Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; anchors.centerIn: parent; text: "✓"; color: root.pal.bg; font.pixelSize: 12; font.weight: Font.DemiBold }
                     }
-                    MouseArea { id: thMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.pickWallpaper(th.modelData.path) }
+                    BusySweep { pal: root.pal; active: root.pendingWallpaper === th.modelData.path; outerRadius: th.radius }
+                    transform: PressShrink { pal: root.pal; area: thMa }
+                    MouseArea { id: thMa; enabled: root.pendingWallpaper !== th.modelData.path; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.pickWallpaper(th.modelData.path) }
                 }
             }
         }

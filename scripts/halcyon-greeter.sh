@@ -35,7 +35,7 @@ die() { say "halcyon-greeter: $*" >&2; exit 1; }
 
 OWN="shell.qml users.sh sessions.sh features.sh halcyon-session greeter-compositor greeter-hypr.lua"   # the greeter's own files (halcyon-session is the executable wrapper greetd runs)
 ART="Backdrop.qml ModeArt.qml BarStars.qml StarData.js LiveSky.qml"       # the lock screen's own art (constellation, sky): one source of truth, copied from the island
-LAYOUTS="LoginState.qml LoginLayer.qml LoginField.qml LoginAvatar.qml LoginMenu.qml LoginWords.qml LoginInfo.qml TypePulse.qml GlyphFade.qml DragLift.qml LoginHearth.qml LoginLedger.qml LoginGlance.qml LoginChip.qml LoginCustom.qml LoginLayouts.js Greys.js HoldArea.qml GrowFrom.qml RubberBand.qml RoundBtn.qml Magnet.qml"   # the login layouts: ONE copy of each, in the island, used by the lock screen and (copied here) by the login screen
+LAYOUTS="LoginState.qml LoginLayer.qml AccentWash.qml LoginField.qml LoginAvatar.qml LoginMenu.qml LoginWords.qml LoginInfo.qml TypePulse.qml GlyphFade.qml DragLift.qml PressShrink.qml LoginHearth.qml LoginLedger.qml LoginGlance.qml LoginChip.qml LoginCustom.qml LoginLayouts.js Greys.js HoldArea.qml GrowFrom.qml RubberBand.qml RoundBtn.qml Magnet.qml"   # the login layouts: ONE copy of each, in the island, used by the lock screen and (copied here) by the login screen
 ART="$ART $LAYOUTS"
 stage() {           # stage DIR: the greeter's files plus the shared art, as plain copies
   local d="$1" f

@@ -13,6 +13,9 @@ Row {
         text: host.sessionName + (host.canSwitchMenu || host.sessionCount > 1 ? "  ▾" : "")
         color: sma.containsMouse ? r.pal.text : r.pal.accent
         opacity: 1 - 0.8 * host.sspin
+        scale: sma.pressed && sma.enabled ? 0.97 : 1
+        Behavior on color { ColorAnimation { duration: r.pal.dFast } }
+        Behavior on scale { NumberAnimation { duration: r.pal.dFast; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
         font.family: r.pal.mono; font.pixelSize: r.pixelSize; font.capitalization: Font.AllUppercase; font.letterSpacing: 1.2
         MouseArea { id: sma; anchors.fill: parent; anchors.margins: -6; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; enabled: host.interactive && host.sessionCount > 1; onClicked: host.menuToggle("session") }
     }

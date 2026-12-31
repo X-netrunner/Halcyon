@@ -43,6 +43,7 @@ Item {
             width: catText.implicitWidth + (tabs.pal.zen ? 20 : 16)
             radius: height / 2
             color: activeCat ? "transparent" : (catMa.containsMouse ? tabs.pal.wash2 : (tabs.pal.zen ? tabs.pal.wash1 : tabs.pal.wash1))
+            transform: PressShrink { pal: tabs.pal; area: catMa }
             border.width: tabs.pal.bw
             border.color: activeCat ? "transparent" : Qt.alpha(tabs.pal.lineSoft, 0.4)
             Behavior on color { ColorAnimation { duration: 120; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
@@ -53,8 +54,8 @@ Item {
                 pal: tabs.pal
                 anchors.centerIn: parent
                 text: modelData.label
-                font.pixelSize: tabs.pal.zen ? 11 : 10
-                font.weight: tab.activeCat ? Font.Medium : Font.Normal
+                font.pixelSize: 12
+                font.weight: Font.Medium
                 color: tab.activeCat ? (tabs.pal.zen ? tabs.pal.chosenText : tabs.pal.accent) : (catMa.containsMouse ? tabs.pal.text : tabs.pal.muted)
                 Behavior on color { ColorAnimation { duration: 120; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
             }

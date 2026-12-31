@@ -132,7 +132,7 @@ Item {
                 id: hh1; visible: day.stacked
                 renderType: Text.QtRendering; font.hintingPreference: Font.PreferNoHinting
                 font.features: ({ "zero": 1 }); text: lay.hh; color: lay.pal.text
-                font.family: lay.pal.uiFont; font.pixelSize: day.px; font.weight: Font.Light
+                font.family: lay.pal.uiFont; font.pixelSize: day.px; font.weight: day.px < 20 ? Font.Normal : Font.Light
                 y: -day.px * 0.08
             }
             Text {
@@ -148,7 +148,7 @@ Item {
                 Text {
                     renderType: Text.QtRendering; font.hintingPreference: Font.PreferNoHinting
                     font.features: ({ "zero": 1 }); text: lay.hh + ":"; color: lay.pal.text
-                    font.family: lay.pal.uiFont; font.pixelSize: day.px; font.weight: Font.Light
+                    font.family: lay.pal.uiFont; font.pixelSize: day.px; font.weight: day.px < 20 ? Font.Normal : Font.Light
                 }
                 Text {
                     renderType: Text.QtRendering; font.hintingPreference: Font.PreferNoHinting
@@ -313,6 +313,9 @@ Item {
             y: -26; x: 0
             text: lay.host.userLabel + (lay.host.canSwitchMenu ? "  \u25BE" : "")
             color: nma.containsMouse ? lay.pal.text : lay.pal.accent
+            scale: nma.pressed && nma.enabled ? 0.97 : 1
+            Behavior on color { ColorAnimation { duration: lay.pal.dFast } }
+            Behavior on scale { NumberAnimation { duration: lay.pal.dFast; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
             font.family: lay.pal.mono; font.pixelSize: lay.pal.tCap + 1; font.capitalization: Font.AllUppercase; font.letterSpacing: 2.5
             MouseArea { id: nma; anchors.fill: parent; anchors.margins: -6; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; enabled: lay.host.interactive && lay.host.canSwitchMenu; onClicked: lay.host.menuToggle("user") }
         }
@@ -328,7 +331,7 @@ Item {
             opacity: 0; scale: 1
             SequentialAnimation {
                 loops: Animation.Infinite
-                running: !lay.engaged && lay.pal.motion > 0.05 && lay.host.interactive && lay.go
+                running: lay.visible && !lay.engaged && lay.pal.motion > 0.05 && lay.host.interactive && lay.go
                 PauseAnimation { duration: 4200 }
                 ParallelAnimation {
                     NumberAnimation { target: ask; property: "opacity"; from: 0.55; to: 0; duration: 900; easing.type: Easing.OutCubic }

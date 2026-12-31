@@ -42,11 +42,14 @@ ColumnLayout {
         text: wb.layout.items.length === 0 ? (wb.lockT ? "No widgets on the lock screen yet." : "No widgets yet.") : (wb.layout.items.length + (wb.layout.items.length === 1 ? " widget: " : " widgets: ") + wb.names)
         color: wb.pal.text; font.family: wb.pal.uiFont; font.pixelSize: wb.pal.tCap; lineHeight: 1.3; wrapMode: Text.WordWrap
     }
-    Flow {
+    ActionRow {
         Layout.fillWidth: true
-        spacing: 8
-        ActionChip { pal: wb.pal; label: "Open the widget builder"; on: true; onClicked: wb.openRequested(wb.target) }
-        ActionChip { pal: wb.pal; label: wb.lockT ? "Place them on the lock screen" : "Place them on the desktop"; onClicked: wb.placeRequested(wb.target) }
-        ActionChip { pal: wb.pal; label: "Remove all"; doneLabel: "Removed"; disabled: wb.layout.items.length === 0; onClicked: wb.clearRequested(wb.target) }
+        gap: 8
+        pal: wb.pal
+        controls: [
+            ActionChip { pal: wb.pal; label: "Open the widget builder"; on: true; onClicked: wb.openRequested(wb.target) },
+            ActionChip { pal: wb.pal; label: wb.lockT ? "Place them on the lock screen" : "Place them on the desktop"; onClicked: wb.placeRequested(wb.target) },
+            ActionChip { pal: wb.pal; label: "Remove all"; doneLabel: "Removed"; disabled: wb.layout.items.length === 0; onClicked: wb.clearRequested(wb.target) }
+        ]
     }
 }

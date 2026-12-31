@@ -17,7 +17,7 @@ Item {
         id: track
         anchors.fill: parent
         radius: height / 2
-        color: root.on ? Qt.alpha(root.pal.accent, root.pal.calm ? 0.95 : 0.88)
+        color: root.on ? Qt.alpha(root.pal.accent, ma.containsMouse ? 1 : root.pal.calm ? 0.95 : 0.88)
              : root.pal.calm ? (ma.containsMouse ? root.pal.wash4 : root.pal.wash3)
              : (ma.containsMouse ? root.pal.surfaceHi : Qt.alpha(root.pal.surfaceHi, 0.75))
         border.width: root.pal.calm ? 0 : 1
@@ -63,7 +63,7 @@ Item {
     }
     // working on it
     property real tp: 0
-    NumberAnimation on tp { from: 0; to: 1; duration: 800; loops: Animation.Infinite; running: root.busy }
+    NumberAnimation on tp { from: 0; to: 1; duration: 800; loops: Animation.Infinite; running: root.busy && root.visible && root.pal.motion > 0.3 }
     Rectangle {
         anchors.fill: parent
         anchors.margins: -2
@@ -71,15 +71,16 @@ Item {
         color: "transparent"
         border.width: 2
         border.color: root.pal.accent
-        opacity: root.busy ? 0.25 + 0.75 * Math.abs(Math.sin(root.tp * Math.PI)) : 0
+        opacity: !root.busy ? 0 : root.pal.motion <= 0.3 ? 0.85 : 0.25 + 0.75 * Math.abs(Math.sin(root.tp * Math.PI))
     }
 
     MouseArea {
         id: ma
+        enabled: !root.busy
         anchors.fill: parent
         anchors.margins: -4
         hoverEnabled: true
         cursorShape: Qt.PointingHandCursor
-        onClicked: { ring.flash(); root.toggled() }
+        onClicked: { if (root.pal.motion > 0.3) ring.flash(); root.toggled() }
     }
 }

@@ -63,6 +63,8 @@ WBase {
     // the wheel changes volume / brightness
     readonly property bool wheelable: kind === "volume" || kind === "brightness"
     MouseArea {
+        PressTint { pal: root; area: parent }
+        hoverEnabled: root.kind === "volume"
         id: wheelArea
         anchors.fill: parent
         enabled: root.wheelable && !root.editing
@@ -129,7 +131,7 @@ WBase {
                 width: root.sz(100); height: width
                 anchors.horizontalCenter: parent.horizontalCenter
                 count: 12; open: 1; lit: root.shownV; color: root.lit
-                WOdo { b: root; anchors.centerIn: parent; text: root.m.t; font.pixelSize: root.fz(17); font.weight: Font.Light }
+                WOdo { b: root; anchors.centerIn: parent; text: root.m.t; font.pixelSize: root.fz(17); font.weight: Font.Normal }
             }
             WLbl { b: root; visible: root.showName; anchors.horizontalCenter: parent.horizontalCenter; y: pf.height + root.sz(4); text: root.m.n; color: root.dim; font.pixelSize: root.fz(12); font.letterSpacing: 0 }
         }

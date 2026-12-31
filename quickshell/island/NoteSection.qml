@@ -23,7 +23,7 @@ ColumnLayout {
         text: (sec.pal.calm ? sec.label : sec.label.toUpperCase())
         color: sec.pal.mutedSoft
         font.family: sec.pal.uiFont
-        font.pixelSize: sec.pal.calm ? 11 : 9
+        font.pixelSize: 12
         font.letterSpacing: sec.pal.calm ? 0.2 : (1.3)
         font.weight: Font.Medium
     }
@@ -40,7 +40,7 @@ ColumnLayout {
         maximumLineCount: (sec.collapsedLines > 0 && !sec.expanded) ? sec.collapsedLines : 100000
         elide: (sec.collapsedLines > 0 && !sec.expanded) ? Text.ElideRight : Text.ElideNone
         SequentialAnimation on opacity {
-            running: sec.pulse
+            running: sec.visible && sec.pulse && sec.pal.motion > 0.3
             loops: Animation.Infinite
             NumberAnimation { to: 0.45; duration: 700; easing.type: Easing.InOutSine }
             NumberAnimation { to: 1.0; duration: 700; easing.type: Easing.InOutSine }
@@ -54,6 +54,8 @@ ColumnLayout {
         font.family: sec.pal.uiFont
         font.pixelSize: 12
         font.weight: Font.Medium
+        transform: PressShrink { pal: sec.pal; area: moreMa }
+        Behavior on color { ColorAnimation { duration: sec.pal.dFast } }
         MouseArea {
             id: moreMa
             anchors.fill: parent

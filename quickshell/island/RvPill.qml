@@ -16,7 +16,7 @@ Rectangle {
         text: rp.text
         color: rp.tone
         font.family: rp.pal ? rp.pal.uiFont : "sans-serif"
-        font.pixelSize: rp.pal ? rp.pal.tCap : 11
+        font.pixelSize: rp.pal ? rp.pal.tCap : 12
         font.weight: Font.Medium
     }
 }

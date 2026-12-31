@@ -65,6 +65,7 @@ Rectangle {
                         font.family: r.pal.uiFont; font.pixelSize: r.pal.tBody; font.weight: Font.Medium
                     }
                 }
+                transform: PressShrink { pal: r.pal; area: ma }
                 MouseArea { id: ma; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: r.picked(b.modelData.k) }
             }
         }

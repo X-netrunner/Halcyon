@@ -100,11 +100,14 @@ ColumnLayout {
         }
     }
 
-    Flow {
+    ActionRow {
         visible: bb.editable
         Layout.fillWidth: true
-        spacing: 12
-        ActionChip { pal: bb.pal; label: "Open the bar builder"; on: true; onClicked: bb.openRequested() }
-        ActionChip { pal: bb.pal; label: "Reset to the default layout"; doneLabel: "Reset"; onClicked: bb.resetLayout() }
+        gap: 12
+        pal: bb.pal
+        controls: [
+            ActionChip { pal: bb.pal; label: "Open the bar builder"; on: true; onClicked: bb.openRequested() },
+            ActionChip { pal: bb.pal; label: "Reset to the default layout"; doneLabel: "Reset"; onClicked: bb.resetLayout() }
+        ]
     }
 }

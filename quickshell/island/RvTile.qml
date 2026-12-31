@@ -26,7 +26,7 @@ Rectangle {
             text: rt.caption
             color: rt.pal ? rt.pal.muted : "transparent"
             font.family: rt.pal ? rt.pal.uiFont : "sans-serif"
-            font.pixelSize: rt.pal ? rt.pal.tCap : 11
+            font.pixelSize: rt.pal ? rt.pal.tCap : 12
         }
     }
 }

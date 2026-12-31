@@ -54,7 +54,7 @@ Scope {
     function openFile() { run({ terminal: true, run: "${EDITOR:-nano} ~/.config/island/commands.json" }) }
     function run(c) {
         Quickshell.execDetached(c.terminal
-            ? ["bash", apps, "term-exec", "bash", "-c", "eval \"$1\" || read -rp 'It failed. Press Enter to close. '", "_", c.run]
+            ? ["bash", apps, "term-exec", "bash", "-c", "eval \"$1\" || read -rp 'Command failed. Check the output above and try again. Press Enter to close. '", "_", c.run]
             : ["bash", "-c", c.run])
     }
 

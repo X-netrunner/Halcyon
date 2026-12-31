@@ -24,6 +24,7 @@ Item {
     // [{ lvl: "i" | "o" | "w" | "e", secs, text }] as Panel.wifiLog; logBusy = the connection is still being made
     property var log: []
     property bool logBusy: false
+    property bool connected: false
     property string logTitle: ""
     signal dismissed()
 
@@ -68,13 +69,14 @@ Item {
             RowLayout {
                 Layout.fillWidth: true
                 spacing: 8
+                CheckDraw { visible: root.connected && !root.logBusy; pal: root.pal; color: root.pal.good }
                 Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                     visible: root.logBusy
                     text: String.fromCodePoint(0xF0450)
                     color: root.pal.accent
                     font.family: root.pal.font
                     font.pixelSize: 14
-                    NumberAnimation on rotation { running: root.logBusy && root.visible; from: 0; to: 360; duration: 1200; loops: Animation.Infinite }
+                    NumberAnimation on rotation { running: root.logBusy && root.visible && root.pal.motion > 0.3; from: 0; to: 360; duration: 1200; loops: Animation.Infinite }
                 }
                 Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                     Layout.fillWidth: true
@@ -90,7 +92,8 @@ Item {
                     color: xma.containsMouse ? root.pal.text : root.pal.muted
                     font.family: root.pal.uiFont
                     font.pixelSize: 13
-                    MouseArea { id: xma; anchors.fill: parent; anchors.margins: -6; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.dismissed() }
+                    transform: PressShrink { pal: root.pal; area: xma }
+                    MouseArea { id: xma; anchors.fill: parent; anchors.margins: -9; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.dismissed() }
                 }
             }
 

@@ -99,7 +99,9 @@ WBase {
                             WIco { b: root; anchors.horizontalCenter: parent.horizontalCenter; text: root.glyph(tile.modelData.i); color: tile.lit ? root.accent : root.dim; font.pixelSize: root.fz(24) }
                             WLbl { b: root; anchors.horizontalCenter: parent.horizontalCenter; text: tile.modelData.n; font.pixelSize: root.fz(11.5) }
                         }
-                        MouseArea { anchors.fill: parent; enabled: !root.editing; cursorShape: Qt.PointingHandCursor; onClicked: root.press(tile.modelData.id) }
+                        transform: PressShrink { pal: root.pal; area: tileMa }
+                        PressTint { pal: root.pal; area: tileMa }
+                        MouseArea { hoverEnabled: true; id: tileMa; anchors.fill: parent; enabled: !root.editing; cursorShape: Qt.PointingHandCursor; onClicked: root.press(tile.modelData.id) }
                     }
                 }
             }
@@ -123,7 +125,9 @@ WBase {
                     color: lit ? Qt.alpha(root.accent, 0.26) : Qt.alpha(root.fg, 0.08)
                     border.width: 1; border.color: lit ? Qt.alpha(root.accent, 0.8) : Qt.alpha(root.fg, 0.1)
                     WIco { b: root; anchors.centerIn: parent; text: root.glyph(sb.modelData.i); color: sb.lit ? root.accent : root.dim; font.pixelSize: root.fz(19) }
-                    MouseArea { anchors.fill: parent; enabled: !root.editing; cursorShape: Qt.PointingHandCursor; onClicked: root.press(sb.modelData.id) }
+                    transform: PressShrink { pal: root.pal; area: boxMa }
+                    PressTint { pal: root.pal; area: boxMa }
+                    MouseArea { hoverEnabled: true; id: boxMa; anchors.fill: parent; enabled: !root.editing; cursorShape: Qt.PointingHandCursor; onClicked: root.press(sb.modelData.id) }
                 }
             }
             WbLevel { b: root; visible: root.showVol; width: root.sz(110); anchors.verticalCenter: parent.verticalCenter; isVol: true; v: root.volV; glyphCp: (root.env && root.env.muted) ? 0xF0581 : 0xF057E }
@@ -154,6 +158,7 @@ WBase {
                         fillMode: Image.PreserveAspectFit; smooth: true
                     }
                     WLbl { b: root; x: root.sz(44); y: 0; height: parent.height; verticalAlignment: Text.AlignVCenter; width: parent.width - root.sz(56); text: root.appName(ar.modelData); font.pixelSize: root.fz(13); elide: Text.ElideRight }
+                    PressTint { pal: root; area: am; hover: false }
                     MouseArea { id: am; anchors.fill: parent; hoverEnabled: true; enabled: !root.editing; cursorShape: Qt.PointingHandCursor; onClicked: ar.modelData.activate() }
                 }
             }
@@ -173,7 +178,9 @@ WBase {
                     width: root.sz(36); height: width; radius: width / 2
                     color: Qt.alpha(root.fg, 0.08); border.width: 1; border.color: Qt.alpha(root.fg, 0.12)
                     Image { anchors.centerIn: parent; width: root.sz(22); height: width; sourceSize.width: Math.ceil(root.sz(22) * root.rs); sourceSize.height: Math.ceil(root.sz(22) * root.rs); source: ic.modelData.icon; fillMode: Image.PreserveAspectFit; smooth: true }
-                    MouseArea { anchors.fill: parent; enabled: !root.editing; cursorShape: Qt.PointingHandCursor; onClicked: ic.modelData.activate() }
+                    transform: PressShrink { pal: root.pal; area: iconMa }
+                    PressTint { pal: root.pal; area: iconMa }
+                    MouseArea { hoverEnabled: true; id: iconMa; anchors.fill: parent; enabled: !root.editing; cursorShape: Qt.PointingHandCursor; onClicked: ic.modelData.activate() }
                 }
             }
         }

@@ -201,6 +201,7 @@ Item {
         Jelly { target: card; pal: root.pal; originY: 0.5 }       // squash and stretch while it pops open (Jelly.qml)
 
         RowLayout {
+            id: bodyRow
             anchors.fill: parent
             anchors.margins: 20
             spacing: 16
@@ -232,7 +233,7 @@ Item {
                         Layout.topMargin: index === root.places.length ? 10 : 0
                         implicitHeight: 34
                         radius: root.pal.rSm
-                        color: here ? Qt.alpha(root.pal.accent, 0.18) : (plMa.containsMouse ? root.pal.wash1 : "transparent")
+                        color: here ? (plMa.pressed ? Qt.alpha(root.pal.accent, 0.26) : Qt.alpha(root.pal.accent, 0.18)) : (plMa.pressed ? root.pal.wash2 : (plMa.containsMouse ? root.pal.wash1 : "transparent"))
                         Behavior on color { ColorAnimation { duration: root.pal.dFast; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
                         Row {
                             anchors { left: parent.left; leftMargin: 10; verticalCenter: parent.verticalCenter }
@@ -336,6 +337,7 @@ Item {
                         glyph: String.fromCodePoint(0xF0968)
                         label: "Look in subfolders"
                         on: root.deep
+                        busy: deepProc.running
                         onClicked: { if (root.deep) root.go(root.folderPath); else root.lookInside(); fin.forceActiveFocus() }
                     }
                 }
@@ -357,9 +359,10 @@ Item {
                         readonly property bool sel: index === root.cur
                         width: ListView.view.width
                         height: modelData.sub !== "" ? 48 : 40
-                        radius: root.pal.rSm
+                        radius: card.radius - bodyRow.anchors.margins
                         readonly property bool ticked: root.multi && !modelData.dir && root.picks.indexOf(modelData.path) >= 0
-                        color: ticked ? Qt.alpha(root.pal.accent, 0.2) : (sel ? Qt.alpha(root.pal.accent, 0.16) : (rowMa.containsMouse ? root.pal.wash1 : "transparent"))
+                        color: rowMa.pressed ? Qt.alpha(root.pal.accent, 0.26) : (ticked ? Qt.alpha(root.pal.accent, 0.2) : (sel ? Qt.alpha(root.pal.accent, 0.16) : (rowMa.containsMouse ? root.pal.wash1 : "transparent")))
+                        Behavior on color { ColorAnimation { duration: root.pal.dFast } }
                         opacity: modelData.helper ? 0.55 : 1
                         Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                             id: rg
@@ -394,11 +397,12 @@ Item {
                         }
                     }
 
+                    SkeletonRows { pal: root.pal; width: list.width; count: 5; rowHeight: 40; rowRadius: card.radius - bodyRow.anchors.margins; loading: root.deep && deepProc.running && root.rows.length === 0 }
                     Column {
                         anchors.centerIn: parent
                         width: Math.min(360, parent.width - 40)
                         spacing: 12
-                        visible: root.rows.length === 0
+                        visible: root.rows.length === 0 && !(root.deep && deepProc.running)
                         Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                             width: parent.width
                             horizontalAlignment: Text.AlignHCenter
@@ -417,7 +421,7 @@ Item {
                     Layout.fillWidth: true
                     visible: root.multi
                     implicitHeight: 48
-                    radius: root.pal.rMd
+                    radius: card.radius - bodyRow.anchors.margins
                     color: Qt.alpha(root.pal.surface, 0.6)
                     border.width: root.pal.zen ? 0 : 1
                     border.color: root.pal.lineSoft
@@ -456,8 +460,9 @@ Item {
                     Layout.fillWidth: true
                     visible: !root.deep && root.exeCount === 0 && root.entries.length > 0 && root.folderPath !== root.home && root.folderPath !== "/"
                     implicitHeight: 44
-                    radius: root.pal.rMd
-                    color: hintMa.containsMouse ? Qt.alpha(root.pal.accent, 0.16) : Qt.alpha(root.pal.accent, 0.08)
+                    radius: card.radius - bodyRow.anchors.margins
+                    color: hintMa.pressed ? Qt.alpha(root.pal.accent, 0.24) : (hintMa.containsMouse ? Qt.alpha(root.pal.accent, 0.16) : Qt.alpha(root.pal.accent, 0.08))
+                    Behavior on color { ColorAnimation { duration: root.pal.dFast } }
                     border.width: root.pal.bw
                     border.color: root.pal.calm ? root.pal.line : Qt.alpha(root.pal.accent, 0.3)
                     Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;

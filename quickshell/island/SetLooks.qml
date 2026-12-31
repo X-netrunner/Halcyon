@@ -118,7 +118,7 @@ ColumnLayout {
                     spacing: 12
                     Rectangle {
                         Layout.preferredWidth: 96; Layout.preferredHeight: 56
-                        radius: 12; clip: true
+                        radius: card.radius - cardCol.anchors.margins; clip: true
                         color: Qt.alpha(lk.pal.accent, 0.12)
                         Image {
                             anchors.fill: parent
@@ -150,19 +150,22 @@ ColumnLayout {
                 SetFold {
         pal: lk.pal
                     open: card.menuOpen
-                    Flow {
+                    ActionRow {
                         Layout.fillWidth: true
-                        spacing: 8
-                        Chip { pal: lk.pal; label: "Update"; tip: "Save the way it looks now over this look"; onClicked: { lk.run(["look", "save", card.modelData.name, "--parts", card.modelData.parts.join(","), "--no-reload"]); lk.msg = "Updated \u201c" + card.modelData.name + "\u201d"; lk.menuFor = "" } }
-                        Chip { pal: lk.pal; label: "Export"; tip: "Writes " + card.modelData.id + ".halcyon-look.tar.gz in your home folder"; onClicked: { lk.runPlain(["look", "export", card.modelData.id]); lk.msg = "Exported to ~/" + card.modelData.id + ".halcyon-look.tar.gz"; lk.menuFor = "" } }
-                        Chip {
-                            pal: lk.pal
-                            danger: true
-                            label: "Delete"
-                            onClicked: {
-                                lk.menuFor = ""; lk.removeLook(card.modelData.id)
+                        gap: 8
+                        pal: lk.pal
+                        controls: [
+                            Chip { pal: lk.pal; label: "Update"; tip: "Save the way it looks now over this look"; onClicked: { lk.run(["look", "save", card.modelData.name, "--parts", card.modelData.parts.join(","), "--no-reload"]); lk.msg = "Updated \u201c" + card.modelData.name + "\u201d"; lk.menuFor = "" } },
+                            Chip { pal: lk.pal; label: "Export"; tip: "Writes " + card.modelData.id + ".halcyon-look.tar.gz in your home folder"; onClicked: { lk.runPlain(["look", "export", card.modelData.id]); lk.msg = "Exported to ~/" + card.modelData.id + ".halcyon-look.tar.gz"; lk.menuFor = "" } },
+                            Chip {
+                                pal: lk.pal
+                                danger: true
+                                label: "Delete"
+                                onClicked: {
+                                    lk.menuFor = ""; lk.removeLook(card.modelData.id)
+                                }
                             }
-                        }
+                        ]
                     }
                 }
             }
@@ -170,12 +173,15 @@ ColumnLayout {
     }
 
     // ---- what is not needed every day stays folded: saving a new look, adding one from a file
-    Flow {
+    ActionRow {
         Layout.fillWidth: true
-        spacing: 8
-        Chip { pal: lk.pal; label: "Save this look"; on: lk.saveOpen; onClicked: { lk.saveOpen = !lk.saveOpen; if (lk.saveOpen) lk.importOpen = false } }
-        Chip { pal: lk.pal; label: "Add from a file"; on: lk.importOpen; onClicked: { lk.importOpen = !lk.importOpen; if (lk.importOpen) lk.saveOpen = false } }
-        Chip { pal: lk.pal; label: "Undo last change"; visible: lk.hasUndo; onClicked: { lk.run(["look", "undo"]); lk.msg = "Went back" } }
+        gap: 8
+        pal: lk.pal
+        controls: [
+            Chip { pal: lk.pal; label: "Save this look"; on: lk.saveOpen; onClicked: { lk.saveOpen = !lk.saveOpen; if (lk.saveOpen) lk.importOpen = false } },
+            Chip { pal: lk.pal; label: "Add from a file"; on: lk.importOpen; onClicked: { lk.importOpen = !lk.importOpen; if (lk.importOpen) lk.saveOpen = false } },
+            Chip { pal: lk.pal; label: "Undo last change"; property bool offered: lk.hasUndo; onClicked: { lk.run(["look", "undo"]); lk.msg = "Went back" } }
+        ]
     }
     Text {
         Layout.fillWidth: true
@@ -235,6 +241,8 @@ ColumnLayout {
                 implicitHeight: 40
                 radius: 12
                 color: lk.pal.zen ? lk.pal.field : Qt.alpha(lk.pal.bg, 0.55)
+                border.width: impIn.activeFocus ? lk.pal.focusRing : 0
+                border.color: lk.pal.lineFocus
                 TextInput {
                     id: impIn
                     anchors { fill: parent; leftMargin: 16; rightMargin: 16 }

@@ -129,7 +129,7 @@ Item {
                     width: optCol.width
                     height: 46
                     radius: cs.pal.rMd
-                    color: on ? Qt.alpha(cs.pal.accent, 0.12) : (oMa.containsMouse ? cs.pal.fill : "transparent")
+                    color: on ? (oMa.pressed ? Qt.alpha(cs.pal.accent, 0.20) : Qt.alpha(cs.pal.accent, 0.12)) : (oMa.pressed ? cs.pal.fillHover : (oMa.containsMouse ? cs.pal.fill : "transparent"))
                     border.width: on && !cs.pal.calm ? 1 : 0
                     border.color: Qt.alpha(cs.pal.accent, 0.7)
                     Behavior on color { ColorAnimation { duration: cs.pal.dFast; easing.type: Easing.BezierSpline; easing.bezierCurve: cs.pal.curveCalm } }
@@ -240,7 +240,7 @@ Item {
                         width: parent.width
                         height: parent.height + 14
                         radius: 14
-                        color: td.on ? cs.contentColor : (tMa.containsMouse ? cs.pal.wash1 : "transparent")
+                        color: td.on ? cs.contentColor : (tMa.pressed ? cs.pal.wash2 : (tMa.containsMouse ? cs.pal.wash1 : "transparent"))
                         Behavior on color { ColorAnimation { duration: cs.pal.dFast; easing.type: Easing.BezierSpline; easing.bezierCurve: cs.pal.curveCalm } }
                     }
                 }
@@ -299,12 +299,16 @@ Item {
                         width: 36; height: 36; radius: 18
                         visible: td.ask
                         color: okMa.containsMouse ? Qt.alpha(cs.pal.bad, 0.22) : "transparent"
+                        transform: PressShrink { pal: cs.pal; area: okMa }
+                        Behavior on color { ColorAnimation { duration: cs.pal.dFast } }
                         Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; anchors.centerIn: parent; text: String.fromCodePoint(0xF012C); color: cs.pal.bad; font.family: cs.pal.font; font.pixelSize: 16 }
                         MouseArea { id: okMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: cs.tabConfirmed(td.modelData.id) }
                     }
                     Rectangle {
                         width: 36; height: 36; radius: 18
                         color: xMa.containsMouse ? cs.pal.wash2 : "transparent"
+                        transform: PressShrink { pal: cs.pal; area: xMa }
+                        Behavior on color { ColorAnimation { duration: cs.pal.dFast } }
                         Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; anchors.centerIn: parent; text: String.fromCodePoint(0xF0156); color: xMa.containsMouse ? cs.pal.text : cs.pal.muted; font.family: cs.pal.font; font.pixelSize: 15 }
                         MouseArea { id: xMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: cs.tabClosed(td.modelData.id) }
                     }
@@ -318,6 +322,7 @@ Item {
             anchors { left: tabList.right; leftMargin: 6; verticalCenter: parent.verticalCenter; verticalCenterOffset: 6 }
             width: 38; height: 38; radius: 19
             color: plusMa.containsMouse ? cs.pal.fillHover : "transparent"
+            transform: PressShrink { pal: cs.pal; area: plusMa }
             Behavior on color { ColorAnimation { duration: cs.pal.dFast; easing.type: Easing.BezierSpline; easing.bezierCurve: cs.pal.curveCalm } }
             Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; anchors.centerIn: parent; text: String.fromCodePoint(0xF0415); color: plusMa.containsMouse ? cs.pal.text : cs.pal.muted; font.family: cs.pal.font; font.pixelSize: 20 }
             MouseArea { id: plusMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: cs.addClicked() }

@@ -232,6 +232,7 @@ Scope {
                         }
 
                         Rectangle {
+                            id: listBox
                             Layout.fillWidth: true
                             implicitHeight: rowsCol.implicitHeight + 8
                             radius: root.pal.rLg
@@ -253,9 +254,9 @@ Scope {
                                         readonly property bool showDesc: !(root.pal.hideHints && root.pal.zen)
                                         width: rowsCol.width
                                         height: showDesc ? 64 : 52
-                                        radius: root.pal.rMd
+                                        radius: listBox.radius - rowsCol.x
                                         opacity: usable ? 1 : 0.4
-                                        color: isSelected && usable ? root.pal.chosenFill : "transparent"
+                                        color: rowMa.pressed && usable ? Qt.alpha(root.pal.accent, 0.24) : (isSelected && usable ? root.pal.chosenFill : "transparent")
                                         Behavior on color { ColorAnimation { duration: root.pal.dFast; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
 
                                         RowLayout {
@@ -309,6 +310,7 @@ Scope {
                                             }
                                         }
                                         MouseArea {
+                                            id: rowMa
                                             anchors.fill: parent
                                             hoverEnabled: true
                                             enabled: optRow.usable

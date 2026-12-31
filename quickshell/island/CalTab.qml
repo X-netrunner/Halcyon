@@ -51,6 +51,7 @@ Item {
                     required property var modelData
                     width: 28; height: 28; radius: 14
                     color: (navMa.containsMouse ? root.pal.wash2 : root.pal.wash0)
+                    transform: PressShrink { pal: root.pal; area: navMa }
                     Behavior on color { ColorAnimation { duration: root.pal.dFast } }
                     Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; anchors.centerIn: parent; anchors.verticalCenterOffset: -1; text: modelData.t; color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: root.pal.tBody + 4 }
                     MouseArea { id: navMa; anchors.fill: parent; anchors.margins: -2; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: if (root.ok) root.cal.moveMonth(modelData.d) }
@@ -97,6 +98,7 @@ Item {
                         anchors.verticalCenterOffset: -1
                         width: 30; height: 30; radius: 15
                         color: cell.isToday ? root.pal.accent : (cellMa.containsMouse ? root.pal.wash2 : "transparent")
+                        transform: PressShrink { pal: root.pal; area: cellMa }
                         border.width: (cell.isSel && !cell.isToday) ? 1.2 : 0
                         border.color: Qt.alpha(root.pal.accent, 0.8)
                         Behavior on color { ColorAnimation { duration: root.pal.dFast } }
@@ -284,6 +286,7 @@ Item {
                     text: "Open calendar  ›"
                     color: root.pal.accent
                     opacity: openMa.containsMouse ? 1 : 0.8
+                    transform: PressShrink { pal: root.pal; area: openMa }
                     font.family: root.pal.uiFont
                     font.pixelSize: root.pal.tCap
                     font.weight: Font.Medium
@@ -318,6 +321,7 @@ Item {
             Rectangle {
                 width: connectTxt.implicitWidth + 32; height: 32; radius: 16
                 color: Qt.alpha(root.pal.accent, connectMa.containsMouse ? 0.26 : 0.15)
+                transform: PressShrink { pal: root.pal; area: connectMa }
                 Behavior on color { ColorAnimation { duration: root.pal.dFast } }
                 Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; id: connectTxt; anchors.centerIn: parent; text: "Connect"; color: root.pal.accent; font.family: root.pal.uiFont; font.pixelSize: root.pal.tBody - 1; font.weight: Font.Medium }
                 MouseArea { id: connectMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.openFull() }

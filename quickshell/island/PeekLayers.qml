@@ -6,6 +6,7 @@ Item {
     property var pal
     property int count: 0
     property bool above: false
+    property bool floating: false
     width: parent ? parent.width : 0
     height: Math.min(2, count) * 7
     clip: true
@@ -20,7 +21,8 @@ Item {
             y: pk.above ? pk.height - (index + 1) * 7 : (index + 1) * 7 - height      // only the far edge shows
             z: -index
             radius: pk.pal.rMd
-            color: Qt.alpha(pk.pal.text, 0.14 - 0.06 * index)
+            color: pk.floating ? Qt.alpha(Qt.tint(pk.pal.bg, Qt.alpha(pk.pal.text, 0.14 - 0.06 * index)), 0.92 - 0.22 * index)
+                               : Qt.alpha(pk.pal.text, 0.14 - 0.06 * index)
         }
     }
 }

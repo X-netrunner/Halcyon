@@ -54,11 +54,12 @@ WBase {
     implicitWidth: body.item ? body.item.implicitWidth : 150
     implicitHeight: body.item ? body.item.implicitHeight : 60
     Loader {      // first answer not in yet
+        id: weatherPlaceholder
         anchors.fill: parent
         active: !!root.pal && root.cur === null && root.err === ""
         sourceComponent: Skeleton { pal: root.pal; radius: root.sz(12) }
     }
-    Loader { id: body; sourceComponent: root.style === "compact" ? compactC : (root.style === "big" ? bigC : (root.style === "whisper" ? whisperC : cardC)) }
+    Loader { id: body; visible: !weatherPlaceholder.active; sourceComponent: root.style === "compact" ? compactC : (root.style === "big" ? bigC : (root.style === "whisper" ? whisperC : cardC)) }
 
     Component {
         id: whisperC
@@ -80,7 +81,7 @@ WBase {
                 spacing: 0
                 WLbl { b: root; text: root.temp; font.pixelSize: root.fz(34); font.weight: Font.Light }
                 WLbl { b: root; text: root.desc; color: root.dim; font.pixelSize: root.fz(13) }
-                WLbl { b: root; visible: root.cur !== null; text: "feels " + root.feels + "  ·  " + (root.cur ? root.cur.humidity : "") + "% humidity"; color: root.dim; font.pixelSize: root.fz(12) }
+                WLbl { b: root; visible: weatherPlaceholder.active || root.cur !== null; text: "feels " + root.feels + "  ·  " + (root.cur ? root.cur.humidity : "") + "% humidity"; color: root.dim; font.pixelSize: root.fz(12) }
             }
         }
     }

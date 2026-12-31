@@ -19,6 +19,10 @@ maxR = Math.Sqrt(W * W + H * H) / 2;
 
 Window.SetBackgroundTopColor(stage_r, stage_g, stage_b);
 Window.SetBackgroundBottomColor(low_r, low_g, low_b);
+stage_img = Image("stage.png");
+if (stage_img.GetWidth() != W || stage_img.GetHeight() != H) stage_img = stage_img.Scale(W, H);
+stage_s = Sprite(stage_img);
+stage_s.SetPosition(OX, OY, 0);
 
 mode = Plymouth.GetMode();
 rev = (mode == "shutdown" || mode == "reboot");

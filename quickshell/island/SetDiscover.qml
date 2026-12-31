@@ -106,6 +106,7 @@ ColumnLayout {
                 }
             }
             MouseArea {
+                PressTint { pal: dv.pal; area: parent; hover: false; radius: parent.parent.radius }
                 id: rowMa
                 anchors.fill: parent
                 hoverEnabled: true

@@ -41,7 +41,7 @@ Item {
             Behavior on rotation { NumberAnimation { duration: hb.pal.dFast; easing.type: Easing.BezierSpline; easing.bezierCurve: hb.pal.curve } }
             opacity: hb.busy ? 0.45 + 0.55 * Math.abs(Math.sin(pulse.tp * Math.PI)) : 1
         }
-        Item { id: pulse; property real tp: 0; NumberAnimation on tp { from: 0; to: 1; duration: 1100; loops: Animation.Infinite; running: hb.busy && hb.visible } }
+        Item { id: pulse; property real tp: 0; NumberAnimation on tp { from: 0; to: 1; duration: 1100; loops: Animation.Infinite; running: hb.busy && hb.visible && hb.pal.motion > 0.3 } }
         MouseArea {
             id: starMa
             anchors.fill: parent

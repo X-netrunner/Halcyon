@@ -378,6 +378,7 @@ PanelWindow {
         if (!liveOn) env.setOpt("deskLive", "on")
     }
 
+    readonly property string pendingWallpaper: wpProc.running ? (wpProc.mode === "set" ? wpProc.arg : wpProc.mode) : ""
     function next() {
         leaveLive()
         wpProc.mode = "next"

@@ -1,4 +1,5 @@
 import QtQuick
+import "Greys.js" as Greys
 
 // The ONE interface between a screen that logs someone in (Lock.qml, greeter/shell.qml, the Login builder's preview) and the layouts
 // (LoginHearth / LoginLedger / LoginCustom). The host fills these properties in and answers the signals; a layout
@@ -10,7 +11,7 @@ QtObject {
     // the password box's fill: the host's own (the login manager gives one) or, from the plain desktop palette, its surface colour. Without this the box had NO colour
     // on the lock screen (the desktop palette has no boxFill) and showed up plain white, with the white dots typed into it invisible.
     readonly property color boxFill: pal && pal.boxFill !== undefined ? pal.boxFill
-        : (pal && pal.surface !== undefined ? Qt.alpha(pal.surface, 0.85) : "#33000000")
+        : (pal && pal.surface !== undefined ? Qt.alpha(pal.surface, 0.85) : Qt.alpha(Greys.black, 0.2))
     property string layout: "classic"
     property var parts: ({})                 // { clock, date, avatar, session, power, wifi, battery, keyboard, fingerprint } booleans
     property var items: []                   // "Your own" layout only: the cleaned list of pieces (LoginLayouts.js cleanItems), each { id, kind, x, y, scale, ... }

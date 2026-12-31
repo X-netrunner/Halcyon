@@ -25,6 +25,7 @@ Rectangle {
         Keys.onReturnPressed: bar.pending.undo()
         Keys.onSpacePressed: bar.pending.undo()
         Text { anchors.centerIn: parent; text: "Undo"; color: bar.pal.accent; font.family: bar.pal.uiFont; font.pixelSize: bar.pal.tBody }
+        transform: PressShrink { pal: bar.pal; area: ma }
         MouseArea { id: ma; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: bar.pending.undo() }
     }
 }

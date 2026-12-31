@@ -144,7 +144,7 @@ ColumnLayout {
                 }
             }
         }
-        SChip { pal: root.pal; label: sa.busy ? "Working…" : (sa.wanted === "off" ? "Turn off" : (sa.isOn ? "Apply" : "Turn on")); primary: true; onClicked: sa.go() }
+        SChip { pal: root.pal; label: sa.busy ? "Working…" : (sa.wanted === "off" ? "Turn off" : (sa.isOn ? "Apply" : "Turn on")); primary: true; busy: sa.busy; enabled: !busy; onClicked: sa.go() }
         SChip { pal: root.pal; label: "Cancel"; onClicked: { sa.wanted = ""; pwIn.text = ""; sa.msg = ""; sa.every = sa.isOn ? String(root.remind.auto.every) : "30" } }
     }
     Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;

@@ -22,9 +22,9 @@ Item {
                 id: val
                 b: r.b
                 anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter
-                text: line.modelData.v + (line.modelData.u ? (line.modelData.v === "1" ? " day" : " days") : "")
+                font.features: ({ "zero": 1 }); text: line.modelData.v + (line.modelData.u ? (line.modelData.v === "1" ? " day" : " days") : "")
                 color: line.modelData.hot ? (r.b ? r.b.accent : "#9aa9d4") : (r.b ? r.b.fg : "#dcdde8")
-                font.pixelSize: r.b ? r.b.sz(11) : 11
+                font.pixelSize: r.b ? r.b.fz(12) : 12
                 font.weight: Font.DemiBold
             }
             WLbl {
@@ -34,7 +34,7 @@ Item {
                 elide: Text.ElideRight
                 text: line.modelData.l
                 color: r.b ? r.b.dim : "#9496a8"
-                font.pixelSize: r.b ? r.b.sz(10) : 10
+                font.pixelSize: r.b ? r.b.fz(12) : 12
             }
             Rectangle {
                 visible: line.index < r.rows.length - 1

@@ -38,5 +38,6 @@ Rectangle {
             font.pixelSize: pb.pal.tCap + 1
         }
     }
+    transform: PressShrink { pal: pb.pal; area: pbMa }
     MouseArea { id: pbMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: pb.clicked() }
 }

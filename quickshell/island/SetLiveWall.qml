@@ -67,7 +67,9 @@ ColumnLayout {
                         anchors.fill: parent; anchors.margins: 4
                         radius: tile.radius - anchors.margins
                         color: "transparent"
+                        Skeleton { pal: lw.root.pal; anchors.fill: parent; loading: liveThumb.status === Image.Loading }
                         Image {
+                            id: liveThumb
                             anchors.fill: parent
                             source: tile.modelData.thumb !== "" ? "file://" + tile.modelData.thumb : ""
                             sourceSize.width: 280; sourceSize.height: 170
@@ -98,18 +100,23 @@ ColumnLayout {
                         width: 18; height: 18; radius: 9; color: lw.root.pal.accent
                         Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; anchors.centerIn: parent; text: "✓"; color: lw.root.pal.bg; font.pixelSize: 12; font.weight: Font.DemiBold }
                     }
-                    MouseArea { anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: lw.pickIt(tile.modelData.path) }
+                    transform: PressShrink { pal: lw.root.pal; area: pressMa }
+                    PressTint { pal: lw.root.pal; area: pressMa }
+                    MouseArea { id: pressMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: lw.pickIt(tile.modelData.path) }
                 }
             }
         }
     }
-    Flow {
+    ActionRow {
         Layout.fillWidth: true
-        spacing: 8
-        ActionChip { pal: lw.root.pal; glyph: String.fromCodePoint(0xF0450); label: "Look again"; onClicked: { lw.loading = true; listProc.running = true } }
-        ActionChip { pal: lw.root.pal; glyph: String.fromCodePoint(0xF0770); label: "Open live folder"
-            onClicked: { lw.root.hide(); Quickshell.execDetached(["sh", "-c", "d=$(bash \"$0\" dirs | head -n1) && xdg-open \"$d\"", lw.script]) } }
-        Chip { pal: lw.root.pal; label: lw.helpOpen ? "How it works  \u25b4" : "How it works  \u25be"; on: lw.helpOpen; onClicked: lw.helpOpen = !lw.helpOpen }
+        gap: 8
+        pal: lw.root.pal
+        controls: [
+            ActionChip { pal: lw.root.pal; glyph: String.fromCodePoint(0xF0450); label: "Look again"; busy: listProc.running; enabled: !busy; onClicked: { lw.loading = true; listProc.running = true } },
+            ActionChip { pal: lw.root.pal; glyph: String.fromCodePoint(0xF0770); label: "Open live folder"
+                onClicked: { lw.root.hide(); Quickshell.execDetached(["sh", "-c", "d=$(bash \"$0\" dirs | head -n1) && xdg-open \"$d\"", lw.script]) } },
+            Chip { pal: lw.root.pal; label: lw.helpOpen ? "How it works  \u25b4" : "How it works  \u25be"; on: lw.helpOpen; onClicked: lw.helpOpen = !lw.helpOpen }
+        ]
     }
     Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
         Layout.fillWidth: true

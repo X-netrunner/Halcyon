@@ -405,6 +405,7 @@ Scope {
     // ---- AI advisor model (scripts/ai-models.py): what is installed, the online catalog, the download in progress
     property var ai: ({ enabled: true, installed: [], catalog: [], current: "", pull: null, running: true, ollama: true, source: "", hw: ({}), envOverride: false })
     readonly property string aiScript: Quickshell.env("HOME") + "/.config/Halcyon/scripts/ai-models.py"
+    readonly property bool aiLoading: aiProc.running
     function aiLoad(refresh) {
         aiProc.command = ["python3", aiScript, "list"].concat(refresh ? ["--refresh"] : [])
         if (!aiProc.running) aiProc.running = true
@@ -475,6 +476,7 @@ Scope {
         appsAgain.restart()
     }
     // wallpaper folder (scripts/wallpapers.sh): the folder, the wallpaper in use, every image in it
+    property string pendingWallpaper: ""
     property var wp: ({ dir: "", current: "", files: [] })
     property string wpText: ""
     readonly property string wpScript: Quickshell.env("HOME") + "/.config/Halcyon/scripts/wallpapers.sh"
@@ -633,7 +635,7 @@ Scope {
     Connections { target: root; function onFlyIdChanged() { if (root.flyId !== root.stagedId) root.stagedId = "" } }
     function openCard(id) {
         if (id === "often" || id === "disabledbar") return          // shown in full on their page, not as a card
-        for (var i = 0; i < pageGroupsNow.length; i++) if (pageGroupsNow[i].id === id) { flyGrow.take(null); flyId = id; stagedId = id; return }
+        for (var i = 0; i < pageGroupsNow.length; i++) if (pageGroupsNow[i].id === id) { flyId = id; stagedId = id; return }
     }
     function unfoldOnly(id) {
         jumped()
@@ -718,12 +720,14 @@ Scope {
     // the Add a rice / Switch rice window (RicePicker.qml): inside Halcyon, because a file chooser or terminal would open UNDER this overlay
     property bool riceOpen: false
     property bool riceLoaded: false
+    property bool riceRemoving: false
     property string riceStart: "add"          // add | use | back
     property string riceTargetId: ""
     property string riceTargetName: ""
     Timer { id: riceUnload; interval: 320; onTriggered: { root.riceLoaded = false; settingsGc.restart() } }
     onRiceOpenChanged: { if (riceOpen) { riceUnload.stop(); riceLoaded = true } else riceUnload.restart() }
     function openRice(start, id) {
+        if (riceRemoving) { riceOpen = true; return }
         riceStart = start || "add"; riceTargetId = id || ""
         riceTargetName = id ? riceNameOf(id) : ""
         riceOpen = true
@@ -1356,13 +1360,17 @@ Scope {
                                 width: 170; height: 34; radius: 10
                                 color: Qt.alpha(root.pal.accent, 0.22); border.width: 1; border.color: Qt.alpha(root.pal.accent, 0.7)
                                 Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; anchors.centerIn: parent; text: "Turn the border off"; color: root.pal.text; font.family: root.pal.uiFont; font.pixelSize: 12 }
-                                MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: { root.setting("opt:frame", false); root.borderAsk = false } }
+                                transform: PressShrink { pal: root.pal; area: frameMa }
+                                PressTint { pal: root.pal; area: frameMa }
+                                MouseArea { hoverEnabled: true; id: frameMa; anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: { root.setting("opt:frame", false); root.borderAsk = false } }
                             }
                             Rectangle {
                                 width: 150; height: 34; radius: 10
                                 color: "transparent"; border.width: 1; border.color: root.pal.line
                                 Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; anchors.centerIn: parent; text: "Keep the border"; color: root.pal.text; font.family: root.pal.uiFont; font.pixelSize: 12 }
-                                MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: root.borderAsk = false }
+                                transform: PressShrink { pal: root.pal; area: dismissMa }
+                                PressTint { pal: root.pal; area: dismissMa }
+                                MouseArea { hoverEnabled: true; id: dismissMa; anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: root.borderAsk = false }
                             }
                         }
                     }
@@ -1422,6 +1430,7 @@ Scope {
                                 text: root.okOn ? "Approved, it is on" : "I understand, turn it on"
                                 color: root.pal.text; font.family: root.pal.uiFont; font.pixelSize: root.pal.tBody; font.weight: Font.Medium
                             }
+                            PressTint { pal: root.pal; area: okTickMa; hover: false }
                             MouseArea { id: okTickMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.okApply(!root.okOn) }
                         }
                         Row {
@@ -1561,7 +1570,7 @@ Scope {
                                         leftPadding: 4
                                         visible: !pg.inFly
                                         text: (root.pal.calm ? pg.modelData.title : pg.modelData.title.toUpperCase()) + (root.query !== "" ? "   \u00b7   " + root.pageOf(pg.modelData.id) : "")
-                                        color: root.pal.zen ? root.pal.muted : root.pal.calm ? root.pal.textSoft : root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: root.pal.zen ? 12 : root.pal.calm ? 13 : 11; font.weight: root.pal.calm ? Font.Medium : Font.Medium; font.letterSpacing: root.pal.calm ? 0.2 : (1.6)
+                                        color: root.pal.zen ? root.pal.muted : root.pal.calm ? root.pal.textSoft : root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: root.pal.zen ? 12 : root.pal.calm ? 13 : 12; font.weight: root.pal.calm ? Font.Medium : Font.Medium; font.letterSpacing: root.pal.calm ? 0.2 : (1.6)
                                     }
                                     Rectangle {
                                         width: pg.width
@@ -1622,6 +1631,7 @@ Scope {
                                                     color: advPMa.containsMouse ? root.pal.text : root.pal.muted
                                                     font.family: root.pal.uiFont; font.pixelSize: 13
                                                 }
+                                                PressTint { pal: root.pal; area: advPMa; hover: false }
                                                 MouseArea { id: advPMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.toggleAdv(pg.modelData.id) }
                                             }
                                         }
@@ -1699,6 +1709,7 @@ Scope {
                                         function park() { if (navItem.cur) { navRow.hx = navItem.x; navRow.hw = navItem.width; navFlick.contentX = Math.max(0, Math.min(navFlick.contentWidth - navFlick.width, navItem.x - (navFlick.width - navItem.width) / 2)) } }
                                         onCurChanged: park()
                                         onWidthChanged: park()
+                                        onXChanged: park()
                                         Component.onCompleted: park()
                                         Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                             id: navLbl
@@ -1709,6 +1720,7 @@ Scope {
                                             font.weight: navItem.cur ? Font.Medium : Font.Normal
                                             Behavior on color { ColorAnimation { duration: root.pal.dFast } }
                                         }
+                                        PressTint { pal: root.pal; area: navMa; hover: false }
                                         MouseArea { id: navMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: { pageReveal.ox = navMa.mapToItem(pageReveal, navMa.width / 2, 0).x; if (search.text !== "") search.text = ""; root.query = ""; root.page = navItem.modelData.id; pscroll.contentY = 0 } }
                                     }
                                 }
@@ -1760,7 +1772,7 @@ Scope {
                     // on it closes the card (no room) or only lifts the dim (beside)
                     Rectangle {
                         z: 4
-                        anchors.fill: pscroll
+                        anchors.fill: pageReveal
                         radius: root.pal.rMd
                         property real stage: root.staged ? 1 : 0
                         Behavior on stage { NumberAnimation { duration: root.pal.dMed; easing.type: Easing.InOutSine } }
@@ -1771,6 +1783,7 @@ Scope {
                     // the card: one type's settings, pops out of the list's right edge
                     Rectangle {
                         id: fly
+                        Connections { target: root; function onStagedIdChanged() { if (root.stagedId !== "") flyGrow.take(null) } }
                         z: 5
                         x: pagesView.beside ? pagesView.mx + pagesView.mainW + 20 : pagesView.width - width
                         y: pageReveal.y
@@ -2172,7 +2185,8 @@ Scope {
                                                 font.family: root.pal.uiFont
                                                 font.pixelSize: 12
                                             }
-                                            MouseArea { anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.toggleGroup(grp.modelData.id) }
+                                            PressTint { pal: root.pal; area: pressMa }
+                                            MouseArea { id: pressMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.toggleGroup(grp.modelData.id) }
                                         }
 
                                         // leaves
@@ -2250,6 +2264,7 @@ Scope {
                                                             Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; text: grp.modelData.advShow ? "▾" : "▸"; color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: 12; anchors.verticalCenter: parent.verticalCenter }
                                                             Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; text: grp.modelData.advShow ? "Hide advanced" : "Advanced  ·  " + grp.modelData.advN; color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: 12; anchors.verticalCenter: parent.verticalCenter }
                                                         }
+                                                        transform: PressShrink { pal: root.pal; area: advMa }
                                                         MouseArea { id: advMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.toggleAdv(grp.modelData.id) }
                                                     }
                                                 }
@@ -2293,6 +2308,7 @@ Scope {
                 open: root.galleryOpen && gwin.shown
                 onClosed: root.galleryOpen = false
                 pal: root.pal
+                pendingWallpaper: root.pendingWallpaper
                 wp: root.wp
                 colors: root.wpColors
                 onPicked: path => root.pickWallpaper(path)
@@ -2533,10 +2549,10 @@ Scope {
 
     // ======================================================================== Add a rice / Switch rice (RicePicker.qml)
     LazyLoader {
-        active: root.riceLoaded
+        active: root.riceLoaded || root.riceRemoving
         PanelWindow {
             id: rwin
-            visible: true
+            visible: root.riceLoaded
             anchors { top: true; bottom: true; left: true; right: true }
             exclusionMode: ExclusionMode.Ignore
             color: "transparent"
@@ -2554,6 +2570,7 @@ Scope {
                 targetId: root.riceTargetId
                 targetName: root.riceTargetName
                 open: root.riceOpen && rwin.shown
+                onRemovingChanged: root.riceRemoving = removing
                 onClosed: root.riceOpen = false
                 onAdded: name => { if (!startupProc.running) startupProc.running = true }      // the new rice shows up in Switch rice
             }

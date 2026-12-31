@@ -283,7 +283,7 @@ Item {
         opacity: 0.85
         font.family: root.pal ? root.pal.uiFont : "Inter"
         font.pixelSize: Math.max(16, Math.round(root.markRadius * 0.45))
-        font.weight: Font.Light
+        font.weight: font.pixelSize < 20 ? Font.Normal : Font.Light
         font.letterSpacing: Math.max(8, root.markRadius * 0.34)
     }
 

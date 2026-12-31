@@ -469,6 +469,7 @@ Scope {
                                             Rectangle { visible: mrow.cur; width: 8; height: 8; radius: 4; color: root.pal.accent }
                                         }
                                         MouseArea {
+                                            PressTint { pal: root.pal; area: parent; hover: false; radius: parent.parent.radius }
                                             id: mma
                                             anchors.fill: parent
                                             hoverEnabled: true

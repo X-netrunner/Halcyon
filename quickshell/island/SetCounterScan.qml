@@ -128,7 +128,7 @@ ColumnLayout {
                 }
             }
         }
-        Chip { pal: cs.root.pal; maxLabel: 1000; label: cs.busy ? "Working…" : (cs.wanted === "off" ? "Turn off" : "Turn on"); busy: cs.busy; on: true; onClicked: cs.go() }
+        Chip { pal: cs.root.pal; maxLabel: 1000; label: cs.busy ? "Working…" : (cs.wanted === "off" ? "Turn off" : "Turn on"); busy: cs.busy; enabled: !cs.busy; on: true; onClicked: cs.go() }
         Chip { pal: cs.root.pal; maxLabel: 1000; label: "Cancel"; onClicked: { cs.wanted = ""; pwIn.text = ""; cs.msg = "" } }
     }
     Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;

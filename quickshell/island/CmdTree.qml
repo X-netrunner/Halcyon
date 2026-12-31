@@ -379,7 +379,7 @@ Scope {
                                                             width: leaf.width - 62
                                                             height: leaf.height - 6
                                                             radius: 12
-                                                            color: ma.containsMouse && leaf.clickable ? Qt.alpha(root.pal.surfaceHi, 0.8) : "transparent"
+                                                            color: ma.pressed && leaf.clickable ? root.pal.surfaceHi : (ma.containsMouse && leaf.clickable ? Qt.alpha(root.pal.surfaceHi, 0.8) : "transparent")
                                                             Behavior on color { ColorAnimation { duration: root.pal.dFast; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
 
                                                             RowLayout {

@@ -146,7 +146,10 @@ WBase {
                     color: cell.cur && cell.filled ? root.fg : root.accent
                     Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; renderTypeQuality: Text.VeryHighRenderTypeQuality; id: bt; anchors.centerIn: parent; text: cell.n; font.pixelSize: root.fz(10); font.weight: Font.Medium; color: root.pal ? root.pal.bg : "black" }
                 }
-                MouseArea {
+                transform: PressShrink { pal: root.pal; area: pressMa }
+                PressTint { pal: root.pal; area: pressMa }
+                MouseArea { id: pressMa;
+                    hoverEnabled: true
                     anchors.fill: parent
                     anchors.margins: -3
                     enabled: !root.editing

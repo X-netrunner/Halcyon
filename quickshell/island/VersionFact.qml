@@ -24,7 +24,7 @@ RowLayout {
     }
     Text {
         Layout.fillWidth: true
-        text: f.value
+        font.features: ({ "zero": 1 }); text: f.value
         color: f.tone
         // an address stays on one line, shortened in the middle
         readonly property bool link: f.value.indexOf("://") > 0

@@ -351,6 +351,7 @@ Scope {
     //   2. no polkit agent was running (nothing shows a password window): scripts/polkit-agent.sh starts one first.
     //   3. every failure silently opened the console. Now the reason is shown on the lock bar, with the console as a button.
     property string avUnlockErr: ""           // why the last unlock did not work (shown on the lock bar); "" = fine
+    readonly property bool unlocking: avRootProc.running || (agentProc.running && agentFor === "unlock")
     property string avUnlockStep: ""          // "" | agent | password: what the unlock is waiting for
     property string agentFor: "unlock"        // who asked for the agent check: unlock (the lists) | exc (an exception change)
     property int avRootCode: -1
@@ -1207,6 +1208,7 @@ Scope {
     property var msgs: []                     // { role: "you" | "ai" | "test", text, reports, actions, live, bad, who }
     property string model: ""
     readonly property bool asking: askProc.running
+    readonly property string activeTest: asking && askProc.command[3] === "/test" ? "all" : asking && String(askProc.command[3]).startsWith("/test ") ? askProc.command[3].slice(6) : ""
     readonly property var tests: ["all", "health", "ports", "detector", "traffic", "services"]
     function pushMsg(m) { var c = msgs.slice(); c.push(m); msgs = c }
     function patchLast(f) {
@@ -1428,16 +1430,18 @@ Scope {
         property int glyph: 0
         property bool primary: false
         property bool disabled: false
+        property bool busy: false
         signal clicked()
         implicitWidth: bRow.implicitWidth + 26
         implicitHeight: 34
         radius: 10
-        opacity: disabled ? 0.4 : 1
+        opacity: disabled && !busy ? 0.4 : 1
         color: primary ? (bMa.containsMouse && !disabled ? Qt.lighter(root.pal.accent, 1.08) : root.pal.accent)
                        : (bMa.containsMouse && !disabled ? root.pal.fillHover : root.pal.fill)
         scale: bMa.pressed && !disabled ? 0.97 : 1
         Behavior on color { ColorAnimation { duration: root.pal.dFast; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
         Behavior on scale { NumberAnimation { duration: root.pal.dFast; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
+        BusySweep { pal: root.pal; active: b.busy; outerRadius: b.radius }
         Row {
             id: bRow
             transform: Magnet { pal: root.pal; area: bMa; on: b.primary && !b.disabled }
@@ -1453,7 +1457,7 @@ Scope {
                 font.weight: b.primary ? Font.Medium : Font.Medium
             }
         }
-        MouseArea { id: bMa; anchors.fill: parent; hoverEnabled: true; cursorShape: b.disabled ? Qt.ArrowCursor : Qt.PointingHandCursor; onClicked: if (!b.disabled) b.clicked() }
+        MouseArea { id: bMa; enabled: !b.busy; anchors.fill: parent; hoverEnabled: true; cursorShape: b.disabled ? Qt.ArrowCursor : Qt.PointingHandCursor; onClicked: if (!b.disabled) b.clicked() }
     }
     component Dot: Rectangle { width: 8; height: 8; radius: 4 }
     // the AI card's pieces: a tinted pill (verdict, count) and a figure tile (alerts read / cleared / waiting)
@@ -1470,7 +1474,7 @@ Scope {
                 opacity: 0.25 + 0.75 * Math.max(0, Math.sin((wkT.t - index * 0.18) * Math.PI * 2))
             }
         }
-        Item { id: wkT; property real t: 0; NumberAnimation on t { from: 0; to: 1; duration: 1300; loops: Animation.Infinite; running: wk.visible && root.open } }
+        Item { id: wkT; property real t: 0; NumberAnimation on t { from: 0; to: 1; duration: 1300; loops: Animation.Infinite; running: wk.visible && root.open && root.pal.motion > 0.3 } }
     }
     // one figure in a strip: a big number over a small label
     component Stat: Item {
@@ -1540,6 +1544,7 @@ Scope {
                 font.family: root.pal.uiFont
                 font.pixelSize: root.pal.tCap
                 font.weight: Font.Medium
+                transform: PressShrink { pal: root.pal; area: secMa }
                 MouseArea { id: secMa; anchors.fill: parent; anchors.margins: -6; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: sec.acted() }
             }
         }
@@ -1566,6 +1571,7 @@ Scope {
         height: 48
         radius: root.pal.rSm
         color: lrMa.containsMouse ? root.pal.fill : "transparent"
+        PressTint { pal: root.pal; area: lrMa; hover: false }
         MouseArea { id: lrMa; anchors.fill: parent; hoverEnabled: true; onClicked: lr.clicked() }
         Rectangle {
             id: lrMark
@@ -1582,7 +1588,7 @@ Scope {
         Column {
             anchors { left: lr.lead !== "" ? lrLead.right : lrMark.right; leftMargin: lr.lead !== "" ? 4 : 12; right: lr.chip !== "" ? lrChip.left : lrAct2.left; rightMargin: 8; verticalCenter: parent.verticalCenter }
             spacing: 1
-            Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; width: parent.width; elide: Text.ElideRight; text: lr.title; color: root.pal.text; font.family: lr.mono ? root.pal.mono : root.pal.uiFont; font.pixelSize: root.pal.tBody - 1 }
+            Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; width: parent.width; elide: Text.ElideRight; font.features: ({ "zero": 1 }); text: lr.title; color: root.pal.text; font.family: lr.mono ? root.pal.mono : root.pal.uiFont; font.pixelSize: root.pal.tBody - 1 }
             Small { width: parent.width; text: lr.sub; visible: text !== ""; font.pixelSize: root.pal.tCap }
         }
         Rectangle {
@@ -1648,6 +1654,7 @@ Scope {
             Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; id: nvB; anchors.centerIn: parent; text: nv.badge; color: root.pal.warn; font.family: root.pal.uiFont; font.pixelSize: root.pal.tCap; font.weight: Font.Medium }
         }
         Dot { id: nvDot; anchors { right: parent.right; rightMargin: 14; verticalCenter: parent.verticalCenter } color: nv.tone; width: 7; height: 7; radius: 4 }
+        PressTint { pal: root.pal; area: nvMa; hover: false }
         MouseArea { id: nvMa; anchors.fill: parent; hoverEnabled: true; enabled: nv.available; cursorShape: Qt.PointingHandCursor; onClicked: root.setTab(nv.key) }
     }
     // a small round icon button
@@ -1659,6 +1666,7 @@ Scope {
         width: 28; height: 28; radius: 14
         color: riMa.containsMouse ? Qt.alpha(ri.tone, 0.18) : "transparent"
         Glyph { anchors.centerIn: parent; code: ri.glyph; font.pixelSize: 15; color: ri.tone }
+        transform: PressShrink { pal: root.pal; area: riMa }
         MouseArea { id: riMa; anchors.fill: parent; anchors.margins: -2; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: ri.clicked() }
     }
     // the header of a page: a tinted icon, the state, one detail line, then its buttons
@@ -1736,6 +1744,7 @@ Scope {
         Behavior on color { ColorAnimation { duration: root.pal.dFast; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
         Behavior on border.color { ColorAnimation { duration: root.pal.dFast } }
         Behavior on scale { NumberAnimation { duration: root.pal.dMed; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
+        PressTint { pal: root.pal; area: mcMa; hover: false }
         MouseArea { id: mcMa; anchors.fill: parent; hoverEnabled: true; enabled: mc.available; cursorShape: Qt.PointingHandCursor; onClicked: root.setTab(mc.key) }
         ColumnLayout {
             anchors.fill: parent
@@ -1955,10 +1964,11 @@ Scope {
                                 anchors { left: parent.left; right: parent.right; bottom: parent.bottom; margins: 20 }
                                 implicitHeight: admCol.implicitHeight + 28
                                 height: implicitHeight
-                                radius: root.pal.rLg
+                                radius: win.desktop ? root.pal.rLg : panel.radius - anchors.margins
                                 color: Qt.rgba(root.pal.bg.r, root.pal.bg.g, root.pal.bg.b, 0.98)
                                 border.width: 1
                                 border.color: Qt.alpha(root.admErr !== "" ? root.pal.bad : root.pal.accent, 0.5)
+                                StageDim { pal: root.pal; shown: root.admJob !== null; corner: admBar.radius }
                                 MouseArea { anchors.fill: parent; onPressed: m => { m.accepted = true } }
                                 Column {
                                     id: admCol
@@ -2015,7 +2025,7 @@ Scope {
                                                 Connections { target: root; function onAdmFocusRequested() { admPw.text = ""; admPw.forceActiveFocus() } }
                                             }
                                         }
-                                        Btn { label: root.admBusy ? "Working…" : (root.admJob ? root.admJob.button : ""); glyph: 0xF012C; primary: true; disabled: root.admBusy; onClicked: admPw.go() }
+                                        Btn { label: root.admBusy ? "Working…" : (root.admJob ? root.admJob.button : ""); glyph: 0xF012C; primary: true; busy: root.admBusy; onClicked: admPw.go() }
                                         Btn { label: "Cancel"; glyph: 0xF0156; onClicked: { admPw.text = ""; root.admCancel() } }
                                     }
                                     Row {
@@ -2135,6 +2145,7 @@ Scope {
                                             radius: root.pal.rLg
                                             color: Qt.alpha(accentCol, tdMa.containsMouse ? 0.13 : 0.085)
                                             MouseArea {
+                                                PressTint { pal: root.pal; area: parent; hover: false; radius: parent.parent.radius }
                                                 id: tdMa
                                                 anchors.fill: parent
                                                 hoverEnabled: true
@@ -2166,7 +2177,7 @@ Scope {
                                                 Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                                     width: parent.width
                                                     elide: Text.ElideRight
-                                                    text: td.modelData.title
+                                                    font.features: ({ "zero": 1 }); text: td.modelData.title
                                                     color: root.pal.text
                                                     font.family: root.pal.uiFont
                                                     font.pixelSize: root.pal.tBody
@@ -2285,7 +2296,7 @@ Scope {
                                     detail: root.fw === null ? "" : [root.fw.interface || "no uplink", (root.fw.xdp_mode || "-") + " XDP",
                                         "up " + root.dur(Math.max(1, (root.fw.updated_unix || 0) - (root.fw.started_unix || 0))),
                                         "open tcp " + ((root.fw.allow_tcp || []).join(" ") || "none")].join("  ·  ")
-                                    CalmIconBtn { pal: root.pal; glyph: 0xF0668; tip: "Test the firewall"; onClicked: root.runTest("all") }
+                                    CalmIconBtn { pal: root.pal; glyph: 0xF0668; tip: "Test the firewall"; busy: root.activeTest === "all"; enabledBtn: !root.asking; onClicked: root.runTest("all") }
                                     CalmIconBtn { pal: root.pal; glyph: 0xF04D9; tip: "Doctor (check and fix)"; onClicked: root.consoleRequested("sudo " + root.fwBin + " doctor --fix") }
                                     CalmIconBtn { pal: root.pal; glyph: 0xF0A07; primary: true; tip: "Open the live dashboard"; onClicked: root.terminalRequested("sudo " + root.shq(root.fwBin) + " top") }
                                 }
@@ -2338,6 +2349,7 @@ Scope {
                                                 font.pixelSize: root.pal.tBody - 1
                                                 font.weight: Font.Medium
                                             }
+                                            transform: PressShrink { pal: root.pal; area: fsbMa }
                                             MouseArea { id: fsbMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.fwSubGo(fsb.modelData.k) }
                                         }
                                     }
@@ -2587,7 +2599,7 @@ Scope {
                                             Layout.fillWidth: true
                                             spacing: 8
                                             Small { Layout.fillWidth: true; text: fwDoctorProc.running ? "Checking…" : "Checks the daemon, the interface, the config and your network setup." }
-                                            Btn { label: "Check again"; glyph: 0xF0450; disabled: fwDoctorProc.running; onClicked: if (!fwDoctorProc.running) fwDoctorProc.running = true }
+                                            Btn { label: "Check again"; glyph: 0xF0450; busy: fwDoctorProc.running; onClicked: if (!fwDoctorProc.running) fwDoctorProc.running = true }
                                             Btn { label: "Full check (admin)"; glyph: 0xF04D9; onClicked: root.sudoThen("doctor --fix") }
                                         }
                                         Repeater {
@@ -2650,7 +2662,7 @@ Scope {
                                     }
                                     CalmIconBtn { pal: root.pal; glyph: 0xF02DC; tip: "Scan home"; busy: root.scanning && root.scanWhat === "."; enabledBtn: !root.scanning; onClicked: root.scan(".") }
                                     CalmIconBtn { pal: root.pal; glyph: 0xF1276; primary: true; tip: "Scan downloads"; busy: root.scanning && root.scanWhat === "Downloads"; enabledBtn: !root.scanning; onClicked: root.scan("Downloads") }
-                                    CalmIconBtn { visible: root.avPerm !== "" && root.avPerm !== "nogroup"; pal: root.pal; glyph: root.avFullAccess ? 0xF033F : 0xF033E; primary: root.avFullAccess; tip: root.avFullAccess ? "Full access is on: no password for alerts (click to turn off)" : "Full access is off: asks for the password (click to turn on)"; onClicked: root.avSetFullAccess(!root.avFullAccess) }
+                                    CalmIconBtn { visible: root.avPerm !== "" && root.avPerm !== "nogroup"; pal: root.pal; glyph: root.avFullAccess ? 0xF033F : 0xF033E; primary: root.avFullAccess; tip: root.avFullAccess ? "Full access is on: no password for alerts (click to turn off)" : "Full access is off: asks for the password (click to turn on)"; busy: root.admBusy && !!root.admJob && (root.admJob.joinGroup === true || root.admJob.leaveGroup === true); enabledBtn: !root.admBusy; onClicked: root.avSetFullAccess(!root.avFullAccess) }
                                     CalmIconBtn { visible: root.pwKnown; pal: root.pal; glyph: 0xF033E; tip: "Forget the remembered password"; onClicked: { root.pwForget(); root.flash("Password forgotten. It is asked again next time.", false) } }
                                 }
 
@@ -2682,7 +2694,7 @@ Scope {
                                             spacing: 14
                                             Rectangle {
                                                 Layout.alignment: Qt.AlignTop
-                                                width: 40; height: 40; radius: 13
+                                                width: 40; height: 40; radius: lockBar.radius - lbCol.anchors.margins
                                                 color: Qt.alpha(lockBar.tone, 0.16)
                                                 Glyph { anchors.centerIn: parent; code: root.avSnap ? 0xF033F : 0xF033E; font.pixelSize: 20; color: lockBar.tone }
                                             }
@@ -2737,6 +2749,7 @@ Scope {
                                                     font.family: root.pal.uiFont
                                                     font.pixelSize: root.pal.tCap
                                                     font.underline: detMa.containsMouse
+                                                    transform: PressShrink { pal: root.pal; area: detMa }
                                                     MouseArea { id: detMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.avDetails = true }
                                                 }
                                                 // the one case a password can not solve: the history was written by a newer engine
@@ -2787,7 +2800,7 @@ Scope {
                                                     Connections { target: root; function onPwFocusRequested() { pwIn.forceActiveFocus(); pwIn.selectAll() } }
                                                 }
                                             }
-                                            Btn { label: "Unlock"; glyph: 0xF0306; primary: true; onClicked: pwIn.go() }
+                                            Btn { busy: root.unlocking; label: "Unlock"; glyph: 0xF0306; primary: true; onClicked: pwIn.go() }
                                             Btn { label: "Cancel"; onClicked: { pwIn.text = ""; root.avAskPw = false } }
                                         }
                                         RowLayout {
@@ -2797,10 +2810,11 @@ Scope {
                                             spacing: 6
 
                                             Btn {
-                                                visible: !root.avAskPw && root.avUnlockStep === ""
+                                                visible: !root.avAskPw && (root.avUnlockStep === "" || busy)
                                                 primary: true
                                                 label: root.avSnap ? "Reload" : "Unlock"
                                                 glyph: 0xF0306
+                                                busy: root.unlocking && !root.avRepairing && root.avUnlockVia === "sudo"
                                                 onClicked: root.avUnlock()
                                             }
                                             Btn {
@@ -2808,12 +2822,14 @@ Scope {
                                                 primary: true
                                                 label: "Give full access"
                                                 glyph: 0xF033F
+                                                busy: root.admBusy && !!root.admJob && root.admJob.joinGroup === true
                                                 onClicked: root.avGrantAccess()
                                             }
                                             Btn {
-                                                visible: !root.avAskPw && root.avUnlockStep === "" && root.avSchemaStuck
+                                                visible: !root.avAskPw && (root.avUnlockStep === "" || busy) && root.avSchemaStuck
                                                 label: "Repair history"
                                                 glyph: 0xF04D9
+                                                busy: root.unlocking && root.avRepairing
                                                 onClicked: root.avRepair()
                                             }
                                             Btn {
@@ -2824,8 +2840,8 @@ Scope {
                                             }
                                             Item { Layout.fillWidth: true }
                                             CalmIconBtn { pal: root.pal; glyph: 0xF018D; tip: "Do it in the console (sudo)"; onClicked: root.consoleRequested(root.avSudoCmd) }
-                                            CalmIconBtn { pal: root.pal; glyph: 0xF0306; tip: "System password window"; visible: !root.avSnap; onClicked: root.avUnlockPk() }
-                                            CalmIconBtn { pal: root.pal; glyph: 0xF0450; tip: "Retry"; onClicked: root.avTick() }
+                                            CalmIconBtn { pal: root.pal; glyph: 0xF0306; tip: "System password window"; visible: !root.avSnap; busy: root.unlocking && root.avUnlockVia === "pkexec"; enabledBtn: !root.unlocking; onClicked: root.avUnlockPk() }
+                                            CalmIconBtn { pal: root.pal; glyph: 0xF0450; tip: "Retry"; busy: permProc.running || avProc.running || avAlertsProc.running || avActProc.running; enabledBtn: !busy; onClicked: root.avTick() }
                                             CalmIconBtn { pal: root.pal; glyph: 0xF04D9; tip: "Diagnose"; onClicked: root.consoleRequested(root.avDiagCmd) }
                                         }
                                     }
@@ -2940,6 +2956,7 @@ Scope {
                                             Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; anchors.verticalCenter: parent.verticalCenter; text: "Alerts"; color: root.avView === "alerts" ? root.pal.text : root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: root.pal.tCap + 1; font.weight: Font.Medium }
                                             Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; visible: root.avAlerts.length > 0; anchors.verticalCenter: parent.verticalCenter; text: root.avAlerts.length; color: root.pal.textDim; font.family: root.pal.uiFont; font.pixelSize: root.pal.tCap }
                                         }
+                                        transform: PressShrink { pal: root.pal; area: alMa }
                                         MouseArea { id: alMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.avView = "alerts" }
                                     }
                                     Rectangle {
@@ -2955,6 +2972,7 @@ Scope {
                                             Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; anchors.verticalCenter: parent.verticalCenter; text: "Held back"; color: root.avView === "held" ? root.pal.text : root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: root.pal.tCap + 1; font.weight: Font.Medium }
                                             Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; visible: root.avPending + root.avHeld.length > 0; anchors.verticalCenter: parent.verticalCenter; text: root.avPending > 0 ? root.avPending + " need OK" : root.avHeld.length; color: root.pal.textDim; font.family: root.pal.uiFont; font.pixelSize: root.pal.tCap }
                                         }
+                                        transform: PressShrink { pal: root.pal; area: hbMa }
                                         MouseArea { id: hbMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.avView = "held" }
                                     }
                                     Item { Layout.fillWidth: true }
@@ -2971,11 +2989,13 @@ Scope {
                                             radius: 15
                                             color: on ? Qt.alpha(modelData === "all" ? root.pal.accent : root.sevColor(modelData), 0.22) : root.pal.fill
                                             Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; id: svT; anchors.centerIn: parent; text: root.cap(sv.modelData) + "  " + sv.n; color: sv.on ? root.pal.text : root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: root.pal.tCap; font.weight: Font.Medium }
-                                            MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: root.avSev = sv.modelData }
+                                            transform: PressShrink { pal: root.pal; area: severityMa }
+                                            PressTint { pal: root.pal; area: severityMa }
+                                            MouseArea { hoverEnabled: true; id: severityMa; anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: root.avSev = sv.modelData }
                                         }
                                     }
-                                    Btn { visible: root.avView === "alerts" && root.avAlerts.length > 1; label: "Acknowledge all"; glyph: 0xF012C; onClicked: root.ack("all") }
-                                    Btn { visible: root.avView === "held" && root.avLocked; label: "Unlock"; glyph: 0xF0306; onClicked: root.avUnlock() }
+                                    Btn { visible: root.avView === "alerts" && root.avAlerts.length > 1; busy: (avAckProc.running && avAckProc.ackIds === "all") || (root.admBusy && !!root.admJob && root.admJob.dropIds === "all"); label: "Acknowledge all"; glyph: 0xF012C; onClicked: root.ack("all") }
+                                    Btn { visible: root.avView === "held" && root.avLocked; busy: root.unlocking && !root.avRepairing; label: "Unlock"; glyph: 0xF0306; onClicked: root.avUnlock() }
                                     Btn { visible: root.avView === "held" && !root.avLocked && !root.avSnap; label: "Full list"; glyph: 0xF018D; onClicked: root.consoleRequested("ai-antivirus actions -n 100") }
                                 }
 
@@ -3166,6 +3186,7 @@ Scope {
                                                 label: root.clamConfirm === k ? "Sure? Allow it" : "Allow"
                                                 glyph: 0xF0565
                                                 primary: root.clamConfirm === k
+                                                busy: clamAllowProc.running && k === clamAllowProc.file + "|" + clamAllowProc.sig
                                                 disabled: clamAllowProc.running
                                                 onClicked: root.clamAllow(modelData.file, modelData.signature)
                                             }
@@ -3290,6 +3311,7 @@ Scope {
                                                         Glyph { anchors.verticalCenter: parent.verticalCenter; code: ek.modelData.g; font.pixelSize: 14; color: ek.on ? root.pal.accent : root.pal.muted }
                                                         Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; anchors.verticalCenter: parent.verticalCenter; text: ek.modelData.l; color: ek.on ? root.pal.text : root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: root.pal.tBody - 1; font.weight: ek.on ? Font.Medium : Font.Medium }
                                                     }
+                                                    transform: PressShrink { pal: root.pal; area: ekMa }
                                                     MouseArea { id: ekMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.excKind = ek.modelData.k }
                                                 }
                                             }
@@ -3419,6 +3441,7 @@ Scope {
                                                         Glyph { anchors.verticalCenter: parent.verticalCenter; code: tg.modelData.g; font.pixelSize: 14; color: tg.on ? root.pal.accent : root.pal.muted }
                                                         Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; anchors.verticalCenter: parent.verticalCenter; text: tg.modelData.l; color: tg.on ? root.pal.text : root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: root.pal.tBody - 1; font.weight: tg.on ? Font.Medium : Font.Medium }
                                                     }
+                                                    transform: PressShrink { pal: root.pal; area: tgMa }
                                                     MouseArea { id: tgMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.askTarget = tg.modelData.k }
                                                 }
                                             }
@@ -3567,7 +3590,9 @@ Scope {
                                             implicitWidth: tcRow.implicitWidth + 22
                                             implicitHeight: 28
                                             radius: 14
-                                            opacity: root.asking ? 0.4 : 1
+                                            readonly property bool busy: root.activeTest === tc.modelData
+                                            BusySweep { pal: root.pal; active: tc.busy; outerRadius: tc.radius }
+                                            opacity: root.asking && !busy ? 0.4 : 1
                                             color: tcMa.containsMouse && !root.asking ? Qt.alpha(root.pal.accent, 0.16) : root.pal.fill
                                             Row {
                                                 id: tcRow
@@ -3576,7 +3601,8 @@ Scope {
                                                 Glyph { anchors.verticalCenter: parent.verticalCenter; code: 0xF0668; font.pixelSize: 12; color: tcMa.containsMouse ? root.pal.accent : root.pal.muted }
                                                 Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; anchors.verticalCenter: parent.verticalCenter; text: tc.modelData; color: tcMa.containsMouse ? root.pal.accent : root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: root.pal.tCap + 1 }
                                             }
-                                            MouseArea { id: tcMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: if (!root.asking) root.runTest(tc.modelData) }
+                                            transform: PressShrink { pal: root.pal; area: tcMa }
+                                            MouseArea { id: tcMa; enabled: !root.asking; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: if (!root.asking) root.runTest(tc.modelData) }
                                         }
                                     }
                                 }
@@ -3611,8 +3637,11 @@ Scope {
                                         readonly property bool ready: askIn.text.trim() !== "" && !root.asking
                                         color: ready ? root.pal.accent : "transparent"
                                         Behavior on color { ColorAnimation { duration: root.pal.dFast; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
+                                        BusySweep { pal: root.pal; active: root.asking && root.activeTest === ""; outerRadius: send.radius }
                                         Glyph { anchors.centerIn: parent; code: 0xF048A; font.pixelSize: 16; color: send.ready ? root.pal.bg : root.pal.muted }
-                                        MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: { root.ask(askIn.text); askIn.text = "" } }
+                                        transform: PressShrink { pal: root.pal; area: sendMa }
+                                        PressTint { pal: root.pal; area: sendMa }
+                                        MouseArea { hoverEnabled: true; id: sendMa; enabled: send.ready; anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: { root.ask(askIn.text); askIn.text = "" } }
                                     }
                                 }
                             }
@@ -3651,7 +3680,7 @@ Scope {
                     y: decSide.beside ? panel.y : panel.y + 96
                     width: decSide.cardW
                     height: decSide.beside ? panel.height : Math.max(240, panel.height - 96 - 18)
-                    radius: root.pal.rLg
+                    radius: decSide.beside || win.desktop ? root.pal.rLg : panel.radius - 18
                     // solid, not glass: it has to stay readable over the dimmed desktop
                     color: Qt.alpha(root.pal.surface, 1)
                     border.width: root.pal.bw
@@ -3719,6 +3748,7 @@ Scope {
                             width: 30; height: 30; radius: 15
                             color: dcMa.containsMouse ? root.pal.fillHover : "transparent"
                             Glyph { anchors.centerIn: parent; code: 0xF0156; font.pixelSize: 15; color: dcMa.containsMouse ? root.pal.text : root.pal.muted }
+                            transform: PressShrink { pal: root.pal; area: dcMa }
                             MouseArea { id: dcMa; anchors.fill: parent; anchors.margins: -1; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.decideClose() }
                         }
                         Rectangle {
@@ -3888,7 +3918,8 @@ Scope {
                                     font.pixelSize: 16
                                     color: root.pal.muted
                                 }
-                                MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: root.rvOpenCleared = !root.rvOpenCleared }
+                                PressTint { pal: root.pal; area: pressMa }
+                                MouseArea { id: pressMa; hoverEnabled: true; anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: root.rvOpenCleared = !root.rvOpenCleared }
                             }
                             Repeater {
                                 model: root.rvOpenCleared ? root.rvCleared : []
@@ -4110,7 +4141,7 @@ Scope {
                     y: logSide.beside ? panel.y : panel.y + 96
                     width: logSide.cardW
                     height: logSide.beside ? panel.height : Math.max(240, panel.height - 96 - 18)
-                    radius: root.pal.rLg
+                    radius: logSide.beside || win.desktop ? root.pal.rLg : panel.radius - 18
                     color: Qt.alpha(root.pal.surface, 1)
                     border.width: root.pal.bw
                     border.color: root.pal.line

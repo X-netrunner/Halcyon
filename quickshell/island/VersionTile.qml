@@ -31,7 +31,8 @@ Rectangle {
     Keys.onSpacePressed: if (canOpen) open = !open
     Behavior on implicitHeight { enabled: tl.appear >= 1 && tl.pal.motion > 0.05; NumberAnimation { duration: tl.pal.dMed; easing.type: Easing.BezierSpline; easing.bezierCurve: tl.pal.curve } }
     clip: true
-    MouseArea { anchors.fill: parent; enabled: tl.canOpen; cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor; onClicked: tl.open = !tl.open }
+    PressTint { pal: tl.pal; area: pressMa }
+    MouseArea { id: pressMa; hoverEnabled: true; anchors.fill: parent; enabled: tl.canOpen; cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor; onClicked: tl.open = !tl.open }
     radius: pal.rSm
     color: Qt.alpha(pal.bg, 0.35)
     border.width: 1
@@ -69,7 +70,7 @@ Rectangle {
         Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
             Layout.fillWidth: true
             id: valueT
-            text: tl.value
+            font.features: ({ "zero": 1 }); text: tl.value
             elide: tl.open ? Text.ElideNone : Text.ElideRight
             wrapMode: tl.open ? Text.WrapAtWordBoundaryOrAnywhere : Text.NoWrap
             color: tl.pal.text

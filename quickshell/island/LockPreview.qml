@@ -250,7 +250,7 @@ Item {
             anchors.horizontalCenter: parent.horizontalCenter
             y: parent.height * 0.16 + 40 * lp.k
             text: Qt.formatTime(new Date(), "hh:mm")
-            color: lp.pal.textSoft; font.family: lp.pal.uiFont; font.pixelSize: Math.max(10, 64 * lp.k); font.weight: Font.Light
+            color: lp.pal.textSoft; font.family: lp.pal.uiFont; font.pixelSize: Math.max(10, 64 * lp.k); font.weight: font.pixelSize < 20 ? Font.Normal : Font.Light
         }
         Rectangle {
             visible: !lp.bare
@@ -291,7 +291,8 @@ Item {
                         readonly property bool back: lp.page !== "" && index === 0
                         readonly property var d: back ? ({ t: "\u2039 Back" }) : (menu.list[index - (lp.page !== "" ? 1 : 0)] || ({ t: "" }))
                         width: col.width; height: 28; radius: menu.radius - fl.anchors.margins
-                        color: ma.containsMouse ? lp.pal.fillHover : "transparent"
+                        color: ma.pressed ? lp.pal.wash3 : (ma.containsMouse ? lp.pal.fillHover : "transparent")
+                        Behavior on color { ColorAnimation { duration: lp.pal.dFast } }
                         Text {
                             anchors.verticalCenter: parent.verticalCenter
                             x: 10; width: parent.width - 30; elide: Text.ElideRight

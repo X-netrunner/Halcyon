@@ -20,5 +20,8 @@ Rectangle {
         target: se.input
         function onActiveFocusChanged() { if (!se.input.activeFocus) se.asked = false }
     }
-    TapHandler { parent: se.parent; onTapped: { se.asked = true; se.input.forceActiveFocus() } }
+    HoverHandler { id: expandHover; parent: se.parent }
+    PressTint { pal: se.pal; area: expandHover }
+    transform: PressShrink { pal: se.pal; area: expandTap; still: se.still }
+    TapHandler { id: expandTap; parent: se.parent; onTapped: { se.asked = true; se.input.forceActiveFocus() } }
 }

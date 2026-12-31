@@ -12,7 +12,7 @@ DesktopBuilder {
     pal: root.pal
     opt: root.opt
     onOpenRequested: t => root.openDesktopBuilder(t)
-    function keep(keys) { return keys.map(function (k) { var v = root.get("opt:" + k); return [k, v === undefined ? null : v] }) }
+    function keep(keys) { return keys.map(function (k) { return [k, root.get("opt:" + k)] }).filter(function (e) { return e[1] !== undefined }) }
     function restore(old) { for (var i = 0; i < old.length; i++) root.setting("opt:" + old[i][0], old[i][1]) }
     onResetRequested: {
         pend.flush()

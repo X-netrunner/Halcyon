@@ -25,6 +25,16 @@ a1, a2, bg, tx = (rgb(h) for h in hexes)
 lum = lambda c: (0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]) / 255
 # the screen under the splash is the theme background under the same dark veil as the desktop splash
 stage = tuple(round(v * (1 - dim)) for v in bg)
+low = tuple(s * 0.94 + a * 0.06 * (1 - dim) for s, a in zip(stage, a1))
+bayer = ((0, 8, 2, 10), (12, 4, 14, 6), (3, 11, 1, 9), (15, 7, 13, 5))
+rows = bytearray()
+for y in range(H):
+    t = y / max(1, H - 1)
+    shade = tuple(s + (l - s) * t for s, l in zip(stage, low))
+    tile = bytes(int(v + (threshold + 0.5) / 16) for threshold in bayer[y % 4] for v in shade)
+    rows.extend(tile * (W // 4) + tile[:3 * (W % 4)])
+Image.frombytes("RGB", (W, H), bytes(rows)).save(os.path.join(out, "stage.png"))
+del rows
 # on that dark stage a light theme's dark text would vanish: soft white then (the same rule as Splash.qml's `ink`)
 ink = tx if lum(tx) > 0.5 else (242, 242, 250)
 
@@ -180,7 +190,6 @@ with open(os.path.join(out, "layout.script"), "w") as f:
     f.write(f"# rendered for {W}x{H}, font {fq or 'default'}\n")
     f.write(f"refS = {S};\nRm = {R:.3f};\nnmark = {NMARK};\nnword = {NWORD};\np0 = {P0};\np1 = {P1};\nnst = {NST};\n")
     f.write("stage_r = %.4f; stage_g = %.4f; stage_b = %.4f;\n" % tuple(v / 255 for v in stage))
-    low = tuple(s * 0.94 + a * 0.06 * (1 - dim) for s, a in zip(stage, a1))     # Splash.qml's accent wash, under the same veil
     f.write("low_r = %.4f; low_g = %.4f; low_b = %.4f;\n" % tuple(v / 255 for v in low))
     for i, (c, s, base, v, al) in enumerate(stars):
         f.write(f"sc[{i}] = {c:.5f}; ss[{i}] = {s:.5f}; sb[{i}] = {base:.5f}; sv[{i}] = {v:.3f}; sa[{i}] = {al:.3f};\n")

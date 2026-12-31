@@ -90,7 +90,7 @@ Item {
                     required property int index
                     width: (list.width - 12) / dd.cols
                     height: dd.rowH
-                    radius: 10
+                    radius: list.radius - parent.x
                     color: opt.modelData.on ? Qt.alpha(dd.pal.accent, 0.16) : (optMa.containsMouse ? Qt.alpha(dd.pal.surfaceHi, 0.9) : "transparent")
                     Behavior on color { ColorAnimation { duration: dd.pal.dFast; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
 
@@ -109,7 +109,7 @@ Item {
                             anchors.centerIn: parent
                             text: "\u2713"
                             color: dd.pal.bg
-                            font.pixelSize: 11
+                            font.pixelSize: 12
                             font.weight: Font.DemiBold
                         }
                         Rectangle {
@@ -141,6 +141,7 @@ Item {
                         font.pixelSize: dd.pal.tBody - 1
                     }
                     MouseArea {
+                        PressTint { pal: dd.pal; area: parent; hover: false; radius: parent.parent.radius }
                         id: optMa
                         anchors.fill: parent
                         hoverEnabled: true

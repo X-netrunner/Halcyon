@@ -42,14 +42,15 @@ Rectangle {
                 id: row
                 required property var modelData
                 required property int index
-                width: col.width; height: 40; radius: 10
+                width: col.width; height: 40; radius: m.radius - col.x
                 // several accounts fan out from the top one as the list opens
                 readonly property bool fans: modelData.showPic === true && host.menuItems.length > 1 && !(m.pal.motion <= 0.05)
                 property real fan: fans ? 0 : 1
                 NumberAnimation on fan { running: row.fans; to: 1; duration: 220 + Math.min(row.index, 6) * 30; easing.type: Easing.OutCubic }
                 transform: Translate { y: -row.index * 42 * (1 - row.fan) }
                 opacity: row.index === 0 ? 1 : row.fan
-                color: ma.containsMouse ? Qt.alpha(m.pal.accent, 0.2) : (modelData.current ? Qt.alpha(m.pal.accent, 0.1) : "transparent")
+                color: ma.pressed ? Qt.alpha(m.pal.accent, 0.32) : (ma.containsMouse ? Qt.alpha(m.pal.accent, 0.2) : (modelData.current ? Qt.alpha(m.pal.accent, 0.1) : "transparent"))
+                Behavior on color { ColorAnimation { duration: m.pal.dFast } }
                 Rectangle {
                     id: pic
                     visible: modelData.showPic === true

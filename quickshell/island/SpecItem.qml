@@ -35,7 +35,7 @@ Item {
             text: (root.pal.calm ? root.label : root.label.toUpperCase())
             color: root.pal.muted
             font.family: root.pal.uiFont
-            font.pixelSize: root.pal.calm ? 11 : 9
+            font.pixelSize: 12
             font.letterSpacing: root.pal.calm ? 0.2 : (1.1)
         }
         Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;

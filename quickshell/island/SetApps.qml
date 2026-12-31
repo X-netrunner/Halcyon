@@ -5,9 +5,13 @@ import Quickshell.Io
 
 // Settings custom leaf "apps" (moved out of Settings.qml). `root` is the Settings scope.
 ColumnLayout {
+    id: appsCol
     property var root                  // the Settings scope (it hands itself in)
     width: parent ? parent.width : 0
     spacing: 14
+    Pending { id: pend }
+    function askRemove(id) { pend.ask(id, "Website removed", function () { root.removeWebApp(id) }, function () {}) }
+    UndoBar { Layout.fillWidth: true; pal: root.pal; pending: pend }
     Repeater {
         model: [ { kind: "terminal", title: "Terminal" }, { kind: "browser", title: "Browser" }, { kind: "files", title: "File manager" },
                  { kind: "editor", title: "Code editor  (also used by Edit config)" }, { kind: "music", title: "Music player  (opens on the music workspace)" },
@@ -53,6 +57,7 @@ ColumnLayout {
                     delegate: Row {
                         id: appChip
                         required property var modelData
+                        visible: pend.key !== modelData.id
                         spacing: 4
                         SChip { pal: root.pal; label: appChip.modelData.name; on: false; onClicked: {} }
                         Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
@@ -60,7 +65,8 @@ ColumnLayout {
                             text: "×"
                             color: rmMa.containsMouse ? root.pal.accent : root.pal.muted
                             font.family: root.pal.uiFont; font.pixelSize: 16
-                            MouseArea { id: rmMa; anchors.fill: parent; anchors.margins: -5; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.removeWebApp(appChip.modelData.id) }
+                            transform: PressShrink { pal: root.pal; area: rmMa }
+                            MouseArea { id: rmMa; anchors.fill: parent; anchors.margins: -8; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: appsCol.askRemove(appChip.modelData.id) }
                         }
                     }
                 }

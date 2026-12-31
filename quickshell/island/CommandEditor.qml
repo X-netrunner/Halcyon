@@ -104,7 +104,7 @@ Scope {
                 Chip { pal: w.pal; label: "Built-in"; on: w.tab === 1; onClicked: { w.tab = 1; w.editing = -2 } }
             Chip { pal: w.pal; label: "Extra tools"; on: w.tab === 2; onClicked: { w.tab = 2; w.editing = -2 } }
                 Chip { pal: w.pal; label: "Close"; onClicked: w.hide() }
-                Chip { visible: w.tab === 0 && !w.store.broken; pal: w.pal; primary: true; label: "New command"; onClicked: card.edit(-1) }
+                Chip { visible: w.tab === 0 && !w.store.broken; pal: w.pal; primary: true; label: "New"; onClicked: card.edit(-1) }
             }
             // the form opens in place
             Column {
@@ -146,11 +146,21 @@ Scope {
                 readonly property bool own: w.tab === 0
                 property real open: gone.key === index && own ? 0 : 1
                 Behavior on open { enabled: w.pal.motion > 0.05; NumberAnimation { duration: 160; easing.type: Easing.InOutCubic } }
-                width: ListView.view.width; height: 52 * open; radius: 14; opacity: open; clip: open < 1
+                width: ListView.view.width; height: 52 * open; radius: card.radius - head.anchors.margins; opacity: open; clip: open < 1
                 color: w.pal.fill
                 Label { x: 14; y: own ? 8 : 4; width: parent.width - 220; text: row.modelData.name }
                 Label { visible: row.own; x: 14; y: 28; width: parent.width - 220; color: w.pal.muted; font.pixelSize: 12; text: row.modelData.run || "" }
+                Rectangle {
+                    anchors.fill: wordsIn
+                    anchors.margins: -4
+                    visible: wordsIn.visible && wordsIn.activeFocus
+                    radius: w.pal.rSm - 4
+                    color: "transparent"
+                    border.width: w.pal.focusRing
+                    border.color: w.pal.lineFocus
+                }
                 TextInput {
+                    id: wordsIn
                     visible: !row.own
                     x: 14; y: 30; width: parent.width - 90; clip: true
                     color: w.pal.muted; font.family: w.pal.uiFont; font.pixelSize: 12
@@ -160,11 +170,12 @@ Scope {
                 }
                 // 8 px in from the row, radius 14 - 8
                 Row {
+                    id: rowActs
                     visible: row.own && !w.store.broken
                     anchors { right: parent.right; rightMargin: 8; verticalCenter: parent.verticalCenter }
                     spacing: 6
-                    Chip { pal: w.pal; radius: 6; label: "Edit"; onClicked: card.edit(row.index) }
-                    Chip { pal: w.pal; radius: 6; danger: true; label: "Delete"; onClicked: w.remove(row.index) }
+                    Chip { pal: w.pal; radius: row.radius - rowActs.anchors.rightMargin; label: "Edit"; onClicked: card.edit(row.index) }
+                    Chip { pal: w.pal; radius: row.radius - rowActs.anchors.rightMargin; danger: true; label: "Delete"; onClicked: w.remove(row.index) }
                 }
                 Toggle {
                     visible: !row.own

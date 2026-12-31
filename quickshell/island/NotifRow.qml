@@ -52,14 +52,18 @@ Item {
     // ---- swipe to dismiss: drag the row sideways and let go past ~half the width (or fling it)
     property real swipeX: 0
     property bool leaving: false
+    activeFocusOnTab: !leaving && !!notif
+    Keys.onDeletePressed: e => {
+        if (!e.isAutoRepeat && !leaving && notif) dismissRequested()
+    }
     readonly property real swipeP: Math.min(1, Math.abs(swipeX) / Math.max(1, width * 0.5))
     function swipeOut(dir) {
         leaving = true
         outAnim.to = dir * width * 1.1
         outAnim.start()
     }
-    NumberAnimation { id: outAnim; target: row; property: "swipeX"; duration: 180; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1]; onFinished: row.dismissRequested() }
-    NumberAnimation { id: backAnim; target: row; property: "swipeX"; to: 0; duration: 260; easing.type: Easing.BezierSpline; easing.bezierCurve: row.pal.curve }
+    NumberAnimation { id: outAnim; target: row; property: "swipeX"; duration: row.pal.dFast; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1]; onFinished: row.dismissRequested() }
+    NumberAnimation { id: backAnim; target: row; property: "swipeX"; to: 0; duration: row.pal.dMed; easing.type: Easing.BezierSpline; easing.bezierCurve: row.pal.curve }
 
     // what shows underneath while you drag: an accent wash + a cross on the side you are pulling towards
     Rectangle {
@@ -89,8 +93,8 @@ Item {
         color: row.pal.zen ? (hov.hovered ? row.pal.fillHover : row.pal.fill)
              : hov.hovered ? Qt.alpha(row.pal.surfaceHi, 0.80) : Qt.alpha(row.pal.surface, 0.50)
         // quiet: a soft glass fill, no outline (only an urgent one is ringed), no glow, no wash, no accent bar
-        border.width: row.critical ? 1 : 0
-        border.color: Qt.alpha(row.pal.bad, 0.45)
+        border.width: row.activeFocus ? row.pal.focusRing : row.critical ? 1 : 0
+        border.color: row.activeFocus ? row.pal.lineFocus : Qt.alpha(row.pal.bad, 0.45)
         Behavior on color { ColorAnimation { duration: row.pal.dFast; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
 
         HoverHandler { id: hov }
@@ -169,9 +173,11 @@ Item {
                             color: xMa.containsMouse ? row.pal.text : row.pal.muted
                             font.pixelSize: 12
                         }
+                        transform: PressShrink { pal: row.pal; area: xMa }
                         MouseArea {
                             id: xMa
                             anchors.fill: parent
+                            anchors.margins: -6
                             hoverEnabled: true
                             cursorShape: Qt.PointingHandCursor
                             onClicked: row.dismissRequested()

@@ -465,6 +465,8 @@ Scope {
             // without the border: an ordinary floating pane
             Glass {
                 anchors.fill: parent
+                anchors.topMargin: root.atB ? peekTop.height : 0
+                anchors.bottomMargin: root.atB ? 0 : peekBottom.height
                 visible: !root.pal.frameOn && col.height > 1
                 pal: root.pal
                 jellyOn: false          // the cards on it deform themselves (NotifCard.qml); the plate behind them must stay as wide as they are
@@ -477,7 +479,7 @@ Scope {
                 width: parent.width
                 spacing: 0
 
-                PeekLayers { pal: root.pal; visible: root.atB; above: true; count: stack.tucked }
+                PeekLayers { id: peekTop; pal: root.pal; visible: root.atB; above: true; floating: !root.pal.frameOn; count: stack.tucked }
                 Repeater {
                     model: ScriptModel { values: root.toasts }
                     delegate: NotifCard {
@@ -506,7 +508,7 @@ Scope {
                         onHideAll: root.hideToasts()
                     }
                 }
-                PeekLayers { pal: root.pal; visible: !root.atB; count: stack.tucked }
+                PeekLayers { id: peekBottom; pal: root.pal; visible: !root.atB; floating: !root.pal.frameOn; count: stack.tucked }
             }
         }
 

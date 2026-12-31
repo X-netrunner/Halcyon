@@ -126,7 +126,7 @@ WBase {
         Row {
             spacing: root.sz(10)
             Disc { width: root.sz(24); height: width; anchors.verticalCenter: parent.verticalCenter }
-            WLbl { b: root; visible: root.showName; text: root.phaseName; font.pixelSize: root.fz(16); font.weight: Font.Light; anchors.verticalCenter: parent.verticalCenter }
+            WLbl { b: root; visible: root.showName; text: root.phaseName; font.pixelSize: root.fz(16); font.weight: Font.Normal; anchors.verticalCenter: parent.verticalCenter }
             WLbl { b: root; visible: root.showNext; text: root.fullText; color: root.dim; font.pixelSize: root.fz(12); anchors.verticalCenter: parent.verticalCenter }
         }
     }

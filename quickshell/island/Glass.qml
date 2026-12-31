@@ -10,6 +10,7 @@ Rectangle {
     property var pal
     property real opacityBody: pal.glass
     property bool shadow: true
+    property color shadowTint: pal.accent
     property real shadowScale: 1.0   // 1 = the usual soft shadow; a pane that wants it fainter (the Super+N note panel) sets less
     property real shadowReach: 1.0   // 1 = the usual spread and drop; a pane that wants a tight shadow (the Super+N note panel) sets less
     property color tint: "transparent"   // a colour laid over the body (a widget uses the wallpaper accent here); transparent = none
@@ -103,10 +104,7 @@ Rectangle {
         anchors.fill: parent
         anchors.margins: 1
         radius: Math.max(0, root.radius - 1)
-        gradient: Gradient {
-            GradientStop { position: 0.4; color: Qt.alpha(root.pal.accent, 0.0) }
-            GradientStop { position: 1.0; color: Qt.alpha(root.pal.accent, 0.05) }
-        }
+        gradient: AccentWash { accent: root.pal.accent }
     }
 
     // sheen: lighter at the top edge, gone by ~45% height (legacy style; the calm panes are flat)
@@ -149,7 +147,7 @@ Rectangle {
     }
 
     Shadow {
-        tint: root.pal.accent
+        tint: root.shadowTint
         visible: root.shadow && !root.joined && root.pal.boxShadow
         z: -1
         anchors.fill: parent

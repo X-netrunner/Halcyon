@@ -43,6 +43,7 @@ Item {
         color: rb.pal.wash3
         SwText { pal: rb.pal; id: cnt; anchors.centerIn: parent; text: rb.count; font.pixelSize: rb.pal.tCap - 1; font.weight: Font.Medium }
     }
+    transform: PressShrink { pal: rb.pal; area: rbMa; still: rb.still }
     MouseArea {
         id: rbMa
         anchors.fill: parent

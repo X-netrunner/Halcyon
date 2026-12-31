@@ -59,7 +59,12 @@ Scope {
                     enabled: !root.clickMode
                     onHoveredChanged: { if (hovered) root.enter(); else root.leave() }
                 }
+                HoverHandler {
+                    id: dotHover
+                    enabled: root.clickMode
+                }
                 TapHandler {
+                    id: dotTap
                     enabled: root.clickMode
                     gesturePolicy: TapHandler.ReleaseWithinBounds
                     onTapped: root.tapped()
@@ -69,7 +74,9 @@ Scope {
                     visible: root.clickMode
                     anchors.centerIn: parent
                     width: 12; height: 12; radius: 6
-                    color: Qt.alpha(root.pal.accent, 0.35)
+                    color: Qt.alpha(root.pal.accent, dotTap.pressed ? 0.85 : (dotHover.hovered ? 0.65 : 0.35))
+                    transform: PressShrink { pal: root.pal; area: dotTap }
+                    Behavior on color { ColorAnimation { duration: root.pal.dFast } }
                 }
             }
         }

@@ -64,7 +64,7 @@ Item {
         else { mode = "confirm"; scanning = false }
     }
     function switchNow(logout) {
-        if (busy) return
+        if (busy || removing) return
         busy = true; message = ""
         var c = ["env", "RICE_QUIET=1", "bash", root.script, start === "back" ? "back" : "use"]
         if (start === "use") c.push(targetId)
@@ -73,18 +73,19 @@ Item {
         actProc.command = c
         actProc.running = true
     }
+    property bool removing: false
     Pending { id: pend }
     function removeNow() {
-        if (busy || targetId === "") return
-        if (pend.active) return
+        if (busy || removing || targetId === "") return
         if (!delAsk) { delAsk = true; return }
         var id = targetId
         delAsk = false
+        removing = true
         pend.ask(id, "Deleting " + id, function () {
             root.busy = true; root.message = ""
             rmProc.command = ["env", "RICE_QUIET=1", "bash", root.script, "remove", id, "--yes"]
             rmProc.running = true
-        }, function () {})
+        }, function () { root.removing = false })
     }
     function choose(path) { chosen = path; suggested = suggest(path); nameIn.text = suggested; message = ""; mode = "name"; Qt.callLater(function () { nameIn.forceActiveFocus(); nameIn.selectAll() }) }
     function back() {
@@ -94,14 +95,14 @@ Item {
     function openFolder() { folderProc.running = false; folderProc.running = true }
     function add() {
         var n = nameIn.text.trim()
-        if (n === "" || busy) return
+        if (n === "" || busy || removing) return
         busy = true; message = ""
         addProc.command = ["env", "RICE_QUIET=1", "bash", root.script, "add", n, root.chosen]
         addProc.running = true
     }
 
     onOpenChanged: {
-        if (open) { reset(); Qt.callLater(function () { keys.forceActiveFocus() }) }
+        if (open) { if (!removing) reset(); Qt.callLater(function () { keys.forceActiveFocus() }) }
         else scan.running = false
     }
 
@@ -130,7 +131,7 @@ Item {
         onExited: code => {
             root.busy = false
             if (code === 0) root.mode = "done"
-            else root.message = root.report !== "" ? root.report.split("\n").pop() : "The rice action failed. Try it again."
+            else root.message = root.report !== "" ? root.report.split("\n").pop() : "Could not switch rice. Check the configuration and try again."
         }
     }
     Process {
@@ -145,6 +146,7 @@ Item {
             root.busy = false
             if (code === 0) { root.added(""); root.closed() }
             else if (root.message === "") root.message = "Could not delete the rice. Try again."
+            root.removing = false
         }
     }
     Process {
@@ -174,7 +176,6 @@ Item {
 
         Rectangle {
             id: card
-            UndoBar { pal: root.pal; pending: pend; z: 50; anchors.horizontalCenter: parent.horizontalCenter; anchors.bottom: parent.bottom; anchors.bottomMargin: 8; width: 320 }
             visible: root.mode === "found" || root.mode === "name"
             anchors.centerIn: parent
             width: Math.min(parent.width - 80, root.mode === "name" ? 540 : 760)
@@ -210,6 +211,7 @@ Item {
                     Layout.fillHeight: true
                     clip: true
                     spacing: 6
+                    RubberBand { pal: root.pal }
                     model: root.found
                     delegate: Rectangle {
                         id: row
@@ -229,6 +231,7 @@ Item {
                                 width: parent.width; elide: Text.ElideMiddle; text: row.modelData.short
                                 color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: root.pal.tCap + 1 }
                         }
+                        PressTint { pal: root.pal; area: rowMa; hover: false }
                         MouseArea { id: rowMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.choose(row.modelData.path) }
                     }
                 }
@@ -237,7 +240,7 @@ Item {
                     Layout.fillWidth: true
                     spacing: 10
                     ActionChip { pal: root.pal; label: "Open rices folder"; onClicked: root.openFolder() }
-                    ActionChip { pal: root.pal; label: "Search again"; onClicked: root.reset() }
+                    ActionChip { pal: root.pal; label: "Search again"; busy: scan.running; enabled: !busy; onClicked: root.reset() }
                     Item { Layout.fillWidth: true }
                     ActionChip { pal: root.pal; label: "Close"; onClicked: root.closed() }
                 }
@@ -286,7 +289,7 @@ Item {
                 RowLayout {
                     Layout.fillWidth: true
                     spacing: 10
-                    ActionChip { pal: root.pal; primary: true; label: root.busy ? "Adding …" : "Add this rice"; onClicked: root.add() }
+                    ActionChip { pal: root.pal; primary: true; label: root.busy ? "Adding …" : "Add this rice"; busy: addProc.running; enabled: !busy; onClicked: root.add() }
                     ActionChip { pal: root.pal; label: "Back"; onClicked: root.back() }
                     Item { Layout.fillWidth: true }
                     Hint { pal: root.pal; text: "A config is kept with its modules. An install.sh runs in a terminal and asks you"; color: root.pal.mutedHi; fontFamily: root.pal.uiFont; pixelSize: root.pal.tCap }
@@ -327,6 +330,7 @@ Item {
                 Layout.fillHeight: true
                 visible: root.mode === "done"
                 clip: true
+                RubberBand { pal: root.pal }
                 contentHeight: rep.implicitHeight
                 Text { id: rep; renderType: Text.QtRendering; font.hintingPreference: Font.PreferNoHinting
                     width: parent.width; wrapMode: Text.WordWrap; text: root.report
@@ -342,12 +346,14 @@ Item {
                 text: "Delete removes this rice completely: its saved copy and everything its installer added to your home folder (files it replaced get their old content back). Packages it installed are listed and offered for removal in a terminal. System files are only listed."
                 color: root.pal.bad; font.family: root.pal.uiFont; font.pixelSize: root.pal.tCap + 1 }
             Item { Layout.fillHeight: true; visible: root.mode === "confirm" }
+            UndoBar { Layout.fillWidth: true; pal: root.pal; pending: pend }
             RowLayout {
+                visible: !pend.active
                 Layout.fillWidth: true
                 spacing: 10
-                ActionChip { visible: root.mode === "confirm"; pal: root.pal; primary: true; label: root.busy ? "Working …" : "Switch and log out"; onClicked: root.switchNow(true) }
+                ActionChip { visible: root.mode === "confirm"; pal: root.pal; primary: true; label: root.busy ? "Working …" : "Switch and log out"; busy: actProc.running; enabled: !busy; onClicked: root.switchNow(true) }
                 ActionChip { visible: root.mode === "confirm"; pal: root.pal; label: "Switch, stay logged in"; onClicked: root.switchNow(false) }
-                ActionChip { visible: root.mode === "confirm" && root.start === "use" && (root.targetId.indexOf("own-") === 0 || root.targetId.indexOf("backup-") === 0); pal: root.pal; label: root.busy ? "Deleting …" : root.delAsk ? "Yes, delete it" : "Delete rice"; onClicked: root.removeNow() }
+                ActionChip { visible: root.mode === "confirm" && root.start === "use" && (root.targetId.indexOf("own-") === 0 || root.targetId.indexOf("backup-") === 0); pal: root.pal; label: root.busy ? "Deleting …" : root.delAsk ? "Yes, delete it" : "Delete rice"; busy: rmProc.running; enabled: !busy; onClicked: root.removeNow() }
                 Item { Layout.fillWidth: true }
                 ActionChip { pal: root.pal; label: root.mode === "done" ? "Close" : "Cancel"; onClicked: root.closed() }
             }

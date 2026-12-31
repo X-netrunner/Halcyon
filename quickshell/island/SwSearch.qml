@@ -55,7 +55,8 @@ Rectangle {
             visible: field.text !== ""
             Layout.preferredWidth: 18; Layout.preferredHeight: 18
             SwText { pal: sb.pal; anchors.centerIn: parent; text: String.fromCodePoint(0xF0156); font.family: sb.pal.font; font.pixelSize: sb.pal.tCap; color: clearMa.containsMouse ? sb.pal.text : sb.pal.muted }
-            MouseArea { id: clearMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: field.text = "" }
+            transform: PressShrink { pal: sb.pal; area: clearMa; still: sb.still }
+            MouseArea { id: clearMa; anchors.fill: parent; anchors.margins: -7; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: field.text = "" }
         }
     }
     Rectangle {          // focus outline, over the fill

@@ -90,6 +90,7 @@ WBase {
                         border.width: 1.5
                         border.color: modelData.overdue ? "#ff6b6b" : root.accent
                     }
+                    transform: PressShrink { pal: root.pal; area: ma }
                     MouseArea {
                         id: ma
                         anchors.fill: parent; anchors.margins: -root.sz(3)

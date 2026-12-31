@@ -47,7 +47,7 @@ Rectangle {
                 id: cap
                 visible: root.stars < 0 && root.words
                 anchors.centerIn: parent
-                width: Math.min(implicitWidth, root.width - 10)
+                width: Math.min(implicitWidth, root.width - 4)
                 horizontalAlignment: Text.AlignHCenter
                 elide: Text.ElideRight
                 text: root.caption

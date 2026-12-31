@@ -124,7 +124,7 @@ Glass {
                             id: card
                             Layout.fillWidth: true
                             implicitHeight: 60
-                            radius: root.pal.rMd
+                            radius: root.radius - root.pad
                             color: Qt.alpha(root.pal.surface, hov.containsMouse ? 0.95 : 0.8)
                             border.width: root.flat || (root.pal.zen && !(appRow.showMenu)) ? 0 : 1
                             border.color: appRow.showMenu ? Qt.alpha(root.pal.accent, 0.40) : root.pal.lineSoft
@@ -146,7 +146,7 @@ Glass {
                                     Layout.alignment: Qt.AlignVCenter
                                     Rectangle {
                                         anchors.fill: parent
-                                        radius: card.radius - 11
+                                        radius: 8
                                         color: Qt.alpha(root.pal.bg, 0.55)
                                         border.width: root.flat || root.pal.calm ? 0 : 1
                                         border.color: root.pal.lineSoft
@@ -215,6 +215,7 @@ Glass {
                                     border.color: appRow.showMenu ? Qt.alpha(root.pal.accent, 0.40) : root.pal.lineSoft
                                     scale: moreMa.pressed ? 0.95 : 1
                                     Behavior on color { ColorAnimation { duration: root.pal.dFast; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
+                                    Behavior on scale { NumberAnimation { duration: root.pal.dFast; easing.type: Easing.BezierSpline; easing.bezierCurve: root.pal.curve } }
                                     Row {
                                         anchors.centerIn: parent
                                         spacing: 4
@@ -226,6 +227,7 @@ Glass {
                                     MouseArea {
                                         id: moreMa
                                         anchors.fill: parent
+                                        anchors.margins: -2
                                         hoverEnabled: true
                                         acceptedButtons: Qt.LeftButton | Qt.RightButton
                                         onClicked: mouse => { if (mouse.button === Qt.RightButton) appRow.modelData.secondaryActivate(); else appRow.showMenu = !appRow.showMenu }
@@ -239,7 +241,7 @@ Glass {
                             visible: appRow.showMenu && appRow.modelData.hasMenu
                             Layout.fillWidth: true
                             implicitHeight: menu.implicitHeight + 12
-                            radius: root.pal.rMd
+                            radius: root.radius - root.pad
                             color: root.pal.box(Qt.alpha(root.pal.surface, 0.55))
                             border.width: root.flat || root.pal.calm ? 0 : 1
                             border.color: root.pal.lineSoft

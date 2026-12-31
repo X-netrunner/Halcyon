@@ -119,7 +119,7 @@ Scope {
                 anchors.rightMargin: 20
                 anchors.verticalCenter: parent.verticalCenter
                 width: 44
-                text: root.muted && root.kind === "vol" ? "mute" : Math.round(root.value * 100) + "%"
+                font.features: ({ "zero": 1 }); text: root.muted && root.kind === "vol" ? "mute" : Math.round(root.value * 100) + "%"
                 color: root.pal.text
                 font.family: root.pal.uiFont
                 font.pixelSize: root.pal.tBody

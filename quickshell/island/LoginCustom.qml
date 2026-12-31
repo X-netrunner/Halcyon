@@ -202,7 +202,7 @@ Item {
             Text { renderType: Text.QtRendering; font.hintingPreference: Font.PreferNoHinting; 
                 id: main
                 textFormat: Text.PlainText
-                text: tc.k === "clock" ? lay.host.timeText
+                font.features: ({ "zero": 1 }); text: tc.k === "clock" ? lay.host.timeText
                     : tc.k === "date" ? lay.host.dateText
                     : tc.k === "greeting" ? lay.greetText
                     : tc.k === "name" ? lay.host.userLabel + (lay.host.canSwitchMenu ? "  ▾" : "")
@@ -218,13 +218,15 @@ Item {
                 font.family: lay.fam(tc.spec.font)
                 font.pixelSize: tc.px
                 font.italic: tc.spec.italic === true
-                font.weight: tc.spec.bold === true ? Font.DemiBold : (tc.k === "clock" && tc.spec.font === "sans" ? Font.Light : Font.Normal)
+                font.weight: tc.spec.bold === true ? Font.DemiBold : (tc.k === "clock" && tc.spec.font === "sans" && font.pixelSize >= 20 ? Font.Light : Font.Normal)
                 font.capitalization: tc.spec.caps === true ? Font.AllUppercase : Font.MixedCase
                 font.letterSpacing: tc.spec.caps === true ? Math.max(0.5, tc.px * 0.1) : (tc.k === "clock" ? 1 : 0)
                 lineHeight: tc.k === "clock" ? 0.9 : 1
                 elide: Text.ElideRight
                 width: Math.min(implicitWidth, lay.width * 0.8)
                 opacity: tc.k === "name" ? 1 - 0.8 * lay.host.spin : 1
+                scale: tma.pressed && tc.clickable ? 0.97 : 1
+                Behavior on scale { NumberAnimation { duration: lay.pal.dFast; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
                 transform: Translate { x: tc.k === "name" ? lay.host.spinDir * 30 * lay.host.spin : 0 }
             }
             Text { renderType: Text.QtRendering; font.hintingPreference: Font.PreferNoHinting; 
@@ -269,6 +271,8 @@ Item {
             id: ac
             property var spec: ({ scale: 1 })
             width: av.width; height: av.height
+            scale: avMa.pressed && avMa.enabled ? 0.96 : 1
+            Behavior on scale { NumberAnimation { duration: lay.pal.dFast; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
             LoginAvatar {
                 id: av
                 host: lay.host
@@ -278,7 +282,9 @@ Item {
                 turn: true
             }
             MouseArea {
+                id: avMa
                 anchors.fill: parent
+                hoverEnabled: true
                 enabled: lay.host.interactive && lay.host.canSwitchMenu
                 cursorShape: Qt.PointingHandCursor
                 onClicked: lay.host.menuToggle("user")

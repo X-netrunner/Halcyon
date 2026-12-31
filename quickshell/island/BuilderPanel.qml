@@ -51,8 +51,10 @@ Item {
                     Layout.preferredWidth: 28; Layout.preferredHeight: 28
                     radius: 14
                     color: xma.containsMouse ? p.pal.fillHover : "transparent"
+                    transform: PressShrink { pal: p.pal; area: xma }
+                    Behavior on color { ColorAnimation { duration: p.pal.dFast } }
                     Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; anchors.centerIn: parent; text: "\u2715"; color: xma.containsMouse ? p.pal.text : p.pal.muted; font.family: p.pal.uiFont; font.pixelSize: 13 }
-                    MouseArea { id: xma; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: p.closed() }
+                    MouseArea { id: xma; anchors.fill: parent; anchors.margins: -2; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: p.closed() }
                 }
             }
             Flickable {

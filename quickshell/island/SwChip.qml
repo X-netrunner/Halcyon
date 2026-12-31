@@ -10,6 +10,7 @@ Rectangle {
     property string label: ""
     property bool on: false
     property bool primary: false
+    property bool busy: false
     signal clicked()
     implicitHeight: 28
     implicitWidth: chipTxt.implicitWidth + 24
@@ -17,6 +18,7 @@ Rectangle {
     color: chip.primary ? Qt.alpha(chip.pal.accent, chipMa.containsMouse ? 0.24 : 0.16)
          : chip.on ? chip.pal.wash2
          : (chipMa.containsMouse ? chip.pal.wash2 : chip.pal.wash0)
+    BusySweep { pal: chip.pal; active: chip.busy; outerRadius: chip.radius }
     Behavior on color { enabled: !chip.still; SwCol { pal: chip.pal } }
     SwText {
         id: chipTxt
@@ -28,5 +30,6 @@ Rectangle {
         color: chip.primary ? chip.pal.accent : (chip.on || chipMa.containsMouse ? chip.pal.text : chip.pal.muted)
         Behavior on color { enabled: !chip.still; SwCol { pal: chip.pal } }
     }
-    MouseArea { id: chipMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: chip.clicked() }
+    transform: PressShrink { pal: chip.pal; area: chipMa; still: chip.still }
+    MouseArea { id: chipMa; enabled: !chip.busy; anchors.fill: parent; anchors.topMargin: -2; anchors.bottomMargin: -2; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: chip.clicked() }
 }

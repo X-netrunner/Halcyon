@@ -9,6 +9,7 @@ Item {
     readonly property string kind: host ? host.layout : "classic"
     readonly property bool active: kind === "hearth" || kind === "ledger" || kind === "glance" || kind === "custom"
     property var item: null
+    opacity: host ? host.appear * (1 - host.exitT) : 1
     function focusInput() { if (item) item.focusInput() }
 
     function build() {
@@ -27,14 +28,13 @@ Item {
 
     Rectangle {
         anchors.fill: parent
-        visible: layer.active && host.dim > 0.005
-        color: host.pal.bg
-        opacity: host.dim * host.appear * (1 - host.exitT)
+        visible: parent.active && host.dim > 0.005
+        gradient: AccentWash { base: host && host.pal ? host.pal.bg : "transparent"; accent: host && host.pal ? host.pal.accent : "transparent" }
+        opacity: host ? host.dim : 0
     }
     Item {
         id: holder
         anchors.fill: parent
-        opacity: layer.host ? layer.host.appear * (1 - layer.host.exitT) : 1
     }
     Component { id: cHearth; LoginHearth {} }
     Component { id: cLedger; LoginLedger {} }

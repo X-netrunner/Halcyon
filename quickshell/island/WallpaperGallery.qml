@@ -23,6 +23,7 @@ Item {
     property var starData: null
     property bool profileStars: true
     property bool movingStars: true      // the few stars flying over the card (Settings > Look > Moving stars); the constellations are not drawn here
+    property string pendingWallpaper: ""
     property var wp: ({ dir: "", current: "", files: [] })
     property string searchQuery: ""
     property string viewMode: "cascade" // cascade | carousel | grid
@@ -268,9 +269,11 @@ Item {
                                 font.pixelSize: 12
                                 color: root.pal ? root.pal.muted : "transparent"
                             }
+                            transform: PressShrink { pal: root.pal; area: clearMa }
                             MouseArea {
                                 id: clearMa
                                 anchors.fill: parent
+                                anchors.margins: -7
                                 hoverEnabled: true
                                 cursorShape: Qt.PointingHandCursor
                                 onClicked: searchInput.text = ""
@@ -288,6 +291,7 @@ Item {
                     border.width: root.pal && root.pal.zen ? 0 : 1
                     border.color: root.pal ? root.pal.line : "transparent"
 
+                    GlidePill { id: modePill; pal: root.pal; radius: 8; color: root.pal ? root.pal.accent : "#8aadf4" }
                     Row {
                         anchors.centerIn: parent
                         spacing: 4
@@ -298,18 +302,26 @@ Item {
                                 { mode: "grid", glyph: "\uf00a" }
                             ]
                             delegate: Rectangle {
+                                id: modeBtn
                                 required property var modelData
+                                readonly property bool on: root.viewMode === modelData.mode
+                                onOnChanged: if (on) modePill.target = modeBtn
+                                Component.onCompleted: if (on) modePill.target = modeBtn
                                 width: 26; height: 24; radius: 8
-                                color: root.viewMode === modelData.mode ? (root.pal ? root.pal.accent : "#8aadf4") : "transparent"
+                                color: "transparent"
                                 Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                     anchors.centerIn: parent
                                     text: modelData.glyph
                                     font.family: root.pal ? root.pal.font : "JetBrainsMono Nerd Font"
                                     font.pixelSize: 12
-                                    color: root.viewMode === modelData.mode ? (root.pal ? root.pal.bg : "transparent") : (root.pal ? root.pal.muted : "transparent")
+                                    color: modeBtn.on ? (root.pal ? root.pal.bg : "transparent") : (root.pal ? root.pal.muted : "transparent")
                                 }
-                                MouseArea {
+                                transform: PressShrink { pal: root.pal; area: pressMa }
+                                PressTint { pal: root.pal; area: pressMa }
+                                MouseArea { id: pressMa;
+                                    hoverEnabled: true
                                     anchors.fill: parent
+                                    anchors.topMargin: -4; anchors.bottomMargin: -4
                                     cursorShape: Qt.PointingHandCursor
                                     onClicked: root.viewMode = modelData.mode
                                 }
@@ -333,6 +345,7 @@ Item {
                         color: root.pal ? root.pal.text : "transparent"
                         font.pixelSize: 12
                     }
+                    transform: PressShrink { pal: root.pal; area: closeMa }
                     MouseArea {
                         id: closeMa
                         anchors.fill: parent
@@ -562,7 +575,11 @@ Item {
                                     }
                                 }
 
+                                BusySweep { pal: root.pal; active: !!(cd.file && root.pendingWallpaper === cd.file.path); outerRadius: cascade.cardR }
                                 MouseArea {
+                                    enabled: !(cd.file && root.pendingWallpaper === cd.file.path)
+                                    PressTint { pal: root.pal; area: parent }
+                                    hoverEnabled: true
                                     anchors.fill: parent
                                     cursorShape: Qt.PointingHandCursor
                                     onClicked: {
@@ -754,7 +771,11 @@ Item {
                                 }
                             }
 
+                            BusySweep { pal: root.pal; active: !!(root.pendingWallpaper === cDelegate.modelData.path); outerRadius: parent.radius }
                             MouseArea {
+                                enabled: !(root.pendingWallpaper === cDelegate.modelData.path)
+                                PressTint { pal: root.pal; area: parent; radius: parent.parent.radius }
+                                hoverEnabled: true
                                 anchors.fill: parent
                                 cursorShape: Qt.PointingHandCursor
                                 onClicked: {
@@ -855,7 +876,10 @@ Item {
                                 }
                             }
 
+                            BusySweep { pal: root.pal; active: !!(root.pendingWallpaper === gDelegate.modelData.path); outerRadius: parent.radius }
                             MouseArea {
+                                enabled: !(root.pendingWallpaper === gDelegate.modelData.path)
+                                PressTint { pal: root.pal; area: parent; hover: false; radius: parent.parent.radius }
                                 id: gMa
                                 anchors.fill: parent
                                 hoverEnabled: true
@@ -902,7 +926,10 @@ Item {
                             Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; text: "\uf074"; font.family: root.pal ? root.pal.font : "JetBrainsMono Nerd Font"; font.pixelSize: 11; color: root.pal.accent }
                             Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; text: "Random"; font.family: root.pal.uiFont; font.pixelSize: 12; color: root.pal.text }
                         }
+                        BusySweep { pal: root.pal; active: !!(root.pendingWallpaper === "next"); outerRadius: parent.radius }
+                        transform: PressShrink { pal: root.pal; area: randMa }
                         MouseArea {
+                            enabled: !(root.pendingWallpaper === "next")
                             id: randMa
                             anchors.fill: parent
                             hoverEnabled: true
@@ -926,7 +953,10 @@ Item {
                             Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; text: "\uf0e2"; font.family: root.pal ? root.pal.font : "JetBrainsMono Nerd Font"; font.pixelSize: 11; color: root.pal.accent }
                             Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; text: "Back"; font.family: root.pal.uiFont; font.pixelSize: 12; color: root.pal.text }
                         }
+                        BusySweep { pal: root.pal; active: !!(root.pendingWallpaper === "back"); outerRadius: parent.radius }
+                        transform: PressShrink { pal: root.pal; area: wpBackMa }
                         MouseArea {
+                            enabled: !(root.pendingWallpaper === "back")
                             id: wpBackMa
                             anchors.fill: parent
                             hoverEnabled: true
@@ -950,6 +980,7 @@ Item {
                             Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; text: "\uf0c7"; font.family: root.pal ? root.pal.font : "JetBrainsMono Nerd Font"; font.pixelSize: 11; color: root.pal.accent }
                             Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; text: "Keep"; font.family: root.pal.uiFont; font.pixelSize: 12; color: root.pal.text }
                         }
+                        transform: PressShrink { pal: root.pal; area: wpKeepMa }
                         MouseArea {
                             id: wpKeepMa
                             anchors.fill: parent
@@ -974,6 +1005,7 @@ Item {
                             Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; text: "\uf067"; font.family: root.pal ? root.pal.font : "JetBrainsMono Nerd Font"; font.pixelSize: 11; color: root.pal.accent }
                             Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; text: "Add wallpapers"; font.family: root.pal.uiFont; font.pixelSize: 12; color: root.pal.text }
                         }
+                        transform: PressShrink { pal: root.pal; area: addMa }
                         MouseArea {
                             id: addMa
                             anchors.fill: parent
@@ -998,6 +1030,7 @@ Item {
                             Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; text: "\uf07c"; font.family: root.pal ? root.pal.font : "JetBrainsMono Nerd Font"; font.pixelSize: 11; color: root.pal.accent }
                             Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; text: "Open folder"; font.family: root.pal.uiFont; font.pixelSize: 12; color: root.pal.text }
                         }
+                        transform: PressShrink { pal: root.pal; area: openMa }
                         MouseArea {
                             id: openMa
                             anchors.fill: parent

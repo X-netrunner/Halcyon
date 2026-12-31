@@ -30,7 +30,7 @@ Rectangle {
                : (ma.pressed ? pal.surfaceHi : (ma.containsMouse ? Qt.alpha(pal.surfaceHi, 0.9) : Qt.alpha(pal.surface, 0.8)))
     border.width: pal.calm && !danger ? 0 : 1          // calm: a soft fill is enough
     border.color: danger ? (ma.containsMouse ? Qt.alpha(pal.bad, 0.45) : pal.lineSoft) : (on || primary) ? Qt.alpha(pal.accent, 0.40) : pal.lineSoft
-    scale: ma.pressed ? 0.97 : 1
+    scale: ma.pressed && !root.busy ? 0.97 : 1
     Behavior on color { ColorAnimation { duration: pal.dFast; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
     Behavior on border.color { ColorAnimation { duration: pal.dFast; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
     Behavior on scale { NumberAnimation { duration: pal.dFast; easing.type: Easing.BezierSpline; easing.bezierCurve: pal.curve } }
@@ -40,10 +40,7 @@ Rectangle {
         id: content
         anchors.centerIn: parent
         // magnetic: the main action's content leans towards the pointer, 3 px at most
-        anchors.horizontalCenterOffset: root.primary && ma.containsMouse ? (ma.mouseX / root.width - 0.5) * 6 : 0
-        anchors.verticalCenterOffset: root.primary && ma.containsMouse ? (ma.mouseY / root.height - 0.5) * 4 : 0
-        Behavior on anchors.horizontalCenterOffset { NumberAnimation { duration: 90 } }
-        Behavior on anchors.verticalCenterOffset { NumberAnimation { duration: 90 } }
+        transform: Magnet { pal: root.pal; area: ma; on: root.primary && !root.busy }
         spacing: root.label !== "" && root.glyph !== "" ? 8 : 0       // an icon-only chip stays centred
         GlyphFade { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
             visible: root.glyph !== ""
@@ -75,8 +72,9 @@ Rectangle {
         id: ma
         anchors.fill: parent
         hoverEnabled: true
+        cursorShape: root.busy ? Qt.ArrowCursor : Qt.PointingHandCursor
         acceptedButtons: Qt.LeftButton | Qt.RightButton
-        onClicked: m => m.button === Qt.RightButton ? root.rightClicked() : root.clicked()
+        onClicked: m => { if (root.busy) return; m.button === Qt.RightButton ? root.rightClicked() : root.clicked() }
     }
 
     // the hover bubble: the first part of the text (before the first "  ·  ") is the name, the rest a quieter second line; it hangs

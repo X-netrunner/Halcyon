@@ -73,6 +73,7 @@ ColumnLayout {
                                     Layout.fillHeight: true
                                     radius: lenBar.radius - 4
                                     color: sel ? root.pal.accent : (lenMa.containsMouse ? root.pal.wash2 : "transparent")
+                                    transform: PressShrink { pal: root.pal; area: lenMa }
                                     Behavior on color { ColorAnimation { duration: root.pal.dFast; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
                                     Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                         anchors.centerIn: parent
@@ -133,12 +134,14 @@ ColumnLayout {
                             anchors.centerIn: parent
                             text: root.focusBlocked > 0 ? "Blocked apps · " + root.focusBlocked + "   ›" : "Choose apps to block   ›"
                             color: blkMa.containsMouse ? root.pal.text : root.pal.muted
+                            transform: PressShrink { pal: root.pal; area: blkMa }
                             font.family: root.pal.uiFont; font.pixelSize: root.pal.tCap + 1
                             Behavior on color { ColorAnimation { duration: root.pal.dFast; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
                         }
                         MouseArea {
                             id: blkMa
                             anchors.fill: parent
+                            anchors.topMargin: -5; anchors.bottomMargin: -5
                             hoverEnabled: true
                             cursorShape: Qt.PointingHandCursor
                             onClicked: root.openFocusSettings()
@@ -200,7 +203,7 @@ ColumnLayout {
                         height: 4; radius: 2
                         color: root.pal.fillHover
                         Rectangle {
-                            height: parent.height; radius: 2
+                            height: parent.height; radius: parent.radius
                             color: root.pal.accent
                             width: parent.width * (root.focusInfo.total > 0 ? Math.max(0, Math.min(1, 1 - root.focusSecs / root.focusInfo.total)) : 0)
                             Behavior on width { NumberAnimation { duration: 900; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }

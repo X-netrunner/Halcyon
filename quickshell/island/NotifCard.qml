@@ -68,8 +68,8 @@ Item {
         swipeAnim.to = dir * width * 1.1
         swipeAnim.start()
     }
-    NumberAnimation { id: swipeAnim; target: card; property: "swipeX"; duration: 180; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1]; onFinished: collapse.start() }
-    NumberAnimation { id: swipeBack; target: card; property: "swipeX"; to: 0; duration: 260; easing.type: Easing.BezierSpline; easing.bezierCurve: card.pal.curve }
+    NumberAnimation { id: swipeAnim; target: card; property: "swipeX"; duration: card.pal.dFast; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1]; onFinished: collapse.start() }
+    NumberAnimation { id: swipeBack; target: card; property: "swipeX"; to: 0; duration: card.pal.dMed; easing.type: Easing.BezierSpline; easing.bezierCurve: card.pal.curve }
     property bool closing: false
     property bool expired: false
 
@@ -189,9 +189,19 @@ Item {
             color: Qt.alpha(card.pal.bad, 0.8)
         }
 
+        Rectangle {
+            anchors.fill: parent
+            anchors.margins: 6
+            radius: card.pal.rMd
+            color: cardMa.pressed ? card.pal.wash2 : (hov.hovered ? card.pal.wash0 : "transparent")
+            Behavior on color { ColorAnimation { duration: card.pal.dFast } }
+        }
+
         // click target sits underneath the content so the action chips keep their own clicks
         MouseArea {
+            id: cardMa
             anchors.fill: parent
+            cursorShape: Qt.PointingHandCursor
             acceptedButtons: Qt.LeftButton | Qt.RightButton
             onClicked: mouse => {
                 if (mouse.button === Qt.RightButton) { card.hideAll(); return }
@@ -208,10 +218,11 @@ Item {
             y: card.fullH - card.layerH - 2
             height: 22
             radius: 10
-            color: card.pal.fill
+            color: foldMa.pressed ? card.pal.wash3 : (foldMa.containsMouse ? card.pal.fillHover : card.pal.fill)
             border.width: 1
             border.color: card.pal.line
-            MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: card.groupToggled() }
+            Behavior on color { ColorAnimation { duration: card.pal.dFast } }
+            MouseArea { id: foldMa; anchors.fill: parent; anchors.topMargin: -5; anchors.bottomMargin: -5; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: card.groupToggled() }
         }
 
         RowLayout {
@@ -311,6 +322,7 @@ Item {
                         id: moreRow
                         spacing: 4
                         anchors.verticalCenter: parent.verticalCenter
+                        transform: PressShrink { pal: card.pal; area: moreMa }
                         Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                             text: card.groupOpen ? "Show less" : "+" + card.more + " more"
                             color: moreMa.containsMouse ? card.pal.text : card.tone
@@ -335,10 +347,12 @@ Item {
             anchors { top: parent.top; right: parent.right; topMargin: 10; rightMargin: 12 }
             width: 22; height: 22
             opacity: 1 - 0.8 * card.swipeP
+            transform: PressShrink { pal: card.pal; area: xMa }
             Rectangle {
                 anchors.fill: parent
                 radius: 11
-                color: xMa.containsMouse ? card.pal.wash2 : "transparent"
+                color: xMa.pressed ? card.pal.wash3 : (xMa.containsMouse ? card.pal.wash2 : "transparent")
+                Behavior on color { ColorAnimation { duration: card.pal.dFast } }
             }
             Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                 anchors.centerIn: parent

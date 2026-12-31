@@ -10,8 +10,11 @@ Canvas {
     implicitHeight: 16
     onTChanged: requestPaint()
     onColorChanged: requestPaint()
-    onVisibleChanged: if (visible) { if (pal && pal.motion > 0.05) draw.restart(); else t = 1 }
-    NumberAnimation { id: draw; target: c; property: "t"; from: 0; to: 1; duration: 260; easing.type: Easing.OutCubic }
+    onVisibleChanged: {
+        if (visible && pal && pal.motion > 0.05) draw.restart()
+        else { draw.stop(); t = 1 }
+    }
+    NumberAnimation { id: draw; target: c; property: "t"; from: 0; to: 1; duration: c.pal ? c.pal.dMed : 0; easing.type: Easing.OutCubic }
     onPaint: {
         var x = getContext("2d"), w = width, h = height
         x.reset()

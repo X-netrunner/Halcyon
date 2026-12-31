@@ -308,13 +308,16 @@ Item {
                 required property int index
                 anchors.fill: parent
                 anchors.margins: -(index * 4 + 4)
-                radius: Math.max(host.corner, 12) + index * 4
+                radius: host.corner - anchors.margins
                 color: Qt.rgba(0, 0, 0, shade.a)
             }
         }
     }
 
+    ArtTint { id: coverTint; z: -2; art: host.type === "music" && host.look.shadow && host.look.surface !== "clear" && Mpris.players.values.length > 0 ? (Mpris.players.values.find(p => p.isPlaying) || Mpris.players.values[0]).trackArtUrl : "" }
     Glass {
+        id: widgetGlass
+        shadowTint: coverTint.tint.a > 0 ? coverTint.tint : host.pal.accent
         visible: host.look.surface === "glass" || host.look.surface === "pill"
         anchors.fill: parent
         pal: host.pal
@@ -331,8 +334,7 @@ Item {
     Item {
         visible: host.look.surface === "solid"
         anchors.fill: parent
-        ArtTint { id: coverTint; z: -2; art: host.type === "music" && host.look.shadow && Mpris.players.values.length > 0 ? (Mpris.players.values.find(p => p.isPlaying) || Mpris.players.values[0]).trackArtUrl : "" }
-        Shadow { tint: coverTint.tint; visible: host.look.shadow; z: -1; anchors.fill: parent; radius: host.corner; spread: 16; drop: 4; strength: 0.011 }
+        Shadow { tint: widgetGlass.shadowTint; visible: host.look.shadow; z: -1; anchors.fill: parent; radius: host.corner; spread: 16; drop: 4; strength: 0.011 }
         Rectangle {
             anchors.fill: parent
             radius: host.corner
@@ -397,7 +399,7 @@ Item {
                 required property int index
                 anchors.fill: parent
                 anchors.margins: -(index * 3 - 2)
-                radius: Math.max(host.corner, 8) + index * 3
+                radius: Math.max(0, host.corner - anchors.margins)
                 color: Qt.rgba(host.onBright ? 1 : 0, host.onBright ? 1 : 0, host.onBright ? 1 : 0, 0.026 * halo.strength)
             }
         }
@@ -617,14 +619,18 @@ Item {
                 color: on ? Qt.alpha(host.pal.accent, 0.92) : Qt.alpha(host.pal.bg, 0.92)
                 border.width: 1; border.color: on ? "transparent" : host.pal.textFaint
                 Text { id: lbl; anchors.centerIn: parent; text: modelData[1]; font.pixelSize: 12; font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; renderTypeQuality: Text.VeryHighRenderTypeQuality; color: on ? host.pal.bg : host.pal.text }
-                MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: host.styleRequested(host.uid, modelData[0]) }
+                transform: PressShrink { pal: host.pal; area: styleMa }
+                PressTint { pal: host.pal; area: styleMa }
+                MouseArea { hoverEnabled: true; id: styleMa; anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: host.styleRequested(host.uid, modelData[0]) }
             }
         }
         Rectangle {
             height: 26; width: moreT.implicitWidth + 20; radius: 13
             color: Qt.alpha(host.pal.bg, 0.92); border.width: 1; border.color: host.pal.textFaint
             Text { id: moreT; anchors.centerIn: parent; text: "More options"; font.pixelSize: 12; font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; renderTypeQuality: Text.VeryHighRenderTypeQuality; color: host.pal.text }
-            MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: { host.styleOpen = false; host.openRequested(host.uid) } }
+            transform: PressShrink { pal: host.pal; area: moreStyleMa }
+            PressTint { pal: host.pal; area: moreStyleMa }
+            MouseArea { hoverEnabled: true; id: moreStyleMa; anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: { host.styleOpen = false; host.openRequested(host.uid) } }
         }
     }
     Row {
@@ -654,20 +660,26 @@ Item {
             height: 26; width: styleT.implicitWidth + 20; radius: 13
             color: Qt.alpha(host.pal.accent, 0.9)
             Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; renderTypeQuality: Text.VeryHighRenderTypeQuality; id: styleT; anchors.centerIn: parent; text: "Style"; color: host.pal.bg; font.family: host.pal.uiFont; font.pixelSize: 12; font.weight: Font.Medium }
-            MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: host.styleOpen = !host.styleOpen }
+            transform: PressShrink { pal: host.pal; area: editStyleMa }
+            PressTint { pal: host.pal; area: editStyleMa }
+            MouseArea { hoverEnabled: true; id: editStyleMa; anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: host.styleOpen = !host.styleOpen }
         }
         Rectangle {
             height: 26; width: offT.implicitWidth + 20; radius: 13
             color: host.off ? Qt.alpha(host.pal.warn, 0.92) : Qt.alpha(host.pal.bg, 0.92)
             border.width: 1; border.color: host.pal.textFaint
             Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; renderTypeQuality: Text.VeryHighRenderTypeQuality; id: offT; anchors.centerIn: parent; text: host.off ? "Switch on" : "Switch off"; color: host.off ? host.pal.bg : host.pal.text; font.family: host.pal.uiFont; font.pixelSize: 12; font.weight: Font.Medium }
-            MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: host.toggleOffRequested(host.uid) }
+            transform: PressShrink { pal: host.pal; area: offMa }
+            PressTint { pal: host.pal; area: offMa }
+            MouseArea { hoverEnabled: true; id: offMa; anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: host.toggleOffRequested(host.uid) }
         }
         Rectangle {
             height: 26; width: 26; radius: 13
             color: Qt.alpha(host.pal.bad, 0.9)
             Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; renderTypeQuality: Text.VeryHighRenderTypeQuality; anchors.centerIn: parent; text: "✕"; color: host.pal.bg; font.family: host.pal.uiFont; font.pixelSize: 12; font.weight: Font.DemiBold }
-            MouseArea { anchors.fill: parent; anchors.margins: -3; cursorShape: Qt.PointingHandCursor; onClicked: host.removeRequested(host.uid) }
+            transform: PressShrink { pal: host.pal; area: removeMa }
+            PressTint { pal: host.pal; area: removeMa }
+            MouseArea { hoverEnabled: true; id: removeMa; anchors.fill: parent; anchors.margins: -3; cursorShape: Qt.PointingHandCursor; onClicked: host.removeRequested(host.uid) }
         }
     }
 }

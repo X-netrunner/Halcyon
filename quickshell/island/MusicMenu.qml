@@ -209,6 +209,9 @@ Scope {
                 root.aiOut = !d ? "No answer (is python3 there?)" : (d.ok ? d.text : d.error)
             }
         }
+        onExited: {
+            if (root.aiOut === "") { root.aiOk = false; root.aiOut = "No answer (is python3 there?)" }
+        }
     }
     readonly property var cur: tab === "lyrics" ? lyr : que
     // ncspot's own queue view (the island can only show what ncspot last saved): jump there, or start ncspot in a terminal
@@ -331,6 +334,7 @@ Scope {
                                 glyph: String.fromCodePoint(0xF0450)
                                 enabledBtn: !root.busy
                                 onClicked: root.reload()
+                                BusySweep { pal: root.pal; active: root.busy; outerRadius: 14 }
                             }
                             RoundBtn {
                                 pal: root.pal
@@ -365,6 +369,7 @@ Scope {
                                     pal: root.pal; implicitHeight: 28
                                     label: modelData[1]
                                     on: root.aiView === modelData[0]
+                                    busy: modelData[0] === "meaning" && aiProc.running
                                     onClicked: root.aiShow(modelData[0])
                                 }
                             }
@@ -375,15 +380,25 @@ Scope {
                             Layout.fillHeight: true
                             visible: root.tab === "lyrics" && root.aiView !== ""
                             contentWidth: width
-                            contentHeight: aiTxt.implicitHeight
+                            contentHeight: aiProc.running ? aiSkel.implicitHeight : aiTxt.implicitHeight
                             clip: true
                             RubberBand { pal: root.pal }
+                            SkeletonRows {
+                                id: aiSkel
+                                width: aiFlick.width - 12
+                                pal: root.pal
+                                loading: aiProc.running
+                                count: 5
+                                rowHeight: 18
+                                spacing: 10
+                            }
                             Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                 id: aiTxt
+                                visible: !aiProc.running
                                 width: aiFlick.width - 12
                                 wrapMode: Text.Wrap
-                                text: aiProc.running ? "Thinking about the song…" : root.aiOut
-                                color: aiProc.running ? root.pal.muted : (root.aiOk ? root.pal.text : root.pal.warn)
+                                text: root.aiOut
+                                color: root.aiOk ? root.pal.text : root.pal.warn
                                 font.family: root.pal.uiFont
                                 font.pixelSize: root.pal.tBody + 1
                                 lineHeight: 1.3
@@ -529,14 +544,22 @@ Scope {
                             Layout.fillHeight: true
                             visible: (root.busy || !root.cur.ok) && !(root.tab === "lyrics" && root.aiView !== "")
                             spacing: 14
-                            Item { Layout.fillHeight: true }
+                            SkeletonRows {
+                                Layout.fillWidth: true
+                                pal: root.pal
+                                loading: root.busy
+                                count: root.tab === "queue" ? 6 : 8
+                                rowHeight: root.tab === "queue" ? 44 : 22
+                                spacing: root.tab === "queue" ? 6 : 10
+                            }
+                            Item { Layout.fillHeight: true; visible: !root.busy }
                             Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                 Layout.fillWidth: true
+                                visible: !root.busy
                                 horizontalAlignment: Text.AlignHCenter
                                 wrapMode: Text.Wrap
-                                text: root.busy ? (root.tab === "lyrics" ? "Reading the lyrics ..." : "Reading the queue ...")
-                                                : root.cur.message
-                                color: root.busy || root.cur.state === "none" || root.cur.state === "idle" ? root.pal.muted : root.pal.text
+                                text: root.cur.message
+                                color: root.cur.state === "none" || root.cur.state === "idle" ? root.pal.muted : root.pal.text
                                 font.family: root.pal.uiFont
                                 font.pixelSize: root.pal.tBody
                             }

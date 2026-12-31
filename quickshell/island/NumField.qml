@@ -65,6 +65,7 @@ Item {
         Keys.onDownPressed: { f.nudge(-1); text = f.fmt(f.fix(f.value - f.step)) }
     }
     MouseArea {
+        PressTint { pal: f.pal; area: parent; hover: false }
         id: hov
         anchors.fill: parent
         enabled: !inp.activeFocus

@@ -24,6 +24,8 @@ ListView {
         required property var modelData
         width: chipT.implicitWidth + 22; height: 30; radius: 15
         color: chipMa.containsMouse ? tray.pal.fillHover : tray.pal.wash2
+        transform: PressShrink { pal: tray.pal; area: chipMa }
+        Behavior on color { ColorAnimation { duration: tray.pal.dFast } }
         Text { id: chipT; anchors.centerIn: parent; text: "+ " + chip.modelData.name; color: tray.pal.text; font.family: tray.pal.uiFont; font.pixelSize: 12 }
         MouseArea {
             id: chipMa

@@ -191,16 +191,18 @@ ColumnLayout {
                 Layout.preferredWidth: 1
                 implicitHeight: 36
                 radius: card.pal.rSm
-                color: set ? Qt.alpha(card.pal.accent, 0.24) : card.pal.fill
+                color: set ? (fxMa.containsMouse ? Qt.alpha(card.pal.accent, 0.32) : Qt.alpha(card.pal.accent, 0.24))
+                           : (fxMa.containsMouse ? card.pal.fillHover : card.pal.fill)
                 border.width: activeFocus ? card.pal.focusRing : 0
                 border.color: card.pal.lineFocus
                 scale: fxMa.pressed ? 0.97 : 1
+                Behavior on color { ColorAnimation { duration: card.pal.dFast } }
                 Behavior on scale { NumberAnimation { duration: card.pal.dFast; easing.type: Easing.BezierSpline; easing.bezierCurve: card.pal.curve } }
                 activeFocusOnTab: true
                 Keys.onReturnPressed: card.put(modelData[1], !set)
                 Keys.onSpacePressed: card.put(modelData[1], !set)
                 Text { anchors.centerIn: parent; text: fx.modelData[0]; color: fx.set ? card.pal.chosenText : card.pal.text; font.family: card.pal.uiFont; font.pixelSize: card.pal.tBody }
-                MouseArea { id: fxMa; anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: card.put(fx.modelData[1], !fx.set) }
+                MouseArea { id: fxMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: card.put(fx.modelData[1], !fx.set) }
             }
         }
     }
@@ -257,11 +259,16 @@ ColumnLayout {
                 x: (qual.shown - 1) / 3 * (track.width - 18)
                 width: 18; height: 18; radius: 9; color: card.pal.accent
                 border.width: track.activeFocus ? card.pal.focusRing : 0
-                border.color: card.pal.lineFocus
+                border.color: card.pal.primaryText
+                scale: qMa.pressed ? 1.15 : 1
                 Behavior on x { NumberAnimation { duration: card.pal.dFast } }
+                Behavior on scale { NumberAnimation { duration: card.pal.dFast; easing.type: Easing.BezierSpline; easing.bezierCurve: card.pal.curve } }
             }
             MouseArea {
+                id: qMa
                 anchors.fill: parent
+                hoverEnabled: true
+                cursorShape: Qt.PointingHandCursor
                 preventStealing: true
                 onPressed: e => { track.forceActiveFocus(Qt.MouseFocusReason); qual.pick = track.at(e.x) }
                 onPositionChanged: e => { if (pressed) qual.pick = track.at(e.x) }
@@ -355,20 +362,28 @@ ColumnLayout {
         }
     }
     // ---- clean-up (also reachable after switching off, while there is something to remove)
+    Pending { id: cachePend }
+    UndoBar { Layout.fillWidth: true; pal: card.pal; pending: cachePend }
     RowLayout {
         visible: card.sec === "more" && !!card.alive && !card.working && (card.alive.cacheBytes > 0 || card.alive.modelBytes > 0)
         Layout.fillWidth: true
         spacing: 8
         AliveBtn {
             pal: card.pal
-            visible: card.alive && card.alive.cacheBytes > 0
+            visible: card.alive && card.alive.cacheBytes > 0 && cachePend.key !== "cache"
             label: "Clear cache (" + card.size(card.alive ? card.alive.cacheBytes : 0) + ")"
-            onClicked: card.alive.clearCache()
+            onClicked: cachePend.ask("cache", "Cache cleared", function () { if (card.alive) card.alive.clearCache() }, function () {})
         }
         AliveBtn {
             pal: card.pal
+            hold: true
             visible: card.alive && card.alive.modelBytes > 0
             label: card.sure ? "Click again to remove" : "Remove models (" + card.size(card.alive ? card.alive.modelBytes : 0) + ")"
+            onConfirmed: {
+                card.sure = false
+                card.put("deskAlive", false)
+                card.alive.removeModels()
+            }
             onClicked: {
                 if (!card.sure) { card.sure = true; return }
                 card.sure = false

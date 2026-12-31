@@ -205,11 +205,16 @@ Item {
         put("loginSame", on)
     }
     function resetAll() {
+        pend.flush()
+        var keys = ["loginLayout", "loginParts", "loginLook", "loginItems", "lockLayout", "lockParts", "lockLook", "lockItems", "loginSame"].concat(Object.keys(lockResetValues))
+        var old = {}
+        for (var i = 0; i < keys.length; i++) { var kk = keys[i]; if (opt && opt[kk] !== undefined) old[kk] = opt[kk] }
         put("loginLayout", "classic"); put("loginParts", ({})); put("loginLook", ({})); put("loginItems", null)
         put("lockLayout", "classic"); put("lockParts", ({})); put("lockLook", ({})); put("lockItems", null)
         put("loginSame", true)
         liveT.stop(); pendingLive = ({})
         for (var k in lockResetValues) put(k, lockResetValues[k])
+        pend.ask("reset", "Reset to classic", function () {}, function () { for (var rk in old) put(rk, old[rk]) })
     }
     // the background the screen being edited has (the login manager copies the lock screen unless greeterBg says otherwise)
     readonly property string lockBgV: opt.lockBg === "wallpaper" || opt.lockBg === "sky" ? opt.lockBg : "solid"
@@ -613,7 +618,9 @@ Item {
                             Rectangle {
                                 width: 22; height: 22; radius: 11
                                 anchors { right: parent.right; top: parent.top; margins: 5 }
-                                color: dl.containsMouse ? Qt.alpha(root.pal.bad, 0.9) : Qt.alpha(root.pal.bg, 0.8)
+                                color: dl.pressed ? root.pal.bad : (dl.containsMouse ? Qt.alpha(root.pal.bad, 0.9) : Qt.alpha(root.pal.bg, 0.8))
+                                transform: PressShrink { pal: root.pal; area: dl }
+                                Behavior on color { ColorAnimation { duration: root.pal.dFast } }
                                 Text { renderType: Text.QtRendering; font.hintingPreference: Font.PreferNoHinting;  anchors.centerIn: parent; text: "\u2715"; color: dl.containsMouse ? root.pal.bg : root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: 12 }
                                 MouseArea { id: dl; anchors.fill: parent; anchors.margins: -5; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.deleteSaved(sc.modelData.id) }
                             }
@@ -646,11 +653,14 @@ Item {
                     Timer { id: nameT; interval: 400; onTriggered: root.renameSaved(root.activeSaved, nameIn.text) }
                 }
             }
-            Flow {
+            ActionRow {
                 Layout.fillWidth: true
-                spacing: 8
-                Chip { pal: root.pal; implicitHeight: 28; label: "Save as a new layout"; visible: root.savedList.length < LL.maxSaved; onClicked: root.saveAsNew("") }
-                Chip { pal: root.pal; implicitHeight: 28; danger: true; label: "Delete this layout"; visible: root.activeSaved !== ""; onClicked: root.deleteSaved(root.activeSaved) }
+                gap: 8
+                pal: root.pal
+                controls: [
+                    Chip { pal: root.pal; implicitHeight: 28; label: "Save as a new layout"; property bool offered: root.savedList.length < LL.maxSaved; onClicked: root.saveAsNew("") },
+                    Chip { pal: root.pal; implicitHeight: 28; danger: true; label: "Delete this layout"; property bool offered: root.activeSaved !== ""; onClicked: root.deleteSaved(root.activeSaved) }
+                ]
             }
         }
 
@@ -763,8 +773,10 @@ Item {
                                 readonly property real sy: spotBox.ys[Math.floor(index / 3)]
                                 readonly property bool here: cur.k !== "" && Math.abs(cur.it.x - sx) < 0.07 && Math.abs(cur.it.y - sy) < 0.07
                                 width: (240 - 20 - 12) / 3; height: (150 - 20 - 12) / 3; radius: spotBox.radius - 10
-                                color: here ? Qt.alpha(root.pal.accent, 0.3) : (spm.containsMouse ? Qt.alpha(root.pal.accent, 0.25) : Qt.alpha(root.pal.surface, 0.55))
+                                color: spm.pressed ? Qt.alpha(root.pal.accent, 0.42) : (here ? Qt.alpha(root.pal.accent, 0.3) : (spm.containsMouse ? Qt.alpha(root.pal.accent, 0.25) : Qt.alpha(root.pal.surface, 0.55)))
                                 border.width: 1; border.color: (here || spm.containsMouse) ? Qt.alpha(root.pal.accent, 0.6) : "transparent"
+                                transform: PressShrink { pal: root.pal; area: spm }
+                                Behavior on color { ColorAnimation { duration: root.pal.dFast } }
                                 Rectangle { anchors.centerIn: parent; width: 14; height: 6; radius: 3; color: (sp.here || spm.containsMouse) ? root.pal.accent : root.pal.mutedFaint }
                                 MouseArea { id: spm; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.patchPiece(root.pickId, { x: sp.sx, y: sp.sy, align: "c" }) }
                             }
@@ -831,13 +843,16 @@ Item {
                     Chip { visible: cur.isText; pal: root.pal; implicitHeight: 28; label: "Bold"; on: cur.it.bold === true; onClicked: root.patchPiece(root.pickId, { bold: !(cur.it.bold === true) }) }
                     Chip { pal: root.pal; implicitHeight: 28; label: "CAPITALS"; on: cur.it.caps === true; onClicked: root.patchPiece(root.pickId, { caps: !(cur.it.caps === true) }) }
                 }
-                Flow {
+                ActionRow {
                     visible: cur.k !== ""
                     Layout.fillWidth: true
-                    spacing: 8
-                    Chip { pal: root.pal; implicitHeight: 28; label: "Centre left-right"; onClicked: root.patchPiece(root.pickId, { x: 0.5 }) }
-                    Chip { pal: root.pal; implicitHeight: 28; label: "Centre up-down"; onClicked: root.patchPiece(root.pickId, { y: 0.5 }) }
-                    Chip { visible: cur.k !== "password"; pal: root.pal; implicitHeight: 28; danger: true; label: "Delete"; onClicked: root.removePiece(root.pickId) }
+                    gap: 8
+                    pal: root.pal
+                    controls: [
+                        Chip { pal: root.pal; implicitHeight: 28; label: "Centre left-right"; onClicked: root.patchPiece(root.pickId, { x: 0.5 }) },
+                        Chip { pal: root.pal; implicitHeight: 28; label: "Centre up-down"; onClicked: root.patchPiece(root.pickId, { y: 0.5 }) },
+                        Chip { property bool offered: cur.k !== "password"; pal: root.pal; implicitHeight: 28; danger: true; label: "Delete"; onClicked: root.removePiece(root.pickId) }
+                    ]
                 }
             }
             Rectangle { Layout.fillWidth: true; implicitHeight: 1; color: root.pal.lineSoft; visible: root.pickItem !== null }
@@ -861,8 +876,9 @@ Item {
                     Layout.fillWidth: true
                     implicitHeight: 32
                     radius: 8
-                    color: sel ? Qt.alpha(root.pal.accent, 0.16) : (rma.containsMouse ? root.pal.fillHover : "transparent")
+                    color: rma.pressed ? root.pal.wash3 : (sel ? Qt.alpha(root.pal.accent, 0.16) : (rma.containsMouse ? root.pal.fillHover : "transparent"))
                     border.width: sel ? 1 : 0; border.color: Qt.alpha(root.pal.accent, 0.4)
+                    Behavior on color { ColorAnimation { duration: root.pal.dFast } }
                     Text { renderType: Text.QtRendering; font.hintingPreference: Font.PreferNoHinting; 
                         anchors { left: parent.left; leftMargin: 10; right: delBtn.left; rightMargin: 6; verticalCenter: parent.verticalCenter }
                         elide: Text.ElideRight
@@ -876,7 +892,9 @@ Item {
                         width: 26; height: 26; radius: row.radius - anchors.rightMargin
                         anchors { right: parent.right; rightMargin: 3; verticalCenter: parent.verticalCenter }
                         visible: row.modelData.kind !== "password"
-                        color: dma.containsMouse ? Qt.alpha(root.pal.bad, 0.18) : "transparent"
+                        color: dma.pressed ? Qt.alpha(root.pal.bad, 0.3) : (dma.containsMouse ? Qt.alpha(root.pal.bad, 0.18) : "transparent")
+                        transform: PressShrink { pal: root.pal; area: dma }
+                        Behavior on color { ColorAnimation { duration: root.pal.dFast } }
                         Text { renderType: Text.QtRendering; font.hintingPreference: Font.PreferNoHinting;  anchors.centerIn: parent; text: "\u2715"; color: dma.containsMouse ? root.pal.bad : root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: 12 }
                         MouseArea { id: dma; anchors.fill: parent; anchors.margins: -3; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.removePiece(row.modelData.id) }
                     }
@@ -991,11 +1009,14 @@ Item {
                 value: Math.round(root.pulseV.speed * 100)
                 onPicked: v => { var r = LL.setPulse(root.opt, "speed", Math.round(v) / 100); root.putLive(r[0], r[1]); pulseT.restart() }
             }
-            Flow {
+            ActionRow {
                 Layout.fillWidth: true
-                spacing: 8
-                Chip { pal: root.pal; implicitHeight: 28; label: "Try it"; onClicked: ls.kickTick++ }
-                Chip { pal: root.pal; implicitHeight: 28; label: "Back to the default"; onClicked: root.put("typePulse", null) }
+                gap: 8
+                pal: root.pal
+                controls: [
+                    Chip { pal: root.pal; implicitHeight: 28; label: "Try it"; onClicked: ls.kickTick++ },
+                    Chip { pal: root.pal; implicitHeight: 28; label: "Back to the default"; onClicked: root.put("typePulse", null) }
+                ]
             }
             Timer { id: pulseT; interval: 220; onTriggered: ls.kickTick++ }
         }

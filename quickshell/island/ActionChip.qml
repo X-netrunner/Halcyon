@@ -25,7 +25,8 @@ Rectangle {
     clip: true
     radius: Math.min(height / 2, 10)   // unslop: a control, not a pill
     readonly property bool solid: primary && pal.zen && !disabled
-    color: disabled ? Qt.alpha(pal.surface, 0.35)
+    readonly property bool dimmed: disabled && !busy
+    color: dimmed ? Qt.alpha(pal.surface, 0.35)
          : solid ? (ma.containsMouse || flashing ? Qt.lighter(pal.primary, 1.08) : pal.primary)
          : flashing ? Qt.alpha(pal.accent, 0.30)
          : pal.zen ? ((on || primary) ? pal.chosenFill : (ma.containsMouse || ma.pressed ? pal.fillHover : pal.fill))
@@ -33,8 +34,8 @@ Rectangle {
          : pal.calm ? (ma.containsMouse || ma.pressed ? pal.fillHover : pal.fill)
          : (ma.pressed ? pal.surfaceHi : (ma.containsMouse ? Qt.alpha(pal.surfaceHi, 0.9) : Qt.alpha(pal.surface, 0.8)))
     border.width: pal.zen || (pal.calm && !flashing) ? 0 : 1      // calm: no outline at rest (the tick flash still rings); new: never
-    border.color: disabled ? Qt.alpha(pal.lineSoft, 0.5) : flashing ? pal.accent : ((on || primary) ? Qt.alpha(pal.accent, 0.40) : pal.lineSoft)
-    scale: ma.pressed && !disabled ? 0.95 : 1
+    border.color: dimmed ? Qt.alpha(pal.lineSoft, 0.5) : flashing ? pal.accent : ((on || primary) ? Qt.alpha(pal.accent, 0.40) : pal.lineSoft)
+    scale: ma.pressed && !disabled && !busy ? 0.95 : 1
     Behavior on color { ColorAnimation { duration: pal.dFast; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
     Behavior on border.color { ColorAnimation { duration: pal.dFast; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
     Behavior on scale { NumberAnimation { duration: pal.dFast; easing.type: Easing.BezierSpline; easing.bezierCurve: pal.curve } }
@@ -46,10 +47,10 @@ Rectangle {
         id: content
         anchors.centerIn: parent
         spacing: 8
-        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
+        GlyphFade { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
             id: glyphText
             visible: root.flashing || root.glyph !== ""
-            text: root.flashing ? "✓" : root.glyph
+            glyph: root.flashing ? "✓" : root.glyph
             color: root.flashing ? "transparent" : root.solid ? root.pal.primaryText : root.on || root.primary ? (root.pal.zen ? root.pal.chosenText : root.pal.accent) : root.pal.muted
             font.family: root.flashing ? root.pal.uiFont : root.pal.font
             font.pixelSize: root.flashing ? 14 : 15
@@ -63,7 +64,7 @@ Rectangle {
             text: root.flashing && root.doneLabel !== "" ? root.doneLabel : root.label
             width: Math.max(0, Math.min(implicitWidth, root.maxLabel, root.width - 32 - root.glyphW))
             elide: Text.ElideRight
-            color: root.disabled ? root.pal.mutedFaint : root.solid ? root.pal.primaryText
+            color: root.dimmed ? root.pal.mutedFaint : root.solid ? root.pal.primaryText
                  : (root.flashing || root.on || root.primary ? (root.pal.zen ? root.pal.chosenText : root.pal.text) : (root.pal.zen ? root.pal.textSoft : root.pal.textSoft))
             font.family: root.pal.uiFont
             font.pixelSize: root.pal.tBody
@@ -74,7 +75,7 @@ Rectangle {
     MouseArea {
         id: ma
         anchors.fill: parent
-        enabled: !root.disabled
+        enabled: !root.disabled && !root.busy
         hoverEnabled: true
         cursorShape: Qt.PointingHandCursor
         onClicked: { root.flashing = true; doneT.restart(); root.clicked() }

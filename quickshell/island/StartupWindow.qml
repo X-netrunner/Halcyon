@@ -617,6 +617,8 @@ Item {
                                         id: head
                                         width: parent.width; height: 56
                                         MouseArea {
+                                            PressTint { pal: root.pal; area: parent }
+                                            hoverEnabled: true
                                             anchors.fill: parent
                                             acceptedButtons: Qt.LeftButton | Qt.RightButton
                                             onClicked: m => {
@@ -767,6 +769,8 @@ Item {
                                     }
                                     HoverHandler { id: procHv }
                                     MouseArea {      // right click: which network this process may use
+                                        PressTint { pal: root.pal; area: parent }
+                                        hoverEnabled: true
                                         anchors.fill: parent
                                         acceptedButtons: Qt.RightButton
                                         onClicked: m => { var q = prow.mapToItem(card, m.x, m.y); root.openNetMenu({ name: prow.model.name, pids: String(prow.model.pid), net: prow.model.net || "", kind: "proc", locked: prow.model.protected === true, pid: prow.model.pid }, q.x, q.y) }
@@ -946,7 +950,8 @@ Item {
                                             spacing: 10
                                             Item {
                                                 width: parent.width; height: 34
-                                                MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: root.healthOpen = fcard.opened ? "-" : fcard.model.key }
+                                                PressTint { pal: root.pal; area: healthMa }
+                                                MouseArea { id: healthMa; hoverEnabled: true; anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: root.healthOpen = fcard.opened ? "-" : fcard.model.key }
                                                 RowLayout {
                                                     anchors.fill: parent
                                                     spacing: 12
@@ -1067,7 +1072,8 @@ Item {
                                     Item {
                                         id: thead
                                         width: parent.width; height: 56
-                                        MouseArea { anchors.fill: parent; onClicked: root.pinnedKey = root.pinnedKey === trow.rowKey ? "" : trow.rowKey }
+                                        PressTint { pal: root.pal; area: tipMa }
+                                        MouseArea { id: tipMa; hoverEnabled: true; anchors.fill: parent; onClicked: root.pinnedKey = root.pinnedKey === trow.rowKey ? "" : trow.rowKey }
                                         RowLayout {
                                             anchors.fill: parent
                                             anchors.leftMargin: 10; anchors.rightMargin: 10
@@ -1125,11 +1131,18 @@ Item {
                                 }
                             }
                             Item { Layout.fillWidth: true }
-                            SwChip { pal: root.pal; still: root.still; label: "Scan again"; onClicked: root.scanUnused(true) }
+                            SwChip { pal: root.pal; still: root.still; busy: unusedProc.running; label: "Scan again"; onClicked: root.scanUnused(true) }
                         }
                         Item {
                             Layout.fillWidth: true
                             Layout.fillHeight: true
+                            SkeletonRows {
+                                pal: root.pal
+                                anchors { left: parent.left; right: parent.right; top: parent.top; topMargin: 44 }
+                                count: Math.max(0, Math.min(5, Math.floor((parent.height - 44) / 57)))
+                                rowHeight: 53
+                                loading: unusedProc.running && root.tab === "unused"
+                            }
                             ListView {
                                 id: unusedList
                                 anchors.fill: parent
@@ -1160,7 +1173,8 @@ Item {
                                     Item {
                                         id: uhead
                                         width: parent.width; height: 56
-                                        MouseArea { anchors.fill: parent; onClicked: root.pinnedKey = root.pinnedKey === urow.rowKey ? "" : urow.rowKey }
+                                        PressTint { pal: root.pal; area: unusedMa }
+                                        MouseArea { id: unusedMa; hoverEnabled: true; anchors.fill: parent; onClicked: root.pinnedKey = root.pinnedKey === urow.rowKey ? "" : urow.rowKey }
                                         RowLayout {
                                             anchors.fill: parent
                                             anchors.leftMargin: 10; anchors.rightMargin: 10
@@ -1213,6 +1227,7 @@ Item {
                             }
                             SwThumb { pal: root.pal; view: unusedList }
                             SwText { pal: root.pal;
+                                anchors.verticalCenterOffset: unusedProc.running ? 22 - parent.height / 2 : 0
                                 anchors.centerIn: parent
                                 width: Math.min(parent.width - 40, 520)
                                 horizontalAlignment: Text.AlignHCenter
@@ -1252,6 +1267,7 @@ Item {
                 radius: 14
                 x: Math.max(12, Math.min(card.width - width - 12, mm.x || 0))
                 y: Math.max(12, Math.min(card.height - height - 12, mm.y || 0))
+                transform: GrowFrom { pal: root.pal; shown: root.netMenu !== null; ox: Math.max(0, Math.min(netBox.width, (netBox.mm.x || 0) - netBox.x)); oy: Math.max(0, Math.min(netBox.height, (netBox.mm.y || 0) - netBox.y)) }
                 color: Qt.alpha(root.pal.bg, 0.98)
                 border.width: 1
                 border.color: root.pal.line
@@ -1282,7 +1298,7 @@ Item {
                             required property var modelData
                             readonly property bool usable: modelData.up && !netBox.noProc
                             readonly property bool cur: (netBox.mm.net === "" ? "default" : (netBox.mm.net === "off" ? "off" : netBox.mm.net)) === modelData.id
-                            width: netCol.width; height: 46; radius: root.pal.rMd
+                            width: netCol.width; height: 46; radius: netBox.radius - netCol.x
                             color: ncMa.containsMouse && nc.usable ? root.pal.wash2 : (nc.cur ? root.pal.wash1 : "transparent")
                             opacity: nc.usable ? 1 : 0.4
                             Behavior on color { enabled: !root.still; SwCol { pal: root.pal;} }
@@ -1300,6 +1316,7 @@ Item {
                                 Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; width: parent.width; elide: Text.ElideRight; text: nc.modelData.title; color: nc.modelData.k === "off" && nc.usable && ncMa.containsMouse ? root.pal.bad : root.pal.text; font.family: root.pal.uiFont; font.pixelSize: root.pal.tBody; font.weight: nc.cur ? Font.Medium : Font.Normal }
                                 Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; width: parent.width; elide: Text.ElideRight; text: nc.modelData.sub; color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: root.pal.tCap }
                             }
+                            PressTint { pal: root.pal; area: ncMa; hover: false }
                             MouseArea { id: ncMa; anchors.fill: parent; enabled: nc.usable; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.setNet(nc.modelData) }
                         }
                     }
@@ -1316,10 +1333,11 @@ Item {
                     }
                     Rectangle {      // End, for a single process
                         visible: netBox.mm.kind === "proc" && !netBox.mm.locked
-                        width: parent.width; height: 40; radius: root.pal.rMd
+                        width: parent.width; height: 40; radius: netBox.radius - netCol.x
                         color: endMa.containsMouse ? Qt.alpha(root.pal.bad, 0.14) : "transparent"
                         Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; anchors { left: parent.left; leftMargin: 14; verticalCenter: parent.verticalCenter } text: "End this process"; color: root.pal.bad; font.family: root.pal.uiFont; font.pixelSize: root.pal.tBody }
-                        MouseArea { id: endMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: { var mm = root.netMenu; root.netMenu = null; root.endProc({ pid: mm.pid, name: mm.name }) } }
+                        PressTint { pal: root.pal; area: endMa; hover: false }
+                        HoldArea { id: endMa; anchors.fill: parent; barColor: root.pal.bad; onConfirmed: { var mm = root.netMenu; root.netMenu = null; root.endProc({ pid: mm.pid, name: mm.name }) } }
                     }
                 }
             }

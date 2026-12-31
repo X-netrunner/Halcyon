@@ -26,7 +26,9 @@ Item {
         color: root.dimmed ? root.pal.muted : root.pal.accent
         font.family: root.pal.font
         font.pixelSize: 17
-        MouseArea { anchors.fill: parent; anchors.margins: -8; onClicked: root.glyphClicked() }
+        transform: PressShrink { pal: root.pal; area: pressMa }
+        PressTint { pal: root.pal; area: pressMa }
+        MouseArea { hoverEnabled: true; id: pressMa; anchors.fill: parent; anchors.margins: -8; onClicked: root.glyphClicked() }
     }
     Text { font.features: ({ "zero": 1 }); font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
         id: pct

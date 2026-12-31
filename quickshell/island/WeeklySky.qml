@@ -309,7 +309,7 @@ Scope {
                             spacing: 8
                             ActionChip { pal: root.pal; label: "◀ Earlier"; onClicked: stage.go(-1) }
                             ActionChip { pal: root.pal; label: "Later ▶"; disabled: stage.offset >= 0; onClicked: stage.go(1) }
-                            ActionChip { pal: root.pal; label: "Save picture"; doneLabel: "Saving…"; disabled: !stage.sky; onClicked: stage.save() }
+                            ActionChip { pal: root.pal; label: "Save picture"; doneLabel: "Saving…"; disabled: !stage.sky; busy: exporter.running; enabled: !busy; onClicked: stage.save() }
                             ActionChip { pal: root.pal; label: "Close"; onClicked: root.open = false }
                         }
                     }

@@ -65,6 +65,9 @@ Item {
                 text: host.userLabel + (host.canSwitchMenu ? "  ▾" : "")
                 color: nameMa.containsMouse ? lay.pal.text : lay.pal.accent
                 opacity: 1 - 0.8 * host.spin
+                scale: nameMa.pressed && nameMa.enabled ? 0.97 : 1
+                Behavior on color { ColorAnimation { duration: lay.pal.dFast } }
+                Behavior on scale { NumberAnimation { duration: lay.pal.dFast; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
                 transform: Translate { x: host.spinDir * 30 * host.spin }
                 font.family: lay.pal.mono; font.pixelSize: lay.pal.tCap + 2
                 font.capitalization: Font.AllUppercase; font.letterSpacing: 2.5

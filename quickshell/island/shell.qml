@@ -578,6 +578,7 @@ ShellRoot {
         hyCur: root.hyCur
         avAiOn: root.avAiOn
         onSetting: (k, v) => root.setSetting(k, v)
+        pendingWallpaper: wallpaperLayer.pendingWallpaper
         onWallpaperSet: path => root.setWallpaper(path)
         onAction: id => settingsActions.run(id)
     }
@@ -3702,7 +3703,7 @@ ShellRoot {
                 anchors.top: corner.atB ? undefined : parent.top
                 anchors.rightMargin: 4; anchors.leftMargin: 4; anchors.bottomMargin: 4; anchors.topMargin: 4
                 width: 12; height: 12; radius: 6
-                color: Qt.alpha(pal.accent, 0.35)
+                color: Qt.alpha(pal.accent, utilTap.pressed ? 0.9 : corner.zoneHover ? 0.6 : 0.35)
             }
             Item {
                 anchors.right: corner.atR ? parent.right : undefined
@@ -3711,6 +3712,7 @@ ShellRoot {
                 anchors.top: corner.atB ? undefined : parent.top
                 width: 20; height: 20
                 TapHandler {
+                    id: utilTap
                     enabled: root.utilClick
                     gesturePolicy: TapHandler.ReleaseWithinBounds
                     onTapped: { if (corner.hovering) { closeT.stop(); corner.hovering = false } else { closeT.stop(); corner.hovering = true } }

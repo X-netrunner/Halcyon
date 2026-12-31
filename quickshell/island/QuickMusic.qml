@@ -161,6 +161,7 @@ Scope {
                         font.pixelSize: 12
                         renderType: Text.QtRendering
                     }
+                    transform: PressShrink { pal: root.pal; area: xMa }
                     MouseArea { id: xMa; anchors.fill: parent; anchors.margins: -4; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.close() }
                 }
             }

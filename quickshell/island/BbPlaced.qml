@@ -35,9 +35,9 @@ Item {
         anchors.topMargin: 2
         anchors.bottomMargin: 2
         radius: 6
-        color: sl.picked ? Qt.alpha(bb.pal.accent, 0.16) : (sl.hot ? Qt.alpha(bb.pal.accent, 0.10) : "transparent")
-        border.width: (sl.picked || sl.hot) ? 1 : 0
-        border.color: Qt.alpha(bb.pal.accent, sl.picked ? 0.9 : 0.5)
+        color: sma.pressed && !sl.carried ? Qt.alpha(bb.pal.accent, 0.24) : (sl.picked ? Qt.alpha(bb.pal.accent, 0.16) : (sl.hot ? Qt.alpha(bb.pal.accent, 0.10) : "transparent"))
+        border.width: 1
+        border.color: Qt.alpha(bb.pal.accent, sl.picked ? 0.9 : sl.hot ? 0.5 : 0)
         Behavior on color { ColorAnimation { duration: bb.pal.dFast; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
     }
     // a rail with capsules: the soft capsule the real rail puts behind the element (BarSlot.qml)
@@ -156,6 +156,7 @@ Item {
         anchors.top: parent.top
         width: 12; height: 12; radius: 6
         color: xma.containsMouse ? bb.pal.accent : Qt.alpha(bb.pal.surfaceHi, 0.95)
+        transform: PressShrink { pal: bb.pal; area: xma }
         Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; anchors.centerIn: parent; text: "×"; color: xma.containsMouse ? bb.pal.bg : bb.pal.text; font.family: bb.pal.uiFont; font.pixelSize: 12 }
         MouseArea { id: xma; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: bb.edited(BL.remove(bb.cur, sl.wid)) }
     }

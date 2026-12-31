@@ -423,7 +423,7 @@ Scope {
                 Behavior on height { NumberAnimation { duration: root.pal.dMed; easing.type: Easing.BezierSpline; easing.bezierCurve: root.pal.curve } }
 
                 MouseArea { anchors.fill: parent; onClicked: root.takeFocus() }
-                Rectangle { visible: !root.pal.frameOn; anchors.fill: parent; radius: root.pal.rLg; color: Qt.rgba(0, 0, 0, 0.45) }   // (the border's own colour is the backing there)
+                Rectangle { visible: !root.pal.frameOn; anchors.fill: parent; radius: box.radius; color: Qt.rgba(0, 0, 0, 0.45) }   // (the border's own colour is the backing there)
 
                 // resting the pointer on the box is enough to type (hover mode)
                 HoverHandler { onHoveredChanged: { if (hovered && root.open && !root.focused && !root.clickMode) dwellT.restart(); else dwellT.stop() } }
@@ -469,7 +469,7 @@ Scope {
                                 readonly property bool cur: modelData.id === root.provider
                                 width: ddCol.width
                                 height: 26
-                                radius: 7
+                                radius: ddList.radius - ddCol.anchors.margins
                                 color: cur ? root.pal.chosenFill : (dHov.hovered ? root.pal.fillHover : "transparent")
                                 Rectangle {
                                     id: dDot
@@ -495,7 +495,8 @@ Scope {
                                     font.pixelSize: 12
                                 }
                                 HoverHandler { id: dHov }
-                                TapHandler { onTapped: { root.ddOpen = false; root.setProvider(dRow.modelData.id) } }
+                                PressTint { pal: root.pal; area: providerTap }
+                                TapHandler { id: providerTap; onTapped: { root.ddOpen = false; root.setProvider(dRow.modelData.id) } }
                             }
                         }
                     }
@@ -564,8 +565,10 @@ Scope {
                             font.family: root.mono
                             font.pixelSize: 12
                         }
+                        BusySweep { pal: root.pal; active: statusProc.running && root.ddOpen; outerRadius: parent.radius }
                         HoverHandler { id: pillHov }
-                        TapHandler { onTapped: { root.panelOpen = false; root.ddOpen = !root.ddOpen; if (root.ddOpen) root.refresh() } }
+                        transform: PressShrink { pal: root.pal; area: menuTap }
+                        TapHandler { id: menuTap; onTapped: { root.panelOpen = false; root.ddOpen = !root.ddOpen; if (root.ddOpen) root.refresh() } }
                     }
                 }
                 Rectangle { id: sep1; anchors { left: parent.left; right: parent.right; top: head.bottom; leftMargin: 20; rightMargin: 20; topMargin: 10 } height: 1; color: root.pal.lineSoft }
@@ -819,11 +822,12 @@ Scope {
                                 SelText {
                                     visible: row.role !== "you" && (row.text !== "" || !row.live)
                                     width: parent.width
-                                    leftPadding: 14
+                                    quoteSource: text
+                                    leftPadding: 14 - quoteHang
                                     text: row.text === "" ? " " : row.text
                                     color: row.bad ? root.pal.bad : (row.role === "sys" ? Qt.lighter(root.pal.muted, 1.35) : "#d7dae0")
                                     font.family: root.mono
-                                    font.pixelSize: row.role === "sys" ? 11 : 12
+                                    font.pixelSize: 12
                                     wrapMode: TextEdit.WrapAtWordBoundaryOrAnywhere
                                 }
                                 // under an answer: who wrote it, and copy

@@ -31,6 +31,7 @@ Item {
         anchors { right: parent.right; top: parent.top; rightMargin: g.pal.s1; topMargin: g.topInset }
         width: g.panelW
         height: col.implicitHeight + 2 * g.pal.s3
+        transform: GrowFrom { pal: g.pal; shown: g.visible; ox: card.width; oy: 0 }
         MouseArea { anchors.fill: parent; acceptedButtons: Qt.AllButtons; onPressed: m => { m.accepted = true } }
 
         Column {
@@ -81,6 +82,8 @@ Item {
             }
             Item {
                 width: col.width; height: g.rowH
+                z: g.armClear ? 10 : 0
+                StageDim { pal: g.pal; shown: g.armClear; corner: 10 }
                 LText { pal: g.pal; text: "History"; anchors.verticalCenter: parent.verticalCenter }
                 Chip {
                     pal: g.pal

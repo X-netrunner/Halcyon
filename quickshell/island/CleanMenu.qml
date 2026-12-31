@@ -71,7 +71,8 @@ ColumnLayout {
         Rectangle {
             visible: !root.plain && root.hasPower && root.powered && !root.loading
             implicitWidth: 34; implicitHeight: 34; radius: 17
-            color: rsMa.containsMouse ? root.pal.fillHover : root.pal.fill
+            color: rsMa.containsMouse && !root.scanning ? root.pal.fillHover : root.pal.fill
+            transform: PressShrink { pal: root.pal; area: rsMa; on: !root.scanning; still: root.still }
             Behavior on color { enabled: !root.still; ColorAnimation { duration: root.pal.dFast } }
             Text {
                 anchors.centerIn: parent
@@ -79,9 +80,9 @@ ColumnLayout {
                 text: String.fromCodePoint(0xF0450)
                 color: root.scanning ? root.pal.accent : root.pal.muted
                 font.family: root.pal.font; font.pixelSize: 15
-                NumberAnimation on rotation { running: root.scanning; from: 0; to: 360; duration: 1200; loops: Animation.Infinite }
+                NumberAnimation on rotation { running: root.scanning && root.visible && !root.still; from: 0; to: 360; duration: 1200; loops: Animation.Infinite }
             }
-            MouseArea { id: rsMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.rescanClicked() }
+            MouseArea { id: rsMa; anchors.fill: parent; hoverEnabled: true; cursorShape: root.scanning ? Qt.ArrowCursor : Qt.PointingHandCursor; onClicked: if (!root.scanning) root.rescanClicked() }
         }
         SwSwitch {
             visible: root.hasPower
@@ -100,8 +101,8 @@ ColumnLayout {
         implicitHeight: 48
         radius: 24
         color: root.pal.fill
-        border.width: 1
-        border.color: Qt.alpha(root.pal.accent, 0.5)
+        border.width: pwIn.activeFocus ? root.pal.focusRing : 1
+        border.color: pwIn.activeFocus ? root.pal.lineFocus : Qt.alpha(root.pal.accent, 0.5)
         RowLayout {
             anchors { fill: parent; leftMargin: 18; rightMargin: 6 }
             spacing: 8
@@ -114,8 +115,8 @@ ColumnLayout {
                 font.hintingPreference: Font.PreferNoHinting
                 renderType: TextInput.QtRendering
                 clip: true; selectByMouse: true
-                Keys.onReturnPressed: root.passwordSubmitted(text)
-                Keys.onEnterPressed: root.passwordSubmitted(text)
+                Keys.onReturnPressed: if (!root.logBusy) root.passwordSubmitted(text)
+                Keys.onEnterPressed: if (!root.logBusy) root.passwordSubmitted(text)
                 Keys.onEscapePressed: root.askCancelled()
                 Text {
                     visible: pwIn.text === ""
@@ -129,16 +130,20 @@ ColumnLayout {
             }
             Rectangle {
                 implicitWidth: joinTxt.implicitWidth + 28; implicitHeight: 36; radius: askBox.radius - 6
-                color: root.pal.chosenFill
+                color: joinMa.containsMouse && !root.logBusy ? Qt.alpha(root.pal.accent, 0.24) : root.pal.chosenFill
+                transform: PressShrink { pal: root.pal; area: joinMa; on: !root.logBusy; still: root.still }
+                Behavior on color { enabled: !root.still; ColorAnimation { duration: root.pal.dFast } }
+                BusySweep { pal: root.pal; active: root.logBusy; outerRadius: parent.radius }
                 Text { id: joinTxt; anchors.centerIn: parent; renderType: Text.QtRendering; text: "Join"; color: root.pal.chosenText; font.family: root.pal.uiFont; font.pixelSize: 13; font.weight: Font.Medium }
-                MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: root.passwordSubmitted(pwIn.text) }
+                MouseArea { id: joinMa; anchors.fill: parent; hoverEnabled: true; cursorShape: root.logBusy ? Qt.ArrowCursor : Qt.PointingHandCursor; onClicked: if (!root.logBusy) root.passwordSubmitted(pwIn.text) }
             }
             Text {
                 renderType: Text.QtRendering
-                text: "\u2715"; color: root.pal.muted
+                text: "\u2715"; color: askXMa.containsMouse ? root.pal.text : root.pal.muted
                 font.family: root.pal.uiFont; font.pixelSize: 13
                 rightPadding: 8; leftPadding: 4
-                MouseArea { anchors.fill: parent; anchors.margins: -4; cursorShape: Qt.PointingHandCursor; onClicked: root.askCancelled() }
+                transform: PressShrink { pal: root.pal; area: askXMa; still: root.still }
+                MouseArea { id: askXMa; anchors.fill: parent; anchors.margins: -4; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.askCancelled() }
             }
         }
     }
@@ -162,7 +167,7 @@ ColumnLayout {
                 renderType: Text.QtRendering
                 text: String.fromCodePoint(0xF0450); color: root.pal.accent
                 font.family: root.pal.font; font.pixelSize: 12
-                NumberAnimation on rotation { running: root.logBusy && logBox.visible; from: 0; to: 360; duration: 1200; loops: Animation.Infinite }
+                NumberAnimation on rotation { running: root.logBusy && logBox.visible && !root.still; from: 0; to: 360; duration: 1200; loops: Animation.Infinite }
             }
             Text {
                 Layout.fillWidth: true
@@ -178,7 +183,8 @@ ColumnLayout {
                 text: "\u2715"
                 color: xma.containsMouse ? root.pal.text : root.pal.muted
                 font.family: root.pal.uiFont; font.pixelSize: 12
-                MouseArea { id: xma; anchors.fill: parent; anchors.margins: -6; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.logDismissed() }
+                transform: PressShrink { pal: root.pal; area: xma; still: root.still }
+                MouseArea { id: xma; anchors.fill: parent; anchors.margins: -10; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.logDismissed() }
             }
         }
         Flickable {
@@ -221,9 +227,11 @@ ColumnLayout {
         }
     }
 
+    SkeletonRows { pal: root.pal; loading: (root.loading || root.scanning) && root.items.length === 0; rowHeight: 54; rowRadius: 18; Layout.fillWidth: true }
+
     // ---- empty / checking / off
     Text {
-        visible: root.realCount === 0 || root.loading
+        visible: root.realCount === 0 && !root.loading && !root.scanning
         Layout.fillWidth: true
         Layout.topMargin: 14
         Layout.bottomMargin: 14
@@ -272,7 +280,7 @@ ColumnLayout {
                         visible: !row.heading
                         anchors.fill: parent
                         radius: 18
-                        color: row.modelData.active ? Qt.alpha(root.pal.accent, 0.12) : (ma.containsMouse ? root.pal.fill : "transparent")
+                        color: row.modelData.active ? (ma.pressed ? Qt.alpha(root.pal.accent, 0.22) : Qt.alpha(root.pal.accent, 0.12)) : (ma.pressed ? root.pal.fillHover : (ma.containsMouse ? root.pal.fill : "transparent"))
                         Behavior on color { enabled: !root.still; ColorAnimation { duration: root.pal.dFast; easing.type: Easing.BezierSpline; easing.bezierCurve: root.pal.curveFx } }
                         Row {
                             anchors { fill: parent; leftMargin: 11; rightMargin: 16 }
@@ -322,12 +330,13 @@ ColumnLayout {
                                 font.family: root.pal.font; font.pixelSize: 16
                             }
                         }
+                        BusySweep { pal: root.pal; outerRadius: parent.radius; active: root.logBusy && !!row.modelData.title && row.modelData.title === root.logTitle }
                         MouseArea {
                             id: ma
                             anchors.fill: parent
                             hoverEnabled: true
-                            cursorShape: Qt.PointingHandCursor
-                            onClicked: root.picked(row.index)
+                            cursorShape: root.logBusy && !!row.modelData.title && row.modelData.title === root.logTitle ? Qt.ArrowCursor : Qt.PointingHandCursor
+                            onClicked: if (!(root.logBusy && !!row.modelData.title && row.modelData.title === root.logTitle)) root.picked(row.index)
                         }
                     }
                 }
@@ -342,6 +351,7 @@ ColumnLayout {
         text: root.footer
         color: fma.containsMouse ? root.pal.accent : root.pal.muted
         font.family: root.pal.uiFont; font.pixelSize: 12
-        MouseArea { id: fma; anchors.fill: parent; anchors.margins: -6; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.footerClicked() }
+        transform: PressShrink { pal: root.pal; area: fma; still: root.still }
+        MouseArea { id: fma; anchors.fill: parent; anchors.margins: -10; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.footerClicked() }
     }
 }

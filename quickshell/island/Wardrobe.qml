@@ -302,6 +302,7 @@ Scope {
                                 }
                             }
                             MouseArea {
+                                PressTint { pal: root.pal; area: parent }
                                 anchors.fill: parent
                                 hoverEnabled: true
                                 onClicked: {

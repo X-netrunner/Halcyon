@@ -627,6 +627,7 @@ PanelWindow {
                     color: wsItem.cur ? win.ac
                          : wsItem.occ ? (win.rail ? Qt.alpha(win.ac, wsMa.containsMouse ? 0.80 : 0.55) : Qt.alpha(win.ac, wsMa.containsMouse ? 0.55 : 0.36))
                          : (win.rail ? Qt.alpha(win.ac, wsMa.containsMouse ? 0.45 : 0.22) : Qt.alpha(win.ac, wsMa.containsMouse ? 0.40 : 0.20))
+                    transform: PressShrink { pal: win.pal; area: wsMa }
                     Behavior on color { ColorAnimation { duration: win.pal.dMed; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
                 }
                 MouseArea {
@@ -692,6 +693,7 @@ PanelWindow {
                     anchors.centerIn: parent
                     text: String.fromCodePoint(spItem.modelData.glyph)
                     color: spItem.lit ? win.ac : Qt.alpha(win.ac, spMa.containsMouse ? 0.85 : 0.55)
+                    transform: PressShrink { pal: win.pal; area: spMa }
                     font.family: win.pal.font
                     font.pixelSize: win.icoH
                     Behavior on color { ColorAnimation { duration: win.pal.dFast; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
@@ -743,9 +745,12 @@ PanelWindow {
                     active: win.playing
                     extra: musicBox.stretch
                     tint: win.ac
+                    transform: PressShrink { pal: win.pal; area: musTap }
                 }
+                HoverHandler { id: musHv; cursorShape: Qt.PointingHandCursor }
                 // the dashboard: a click on the visualizer opens / closes it (the media page); hovering never does
                 TapHandler {
+                    id: musTap
                     onTapped: {
                         var c = musicBox.mapToItem(null, musicBox.width / 2, musicBox.height / 2)
                         if (win.side === "top") {
@@ -767,12 +772,13 @@ PanelWindow {
                 id: clkBox
                 implicitWidth: win.vert ? notch.bh : clkH.implicitWidth
                 implicitHeight: win.vert ? clkV.implicitHeight : notch.bh
+                transform: PressShrink { pal: win.pal; area: clkTap }
                 Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                     id: clkH
                     visible: !win.vert
                     height: notch.bh
                     verticalAlignment: Text.AlignVCenter
-                    text: notch.timeStr
+                    font.features: ({ "zero": 1 }); text: notch.timeStr
                     color: notch.railTint
                     font.family: win.pal.uiFont
                     font.pixelSize: win.rail ? win.rm.clockPx + 1 : win.textPx
@@ -794,13 +800,15 @@ PanelWindow {
                     }
                     Column {
                         spacing: 0
-                        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; width: notch.bh; horizontalAlignment: Text.AlignHCenter; text: notch.hourStr; color: notch.railTint; font.family: win.pal.uiFont; font.pixelSize: win.rail ? win.rm.clockPx : win.textPx; font.weight: Font.Medium; lineHeight: win.rail ? 0.92 : 1.0; lineHeightMode: Text.ProportionalHeight }
-                        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; width: notch.bh; horizontalAlignment: Text.AlignHCenter; text: notch.minStr; color: notch.railTint; font.family: win.pal.uiFont; font.pixelSize: win.rail ? win.rm.clockPx : win.textPx; font.weight: Font.Medium; lineHeight: win.rail ? 0.92 : 1.0; lineHeightMode: Text.ProportionalHeight }
+                        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; width: notch.bh; horizontalAlignment: Text.AlignHCenter; font.features: ({ "zero": 1 }); text: notch.hourStr; color: notch.railTint; font.family: win.pal.uiFont; font.pixelSize: win.rail ? win.rm.clockPx : win.textPx; font.weight: Font.Medium; lineHeight: win.rail ? 0.92 : 1.0; lineHeightMode: Text.ProportionalHeight }
+                        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; width: notch.bh; horizontalAlignment: Text.AlignHCenter; font.features: ({ "zero": 1 }); text: notch.minStr; color: notch.railTint; font.family: win.pal.uiFont; font.pixelSize: win.rail ? win.rm.clockPx : win.textPx; font.weight: Font.Medium; lineHeight: win.rail ? 0.92 : 1.0; lineHeightMode: Text.ProportionalHeight }
                         Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; visible: win.showSeconds; width: notch.bh; horizontalAlignment: Text.AlignHCenter; text: notch.secStr; color: Qt.alpha(notch.railTint, 0.7); font.family: win.pal.uiFont; font.pixelSize: win.rail ? win.rm.smallPx : Math.max(9, win.textPx - 3); lineHeight: win.rail ? 0.92 : 1.0; lineHeightMode: Text.ProportionalHeight }
                     }
                     Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; visible: !win.clock24; width: notch.bh; horizontalAlignment: Text.AlignHCenter; text: win.rail ? notch.apStr.toLowerCase() : notch.apStr; color: Qt.alpha(notch.railTint, 0.75); font.family: win.pal.uiFont; font.pixelSize: win.rail ? win.rm.smallPx : Math.max(9, win.textPx - 4) }
                 }
+                HoverHandler { id: clkHv; cursorShape: Qt.PointingHandCursor }
                 TapHandler {
+                    id: clkTap
                     acceptedButtons: Qt.LeftButton
                     onTapped: {
                         if (!win.calClock) { win.statusTap(clkBox); return }
@@ -838,7 +846,7 @@ PanelWindow {
                     visible: win.vert
                     anchors.centerIn: parent
                     Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; width: notch.bh; horizontalAlignment: Text.AlignHCenter; text: notch.dayStr; color: Qt.alpha(notch.railTint, 0.75); font.family: win.pal.uiFont; font.pixelSize: win.rail ? win.rm.smallPx : Math.max(9, win.textPx - 3) }
-                    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; width: notch.bh; horizontalAlignment: Text.AlignHCenter; text: notch.dayNumStr; color: notch.railTint; font.family: win.pal.uiFont; font.pixelSize: win.rail ? win.rm.clockPx : Math.max(10, win.textPx - 1); font.weight: Font.Medium }
+                    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; width: notch.bh; horizontalAlignment: Text.AlignHCenter; font.features: ({ "zero": 1 }); text: notch.dayNumStr; color: notch.railTint; font.family: win.pal.uiFont; font.pixelSize: win.rail ? win.rm.clockPx : Math.max(10, win.textPx - 1); font.weight: Font.Medium }
                     Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; width: notch.bh; horizontalAlignment: Text.AlignHCenter; text: notch.monStr; color: Qt.alpha(notch.railTint, 0.75); font.family: win.pal.uiFont; font.pixelSize: win.rail ? win.rm.smallPx : Math.max(9, win.textPx - 3) }
                 }
             }
@@ -856,6 +864,7 @@ PanelWindow {
                 ]
                 implicitWidth: win.vert ? notch.bh : stRow.width
                 implicitHeight: win.vert ? stCol.height : notch.bh
+                transform: PressShrink { pal: win.pal; area: stTap }
                 Row {
                     id: stRow
                     visible: !win.vert
@@ -887,7 +896,8 @@ PanelWindow {
                         }
                     }
                 }
-                TapHandler { onTapped: win.statusTap(stBox) }
+                HoverHandler { id: stHv; cursorShape: Qt.PointingHandCursor }
+                TapHandler { id: stTap; onTapped: win.statusTap(stBox) }
             }
         }
 
@@ -921,6 +931,7 @@ PanelWindow {
                     textColor: win.ink
                     textFont: win.pal.uiFont
                     textPx: Math.max(10, win.textPx - 2)
+                    transform: PressShrink { pal: win.pal; area: ringTap }
                 }
                 Grid {
                     id: stsCol
@@ -952,6 +963,7 @@ PanelWindow {
                         height: win.vert ? stsCol.px + 2 : notch.bh
                         glyph: String.fromCodePoint(0xF0313)
                         color: win.numLock ? win.ac : Qt.alpha(win.ac, nlStsMa.containsMouse ? 0.65 : 0.40)
+                        transform: PressShrink { pal: win.pal; area: nlStsMa }
                         fontFamily: win.pal.font
                         px: stsCol.px
                         Behavior on color { ColorAnimation { duration: win.pal.dFast; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
@@ -962,42 +974,46 @@ PanelWindow {
                         visible: win.solidIcons && !win.net.eth
                         width: win.vert ? notch.bh : solidWifi.width
                         height: win.vert ? stsCol.px + 2 : notch.bh
+                        transform: PressShrink { pal: win.pal; area: swTap }
                         SolidWifi { id: solidWifi; anchors.centerIn: parent; size: stsCol.px; tint: win.ac; on: stsCol.wifiUp; signal: stsCol.sig }
-                        TapHandler { onTapped: win.popFor("wifi", parent) }
-                        HoverHandler { onHoveredChanged: win.hoverFor("wifi", parent, hovered) }
+                        TapHandler { id: swTap; onTapped: win.popFor("wifi", parent) }
+                        HoverHandler { id: swHv; cursorShape: Qt.PointingHandCursor; onHoveredChanged: win.hoverFor("wifi", parent, hovered) }
                     }
                     InkIcon {
                         visible: !win.solidIcons || win.net.eth === true
                         width: win.vert ? notch.bh : inkW
                         height: win.vert ? stsCol.px + 2 : notch.bh
+                        transform: PressShrink { pal: win.pal; area: cwTap }
                         glyph: String.fromCodePoint(win.net.eth ? 0xF0200
                               : !stsCol.wifiUp ? 0xF05AA
                               : (stsCol.sig <= 0 || stsCol.sig > 75) ? 0xF0928 : (stsCol.sig > 50 ? 0xF0925 : (stsCol.sig > 25 ? 0xF0922 : 0xF091F)))
                         color: stsCol.wifiUp ? win.ac : Qt.alpha(win.ac, 0.40)
                         fontFamily: win.pal.font
                         px: stsCol.px
-                        TapHandler { onTapped: win.popFor("wifi", parent) }
-                        HoverHandler { onHoveredChanged: win.hoverFor("wifi", parent, hovered) }
+                        TapHandler { id: cwTap; onTapped: win.popFor("wifi", parent) }
+                        HoverHandler { id: cwHv; cursorShape: Qt.PointingHandCursor; onHoveredChanged: win.hoverFor("wifi", parent, hovered) }
                     }
                     // Bluetooth (only while it is on; lit while a device is connected)
                     Item {
                         visible: win.stackBt && win.solidIcons
                         width: win.vert ? notch.bh : solidBt.width
                         height: win.vert ? stsCol.px + 2 : notch.bh
+                        transform: PressShrink { pal: win.pal; area: sbTap }
                         SolidBt { id: solidBt; anchors.centerIn: parent; size: stsCol.px; tint: win.ac; on: win.net.bt === "on"; linked: (win.net.btdev || "") !== "" }
-                        TapHandler { onTapped: win.popFor("bt", parent) }
-                        HoverHandler { onHoveredChanged: win.hoverFor("bt", parent, hovered) }
+                        TapHandler { id: sbTap; onTapped: win.popFor("bt", parent) }
+                        HoverHandler { id: sbHv; cursorShape: Qt.PointingHandCursor; onHoveredChanged: win.hoverFor("bt", parent, hovered) }
                     }
                     InkIcon {
                         visible: win.stackBt && !win.solidIcons
                         width: win.vert ? notch.bh : inkW
                         height: win.vert ? stsCol.px + 2 : notch.bh
+                        transform: PressShrink { pal: win.pal; area: cbTap }
                         glyph: String.fromCodePoint((win.net.btdev || "") !== "" ? 0xF00B1 : (win.net.bt === "on" ? 0xF00AF : 0xF00B2))
                         color: (win.net.btdev || "") !== "" ? win.ac : Qt.alpha(win.ac, win.net.bt === "on" ? 0.50 : 0.30)
                         fontFamily: win.pal.font
                         px: stsCol.px
-                        TapHandler { onTapped: win.popFor("bt", parent) }
-                        HoverHandler { onHoveredChanged: win.hoverFor("bt", parent, hovered) }
+                        TapHandler { id: cbTap; onTapped: win.popFor("bt", parent) }
+                        HoverHandler { id: cbHv; cursorShape: Qt.PointingHandCursor; onHoveredChanged: win.hoverFor("bt", parent, hovered) }
                     }
                     // battery: the level in the drawing, a bolt while charging; the percentage beside it on a top / bottom bar when it is on
                     Item {
@@ -1006,6 +1022,7 @@ PanelWindow {
                         readonly property bool pct: win.showBatPct && !win.vert
                         width: win.vert ? notch.bh : (stBatIco.width + (pct ? 5 + stBatPct.implicitWidth : 0))
                         height: win.vert ? stBatIco.height : notch.bh
+                        transform: PressShrink { pal: win.pal; area: stBatTap }
                         BatteryIcon {
                             id: stBatIco
                             solid: win.solidIcons
@@ -1024,19 +1041,19 @@ PanelWindow {
                             visible: stBat.pct
                             x: stBatIco.width + 5
                             anchors.verticalCenter: parent.verticalCenter
-                            text: Math.round(Number(win.stats.bat || 0)) + "%"
+                            font.features: ({ "zero": 1 }); text: Math.round(Number(win.stats.bat || 0)) + "%"
                             color: win.ink
                             font.family: win.pal.uiFont
                             font.pixelSize: Math.max(10, win.textPx - 2)
                             font.weight: Font.Medium
                         }
-                        TapHandler { onTapped: win.popFor("battery", stBat) }
-                        HoverHandler { onHoveredChanged: win.hoverFor("battery", stBat, hovered) }
+                        TapHandler { id: stBatTap; onTapped: win.popFor("battery", stBat) }
+                        HoverHandler { id: stBatHv; cursorShape: Qt.PointingHandCursor; onHoveredChanged: win.hoverFor("battery", stBat, hovered) }
                         Breath { target: stBat; active: win.breathe && win.stats.hasBat === true && (win.stats.charging === true || (win.stats.bat || 0) <= 10); low: win.stats.charging ? 0.5 : 0.35; period: win.stats.charging ? 3000 : 1600 }
                     }
                 }
-                TapHandler { enabled: !win.stackOn; onTapped: win.popFor("wifi", ring) }       // (in the stack each icon takes its own tap; Num Lock has its own)
-                HoverHandler { enabled: !win.stackOn; onHoveredChanged: win.hoverFor("wifi", ring, hovered) }
+                TapHandler { id: ringTap; enabled: !win.stackOn; onTapped: win.popFor("wifi", ring) }       // (in the stack each icon takes its own tap; Num Lock has its own)
+                HoverHandler { id: ringHv; enabled: !win.stackOn; cursorShape: Qt.PointingHandCursor; onHoveredChanged: win.hoverFor("wifi", ring, hovered) }
             }
         }
 
@@ -1056,9 +1073,10 @@ PanelWindow {
                     tint: win.ac
                     offTint: Qt.alpha(win.ac, 0.3)
                     size: win.icoH
+                    transform: PressShrink { pal: win.pal; area: wfTap }
                 }
-                TapHandler { onTapped: win.popFor("wifi", wfBox) }
-                HoverHandler { onHoveredChanged: win.hoverFor("wifi", wfBox, hovered) }
+                TapHandler { id: wfTap; onTapped: win.popFor("wifi", wfBox) }
+                HoverHandler { id: wfHv; cursorShape: Qt.PointingHandCursor; onHoveredChanged: win.hoverFor("wifi", wfBox, hovered) }
             }
         }
 
@@ -1070,6 +1088,7 @@ PanelWindow {
                 implicitWidth: win.vert ? notch.bh : aLen
                 implicitHeight: win.vert ? aLen : notch.bh
                 clip: true
+                transform: PressShrink { pal: win.pal; area: btTap }
                 SolidBt { visible: win.solidIcons; anchors.centerIn: parent; size: win.icoH; tint: win.ac; on: true; linked: (win.net.btdev || "") !== "" }
                 Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                     id: btText
@@ -1080,8 +1099,8 @@ PanelWindow {
                     font.family: win.pal.font
                     font.pixelSize: win.icoH
                 }
-                TapHandler { onTapped: win.popFor("bt", btBox) }
-                HoverHandler { onHoveredChanged: win.hoverFor("bt", btBox, hovered) }
+                TapHandler { id: btTap; onTapped: win.popFor("bt", btBox) }
+                HoverHandler { id: btHv; cursorShape: Qt.PointingHandCursor; onHoveredChanged: win.hoverFor("bt", btBox, hovered) }
             }
         }
 
@@ -1094,6 +1113,7 @@ PanelWindow {
                 readonly property bool has: win.stats.hasBat === true
                 implicitWidth: win.vert ? notch.bh : (has ? batIco.width + (win.showBatPct ? pctText.implicitWidth + 5 : 0) : 0)
                 implicitHeight: win.vert ? (has ? batIco.height + (win.showBatPct ? pctText.implicitHeight + 2 : 0) : 0) : notch.bh
+                transform: PressShrink { pal: win.pal; area: bTap }
                 BatteryIcon {
                     id: batIco
                     solid: win.solidIcons
@@ -1107,21 +1127,22 @@ PanelWindow {
                     boltColor: win.pal.bg
                     Breath { target: batIco; active: win.breathe && bat.has && (win.stats.charging === true || (win.stats.bat || 0) <= 10); low: win.stats.charging ? 0.5 : 0.35; period: win.stats.charging ? 3000 : 1600 }
                 }
-                Text { font.features: ({ "zero": 1 }); font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
+                Odometer {
                     id: pctText
+                    pal: win.pal
+                    font.features: ({ "zero": 1 })
+                    font.hintingPreference: Font.PreferNoHinting
                     visible: win.showBatPct
                     x: win.vert ? Math.round((notch.bh - implicitWidth) / 2) : batIco.width + 5
-                    y: win.vert ? batIco.height + 2 : 0
-                    height: win.vert ? implicitHeight : notch.bh
-                    verticalAlignment: Text.AlignVCenter
+                    y: win.vert ? batIco.height + 2 : Math.round((notch.bh - implicitHeight) / 2)
                     text: (win.stats.bat || 0) + "%"
                     color: win.ink
                     font.family: win.pal.uiFont
                     font.pixelSize: Math.max(10, win.textPx - 2)
                     font.weight: Font.Medium
                 }
-                TapHandler { onTapped: win.popFor("battery", bat) }
-                HoverHandler { onHoveredChanged: win.hoverFor("battery", bat, hovered) }
+                TapHandler { id: bTap; onTapped: win.popFor("battery", bat) }
+                HoverHandler { id: bHv; cursorShape: Qt.PointingHandCursor; onHoveredChanged: win.hoverFor("battery", bat, hovered) }
             }
         }
 
@@ -1150,6 +1171,7 @@ PanelWindow {
                     anchors.centerIn: parent
                     width: win.rm.icoCell + 6; height: win.rm.icoCell + 6; radius: width / 2
                     color: win.numLock ? Qt.alpha(win.ac, 0.20) : (nlRailMa.containsMouse ? Qt.alpha(win.ac, 0.12) : "transparent")
+                    transform: PressShrink { pal: win.pal; area: nlRailMa }
                     Behavior on color { ColorAnimation { duration: win.pal.dFast; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
                     Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                         anchors.centerIn: parent
@@ -1175,6 +1197,7 @@ PanelWindow {
                     height: Math.round(win.textPx * 1.35)
                     radius: height / 2
                     color: win.numLock ? win.ac : (nlMa.containsMouse ? Qt.alpha(win.ac, 0.12) : "transparent")
+                    transform: PressShrink { pal: win.pal; area: nlMa }
                     border.width: win.numLock ? 0 : 1
                     border.color: Qt.alpha(win.ac, nlMa.containsMouse ? 0.55 : 0.35)
                     Behavior on color { ColorAnimation { duration: win.pal.dFast; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
@@ -1243,6 +1266,7 @@ PanelWindow {
                     anchors.centerIn: parent
                     width: bgIco.implicitWidth
                     height: bgIco.implicitHeight
+                    transform: PressShrink { pal: win.pal; area: bgMa }
                     Breath { target: bgRow; active: win.breathe && win.bgCount > 0; low: 0.5; period: 2600 }
                     Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; id: bgIco; text: String.fromCodePoint(0xF003B); color: win.ac; font.family: win.pal.font; font.pixelSize: win.icoH }
                     // a dot on the icon's corner: something is running in the background (click to see what)
@@ -1254,7 +1278,7 @@ PanelWindow {
                         border.width: 1.5; border.color: Qt.alpha(win.pal.bg, 0.9)
                     }
                 }
-                MouseArea { anchors.fill: parent; anchors.margins: -4; cursorShape: Qt.PointingHandCursor; onClicked: win.popBg(bgBox) }
+                MouseArea { id: bgMa; anchors.fill: parent; anchors.margins: -4; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: win.popBg(bgBox) }
             }
         }
 
@@ -1273,6 +1297,7 @@ PanelWindow {
                     height: width
                     radius: width / 2
                     color: logoMa.containsMouse ? Qt.alpha(win.ac, 0.16) : "transparent"
+                    transform: PressShrink { pal: win.pal; area: logoMa }
                     Behavior on color { ColorAnimation { duration: win.pal.dFast; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
                     Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                         anchors.centerIn: parent
@@ -1311,6 +1336,7 @@ PanelWindow {
                     radius: width / 2
                     // no ring or disc around the symbol: it is just the symbol, and a soft tint only while the pointer is on it
                     color: pwrMa.containsMouse ? Qt.alpha(pwrBox.tone, 0.16) : "transparent"
+                    transform: PressShrink { pal: win.pal; area: pwrMa }
                     border.width: 0
                     border.color: "transparent"
                     Behavior on color { ColorAnimation { duration: win.pal.dFast; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }

@@ -8,4 +8,11 @@ Rectangle {
     color: pal.fill
     border.width: pal.calm ? 0 : 1
     border.color: pal.lineSoft
+    Rectangle {
+        visible: root.width >= 200 && root.height >= 120
+        anchors.fill: parent
+        anchors.margins: root.border.width
+        radius: Math.max(0, root.radius - root.border.width)
+        gradient: AccentWash { accent: root.pal.accent }
+    }
 }

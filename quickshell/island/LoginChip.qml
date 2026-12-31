@@ -27,7 +27,7 @@ Rectangle {
     color: tone === "bad" ? Qt.alpha(pal.bad, 0.16) : Qt.alpha(pal.surface, 0.92)
     border.width: 1
     border.color: tone === "bad" ? Qt.alpha(pal.bad, 0.5) : pal.line
-    scale: ma.pressed ? 0.94 : (ma.containsMouse && c.clickable ? 1.05 : 1)
+    scale: ma.pressed && c.clickable ? 0.94 : 1
     clip: true
 
     Behavior on implicitWidth { NumberAnimation { duration: LL.ms(c.pal, 380); easing.type: Easing.BezierSpline; easing.bezierCurve: LL.spring } }

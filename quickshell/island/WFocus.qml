@@ -91,14 +91,18 @@ WBase {
                 color: root.on ? Qt.alpha(root.accent, 0.2) : root.accent
                 border.width: root.on ? 1 : 0; border.color: root.accent
                 WLbl { id: sTxt; b: root; anchors.centerIn: parent; text: root.on ? "Stop" : "Start focus"; color: root.on ? root.fg : (root.pal ? root.pal.bg : "black"); font.pixelSize: root.fz(13); font.weight: Font.Medium }
-                MouseArea { anchors.fill: parent; enabled: !root.editing; cursorShape: Qt.PointingHandCursor; onClicked: root.toggle() }
+                transform: PressShrink { pal: root.pal; area: focusMa }
+                PressTint { pal: root.pal; area: focusMa }
+                MouseArea { hoverEnabled: true; id: focusMa; anchors.fill: parent; enabled: !root.editing; cursorShape: Qt.PointingHandCursor; onClicked: root.toggle() }
             }
             Rectangle {
                 visible: root.on
                 width: pTxt.implicitWidth + root.sz(24); height: root.sz(30); radius: height / 2
                 color: "transparent"; border.width: 1; border.color: root.track
                 WLbl { id: pTxt; b: root; anchors.centerIn: parent; text: root.paused ? "Resume" : "Pause"; color: root.dim; font.pixelSize: root.fz(13) }
-                MouseArea { anchors.fill: parent; enabled: !root.editing; cursorShape: Qt.PointingHandCursor; onClicked: root.pauseToggle() }
+                transform: PressShrink { pal: root.pal; area: pauseMa }
+                PressTint { pal: root.pal; area: pauseMa }
+                MouseArea { hoverEnabled: true; id: pauseMa; anchors.fill: parent; enabled: !root.editing; cursorShape: Qt.PointingHandCursor; onClicked: root.pauseToggle() }
             }
         }
     }
@@ -187,7 +191,8 @@ WBase {
                 WLbl { b: root; text: root.streak; font.pixelSize: root.fz(18); font.weight: Font.Medium; anchors.verticalCenter: parent.verticalCenter }
             }
         }
-        MouseArea { anchors.fill: parent; enabled: root.showBtn && !root.editing; cursorShape: Qt.PointingHandCursor; onClicked: root.toggle() }
+        PressTint { pal: root; area: compactMa; radius: 6 }
+        MouseArea { id: compactMa; hoverEnabled: true; anchors.fill: parent; enabled: root.showBtn && !root.editing; cursorShape: Qt.PointingHandCursor; onClicked: root.toggle() }
         }
     }
     // ---- streak

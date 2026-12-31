@@ -114,7 +114,7 @@ Scope {
                 } catch (e) { /* a failed read keeps the list that is shown */ }
             }
         }
-        onExited: { if (root.reloadAgain) { root.reloadAgain = false; root.load() } }
+        onExited: { root.loaded = true; if (root.reloadAgain) { root.reloadAgain = false; root.load() } }
     }
 
     // ---- changes (delete, clear, turn the watchers on) go through one queue, then the list is read again
@@ -273,7 +273,7 @@ Scope {
     component GroupLabel: Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
         color: root.pal.muted
         font.family: root.pal.uiFont
-        font.pixelSize: root.pal.calm ? 11 : 10
+        font.pixelSize: 12
         font.weight: Font.Medium
         font.letterSpacing: root.pal.calm ? 0.2 : (1.2)
         font.capitalization: root.pal.calm ? Font.MixedCase : Font.AllUppercase
@@ -286,6 +286,7 @@ Scope {
         signal clicked()
         width: 26; height: 26; radius: 13
         color: rbMa.containsMouse ? root.pal.wash2 : "transparent"
+        transform: PressShrink { pal: root.pal; area: rbMa }
         Behavior on color { ColorAnimation { duration: root.pal.dFast; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
         Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; anchors.centerIn: parent; text: String.fromCodePoint(rb.glyph); color: rb.lit ? root.pal.accent : (rbMa.containsMouse ? root.pal.text : root.pal.muted); font.family: root.pal.font; font.pixelSize: 14 }
         MouseArea { id: rbMa; anchors.fill: parent; anchors.margins: -3; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: rb.clicked() }
@@ -299,8 +300,9 @@ Scope {
         implicitHeight: 26
         radius: 13
         color: on ? Qt.alpha(root.pal.accent, 0.18) : (fcMa.containsMouse ? root.pal.wash1 : "transparent")
+        transform: PressShrink { pal: root.pal; area: fcMa }
         Behavior on color { ColorAnimation { duration: root.pal.dFast; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
-        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; id: fcT; anchors.centerIn: parent; text: fc.label; color: fc.on ? root.pal.accent : root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: root.pal.tCap; font.weight: fc.on ? Font.Medium : Font.Normal }
+        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; id: fcT; anchors.centerIn: parent; text: fc.label; color: fc.on ? root.pal.accent : root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: root.pal.tCap; font.weight: Font.Medium }
         MouseArea { id: fcMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.kindFilter = fc.key }
     }
 
@@ -376,6 +378,7 @@ Scope {
                     }
 
                     ColumnLayout {
+                        id: col
                         anchors.fill: parent
                         anchors.margins: 20
                         spacing: 14
@@ -386,7 +389,7 @@ Scope {
                             spacing: 12
                             Rectangle {
                                 visible: !root.pal.zen          // the new style: no icon tile in the header
-                                width: 36; height: 36; radius: 12
+                                width: 36; height: 36; radius: panel.radius - col.anchors.margins
                                 color: Qt.alpha(root.note !== "" ? root.pal.good : root.pal.accent, 0.15)
                                 Behavior on color { ColorAnimation { duration: root.pal.dFast; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
                                 GlyphFade { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
@@ -578,9 +581,11 @@ Scope {
                                     SwipeDrag { id: sw; pal: root.pal; canPin: !row.modelData.image; onRemove: root.deleteItem(row.modelData); onPin: root.pinItem(row.modelData) }
 
                                     Rectangle {
+                                        id: rowBg
                                         anchors.fill: parent
                                         radius: root.pal.rMd
-                                        color: rowMa.containsMouse && !row.cur ? root.pal.wash1 : "transparent"
+                                        color: rowMa.pressed ? (row.cur ? Qt.alpha(root.pal.accent, 0.22) : root.pal.wash2) : (rowMa.containsMouse && !row.cur ? root.pal.wash1 : "transparent")
+                                        Behavior on color { ColorAnimation { duration: root.pal.dFast } }
                                     }
 
                                     // the tile: a tinted glyph, the colour itself, or the picture
@@ -590,7 +595,7 @@ Scope {
                                         anchors.verticalCenter: parent.verticalCenter
                                         width: row.hasThumb ? 84 : 32
                                         height: row.hasThumb ? 54 : 32
-                                        radius: row.hasThumb ? root.pal.rSm : 10
+                                        radius: row.hasThumb ? rowBg.radius - tile.x : 10
                                         clip: true
                                         color: row.kind === "colour" ? root.colourOf(row.modelData.text)
                                              : Qt.alpha(row.kind === "image" ? root.pal.accent2 : (row.pinned ? root.pal.accent : root.pal.text), row.pinned || row.kind === "image" ? 0.16 : 0.07)
@@ -604,6 +609,7 @@ Scope {
                                             font.family: root.pal.font
                                             font.pixelSize: 15
                                         }
+                                        Skeleton { pal: root.pal; anchors.fill: parent; radius: tile.radius; loading: row.hasThumb && thumbImg.status === Image.Loading }
                                         Image {
                                             id: thumbImg
                                             anchors.fill: parent
@@ -666,6 +672,13 @@ Scope {
                             }
                         }
 
+                        Item {
+                            Layout.fillWidth: true
+                            Layout.fillHeight: true
+                            visible: !root.loaded && !root.aiItem
+                            SkeletonRows { pal: root.pal; width: parent.width; count: 5; rowHeight: 46; rowRadius: root.pal.rMd; loading: !root.loaded && !root.aiItem }
+                        }
+
                         // an empty list says why (a sibling of the list, not inside it: a ListView would scroll it)
                         Column {
                             Layout.fillWidth: true
@@ -712,19 +725,19 @@ Scope {
                                     font.pixelSize: root.pal.tCap + 1
                                 }
                             }
-                            Flow {
+                            ActionRow {
                                 Layout.fillWidth: true
-                                spacing: 6
-                                Repeater {
-                                    model: [["summarise", "Summarise"], ["rewrite", "Rewrite clearly"], ["shorter", "Make it shorter"], ["explain", "Explain error"]]
-                                    delegate: Chip {
-                                        required property var modelData
+                                pal: root.pal
+                                actions: [["summarise", "Summarise"], ["rewrite", "Rewrite clearly"], ["shorter", "Make it shorter"], ["explain", "Explain error"]].map(a => ({ key: a[0], text: a[1] }))
+                                button: Component {
+                                    Chip {
                                         pal: root.pal; implicitHeight: 30
-                                        label: modelData[1]
-                                        on: root.aiKind === modelData[0]
-                                        onClicked: root.aiRun(modelData[0])
+                                        label: parent.action.text
+                                        on: root.aiKind === parent.action.key
+                                        busy: aiProc.running && root.aiKind === parent.action.key
                                     }
                                 }
+                                onPicked: i => root.aiRun(actions[i].key)
                             }
                             Item {
                                 Layout.fillWidth: true

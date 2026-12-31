@@ -81,6 +81,13 @@ Item {
 
     readonly property real rowH: 26
 
+    Rectangle {
+        anchors.fill: parent
+        radius: 10
+        color: ma.pressed ? root.pal.wash2 : (ma.containsMouse ? root.pal.wash1 : "transparent")
+        Behavior on color { ColorAnimation { duration: root.pal.dFast; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
+    }
+
     ListView {
         id: lv
         anchors.fill: parent
@@ -125,10 +132,10 @@ Item {
         anchors.centerIn: parent
         width: parent.width * 0.6
         rowHeight: 14; rowRadius: 7; spacing: 14; count: 5
-        loading: root.note === "Reading the lyrics ..." && root.lines.length === 0
+        loading: (proc.running || root.note === "Reading the lyrics ...") && root.lines.length === 0
     }
     Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
-        visible: !root.synced
+        visible: !root.synced && !proc.running
         anchors.centerIn: parent
         width: parent.width
         horizontalAlignment: Text.AlignHCenter
@@ -140,5 +147,5 @@ Item {
         font.pixelSize: root.pal.tBody
     }
 
-    MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: root.openFull() }
+    MouseArea { id: ma; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.openFull() }
 }

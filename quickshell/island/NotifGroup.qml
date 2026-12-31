@@ -104,11 +104,13 @@ Rectangle {
             }
             Rectangle {
                 implicitWidth: 20; implicitHeight: 20; radius: 10
-                color: xAll.containsMouse ? g.pal.wash2 : "transparent"
+                color: xAll.pressed ? g.pal.wash3 : (xAll.containsMouse ? g.pal.wash2 : "transparent")
                 opacity: ghov.hovered ? 1 : 0
+                transform: PressShrink { pal: g.pal; area: xAll }
+                Behavior on color { ColorAnimation { duration: g.pal.dFast } }
                 Behavior on opacity { NumberAnimation { duration: g.pal.dFast; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
                 Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; anchors.centerIn: parent; text: "✕"; color: xAll.containsMouse ? g.pal.text : g.pal.muted; font.pixelSize: 12 }
-                MouseArea { id: xAll; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: g.dismissAll() }
+                MouseArea { id: xAll; anchors.fill: parent; anchors.margins: -6; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: g.dismissAll() }
             }
         }
 
@@ -127,11 +129,13 @@ Rectangle {
                 Layout.fillWidth: true
                 implicitHeight: itc.implicitHeight + 28
 
-                Rectangle { anchors.fill: parent; anchors.topMargin: 2; radius: g.pal.rSm; color: Qt.alpha(g.pal.surfaceHi, ihov.hovered ? 0.55 : 0); Behavior on color { ColorAnimation { duration: g.pal.dFast; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } } }
+                Rectangle { anchors.fill: parent; anchors.topMargin: 2; radius: g.pal.rSm; color: Qt.alpha(g.pal.surfaceHi, itMa.pressed ? 0.85 : (ihov.hovered ? 0.55 : 0)); Behavior on color { ColorAnimation { duration: g.pal.dFast; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } } }
                 Rectangle { anchors.left: parent.left; anchors.right: parent.right; anchors.top: parent.top; height: 1; color: g.pal.lineSoft }
                 HoverHandler { id: ihov }
                 MouseArea {
+                    id: itMa
                     anchors.fill: parent
+                    cursorShape: Qt.PointingHandCursor
                     onClicked: {
                         if (!it.n) return
                         var p = NO.plan(it.n, Quickshell.env("HOME"))

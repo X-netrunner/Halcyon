@@ -11,7 +11,7 @@ Item {
         y: parent.height * 0.16
         spacing: 4
         visible: host.pClock
-        Text { renderType: Text.QtRendering; font.hintingPreference: Font.PreferNoHinting;  anchors.horizontalCenter: parent.horizontalCenter; text: host.timeText; color: m.pal.text; font.family: m.pal.uiFont; font.pixelSize: 112; font.weight: Font.Light; font.letterSpacing: 2 }
+        Text { renderType: Text.QtRendering; font.hintingPreference: Font.PreferNoHinting;  anchors.horizontalCenter: parent.horizontalCenter; font.features: ({ "zero": 1 }); text: host.timeText; color: m.pal.text; font.family: m.pal.uiFont; font.pixelSize: 112; font.weight: Font.Light; font.letterSpacing: 2 }
         Text { renderType: Text.QtRendering; font.hintingPreference: Font.PreferNoHinting;  anchors.horizontalCenter: parent.horizontalCenter; text: host.dateText; color: m.pal.muted; font.family: m.pal.uiFont; font.pixelSize: m.pal.tBody + 2 }
     }
     Column {

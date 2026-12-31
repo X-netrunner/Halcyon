@@ -87,17 +87,30 @@ Item {
         for (var k in p) root.changed(k, p[k])
     }
     function moveBox(id, corner) { root.put("boxSpots", DS.move(opt ? opt.boxSpots : null, id, corner)); root.pick = "" }
+    Pending { id: resetPend }
+    function snapKeys(keys) {
+        var o = {}
+        for (var i = 0; i < keys.length; i++) { var k = keys[i]; if (opt && opt[k] !== undefined) o[k] = opt[k] }
+        return o
+    }
+    function restoreKeys(o) { for (var k in o) put(k, o[k]) }
     function resetAll() {
         liveT.stop(); root.pending = ({})
+        resetPend.flush()
+        var old = snapKeys(Object.keys(DS.resetValues).concat(["boxSpots", "boxTrig", "boxZone"]))
         for (var k in DS.resetValues) put(k, DS.resetValues[k])
         put("boxSpots", DS.clone(DS.defaults))
         put("boxTrig", ({}))
         put("boxZone", ({}))
         root.pick = ""
+        resetPend.ask("desk", "Desktop reset", function () {}, function () { restoreKeys(old) })
     }
     function resetLock() {
         liveT.stop(); root.pending = ({})
+        resetPend.flush()
+        var old = snapKeys(Object.keys(lockResetValues))
         for (var k in lockResetValues) put(k, lockResetValues[k])
+        resetPend.ask("lock", "Lock screen reset", function () {}, function () { restoreKeys(old) })
     }
 
     opacity: open ? 1 : 0
@@ -139,6 +152,7 @@ Item {
         scale: root.open ? 1 : 0.96
         Behavior on scale { NumberAnimation { duration: root.pal.dSlow; easing.type: Easing.BezierSpline; easing.bezierCurve: root.pal.curve } }
         MouseArea { anchors.fill: parent; onPressed: m => { root.forceActiveFocus(); m.accepted = true } }
+        UndoBar { pal: root.pal; pending: resetPend; anchors.horizontalCenter: parent.horizontalCenter; anchors.bottom: parent.bottom; anchors.bottomMargin: 12; width: 320; z: 50 }
 
         ColumnLayout {
             anchors.fill: parent
@@ -186,8 +200,8 @@ Item {
                     visible: !root.lockT
                     anchors.left: parent.left; anchors.bottom: parent.bottom; anchors.margins: 16
                     spacing: 8
-                    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; text: root.pal.cap("PREVIEW"); color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: root.pal.calm ? 12 : 10; font.letterSpacing: root.pal.calm ? 0.1 : 0.8 }
-                    Text { font.features: ({ "zero": 1 }); font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; text: Math.round(root.width) + " \u00d7 " + Math.round(root.height); color: root.pal.mutedSoft; font.family: root.pal.uiFont; font.pixelSize: root.pal.calm ? 12 : 10 }
+                    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; text: root.pal.cap("PREVIEW"); color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: 12; font.letterSpacing: root.pal.calm ? 0.1 : 0.8 }
+                    Text { font.features: ({ "zero": 1 }); font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; text: Math.round(root.width) + " \u00d7 " + Math.round(root.height); color: root.pal.mutedSoft; font.family: root.pal.uiFont; font.pixelSize: 12 }
                 }
                     // the screen, at the real aspect ratio (as big as it can be with the dock below it)
                     Item {
@@ -372,6 +386,8 @@ Item {
                         required property var modelData
                         width: chipT.implicitWidth + 22; height: 30; radius: 15
                         color: chipMa.containsMouse ? root.pal.fillHover : root.pal.wash2
+                        transform: PressShrink { pal: root.pal; area: chipMa }
+                        Behavior on color { ColorAnimation { duration: root.pal.dFast } }
                         Text { id: chipT; anchors.centerIn: parent; text: "+ " + chip.modelData.name; color: root.pal.text; font.family: root.pal.uiFont; font.pixelSize: 12 }
                         MouseArea {
                             id: chipMa

@@ -201,7 +201,7 @@ Scope {
                                 width: 12; height: 12; radius: 6
                                 color: root.pal.bad
                                 SequentialAnimation on opacity {
-                                    running: root.recording && root.open
+                                    running: root.recording && root.open && root.pal.motion > 0.3
                                     loops: Animation.Infinite
                                     NumberAnimation { to: 0.35; duration: 900; easing.type: Easing.InOutSine }
                                     NumberAnimation { to: 1.0; duration: 900; easing.type: Easing.InOutSine }
@@ -237,6 +237,7 @@ Scope {
 
                     // ---- not recording: four doors, and the sound under them
                     ColumnLayout {
+                        id: menuCol
                         visible: !root.recording
                         anchors.fill: parent
                         anchors.margins: 14
@@ -252,8 +253,9 @@ Scope {
                                     required property var modelData
                                     Layout.fillWidth: true
                                     Layout.fillHeight: true
-                                    radius: root.pal.rLg
+                                    radius: panel.radius - menuCol.anchors.margins
                                     color: tMa.containsMouse ? Qt.alpha(root.pal.bad, 0.13) : root.pal.fill
+                                    transform: PressShrink { pal: root.pal; area: tMa }
                                     Behavior on color { ColorAnimation { duration: root.pal.dFast; easing.type: Easing.BezierSpline; easing.bezierCurve: root.pal.curveCalm } }
                                     Column {
                                         anchors.centerIn: parent
@@ -351,6 +353,7 @@ Scope {
                                     Layout.preferredHeight: 30
                                     radius: height / 2
                                     color: on ? Qt.alpha(root.pal.accent, 0.18) : (sMa.containsMouse ? root.pal.fillHover : root.pal.fill)
+                                    transform: PressShrink { pal: root.pal; area: sMa }
                                     border.width: on ? 1 : 0
                                     border.color: Qt.alpha(root.pal.accent, 0.55)
                                     Behavior on color { ColorAnimation { duration: root.pal.dFast; easing.type: Easing.BezierSpline; easing.bezierCurve: root.pal.curveCalm } }
@@ -360,7 +363,7 @@ Scope {
                                         color: snd.on ? root.pal.accent : root.pal.text
                                         font.family: root.pal.uiFont
                                         font.pixelSize: root.pal.tCap
-                                        font.weight: snd.on ? Font.Medium : Font.Normal
+                                        font.weight: Font.Medium
                                     }
                                     MouseArea { id: sMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.pickSound(snd.modelData.key) }
                                 }

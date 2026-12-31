@@ -193,9 +193,10 @@ RowLayout {
                         width: parent.width
                         height: cItem.cur ? row.curH : row.offH
                         radius: width / 2
+                        transform: PressShrink { pal: row.pal; area: cMa }
                         color: cItem.cur ? row.pal.accent
-                             : cItem.occ ? Qt.alpha(row.pal.accent, cMa.containsMouse ? 0.55 : 0.36)
-                             : (cMa.containsMouse ? row.pal.wash4 : row.pal.wash3)
+                             : cItem.occ ? Qt.alpha(row.pal.accent, cMa.pressed ? 0.72 : (cMa.containsMouse ? 0.55 : 0.36))
+                             : (cMa.pressed ? row.pal.wash4 : (cMa.containsMouse ? row.pal.wash4 : row.pal.wash3))
                         Behavior on height { enabled: row.pal.motion > 0.01; NumberAnimation { duration: Math.round(row.pal.dMed * 1.1); easing.type: Easing.BezierSpline; easing.bezierCurve: row.pal.curve } }
                         Behavior on color { ColorAnimation { duration: row.pal.dMed; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
                     }
@@ -230,7 +231,7 @@ RowLayout {
                     Rectangle {
                         anchors.fill: parent
                         radius: height / 2
-                        color: (!wsItem.cur && wsMa.containsMouse) ? row.pal.surface : "transparent"
+                        color: wsMa.pressed ? (wsItem.cur ? Qt.alpha(row.pal.bg, 0.16) : row.pal.fillHover) : ((!wsItem.cur && wsMa.containsMouse) ? row.pal.surface : "transparent")
                         Behavior on color { ColorAnimation { duration: row.pal.dFast; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
                     }
                     Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
@@ -240,9 +241,10 @@ RowLayout {
                         font.family: row.pal.uiFont
                         font.pixelSize: row.pal.tBody
                         font.weight: wsItem.cur ? Font.Medium : Font.Medium
+                        transform: PressShrink { pal: row.pal; area: wsMa }
                         Behavior on color { ColorAnimation { duration: Math.round(row.pal.dMed * 0.8); easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
                     }
-                    MouseArea { id: wsMa; anchors.fill: parent; hoverEnabled: true; onClicked: row.workspaceClicked(wsItem.modelData.id) }
+                    MouseArea { id: wsMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: row.workspaceClicked(wsItem.modelData.id) }
                 }
             }
 
@@ -255,11 +257,12 @@ RowLayout {
                     visible: lit || row.hasSpecial(modelData.name)
                     width: visible ? 28 : 0
                     height: 26
+                    transform: PressShrink { pal: row.pal; area: spMa }
 
                     Rectangle {
                         anchors.fill: parent
                         radius: height / 2
-                        color: spItem.lit ? row.pal.accent : (spMa.containsMouse ? row.pal.surface : "transparent")
+                        color: spItem.lit ? row.pal.accent : (spMa.pressed ? row.pal.fillHover : (spMa.containsMouse ? row.pal.surface : "transparent"))
                         Behavior on color { ColorAnimation { duration: row.pal.dFast; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
                     }
                     Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
@@ -270,7 +273,7 @@ RowLayout {
                         font.pixelSize: 14
                         Behavior on color { ColorAnimation { duration: row.pal.dFast; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
                     }
-                    MouseArea { id: spMa; anchors.fill: parent; hoverEnabled: true; onClicked: row.specialClicked(spItem.modelData.name) }
+                    MouseArea { id: spMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: row.specialClicked(spItem.modelData.name) }
                 }
             }
             }
@@ -302,9 +305,14 @@ RowLayout {
             font.family: row.pal.uiFont
             font.pixelSize: row.pal.tTitle
             font.weight: Font.Medium
-            TapHandler { acceptedButtons: Qt.LeftButton; enabled: row.calClock; onTapped: row.clockClicked() }
-            TapHandler { acceptedButtons: Qt.RightButton; onTapped: row.clockToggled("24h") }
-            TapHandler { acceptedButtons: Qt.MiddleButton; onTapped: row.clockToggled("seconds") }
+            scale: (timeTapL.pressed || timeTapR.pressed || timeTapM.pressed) ? 0.97 : 1
+            opacity: (timeTapL.pressed || timeTapR.pressed || timeTapM.pressed) ? 0.78 : (timeHover.hovered ? 0.85 : 1)
+            Behavior on scale { NumberAnimation { duration: row.pal.dFast; easing.type: Easing.BezierSpline; easing.bezierCurve: row.pal.curve } }
+            Behavior on opacity { NumberAnimation { duration: row.pal.dFast } }
+            HoverHandler { id: timeHover; cursorShape: row.calClock ? Qt.PointingHandCursor : Qt.ArrowCursor }
+            TapHandler { id: timeTapL; acceptedButtons: Qt.LeftButton; enabled: row.calClock; onTapped: row.clockClicked() }
+            TapHandler { id: timeTapR; acceptedButtons: Qt.RightButton; onTapped: row.clockToggled("24h") }
+            TapHandler { id: timeTapM; acceptedButtons: Qt.MiddleButton; onTapped: row.clockToggled("seconds") }
         }
         Text { font.features: ({ "zero": 1 }); font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
             visible: !row.showTime && row.clockDate
@@ -394,6 +402,9 @@ RowLayout {
                     width: bgRow.implicitWidth
                     height: 20
                     anchors.verticalCenter: parent.verticalCenter
+                    transform: PressShrink { pal: row.pal; area: bgMa }
+                    opacity: bgMa.containsMouse ? 0.8 : 1
+                    Behavior on opacity { NumberAnimation { duration: row.pal.dFast } }
                     Row {
                         id: bgRow
                         spacing: 4
@@ -412,7 +423,7 @@ RowLayout {
                             anchors.verticalCenter: parent.verticalCenter
                         }
                     }
-                    MouseArea { anchors.fill: parent; anchors.margins: -4; cursorShape: Qt.PointingHandCursor; onClicked: row.bgClicked() }
+                    MouseArea { id: bgMa; anchors.fill: parent; anchors.margins: -4; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: row.bgClicked() }
                 }
 
                 // Focus mode: the time left (the utilities box has the controls)
@@ -443,7 +454,7 @@ RowLayout {
                     font.pixelSize: 14
                     anchors.verticalCenter: parent.verticalCenter
                     SequentialAnimation on opacity {
-                        loops: Animation.Infinite; running: row.caffeine && row.pal.motion > 0.3
+                        loops: Animation.Infinite; running: visible && row.caffeine && row.pal.motion > 0.3
                         NumberAnimation { to: 0.55; duration: 1600; easing.type: Easing.InOutSine }
                         NumberAnimation { to: 1.0; duration: 1600; easing.type: Easing.InOutSine }
                     }
@@ -466,7 +477,10 @@ RowLayout {
                     textColor: row.pal.text
                     textFont: row.pal.uiFont
                     textPx: row.pal.tBody
-                    MouseArea { anchors.fill: parent; anchors.margins: -5; cursorShape: Qt.PointingHandCursor; hoverEnabled: true; onContainsMouseChanged: row.statusHover("wifi", comboRing, containsMouse); onClicked: row.statusPopup("wifi", comboRing) }
+                    transform: PressShrink { pal: row.pal; area: comboMa }
+                    opacity: comboMa.containsMouse ? 0.85 : 1
+                    Behavior on opacity { NumberAnimation { duration: row.pal.dFast } }
+                    MouseArea { id: comboMa; anchors.fill: parent; anchors.margins: -5; cursorShape: Qt.PointingHandCursor; hoverEnabled: true; onContainsMouseChanged: row.statusHover("wifi", comboRing, containsMouse); onClicked: row.statusPopup("wifi", comboRing) }
                 }
                 WifiIcon {
                     visible: row.showWifi && !row.combo
@@ -476,7 +490,10 @@ RowLayout {
                     look: row.wifiLook
                     tint: row.pal.text
                     size: 14
-                    MouseArea { anchors.fill: parent; anchors.margins: -5; cursorShape: Qt.PointingHandCursor; hoverEnabled: true; onContainsMouseChanged: row.statusHover("wifi", parent, containsMouse); onClicked: row.statusPopup("wifi", parent) }
+                    transform: PressShrink { pal: row.pal; area: wifiMa }
+                    opacity: wifiMa.containsMouse ? 0.8 : 1
+                    Behavior on opacity { NumberAnimation { duration: row.pal.dFast } }
+                    MouseArea { id: wifiMa; anchors.fill: parent; anchors.margins: -5; cursorShape: Qt.PointingHandCursor; hoverEnabled: true; onContainsMouseChanged: row.statusHover("wifi", parent, containsMouse); onClicked: row.statusPopup("wifi", parent) }
                 }
                 Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                     visible: row.btShown && !row.combo
@@ -485,12 +502,18 @@ RowLayout {
                     font.family: row.pal.font
                     font.pixelSize: 14
                     anchors.verticalCenter: parent.verticalCenter
-                    MouseArea { anchors.fill: parent; anchors.margins: -5; cursorShape: Qt.PointingHandCursor; hoverEnabled: true; onContainsMouseChanged: row.statusHover("bt", parent, containsMouse); onClicked: row.statusPopup("bt", parent) }
+                    transform: PressShrink { pal: row.pal; area: btMa }
+                    opacity: btMa.containsMouse ? 0.8 : 1
+                    Behavior on opacity { NumberAnimation { duration: row.pal.dFast } }
+                    MouseArea { id: btMa; anchors.fill: parent; anchors.margins: -5; cursorShape: Qt.PointingHandCursor; hoverEnabled: true; onContainsMouseChanged: row.statusHover("bt", parent, containsMouse); onClicked: row.statusPopup("bt", parent) }
                 }
                 Row {
                     visible: row.showBat && row.stats.hasBat === true && !row.combo
                     spacing: 4
                     anchors.verticalCenter: parent.verticalCenter
+                    transform: PressShrink { pal: row.pal; area: batTap }
+                    opacity: batHover.hovered ? 0.8 : 1
+                    Behavior on opacity { NumberAnimation { duration: row.pal.dFast } }
 
                     Item {
                         width: 24; height: 12
@@ -519,8 +542,8 @@ RowLayout {
                         font.weight: Font.Medium
                         anchors.verticalCenter: parent.verticalCenter
                     }
-                    TapHandler { onTapped: row.statusPopup("battery", parent) }
-                    HoverHandler { onHoveredChanged: row.statusHover("battery", parent, hovered) }
+                    TapHandler { id: batTap; onTapped: row.statusPopup("battery", parent) }
+                    HoverHandler { id: batHover; cursorShape: Qt.PointingHandCursor; onHoveredChanged: row.statusHover("battery", parent, hovered) }
                 }
             }
         }

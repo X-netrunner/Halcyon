@@ -15,10 +15,11 @@ Item {
     Rectangle {
         anchors.fill: parent
         radius: 10
-        color: sw.on ? sw.pal.accent : (swMa.containsMouse ? sw.pal.wash4 : sw.pal.wash3)
+        color: sw.on ? (swMa.containsMouse ? Qt.lighter(sw.pal.accent, 1.08) : sw.pal.accent) : (swMa.containsMouse ? sw.pal.wash4 : sw.pal.wash3)
         opacity: sw.busy ? 0.55 : 1
         Behavior on color { enabled: !sw.still; ColorAnimation { duration: sw.pal.dFast; easing.type: Easing.BezierSpline; easing.bezierCurve: sw.pal.curveFx } }
         Behavior on opacity { enabled: !sw.still; NumberAnimation { duration: sw.pal.dFast; easing.type: Easing.BezierSpline; easing.bezierCurve: sw.pal.curveFx } }
+        BusySweep { pal: sw.pal; active: sw.busy; outerRadius: 10 }
         Rectangle {
             anchors.verticalCenter: parent.verticalCenter
             width: swMa.pressed ? 17 : 14        // squash while held
@@ -33,5 +34,5 @@ Item {
             Behavior on color { enabled: !sw.still; ColorAnimation { duration: sw.pal.dFast; easing.type: Easing.BezierSpline; easing.bezierCurve: sw.pal.curveFx } }
         }
     }
-    MouseArea { id: swMa; anchors.fill: parent; anchors.margins: -6; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: sw.toggled() }
+    MouseArea { id: swMa; enabled: !sw.busy; anchors.fill: parent; anchors.margins: -6; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: sw.toggled() }
 }

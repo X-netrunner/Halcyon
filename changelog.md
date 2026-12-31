@@ -1,3 +1,84 @@
+- **UI rules: the login screen's classic layout** (2026-12-30). Checking users, passwords and sessions is unchanged.
+
+  | File | Rule | State |
+  |---|---|---|
+  | `greeter/shell.qml` Restart, Shut down | 3: hold 0.9 s with the mouse | done |
+  | `greeter/shell.qml` chips, arrows, list rows, show / hide, power | 2: reaction on press; 6: larger hit areas on the arrows | done |
+  | `greeter/shell.qml` user and desktop lists | 1: concentric rows; 4: grow from their chip; 5: rubber band | done |
+  | `greeter/shell.qml`, `Lock.qml` shake; password dots of the greeter | reduced motion | done |
+  | `lumen/` | all | skipped: a separate project (Lucid) with its own design |
+
+  Tried in the greeter's preview on a headless compositor. Not tested: a real login, holding a button with a real mouse.
+
+
+- **UI rules, parts 3 to 9: the gaps that were left** (2026-12-30). Most of these parts were built on 2026-12-29; the files were checked again and the gaps closed. New `AccentWash.qml`.
+
+  | File | Rule | State |
+  |---|---|---|
+  | `AliveCard`, `Calendar` birthdays, `GameCenter` runtimes, `NotesMenu` completed, `SetApps` websites, `SetGrowth`, builder resets, `WidgetBuilderWindow` | 3: 5 s Undo | done |
+  | `AliveBtn`, `StartupWindow` end a process | 3: hold 0.9 s | done |
+  | `DeviceMenu`, `LauncherGear`, `StartupWindow`, `WidgetBuilderWindow` tooltip | 4: grow from the source | done |
+  | `BbPalette`, `RicePicker` | 5: rubber band | done |
+  | `WallpaperGallery` view buttons | 5: gliding pill | done |
+  | `Chip`, `VersionBtn` main buttons | 6: magnetic | done |
+  | small buttons, `BbPalette` | 6: larger hit areas, More | done |
+  | `ActionRow` in builders, Settings, Shortcuts, Game Center, Luna, notes | 7: one line, the rest behind More | done |
+  | labels under 12 px, thin small text, slashed zeros, hanging quotes, hover and selection that changed a size | 7 | done |
+  | `NotesMenu`, `NotifRow` | 7, 9: Tab, Delete and a focus ring as an alternative to the swipe | done |
+  | `DashCard`, `LoginLayer`, `WidgetHost`, `plymouth/` | 8: accent wash, tinted shadow, dithered boot background | done |
+  | `CustomBar` battery, `CheckDraw`, `Panel` and `WifiFlyout` connect, `RicePicker` delete | 9 | done |
+  | `Settings` jump, `NotesMenu` overlapping rows, `Notifs` pile edges, `Calendar` empty day, `UTile` label | older faults seen on screen | fixed |
+
+  Loaded in Quickshell on a headless compositor (Arch, Qt 6.12): 16 windows, 4 Settings pages, notifications, notes, light mode and the login screen; the boot pictures were rendered. Not tested: the locked screen, a real boot, a real desktop, a Wi-Fi connection, and the holds and Undo bars other than clearing notifications.
+
+
+- **UI rules, part 2: feedback on every click, progress for slow work** (2026-12-30). 141 QML files changed. New `PressShrink.qml` (a control gives a little under the press) and `PressTint.qml` (a fill for hover and press); both follow reduced motion where they move, and hovering never changes a size.
+
+  | File | Rule | State |
+  |---|---|---|
+  | buttons, rows, chips, bar items, menus | visible reaction on press | done |
+  | `Chip`, `ActionChip`, `CalmIconBtn` | a busy button sweeps and takes no second click | done |
+  | `SecurityCenter` | unlock, firewall test, check again, admin password show progress | done |
+  | `VersionCenter`, `VersionCommits` | update, install, load more, daily updates | done |
+  | `GameCenter` | main button and every library, store and runtime action | done |
+  | `DeviceMenu` | Join and the row that is connecting; skeleton while it scans | done |
+  | `SetAiModel`, `SetCounterScan` | download and refresh; the scan switch | done |
+  | `Calendar`, `ClipMenu`, `NotesMenu`, `MusicMenu`, `LunaCenter`, `ExePicker`, wallpaper pickers | progress on their slow actions | done |
+  | `FwPage`, `StartupWindow`, `MusicLyrics`, `WWeather`, `LunaCenter` (opening a chat), `GameCenter` (library) | skeleton in the place of the content | done |
+  | `Launcher` packages, `WGithub`, `MusicCover`, `ImagePicker`, `WallpaperGallery`, `VersionCommits` list, covers | skeleton | right already |
+  | `Launcher` install | progress | skipped: it opens a terminal and the launcher closes |
+  | `Launcher` file results, `SecCard`, `VersionLog` | skeleton | skipped: no such results; a layout box; a log that starts with real lines |
+  | `WifiFlyout` Connect | progress | skipped: the button is in `DeviceMenu` |
+  | power profile, Bluetooth in `StatusPop`, hotspot, removing an app, Sync now of the login builder and other detached commands | progress | skipped: nothing reports when they end |
+  | `VersionCenter`, `Settings`, `CommandEditor` | `opacity is not defined`, anchor of the dim layer, cut off label | fixed |
+
+  `halcyon-greeter.sh` copies `PressShrink.qml` for the login screen. Loaded in Quickshell on a headless compositor (Arch, Qt 6.12), 23 windows opened, plus the login screen. Not tested: the running progress of real scans, updates, downloads and connections, the locked screen, a real desktop.
+
+
+- **UI rules, part 1: concentric corners in every file** (2026-12-30). All 254 files that set a radius were checked; 29 changed. The inner radius is now written as the outer one minus the gap.
+
+  | File | What follows its box now | State |
+  |---|---|---|
+  | `AppMenu`, `BbMenu`, `LoginMenu`, `Lock`, `SDrop`, `QuickChat` | menu and drop-down rows | done |
+  | `GameCenter` | source menu rows, icon in the add bar, download bar fill | done |
+  | `LunaCenter` | model and slash command rows, sidebar tint | done |
+  | `BbPalette` | result rows; the bottom gap is 8 px like the sides | done |
+  | `DeviceMenu` | rows, busy sweep, password field | done |
+  | `BgApps`, `CommandEditor`, `DisplayPicker`, `ExePicker`, `StartupWindow` | rows and the buttons in them | done |
+  | `CaptureMenu` | the four tiles | done |
+  | `ClipMenu`, `NotesMenu`, `SetLooks` | thumbnails, header icon, pasted picture | done |
+  | `NotifFold` | row highlight has the same gap on all sides | done |
+  | `SecurityCenter`, `VersionCenter` | password bar, lock icon, side cards when they lie over the window | done |
+  | `WidgetBuilderWindow` | the list and the options panel over the preview | done |
+  | `Overview`, `WidgetHost` | halo and shade around a box: its radius plus the distance | done |
+  | `QuickChat`, `QuickTerm`, `FocusBody`, `MediaPage`, `MusicTab` | backings and progress fills take their parent's radius | done |
+  | pills, circles, thin bars, scaled previews, radii you set yourself | | skipped: the rule does not fit |
+  | gap as large as the outer radius, or under 4 px left | | skipped: the curves do not meet |
+  | `QuickTerm` completion rows, `SetDiscover`, `Settings` group rows, `WallpaperGallery` view switch | | skipped: uneven gaps, evening them out moves content |
+
+  Loaded in Quickshell on a headless compositor (Arch, Qt 6.12), 19 windows opened. Not tested: Security Center, Wi-Fi, music and the wallpaper gallery, hover states, rows that need real data, the lock screen, a real desktop.
+
+
 - **From screenshots: less crowding** (2026-12-30). Alive wallpaper card: Movement, Weather and effects, Quality and More are closed rows with a summary, one open at a time. Version Center: an address stays on one line, shortened in the middle. Security overview: smaller ripples and more room so they clear the tab label. Not tested on screen.
 
 

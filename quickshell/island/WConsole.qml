@@ -94,6 +94,8 @@ WBase {
     }
 
     MouseArea {
+        PressTint { pal: root; area: parent }
+        hoverEnabled: true
         anchors.fill: parent
         enabled: !root.editing && root.opt("click", true) === true && !!root.env
         cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
@@ -164,7 +166,7 @@ WBase {
             width: root.sz(8); height: root.sz(14)
             color: root.lit
             SequentialAnimation on opacity {
-                running: root.live; loops: Animation.Infinite
+                running: root.live && root.style !== "minimal" && !!root.pal && root.pal.motion > 0.3; loops: Animation.Infinite
                 NumberAnimation { to: 0.1; duration: 520 }
                 NumberAnimation { to: 1; duration: 520 }
             }

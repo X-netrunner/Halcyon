@@ -86,9 +86,12 @@ WBase {
             anchors.verticalCenter: parent.verticalCenter
         }
     }
+    BusySweep { pal: root.pal; active: briefProc.running; outerRadius: 8 }
     MouseArea {
+        PressTint { pal: root; area: parent }
+        hoverEnabled: true
         anchors.fill: parent
-        enabled: !root.editing && !!root.env
+        enabled: !briefProc.running && !root.editing && !!root.env
         cursorShape: Qt.PointingHandCursor
         onClicked: root.read(true)
     }

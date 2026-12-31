@@ -76,7 +76,10 @@ ColumnLayout {
                 font.pixelSize: root.pal.tBody
                 font.weight: vk.capturing || vk.isOff ? Font.Normal : Font.Medium
             }
-            MouseArea {
+            transform: PressShrink { pal: root.pal; area: pressMa }
+            PressTint { pal: root.pal; area: pressMa }
+            MouseArea { id: pressMa;
+                hoverEnabled: true
                 anchors.fill: parent
                 cursorShape: Qt.PointingHandCursor
                 onClicked: { vk.capturing = true; vk.error = ""; cap.forceActiveFocus() }
@@ -112,6 +115,7 @@ ColumnLayout {
                 text: "Reset to " + Binds.parts(vk.defKeys).join(" + ")
                 color: root.pal.text; font.family: root.pal.uiFont; font.pixelSize: 12
             }
+            transform: PressShrink { pal: root.pal; area: resetMa }
             MouseArea { id: resetMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: { vk.capturing = false; vk.reset() } }
         }
         Rectangle {
@@ -125,6 +129,7 @@ ColumnLayout {
                 text: "Turn off"
                 color: root.pal.text; font.family: root.pal.uiFont; font.pixelSize: 12
             }
+            transform: PressShrink { pal: root.pal; area: offMa }
             MouseArea { id: offMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: { vk.capturing = false; vk.apply("none") } }
         }
         Item { Layout.fillWidth: true }

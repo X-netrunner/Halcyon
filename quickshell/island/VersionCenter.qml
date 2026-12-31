@@ -97,6 +97,8 @@ Scope {
         return (opResult.component === id || (!opResult.component && opFor === id)) ? opResult : null
     }
     readonly property bool planBusy: planProc.running
+    readonly property string installingRef: planBusy && dlgReq && dlgReq.kind === "install" ? dlgReq.ref : busy && opProc.command[2] === "install-version" ? opProc.command[4] : ""
+    readonly property string activeUpdate: planBusy && dlgReq && dlgReq.kind === "update" ? dlgReq.id : busy && opProc.command[2] === "update" ? opFor : ""
     function cancelOp() { opProc.running = false }
     function lastLines(n) { return opLines.slice(Math.max(0, opLines.length - n)).join("\n") }
     function iconFor(id) { return pal.iconFor(id) }
@@ -491,7 +493,7 @@ Scope {
             font.weight: Font.Normal
         }
         BusySweep { pal: root.pal; active: b.busy; outerRadius: b.radius }
-        MouseArea { id: bMa; anchors.fill: parent; hoverEnabled: true; cursorShape: b.disabled ? Qt.ArrowCursor : Qt.PointingHandCursor; onClicked: if (!b.disabled) b.clicked() }
+        MouseArea { id: bMa; enabled: !b.busy; anchors.fill: parent; hoverEnabled: true; cursorShape: b.disabled ? Qt.ArrowCursor : Qt.PointingHandCursor; onClicked: if (!b.disabled) b.clicked() }
     }
     component Tag: Rectangle {
         property string label: ""
@@ -736,6 +738,8 @@ Scope {
                                             visible: slot.a > 0.01
                                         }
                                         MouseArea {
+                                            PressTint { pal: root.pal; area: parent }
+                                            hoverEnabled: true
                                             anchors.fill: parent
                                             enabled: slot.a > 0.3
                                             cursorShape: Qt.PointingHandCursor
@@ -784,6 +788,7 @@ Scope {
                                     label: root.autoOn ? "Daily updates: on" : "Daily updates: off"
                                     primary: root.autoOn
                                     disabled: root.locked
+                                    busy: autoProc.running
                                     onClicked: root.setAuto(!root.autoOn)
                                 }
                                 Btn {
@@ -797,16 +802,18 @@ Scope {
                     }
 
                     VersionOptions {
+                        id: optsCard
                         parent: panel.beside ? qp : panel
                         readonly property bool want: root.optsOpen && root.loaded && comp !== null
                         opacity: want ? 1 : 0
                         visible: opacity > 0.01
                         Behavior on opacity { NumberAnimation { duration: root.pal.dMed; easing.type: Easing.BezierSpline; easing.bezierCurve: root.pal.curveFx } }
-                        transform: Translate { x: (1 - opacity) * 28 }
+                        transform: Translate { x: (1 - optsCard.opacity) * 28 }
                         width: panel.optW
                         height: panel.beside ? panel.height : panel.height - 24
                         x: panel.beside ? panel.x + panel.width + 8 : panel.width - width - 12
                         y: panel.beside ? panel.y : 12
+                        radius: panel.beside || win.desktop ? root.pal.rLg : panel.radius - y
                         vc: root; comp: root.byId(root.curId)
                         onClosed: root.optsOpen = false
                     }
@@ -866,7 +873,7 @@ Scope {
                                     color: root.pal.muted
                                     font.family: root.pal.mono
                                     font.pixelSize: root.pal.tCap + 1
-                                    text: dcol.p && dcol.p.to ? ((dcol.p.from ? dcol.p.from.short : "?") + "  →  " + dcol.p.to.short + "   " + dcol.p.to.subject + (dcol.p.commits_between !== null && dcol.p.commits_between !== undefined ? "   (" + dcol.p.commits_between + " commits)" : "")) : ""
+                                    font.features: ({ "zero": 1 }); text: dcol.p && dcol.p.to ? ((dcol.p.from ? dcol.p.from.short : "?") + "  →  " + dcol.p.to.short + "   " + dcol.p.to.subject + (dcol.p.commits_between !== null && dcol.p.commits_between !== undefined ? "   (" + dcol.p.commits_between + " commits)" : "")) : ""
                                 }
                                 Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                     visible: !!(dcol.p && dcol.p.diffstat)
@@ -884,7 +891,7 @@ Scope {
                                     delegate: Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                         required property var modelData
                                         Layout.fillWidth: true
-                                        text: modelData.name + ":  " + (modelData.installed ? modelData.installed.short : "?") + "  →  " + (modelData.latest ? modelData.latest.short : "?")
+                                        font.features: ({ "zero": 1 }); text: modelData.name + ":  " + (modelData.installed ? modelData.installed.short : "?") + "  →  " + (modelData.latest ? modelData.latest.short : "?")
                                         color: root.pal.text
                                         font.family: root.pal.mono
                                         font.pixelSize: root.pal.tCap + 1

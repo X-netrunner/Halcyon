@@ -597,7 +597,7 @@ Scope {
                         NumberAnimation { target: pill; property: "anchors.horizontalCenterOffset"; to: -8; duration: 80 }
                         NumberAnimation { target: pill; property: "anchors.horizontalCenterOffset"; to: 0; duration: 60 }
                     }
-                    Connections { target: root; function onShakeTickChanged() { shake.restart() } }
+                    Connections { target: root; function onShakeTickChanged() { if (root.lp.motion > 0.05) shake.restart() } }
 
                     // a soft pulse leaves the pill on every key press (TypePulse.qml)
                     TypePulse {
@@ -610,7 +610,7 @@ Scope {
 
                     // the password as dots: each one pops in with a little overshoot; they ripple while PAM checks
                     property real wave: 0
-                    NumberAnimation on wave { from: 0; to: 6.2832; duration: 900; loops: Animation.Infinite; running: root.layoutId === "classic" && root.busy }
+                    NumberAnimation on wave { from: 0; to: 6.2832; duration: 900; loops: Animation.Infinite; running: root.layoutId === "classic" && root.locked && root.busy && root.lp.motion > 0.3 }
                     Row {
                         id: dotRow
                         anchors.centerIn: parent
@@ -778,7 +778,9 @@ Scope {
                         model: [ { t: "‹", a: "prev" }, { t: (root.player && root.player.isPlaying) ? "II" : "▶", a: "toggle" }, { t: "›", a: "next" } ]
                         delegate: Rectangle {
                             width: 38; height: 38; radius: 19
-                            color: mediaMa.containsMouse ? Qt.alpha(root.lp.accent, 0.25) : "transparent"
+                            color: mediaMa.pressed ? Qt.alpha(root.lp.accent, 0.38) : (mediaMa.containsMouse ? Qt.alpha(root.lp.accent, 0.25) : "transparent")
+                            transform: PressShrink { pal: root.lp; area: mediaMa }
+                            Behavior on color { ColorAnimation { duration: root.lp.dFast } }
                             Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                 anchors.centerIn: parent
                                 text: modelData.t
@@ -786,7 +788,7 @@ Scope {
                                 font.family: root.lp.uiFont
                                 font.pixelSize: modelData.a === "toggle" ? root.lp.tBody : root.lp.tTitle + 4
                             }
-                            MouseArea { id: mediaMa; anchors.fill: parent; hoverEnabled: true; onClicked: root.mediaAct(modelData.a) }
+                            MouseArea { id: mediaMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.mediaAct(modelData.a) }
                         }
                     }
                 }
@@ -807,6 +809,7 @@ Scope {
                     id: swCol
                     spacing: 8
                     Rectangle {
+                        id: swBox
                         visible: root.switchOpen
                         width: 230
                         height: swList.height + 16
@@ -822,8 +825,9 @@ Scope {
                             Repeater {
                                 model: root.sessions
                                 delegate: Rectangle {
-                                    width: swList.width; height: 34; radius: 10
-                                    color: swMa.containsMouse ? Qt.alpha(root.lp.accent, 0.2) : "transparent"
+                                    width: swList.width; height: 34; radius: swBox.radius - swList.x
+                                    color: swMa.pressed ? Qt.alpha(root.lp.accent, 0.32) : (swMa.containsMouse ? Qt.alpha(root.lp.accent, 0.2) : "transparent")
+                                    Behavior on color { ColorAnimation { duration: root.lp.dFast } }
                                     Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                         anchors.verticalCenter: parent.verticalCenter
                                         x: 10
@@ -832,12 +836,13 @@ Scope {
                                         font.family: root.lp.uiFont
                                         font.pixelSize: root.lp.tBody
                                     }
-                                    MouseArea { id: swMa; anchors.fill: parent; hoverEnabled: true; onClicked: root.switchTo(modelData.id) }
+                                    MouseArea { id: swMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; enabled: !swRun.running; onClicked: root.switchTo(modelData.id) }
                                 }
                             }
                             Rectangle {
-                                width: swList.width; height: 34; radius: 10
-                                color: swNewMa.containsMouse ? Qt.alpha(root.lp.accent, 0.2) : "transparent"
+                                width: swList.width; height: 34; radius: swBox.radius - swList.x
+                                color: swNewMa.pressed ? Qt.alpha(root.lp.accent, 0.32) : (swNewMa.containsMouse ? Qt.alpha(root.lp.accent, 0.2) : "transparent")
+                                Behavior on color { ColorAnimation { duration: root.lp.dFast } }
                                 Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                     anchors.verticalCenter: parent.verticalCenter
                                     x: 10
@@ -846,15 +851,19 @@ Scope {
                                     font.family: root.lp.uiFont
                                     font.pixelSize: root.lp.tBody
                                 }
-                                MouseArea { id: swNewMa; anchors.fill: parent; hoverEnabled: true; onClicked: root.switchTo("") }
+                                MouseArea { id: swNewMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; enabled: !swRun.running; onClicked: root.switchTo("") }
                             }
                         }
                     }
                     Rectangle {
+                        id: swChip
                         width: 124; height: 34; radius: 17
-                        color: swChipMa.containsMouse || root.switchOpen ? Qt.alpha(root.lp.accent, 0.22) : Qt.alpha(root.lp.surface, 0.7)
+                        color: swChipMa.pressed ? Qt.alpha(root.lp.accent, 0.32) : (swChipMa.containsMouse || root.switchOpen ? Qt.alpha(root.lp.accent, 0.22) : Qt.alpha(root.lp.surface, 0.7))
                         border.width: root.lp.bw
                         border.color: root.lp.line
+                        transform: PressShrink { pal: root.lp; area: swChipMa; on: !swRun.running }
+                        Behavior on color { ColorAnimation { duration: root.lp.dFast } }
+                        BusySweep { pal: root.lp; active: sessList.running || swRun.running; outerRadius: swChip.radius }
                         Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                             anchors.centerIn: parent
                             text: "Switch user"
@@ -866,6 +875,8 @@ Scope {
                             id: swChipMa
                             anchors.fill: parent
                             hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            enabled: !swRun.running
                             onClicked: { root.switchOpen = !root.switchOpen; if (root.switchOpen) sessList.running = true }
                         }
                     }
@@ -905,8 +916,8 @@ Scope {
                                 delegate: Rectangle {
                                     required property var modelData
                                     readonly property bool armed: root.powerArmed === modelData.id
-                                    width: pwItems.width; height: 36; radius: 10
-                                    color: armed ? Qt.alpha(root.lp.bad, 0.28) : (pwMa.containsMouse ? Qt.alpha(root.lp.accent, 0.2) : "transparent")
+                                    width: pwItems.width; height: 36; radius: pwList.radius - pwItems.x
+                                    color: pwMa.pressed ? Qt.alpha(armed ? root.lp.bad : root.lp.accent, 0.34) : (armed ? Qt.alpha(root.lp.bad, 0.28) : (pwMa.containsMouse ? Qt.alpha(root.lp.accent, 0.2) : "transparent"))
                                     Behavior on color { ColorAnimation { duration: root.lp.dFast } }
                                     IconGlyph { pal: root.lp; x: 10; anchors.verticalCenter: parent.verticalCenter; code: modelData.g; font.pixelSize: 16; color: armed ? root.lp.bad : root.lp.accent }
                                     Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
@@ -924,9 +935,10 @@ Scope {
                     Rectangle {
                         anchors.right: parent.right
                         width: 38; height: 38; radius: 19
-                        color: pwBtnMa.containsMouse || root.powerOpen ? Qt.alpha(root.lp.accent, 0.22) : Qt.alpha(root.lp.surface, 0.7)
+                        color: pwBtnMa.pressed ? Qt.alpha(root.lp.accent, 0.34) : (pwBtnMa.containsMouse || root.powerOpen ? Qt.alpha(root.lp.accent, 0.22) : Qt.alpha(root.lp.surface, 0.7))
                         border.width: root.lp.bw
                         border.color: root.lp.line
+                        transform: PressShrink { pal: root.lp; area: pwBtnMa }
                         Behavior on color { ColorAnimation { duration: root.lp.dFast } }
                         IconGlyph { pal: root.lp; anchors.centerIn: parent; code: 0xF0425; font.pixelSize: 18; color: root.lp.text }
                         MouseArea {
@@ -955,7 +967,7 @@ Scope {
                 text: root.lp.zen ? "Sysmode · " + root.sysmode : "SYSMODE · " + root.sysmode.toUpperCase()
                 color: Qt.alpha(root.lp.accent, 0.7)
                 font.family: root.lp.uiFont
-                font.pixelSize: root.lp.zen ? 12 : 10
+                font.pixelSize: 12
                 font.weight: root.lp.zen ? Font.Medium : Font.Medium
                 font.letterSpacing: root.lp.zen ? 0.2 : 2
             }

@@ -34,7 +34,7 @@ Item {
         color: b.primary ? (ma.containsMouse ? Qt.lighter(b.pal.accent, 1.06) : b.pal.accent)
                          : b.active ? Qt.alpha(b.pal.accent, 0.15)
                          : (ma.containsMouse && b.enabledBtn ? b.pal.fillHover : "transparent")
-        scale: ma.pressed ? 0.94 : 1
+        scale: ma.pressed && !b.busy ? 0.94 : 1
         Behavior on color { ColorAnimation { duration: b.pal.dFast; easing.type: Easing.BezierSpline; easing.bezierCurve: b.pal.curveCalm } }
         Behavior on scale { NumberAnimation { duration: b.pal.dFast; easing.type: Easing.BezierSpline; easing.bezierCurve: b.pal.curve } }
     }
@@ -67,7 +67,7 @@ Item {
         anchors.fill: parent
         anchors.margins: -2          // Fitts: a slightly bigger target than the circle
         hoverEnabled: true
-        enabled: b.enabledBtn
+        enabled: b.enabledBtn && !b.busy
         cursorShape: Qt.PointingHandCursor
         onClicked: b.clicked()
     }

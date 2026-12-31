@@ -60,9 +60,11 @@ Rectangle {
                     color: opt.sel ? (seg.pal.zen ? seg.pal.chosenText : seg.pal.bg) : seg.pal.muted
                     font.family: seg.pal.uiFont; font.pixelSize: 12; font.weight: Font.Medium
                 }
+                transform: PressShrink { pal: seg.pal; area: ma }
                 MouseArea {
                     id: ma
                     anchors.fill: parent
+                    anchors.topMargin: -3; anchors.bottomMargin: -3
                     hoverEnabled: true
                     cursorShape: Qt.PointingHandCursor
                     onClicked: { seg.moved = true; seg.picked(opt.modelData.k) }

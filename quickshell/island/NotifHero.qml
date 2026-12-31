@@ -45,13 +45,14 @@ Rectangle {
 
     height: col.implicitHeight + 40
     radius: pal.rLg
-    color: Qt.alpha(pal.surfaceHi, 0.42)
+    color: Qt.alpha(pal.surfaceHi, cardMa.pressed ? 0.68 : (hov.hovered ? 0.54 : 0.42))
     // no glow, no colour wash: a quiet glass card (only an urgent one is ringed)
     border.width: critical ? 1 : 0
     border.color: Qt.alpha(pal.bad, 0.45)
+    Behavior on color { ColorAnimation { duration: hero.pal.dFast } }
 
     HoverHandler { id: hov }
-    MouseArea { anchors.fill: parent; onClicked: hero.runDefault() }
+    MouseArea { id: cardMa; anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: hero.runDefault() }
 
     ColumnLayout {
         id: col
@@ -83,11 +84,13 @@ Rectangle {
             }
             Rectangle {
                 implicitWidth: 24; implicitHeight: 24; radius: 12
-                color: xMa.containsMouse ? hero.pal.wash2 : "transparent"
+                color: xMa.pressed ? hero.pal.wash3 : (xMa.containsMouse ? hero.pal.wash2 : "transparent")
                 opacity: hov.hovered ? 1 : 0
+                transform: PressShrink { pal: hero.pal; area: xMa }
+                Behavior on color { ColorAnimation { duration: hero.pal.dFast } }
                 Behavior on opacity { NumberAnimation { duration: hero.pal.dFast; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
                 Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; anchors.centerIn: parent; text: "✕"; color: xMa.containsMouse ? hero.pal.text : hero.pal.muted; font.pixelSize: 12 }
-                MouseArea { id: xMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: hero.dismissRequested() }
+                MouseArea { id: xMa; anchors.fill: parent; anchors.margins: -4; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: hero.dismissRequested() }
             }
         }
         Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;

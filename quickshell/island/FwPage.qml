@@ -83,8 +83,6 @@ Item {
         anchors.rightMargin: 32
         spacing: 12
 
-        SkeletonRows { pal: root.pal; Layout.fillWidth: true; loading: !root.read }
-
         // ---- state line
         RowLayout {
             Layout.fillWidth: true
@@ -135,8 +133,16 @@ Item {
             }
         }
 
+        Item {
+            visible: !root.read
+            Layout.fillWidth: true
+            Layout.fillHeight: true
+            SkeletonRows { pal: root.pal; width: parent.width; loading: !root.read }
+        }
+
         // ---- counters
         RowLayout {
+            visible: root.read
             Layout.fillWidth: true
             spacing: 10
             Repeater {
@@ -173,6 +179,7 @@ Item {
 
         // ---- bans | detections
         RowLayout {
+            visible: root.read
             Layout.fillWidth: true
             Layout.fillHeight: true
             spacing: 24
@@ -200,7 +207,8 @@ Item {
                             color: unbanMa.containsMouse ? root.pal.accent : root.pal.muted
                             font.family: root.pal.uiFont
                             font.pixelSize: root.pal.tCap
-                            MouseArea { id: unbanMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.consoleRequested("sudo ai-firewall unban " + String(banRow.modelData.ip).replace(/[^0-9a-fA-F:.\/]/g, "")) }
+                            transform: PressShrink { pal: root.pal; area: unbanMa }
+                            MouseArea { id: unbanMa; anchors.fill: parent; anchors.margins: -8; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.consoleRequested("sudo ai-firewall unban " + String(banRow.modelData.ip).replace(/[^0-9a-fA-F:.\/]/g, "")) }
                         }
                     }
                 }

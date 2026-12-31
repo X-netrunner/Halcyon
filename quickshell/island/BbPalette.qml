@@ -8,14 +8,21 @@ Item {
     required property var bb
     property bool shown: false
     property int pick: 0
-    readonly property var found: shown ? BS.search(bb.commands, field.text) : []
+    property bool more: false
+    readonly property var matches: shown ? BS.search(bb.commands, field.text) : []
+    readonly property var found: {
+        if (!shown) return []
+        if (more || field.text.trim() !== "" || matches.length <= 7) return matches
+        return matches.slice(0, 6).concat([{ title: "More… (" + (matches.length - 6) + " more)", _more: true }])
+    }
     visible: shown
 
-    function open() { field.text = ""; pick = 0; shown = true; bb.menuOpen = ""; field.forceActiveFocus() }
+    function open() { field.text = ""; pick = 0; more = false; shown = true; bb.menuOpen = ""; field.forceActiveFocus() }
     function close() { if (!shown) return; shown = false; bb.forceActiveFocus() }
     function run(i) {
         var c = found[i]
         if (!c) return
+        if (c._more) { more = true; return }
         close()
         c.run()
     }
@@ -26,7 +33,7 @@ Item {
         id: card
         transform: GrowFrom { pal: pl.bb.pal; shown: pl.shown; ox: card.width / 2; oy: 0 }
         width: Math.min(460, parent.width - 40)
-        height: 56 + Math.max(36, list.height) + 10
+        height: 56 + Math.max(36, list.height) + 8
         anchors.horizontalCenter: parent.horizontalCenter
         y: Math.round(parent.height * 0.18)
         radius: pl.bb.pal.rLg
@@ -66,6 +73,7 @@ Item {
             width: parent.width - 16
             height: Math.min(count, 7) * 34
             clip: true
+            RubberBand { pal: pl.bb.pal }
             model: pl.found
             currentIndex: pl.pick
             highlightMoveDuration: 0
@@ -73,10 +81,11 @@ Item {
                 required property var modelData
                 required property int index
                 width: list.width; height: 34
-                radius: 9
-                color: index === pl.pick ? Qt.alpha(pl.bb.pal.accent, 0.18) : "transparent"
+                radius: card.radius - list.x
+                color: rma.pressed ? Qt.alpha(pl.bb.pal.accent, 0.26) : (index === pl.pick ? Qt.alpha(pl.bb.pal.accent, 0.18) : "transparent")
+                Behavior on color { ColorAnimation { duration: pl.bb.pal.dFast } }
                 Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; x: 10; anchors.verticalCenter: parent.verticalCenter; width: parent.width - 20; elide: Text.ElideRight; text: modelData.title; color: pl.bb.pal.text; font.family: pl.bb.pal.uiFont; font.pixelSize: pl.bb.pal.tBody }
-                MouseArea { anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onPositionChanged: pl.pick = index; onClicked: pl.run(index) }
+                MouseArea { id: rma; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onPositionChanged: pl.pick = index; onClicked: pl.run(index) }
             }
         }
     }

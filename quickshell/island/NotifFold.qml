@@ -85,8 +85,16 @@ Item {
         width: f.width
         height: headCol.implicitHeight + 16
 
+        Rectangle {
+            anchors.fill: parent
+            anchors.leftMargin: 38
+            anchors.rightMargin: 4
+            radius: f.pal.rSm
+            color: headMa.pressed ? Qt.alpha(f.pal.surfaceHi, 0.72) : (hh.hovered ? Qt.alpha(f.pal.surfaceHi, 0.35) : "transparent")
+            Behavior on color { ColorAnimation { duration: f.pal.dFast } }
+        }
         HoverHandler { id: hh }
-        MouseArea { anchors.fill: parent; onClicked: { if (f.multi) f.toggled(); else f.runDefault(f.lead) } }
+        MouseArea { id: headMa; anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: { if (f.multi) f.toggled(); else f.runDefault(f.lead) } }
 
         ColumnLayout {
             id: headCol
@@ -123,11 +131,13 @@ Item {
                 }
                 Rectangle {
                     implicitWidth: 20; implicitHeight: 20; radius: 10
-                    color: xHead.containsMouse ? f.pal.wash2 : "transparent"
+                    color: xHead.pressed ? f.pal.wash3 : (xHead.containsMouse ? f.pal.wash2 : "transparent")
                     opacity: hh.hovered ? 1 : 0
+                    transform: PressShrink { pal: f.pal; area: xHead }
+                    Behavior on color { ColorAnimation { duration: f.pal.dFast } }
                     Behavior on opacity { NumberAnimation { duration: f.pal.dFast; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
                     Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; anchors.centerIn: parent; text: "✕"; color: xHead.containsMouse ? f.pal.text : f.pal.muted; font.pixelSize: 12 }
-                    MouseArea { id: xHead; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: { if (f.multi) f.dismissAll(); else f.dismissItem(f.lead) } }
+                    MouseArea { id: xHead; anchors.fill: parent; anchors.margins: -6; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: { if (f.multi) f.dismissAll(); else f.dismissItem(f.lead) } }
                 }
             }
             Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
@@ -199,15 +209,14 @@ Item {
 
                     Rectangle {
                         anchors.fill: parent
-                        anchors.topMargin: 1; anchors.bottomMargin: 1
                         radius: subBox.radius - subCol.anchors.margins
-                        color: Qt.alpha(f.pal.surfaceHi, ihov.hovered ? 0.55 : 0)
+                        color: Qt.alpha(f.pal.surfaceHi, itMa.pressed ? 0.85 : (ihov.hovered ? 0.55 : 0))
                         Behavior on color { ColorAnimation { duration: f.pal.dFast; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
                     }
                     // a short, round-ended divider between notifications (not at the first one)
                     Rectangle { visible: it.index > 0; x: 14; width: parent.width - 28; y: 0; height: 1; radius: 0.5; color: f.pal.lineSoft }
                     HoverHandler { id: ihov }
-                    MouseArea { anchors.fill: parent; onClicked: f.runDefault(it.n) }
+                    MouseArea { id: itMa; anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: f.runDefault(it.n) }
 
                     ColumnLayout {
                         id: itc
@@ -268,11 +277,13 @@ Item {
                     Rectangle {
                         anchors { right: parent.right; top: parent.top; rightMargin: 8; topMargin: 8 }
                         implicitWidth: 20; implicitHeight: 20; radius: 10
-                        color: xIt.containsMouse ? f.pal.wash2 : "transparent"
+                        color: xIt.pressed ? f.pal.wash3 : (xIt.containsMouse ? f.pal.wash2 : "transparent")
                         opacity: ihov.hovered ? 1 : 0
+                        transform: PressShrink { pal: f.pal; area: xIt }
+                        Behavior on color { ColorAnimation { duration: f.pal.dFast } }
                         Behavior on opacity { NumberAnimation { duration: f.pal.dFast } }
                         Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; anchors.centerIn: parent; text: "✕"; color: xIt.containsMouse ? f.pal.text : f.pal.muted; font.pixelSize: 12 }
-                        MouseArea { id: xIt; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: f.dismissItem(it.n) }
+                        MouseArea { id: xIt; anchors.fill: parent; anchors.margins: -6; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: f.dismissItem(it.n) }
                     }
                 }
             }

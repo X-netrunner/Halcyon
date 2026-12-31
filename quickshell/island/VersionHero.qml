@@ -44,7 +44,8 @@ Rectangle {
         contentHeight: heroCol.height + 2 * hero.pad
         RubberBand { pal: vc.pal }
 
-        MouseArea { width: hf.width; height: hf.contentHeight; cursorShape: Qt.PointingHandCursor; onClicked: hero.clicked() }
+        Rectangle { width: hf.width; height: hf.contentHeight; color: Qt.alpha(vc.pal.accent, pressMa.pressed ? 0.18 : 0) }
+        MouseArea { id: pressMa; hoverEnabled: true; width: hf.width; height: hf.contentHeight; cursorShape: Qt.PointingHandCursor; onClicked: hero.clicked() }
 
         ColumnLayout {
             id: heroCol

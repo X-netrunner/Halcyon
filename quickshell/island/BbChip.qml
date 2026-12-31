@@ -19,8 +19,9 @@ Rectangle {
     radius: 12
     opacity: carried ? 0.3 : (useless ? 0.45 : 1)
     color: armedNow ? Qt.alpha(bb.pal.accent, 0.20) : (hot ? Qt.alpha(bb.pal.surfaceHi, 0.9) : Qt.alpha(bb.pal.surface, 0.8))
-    border.width: (armedNow || hot || !bb.pal.zen) ? 1 : 0
-    border.color: armedNow ? bb.pal.accent : (hot ? Qt.alpha(bb.pal.accent, 0.6) : bb.pal.lineSoft)
+    transform: PressShrink { pal: bb.pal; area: cma; on: !carried }
+    border.width: 1
+    border.color: armedNow ? bb.pal.accent : (hot ? Qt.alpha(bb.pal.accent, 0.6) : bb.pal.zen ? "transparent" : bb.pal.lineSoft)
     Behavior on color { ColorAnimation { duration: bb.pal.dFast; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
     Behavior on border.color { ColorAnimation { duration: bb.pal.dFast; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
     Behavior on opacity { NumberAnimation { duration: bb.pal.dFast; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }

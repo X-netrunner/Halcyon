@@ -70,6 +70,7 @@ Item {
                 width: 40
                 height: 40
                 opacity: off ? 0.32 : 1
+                transform: PressShrink { pal: nav.pal; area: sMa; on: !seg.off }
 
                 Rectangle {
                     anchors.fill: parent

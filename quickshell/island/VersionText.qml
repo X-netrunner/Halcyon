@@ -5,7 +5,7 @@ Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRenderin
     property var pal
     property string kind: "small"
     color: kind === "mono" ? pal.text : pal.muted
-    font.family: kind === "mono" ? pal.mono : pal.uiFont
+    font.features: ({ "zero": 1 }); font.family: kind === "mono" ? pal.mono : pal.uiFont
     font.pixelSize: kind === "label" ? pal.tCap : pal.tCap + 1
     font.weight: kind === "label" ? Font.Medium : Font.Normal
     elide: kind === "small" ? Text.ElideRight : Text.ElideNone

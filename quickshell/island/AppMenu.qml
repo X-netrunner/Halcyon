@@ -65,10 +65,12 @@ Item {
                     height: m.rowH
                     Rectangle {
                         anchors.fill: parent
-                        radius: m.pal.rSm - 4
-                        color: row.armed ? Qt.alpha(m.pal.bad, 0.22)
+                        radius: card.radius - m.pal.s2
+                        color: rowHa.pressed ? Qt.alpha(row.modelData.danger ? m.pal.bad : (m.neutral ? m.pal.text : m.pal.accent), row.modelData.danger ? 0.26 : 0.18)
+                             : row.armed ? Qt.alpha(m.pal.bad, 0.22)
                              : row.cur ? Qt.alpha(row.modelData.danger ? m.pal.bad : (m.neutral ? m.pal.text : m.pal.accent), row.modelData.danger ? 0.14 : 0.10)
                              : "transparent"
+                        Behavior on color { ColorAnimation { duration: m.pal.dFast } }
                     }
                     LText {
                         pal: m.pal
@@ -90,6 +92,7 @@ Item {
                         color: m.pal.muted
                     }
                     HoldArea {
+                        id: rowHa
                         anchors.fill: parent
                         cursorShape: Qt.ArrowCursor
                         hold: row.modelData.confirm === true

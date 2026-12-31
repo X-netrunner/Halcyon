@@ -87,6 +87,7 @@ Scope {
     property bool bdayModalOpen: false
     property string bdayModalMsg: ""
     property var bdayList: []
+    Pending { id: pend }
     property real now: Date.now()
     readonly property bool ready: cfg.configured && !setupOpen
 
@@ -215,6 +216,7 @@ Scope {
     }
     Process {
         id: addProc
+        onExited: root.syncing = false
         stdout: StdioCollector {
             onStreamFinished: {
                 root.syncing = false
@@ -275,6 +277,15 @@ Scope {
                 root.loadBdayList()
             }
         }
+    }
+    function askRemoveBirthday(name) {
+        pend.flush()
+        var old = bdayList
+        pend.ask(name, "Removed " + name, function () {
+            remBdayProc.command = ["python3", script, "remove-birthday", name]
+            remBdayProc.running = true
+        }, function () { bdayList = old })
+        bdayList = old.filter(function (b) { return b.name !== name })
     }
     function loadBdayList() { listBdayProc.running = false; listBdayProc.running = true }
     function importBirthdays() {
@@ -375,8 +386,10 @@ Scope {
     readonly property string gBin: Quickshell.env("HOME") + "/.config/Halcyon/bin/birthday-sync"
     readonly property string gNoBin: '{"ok":false,"error":"birthday-sync is not installed. Run ./install.sh again."}'
     function gShow(msg) { root.setupMsg = msg; root.holidayModalMsg = msg; root.bdayModalMsg = msg }
+    property string gMode: ""
     Process {
         id: gProc
+        onExited: root.gMode = ""
         stdout: StdioCollector {
             onStreamFinished: {
                 var msg = ""
@@ -397,11 +410,13 @@ Scope {
         }
     }
     function gSync() {
+        gMode = "sync"
         gShow("Syncing Google birthdays...")
         gProc.command = ["sh", "-c", 'B="$1"; [ -x "$B" ] || { echo "$2"; exit 0; }; exec "$B" sync --json', "sh", gBin, gNoBin]
         gProc.running = true
     }
     function gConnect() {
+        gMode = "connect"
         gShow("Waiting for Google in your browser (up to 5 minutes)...")
         gProc.command = ["sh", "-c",
             'B="$1"; [ -x "$B" ] || { echo "$2"; exit 0; }\n' +
@@ -541,7 +556,8 @@ Scope {
         property bool spin: false
         signal clicked()
         width: 32; height: 32; radius: 16
-        color: ma.containsMouse ? Qt.alpha(root.pal.surfaceHi, 0.95) : Qt.alpha(root.pal.surface, 0.8)
+        color: ma.containsMouse && !ib.spin ? Qt.alpha(root.pal.surfaceHi, 0.95) : Qt.alpha(root.pal.surface, 0.8)
+        transform: PressShrink { pal: root.pal; area: ma; on: !ib.spin }
         border.width: root.pal.calm ? 0 : 1; border.color: root.pal.line
         Behavior on color { ColorAnimation { duration: root.pal.dFast; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
         Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
@@ -550,25 +566,28 @@ Scope {
             text: ib.glyph
             color: root.pal.text
             font.family: root.pal.font; font.pixelSize: 16
-            RotationAnimator on rotation { running: ib.spin; from: 0; to: 360; duration: 900; loops: Animation.Infinite; onRunningChanged: if (!running) gl.rotation = 0 }
+            RotationAnimator on rotation { running: ib.spin && ib.visible && root.pal.motion > 0.3; from: 0; to: 360; duration: 900; loops: Animation.Infinite; onRunningChanged: if (!running) gl.rotation = 0 }
         }
-        MouseArea { id: ma; anchors.fill: parent; hoverEnabled: true; onClicked: ib.clicked() }
+        MouseArea { id: ma; anchors.fill: parent; hoverEnabled: true; cursorShape: ib.spin ? Qt.ArrowCursor : Qt.PointingHandCursor; onClicked: if (!ib.spin) ib.clicked() }
     }
     component Pill: Rectangle {
         id: pl
         property string label: ""
         property bool primary: false
+        property bool busy: false
+        property bool hold: false
         signal clicked()
+        signal confirmed()
         radius: 10
         implicitWidth: Math.max(96, t.implicitWidth + 32)   // implicit, not width: layouts re-measure when the label changes
         implicitHeight: 34
-        scale: ma2.pressed ? 0.97 : 1
-        color: primary ? Qt.alpha(root.pal.accent, ma2.containsMouse ? 0.95 : 0.85) : (ma2.containsMouse ? Qt.alpha(root.pal.surfaceHi, 0.95) : Qt.alpha(root.pal.surface, 0.85))
+        transform: PressShrink { pal: root.pal; area: ma2; on: !pl.busy }
+        color: primary ? Qt.alpha(root.pal.accent, ma2.containsMouse && !pl.busy ? 0.95 : 0.85) : (ma2.containsMouse && !pl.busy ? Qt.alpha(root.pal.surfaceHi, 0.95) : Qt.alpha(root.pal.surface, 0.85))
         border.width: primary ? 0 : 1; border.color: root.pal.line
         Behavior on color { ColorAnimation { duration: root.pal.dFast; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
-        Behavior on scale { NumberAnimation { duration: root.pal.dFast; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
-        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; id: t; anchors.centerIn: parent; text: pl.label; color: pl.primary ? root.pal.bg : root.pal.text; font.family: root.pal.uiFont; font.pixelSize: root.pal.tBody; font.weight: Font.Medium; transform: Magnet { pal: root.pal; area: ma2; on: pl.primary } }
-        MouseArea { id: ma2; anchors.fill: parent; hoverEnabled: true; onClicked: pl.clicked() }
+        BusySweep { pal: root.pal; active: pl.busy; outerRadius: pl.radius }
+        Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; id: t; anchors.centerIn: parent; text: pl.label; color: pl.primary ? root.pal.bg : root.pal.text; font.family: root.pal.uiFont; font.pixelSize: root.pal.tBody; font.weight: Font.Medium; transform: Magnet { pal: root.pal; area: ma2; on: pl.primary && !pl.busy } }
+        HoldArea { id: ma2; anchors.fill: parent; hold: pl.hold; barColor: root.pal.bad; cursorShape: pl.busy ? Qt.ArrowCursor : Qt.PointingHandCursor; onTapped: if (!pl.busy) pl.clicked(); onConfirmed: if (!pl.busy) pl.confirmed() }
     }
 
     LazyLoader {
@@ -634,6 +653,7 @@ Scope {
                         y: 22
                         spacing: 8
                         readonly property bool hot: titleMa.containsMouse || root.monthPick
+                        transform: PressShrink { pal: root.pal; area: titleMa }
                         Text { font.features: ({ "zero": 1 }); font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                             text: root.ready ? Qt.formatDate(new Date(root.viewY, root.viewM, 1), "MMMM yyyy") : "Calendar"
                             color: monthTitle.hot && root.pal.zen ? root.pal.chosenText : root.pal.text; font.family: root.pal.uiFont; font.pixelSize: 20; font.weight: Font.Medium
@@ -702,6 +722,7 @@ Scope {
                                         readonly property bool now: root.pickYear === root.today.getFullYear() && root.today.getMonth() === index
                                         width: (mmCol.width - 12) / 4; height: 36; radius: 18
                                         color: shown ? root.pal.chosenFill : (mcMa.containsMouse ? root.pal.fillHover : "transparent")
+                                        transform: PressShrink { pal: root.pal; area: mcMa }
                                         Behavior on color { ColorAnimation { duration: root.pal.dFast; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
                                         Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                             anchors.centerIn: parent
@@ -772,8 +793,9 @@ Scope {
                             text: root.syncing ? "syncing..." : (root.cfg.error ? "offline · " + root.ago(root.cfg.synced) : root.ago(root.cfg.synced))
                             color: root.cfg.error && !root.syncing ? root.pal.accent2 : (syncMa.containsMouse ? root.pal.text : root.pal.muted)
                             font.family: root.pal.uiFont; font.pixelSize: root.pal.tCap
+                            transform: PressShrink { pal: root.pal; area: syncMa; on: !root.syncing }
                             // the new style has no refresh button: a click on "synced ... ago" syncs now
-                            MouseArea { id: syncMa; anchors.fill: parent; anchors.margins: -6; enabled: root.pal.zen; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.sync() }
+                            MouseArea { id: syncMa; anchors.fill: parent; anchors.margins: -6; enabled: root.pal.zen && !root.syncing; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.sync() }
                         }
                         IconBtn { visible: !root.pal.zen && root.cfg.configured && !root.holidayModalOpen && !root.bdayModalOpen; glyph: String.fromCodePoint(0xF04E6); spin: root.syncing; onClicked: root.sync() }
                         IconBtn { visible: root.cfg.configured && !root.holidayModalOpen && !root.bdayModalOpen; glyph: String.fromCodePoint(0xF0493); onClicked: { root.setupMsg = ""; root.holidayModalOpen = false; root.bdayModalOpen = false; root.setupOpen = !root.setupOpen } }
@@ -853,6 +875,7 @@ Scope {
                                             anchors.centerIn: parent
                                             width: 40; height: 40; radius: 12
                                             color: cell.isSel ? (root.pal.zen ? root.pal.chosenFill : Qt.alpha(root.pal.accent, 0.22)) : (cm.containsMouse ? (root.pal.zen ? root.pal.fillHover : Qt.alpha(root.pal.surfaceHi, 0.7)) : "transparent")
+                                            transform: PressShrink { pal: root.pal; area: cm }
                                             border.width: root.pal.zen ? 0 : cell.isSel ? 1.5 : (cell.isToday ? 1 : 0)      // new: a fill marks the chosen day, the accent number marks today
                                             border.color: cell.isSel ? root.pal.accent : Qt.alpha(root.pal.accent, 0.6)
                                             Behavior on color { ColorAnimation { duration: root.pal.dFast; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
@@ -880,7 +903,7 @@ Scope {
                                         }
                                         MouseArea {
                                             id: cm
-                                            anchors.fill: parent; hoverEnabled: true
+                                            anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
                                             onClicked: { root.sel = root.midnight(cell.d); if (!cell.inMonth) { root.viewY = cell.d.getFullYear(); root.viewM = cell.d.getMonth() } }
                                         }
                                     }
@@ -900,7 +923,7 @@ Scope {
                                 Column {
                                     id: nextCol
                                     x: 16; y: 14; width: parent.width - 32; spacing: 4
-                                    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; text: root.pal.cap("NEXT UP"); color: root.pal.accent; font.family: root.pal.uiFont; font.pixelSize: root.pal.calm ? 12 : 10; font.weight: Font.DemiBold; font.letterSpacing: root.pal.calm ? 0.2 : 1.2 }
+                                    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; text: root.pal.cap("NEXT UP"); color: root.pal.accent; font.family: root.pal.uiFont; font.pixelSize: 12; font.weight: Font.DemiBold; font.letterSpacing: root.pal.calm ? 0.2 : 1.2 }
                                     Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                         width: parent.width
                                         text: root.nextUp ? root.nextUp.title : "Nothing coming up"
@@ -1027,7 +1050,6 @@ Scope {
                                 }
                                 Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                     visible: root.selEvents.length === 0
-                                    anchors.centerIn: parent
                                     text: "Nothing planned"
                                     color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: root.pal.tBody
                                 }
@@ -1080,7 +1102,7 @@ Scope {
                                     body: "Click '1-Click Export All Calendars' to open Google's Export page and click Export (Halcyon auto-imports the .zip from ~/Downloads!), OR click 'Live Sync (Secret iCal Link)' → click your calendar → copy 'Secret address in iCal format' (Halcyon auto-detects your clipboard!)."
                                     Pill { primary: true; label: "1-Click Export All Calendars ↗"; onClicked: root.openGoogleExport() }
                                     Pill { label: "Live Sync (Secret iCal Link) ↗"; onClicked: root.openGoogle() }
-                                    Pill { label: "Paste from clipboard"; onClicked: root.pasteClipboard() }
+                                    Pill { label: "Paste from clipboard"; busy: clipProc.running; onClicked: root.pasteClipboard() }
                                 }
                                 CalStep {
                                     pal: root.pal; live: root.open
@@ -1088,7 +1110,7 @@ Scope {
                                     title: "Get Google Contacts Birthdays in 2 clicks (" + root.bdayList.length + " saved)"
                                     body: "Google Calendar's Birthdays calendar is separate from Google Contacts and has no iCal link. Click '1. Open Google Contacts' → click Export (left menu) → Export (CSV or vCard). Halcyon watches ~/Downloads and imports every birthday (with birth years!) automatically."
                                     Pill { primary: true; label: "1. Open Google Contacts ↗"; onClicked: root.openGoogleContacts() }
-                                    Pill { label: "Auto-Import Downloads"; onClicked: root.importBirthdays() }
+                                    Pill { label: "Auto-Import Downloads"; busy: importBdayProc.running; onClicked: root.importBirthdays() }
                                     Pill { label: "Manage birthdays"; onClicked: { root.setupOpen = false; root.bdayModalOpen = true; root.loadBdayList() } }
                                 }
 
@@ -1121,37 +1143,44 @@ Scope {
                                             Keys.onEscapePressed: { if (root.cfg.configured) root.setupOpen = false; else root.hide() }
                                         }
                                     }
-                                    Pill { width: 92; height: 38; radius: 19; label: "Connect"; onClicked: if (urlIn.text.trim() !== "") { root.connect(urlIn.text); urlIn.text = "" } }
+                                    Pill { width: 92; height: 38; radius: 19; label: "Connect"; busy: addProc.running; onClicked: if (urlIn.text.trim() !== "") { root.connect(urlIn.text); urlIn.text = "" } }
                                 }
-                                Flow {
-                                    width: parent.width; topPadding: 8; spacing: 10
-                                    Pill { visible: root.cfg.configured; label: "Back"; onClicked: root.setupOpen = false }
-                                    Pill {
-                                        primary: true
-                                        label: "Auto-Add My Country's Holidays"
-                                        onClicked: {
-                                            root.setupMsg = "Detecting region & adding holidays..."
-                                            holidayProc.running = true
+                                ActionRow {
+                                    width: parent.width; topPadding: 8; gap: 10
+                                    pal: root.pal
+                                    controls: [
+                                        Pill { property bool offered: root.cfg.configured; label: "Back"; onClicked: root.setupOpen = false },
+                                        Pill {
+                                            primary: true
+                                            label: "Auto-Add My Country's Holidays"
+                                            busy: holidayProc.running
+                                            onClicked: {
+                                                root.setupMsg = "Detecting region & adding holidays..."
+                                                holidayProc.running = true
+                                            }
+                                        },
+                                        Pill {
+                                            label: "Import contacts"
+                                            busy: importBdayProc.running
+                                            onClicked: root.importBirthdays()
+                                        },
+                                        Pill {
+                                            label: "Sync Google Birthdays"
+                                            busy: gProc.running && root.gMode === "sync"
+                                            onClicked: root.gSync()
+                                        },
+                                        Pill {
+                                            label: "Connect Google Birthdays"
+                                            busy: gProc.running && root.gMode === "connect"
+                                            onClicked: root.gConnect()
+                                        },
+                                        Pill {
+                                            label: "Edit birthdays"
+                                            onClicked: {
+                                                Quickshell.execDetached(["xdg-open", Quickshell.env("HOME") + "/.config/Halcyon/birthdays.txt"])
+                                            }
                                         }
-                                    }
-                                    Pill {
-                                        label: "Import contacts"
-                                        onClicked: root.importBirthdays()
-                                    }
-                                    Pill {
-                                        label: "Sync Google Birthdays"
-                                        onClicked: root.gSync()
-                                    }
-                                    Pill {
-                                        label: "Connect Google Birthdays"
-                                        onClicked: root.gConnect()
-                                    }
-                                    Pill {
-                                        label: "Edit birthdays"
-                                        onClicked: {
-                                            Quickshell.execDetached(["xdg-open", Quickshell.env("HOME") + "/.config/Halcyon/birthdays.txt"])
-                                        }
-                                    }
+                                    ]
                                 }
                                 Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                     width: parent.width; visible: root.setupMsg !== ""
@@ -1186,15 +1215,16 @@ Scope {
                                                 readonly property bool on: (modelData.spec === "off" ? (root.cfg.remind || []).length === 0 : (root.cfg.remind || []).join(",") === modelData.spec)
                                                 height: 32; radius: 16; width: rt.implicitWidth + 28
                                                 color: on ? Qt.alpha(root.pal.accent, 0.2) : (rm.containsMouse ? Qt.alpha(root.pal.surfaceHi, 0.95) : Qt.alpha(root.pal.surface, 0.85))
+                                                transform: PressShrink { pal: root.pal; area: rm }
                                                 border.width: 1; border.color: on ? root.pal.accent : root.pal.line
                                                 Behavior on color { ColorAnimation { duration: root.pal.dFast; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
                                                 Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; id: rt; anchors.centerIn: parent; text: rb.modelData.label; color: rb.on ? root.pal.accent : root.pal.text; font.family: root.pal.uiFont; font.pixelSize: root.pal.tCap }
-                                                MouseArea { id: rm; anchors.fill: parent; hoverEnabled: true; onClicked: root.setRemind(rb.modelData.spec) }
+                                                MouseArea { id: rm; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.setRemind(rb.modelData.spec) }
                                             }
                                         }
                                     }
                                     Item { width: 1; height: 6 }
-                                    Pill { label: "Disconnect and forget"; onClicked: root.disconnect() }
+                                    Pill { label: "Disconnect and forget"; busy: clearProc.running; hold: true; onConfirmed: root.disconnect() }
                                 }
                             }
                         }
@@ -1288,8 +1318,11 @@ Scope {
                                                 required property var modelData
                                                 height: 32; radius: 16
                                                 width: cTxt.implicitWidth + 24
-                                                color: cMa.containsMouse ? Qt.alpha(root.pal.surfaceHi, 0.95) : Qt.alpha(root.pal.surface, 0.7)
-                                                border.width: 1; border.color: cMa.containsMouse ? root.pal.accent : root.pal.line
+                                                color: cMa.containsMouse && !addCountryProc.running ? Qt.alpha(root.pal.surfaceHi, 0.95) : Qt.alpha(root.pal.surface, 0.7)
+                                                transform: PressShrink { pal: root.pal; area: cMa; on: !addCountryProc.running }
+                                                border.width: 1; border.color: cMa.containsMouse && !addCountryProc.running ? root.pal.accent : root.pal.line
+                                                Behavior on color { ColorAnimation { duration: root.pal.dFast } }
+                                                BusySweep { pal: root.pal; active: addCountryProc.running && addCountryProc.countryName === cBtn.modelData.name; outerRadius: cBtn.radius }
                                                 Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                                     id: cTxt
                                                     anchors.centerIn: parent
@@ -1302,8 +1335,9 @@ Scope {
                                                     id: cMa
                                                     anchors.fill: parent
                                                     hoverEnabled: true
-                                                    cursorShape: Qt.PointingHandCursor
+                                                    cursorShape: addCountryProc.running ? Qt.ArrowCursor : Qt.PointingHandCursor
                                                     onClicked: {
+                                                        if (addCountryProc.running) return
                                                         root.holidayModalMsg = "Adding " + cBtn.modelData.name + " holidays..."
                                                         addCountryProc.countryName = cBtn.modelData.name
                                                         addCountryProc.command = ["python3", root.script, "add-holidays", cBtn.modelData.code]
@@ -1316,8 +1350,11 @@ Scope {
                                         Rectangle {
                                             height: 32; radius: 16
                                             width: adTxt.implicitWidth + 24
-                                            color: adMa.containsMouse ? Qt.alpha(root.pal.accent, 0.3) : Qt.alpha(root.pal.accent, 0.15)
+                                            color: adMa.containsMouse && !addCountryProc.running ? Qt.alpha(root.pal.accent, 0.3) : Qt.alpha(root.pal.accent, 0.15)
+                                            transform: PressShrink { pal: root.pal; area: adMa; on: !addCountryProc.running }
                                             border.width: 1; border.color: root.pal.accent
+                                            Behavior on color { ColorAnimation { duration: root.pal.dFast } }
+                                            BusySweep { pal: root.pal; active: addCountryProc.running && addCountryProc.countryName === "Regional"; outerRadius: parent.radius }
                                             Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                                 id: adTxt
                                                 anchors.centerIn: parent
@@ -1331,8 +1368,9 @@ Scope {
                                                 id: adMa
                                                 anchors.fill: parent
                                                 hoverEnabled: true
-                                                cursorShape: Qt.PointingHandCursor
+                                                cursorShape: addCountryProc.running ? Qt.ArrowCursor : Qt.PointingHandCursor
                                                 onClicked: {
+                                                    if (addCountryProc.running) return
                                                     root.holidayModalMsg = "Detecting region & adding holidays..."
                                                     addCountryProc.countryName = "Regional"
                                                     addCountryProc.command = ["python3", root.script, "add-holidays"]
@@ -1408,6 +1446,7 @@ Scope {
                                             Layout.preferredWidth: 80; height: 38; radius: 19
                                             primary: true
                                             label: "Add"
+                                            busy: singleHolidayProc.running
                                             onClicked: {
                                                 if (hDateIn.text.trim() !== "" && hNameIn.text.trim() !== "") {
                                                     root.holidayModalMsg = "Saving holiday..."
@@ -1447,10 +1486,12 @@ Scope {
                                     }
                                     Pill {
                                         label: "Import contacts.vcf"
+                                        busy: importBdayProc.running
                                         onClicked: root.importBirthdays()
                                     }
                                     Pill {
                                         label: "Sync Google Birthdays"
+                                        busy: gProc.running && root.gMode === "sync"
                                         onClicked: root.gSync()
                                     }
                                     Pill {
@@ -1527,25 +1568,31 @@ Scope {
                                         text: "Press '1. Open Google Contacts', then Export in your browser (any format). Halcyon picks the file up from ~/Downloads with birth years."
                                         color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: root.pal.tCap
                                     }
-                                    Flow {
-                                        width: parent.width; spacing: 10
-                                        Pill {
-                                            primary: true
-                                            label: "1. Open Google Contacts & Auto-Import ↗"
-                                            onClicked: root.openGoogleContacts()
-                                        }
-                                        Pill {
-                                            label: "Scan ~/Downloads Now"
-                                            onClicked: root.importBirthdays()
-                                        }
-                                        Pill {
-                                            label: "Sync Google API"
-                                            onClicked: root.gSync()
-                                        }
-                                        Pill {
-                                            label: "Connect Google OAuth"
-                                            onClicked: root.gConnect()
-                                        }
+                                    ActionRow {
+                                        width: parent.width; gap: 10
+                                        pal: root.pal
+                                        controls: [
+                                            Pill {
+                                                primary: true
+                                                label: "1. Open Google Contacts & Auto-Import ↗"
+                                                onClicked: root.openGoogleContacts()
+                                            },
+                                            Pill {
+                                                label: "Scan ~/Downloads Now"
+                                                busy: importBdayProc.running
+                                                onClicked: root.importBirthdays()
+                                            },
+                                            Pill {
+                                                label: "Sync Google API"
+                                                busy: gProc.running && root.gMode === "sync"
+                                                onClicked: root.gSync()
+                                            },
+                                            Pill {
+                                                label: "Connect Google OAuth"
+                                                busy: gProc.running && root.gMode === "connect"
+                                                onClicked: root.gConnect()
+                                            }
+                                        ]
                                     }
                                 }
 
@@ -1613,6 +1660,7 @@ Scope {
                                             Layout.preferredWidth: 86; height: 38; radius: 19
                                             primary: true
                                             label: "+ Add"
+                                            busy: singleBdayProc.running
                                             onClicked: {
                                                 if (bDateIn.text.trim() !== "" && bNameIn.text.trim() !== "") {
                                                     singleBdayProc.command = ["python3", root.script, "add-birthday", bNameIn.text.trim(), bDateIn.text.trim()]
@@ -1627,6 +1675,7 @@ Scope {
                                 }
 
                                 Rectangle { width: parent.width; height: 1; color: root.pal.line }
+                                UndoBar { width: parent.width; pal: root.pal; pending: pend }
 
                                 // Section 3: Upcoming Birthdays List
                                 Column {
@@ -1644,6 +1693,7 @@ Scope {
                                             onClicked: Quickshell.execDetached(["xdg-open", Quickshell.env("HOME") + "/.config/Halcyon/birthdays.txt"])
                                         }
                                     }
+                                    SkeletonRows { pal: root.pal; width: bCol.width; rowHeight: 36; rowRadius: 10; loading: listBdayProc.running && root.bdayList.length === 0 }
                                     Repeater {
                                         model: root.bdayList
                                         delegate: Rectangle {
@@ -1670,13 +1720,11 @@ Scope {
                                                 Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                                     text: "✕"
                                                     color: delBdayMa.containsMouse ? root.pal.accent2 : root.pal.muted
+                                                    transform: PressShrink { pal: root.pal; area: delBdayMa }
                                                     font.family: root.pal.uiFont; font.pixelSize: 13
                                                     MouseArea {
-                                                        id: delBdayMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
-                                                        onClicked: {
-                                                            remBdayProc.command = ["python3", root.script, "remove-birthday", modelData.name]
-                                                            remBdayProc.running = true
-                                                        }
+                                                        id: delBdayMa; anchors.fill: parent; anchors.margins: -8; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+                                                        onClicked: root.askRemoveBirthday(modelData.name)
                                                     }
                                                 }
                                             }

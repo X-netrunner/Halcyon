@@ -329,6 +329,7 @@ Item {
     }
     Process {
         id: instProc
+        onExited: if (root.instFor === root.instArg) root.instBusy = false
         stdout: StdioCollector {
             onStreamFinished: {
                 var d = []
@@ -1256,7 +1257,7 @@ Item {
                 text: root.pal.zen ? root.pal.cap(word) : word
                 color: root.pal.muted
                 font.family: root.pal.uiFont
-                font.pixelSize: root.pal.zen ? 12 : 10
+                font.pixelSize: 12
                 font.weight: root.pal.zen ? Font.Normal : Font.Medium
                 font.letterSpacing: root.pal.zen ? 0 : 1.4
                 Layout.alignment: Qt.AlignVCenter
@@ -1318,7 +1319,8 @@ Item {
                 Rectangle {
                     anchors.fill: parent
                     radius: 14
-                    color: irow.cur ? Qt.alpha(root.pal.accent, 0.14) : (ima.containsMouse ? root.pal.wash1 : "transparent")
+                    color: ima.pressed && !irow.modelData.installed ? Qt.alpha(root.pal.accent, 0.24) : (irow.cur ? Qt.alpha(root.pal.accent, 0.14) : (ima.containsMouse ? root.pal.wash1 : "transparent"))
+                    Behavior on color { ColorAnimation { duration: root.pal.dFast; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
                 }
                 Rectangle {
                     visible: irow.cur
@@ -1361,6 +1363,7 @@ Item {
                     id: ima
                     anchors.fill: parent
                     hoverEnabled: true
+                    cursorShape: irow.modelData.installed ? Qt.ArrowCursor : Qt.PointingHandCursor
                     onPositionChanged: m => {
                         var g = mapToItem(root, m.x, m.y)
                         if (Math.abs(g.x - root.hx) > 1 || Math.abs(g.y - root.hy) > 1) { root.hx = g.x; root.hy = g.y; root.instSel = irow.index }
@@ -1486,7 +1489,7 @@ Item {
                         anchors.centerIn: parent
                         text: root.pal.calm ? (crow.modelData.cat || "cmd") : (crow.modelData.cat || "cmd").toUpperCase()
                         font.family: root.pal.uiFont
-                        font.pixelSize: root.pal.calm ? 11 : 9
+                        font.pixelSize: 12
                         font.weight: root.pal.calm ? Font.Normal : Font.Medium
                         font.letterSpacing: root.pal.calm ? 0 : 0.6
                         color: {
@@ -1510,9 +1513,17 @@ Item {
                     font.family: root.pal.uiFont
                     font.pixelSize: 12
                 }
+                Rectangle {
+                    anchors.fill: parent
+                    radius: root.pal.calm ? root.pal.rMd : 14
+                    color: cma.pressed ? (root.pal.zen ? root.pal.wash3 : Qt.alpha(root.pal.accent, 0.22)) : "transparent"
+                    Behavior on color { ColorAnimation { duration: root.pal.dFast; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
+                }
                 MouseArea {
+                    id: cma
                     anchors.fill: parent
                     hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
                     onPositionChanged: m => {
                         var g = mapToItem(root, m.x, m.y)
                         if (Math.abs(g.x - root.hx) > 1 || Math.abs(g.y - root.hy) > 1) { root.hx = g.x; root.hy = g.y; cmdList.currentIndex = crow.index }
@@ -1539,6 +1550,7 @@ Item {
                     color: isFav ? root.pal.accent : (favMa.containsMouse ? root.pal.text : root.pal.muted)
                     font.family: root.pal.font
                     font.pixelSize: 16
+                    transform: PressShrink { pal: root.pal; area: favMa }
                     MouseArea {
                         id: favMa
                         anchors.fill: parent
@@ -1561,6 +1573,7 @@ Item {
                     color: openNow ? Qt.alpha(root.pal.accent, 0.25) : (infoMa.containsMouse ? root.pal.wash2 : "transparent")
                     border.width: root.pal.zen && !openNow ? 0 : 1
                     border.color: openNow ? Qt.alpha(root.pal.accent, 0.55) : Qt.alpha(root.pal.lineSoft, 0.6)
+                    transform: PressShrink { pal: root.pal; area: infoMa }
                     Behavior on color { ColorAnimation { duration: 120; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
                     Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                         anchors.centerIn: parent
@@ -1572,6 +1585,7 @@ Item {
                     MouseArea {
                         id: infoMa
                         anchors.fill: parent
+                        anchors.leftMargin: -2; anchors.rightMargin: -6; anchors.topMargin: -4; anchors.bottomMargin: -4
                         hoverEnabled: true
                         cursorShape: Qt.PointingHandCursor
                         onClicked: { root.infoIdx = infoBtn.openNow ? -1 : crow.index; cmdList.currentIndex = crow.index; input.forceActiveFocus() }
@@ -1653,6 +1667,7 @@ Item {
             Layout.preferredHeight: Math.max(64, aiBox.implicitHeight)
             radius: 18
             color: Qt.alpha(root.aiFresh && !root.aiOk && !aiProc.running ? root.pal.warn : root.pal.accent, 0.12)
+            BusySweep { pal: root.pal; active: aiProc.running; outerRadius: parent.radius }
             Column {
                 id: aiBox
                 anchors.left: parent.left; anchors.right: parent.right

@@ -32,7 +32,7 @@ Item {
     Odometer {
         pal: root.pal
         anchors { right: parent.right; baseline: lbl.baseline }
-        text: root.value
+        font.features: ({ "zero": 1 }); text: root.value
         color: root.pal.text
         font.family: root.pal.uiFont
         font.pixelSize: root.pal.tBody

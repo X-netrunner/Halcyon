@@ -115,7 +115,10 @@ Scope {
                         font.pixelSize: 13
                     }
                 }
-                MouseArea {
+                transform: PressShrink { pal: root.pal; area: pressMa }
+                PressTint { pal: root.pal; area: pressMa }
+                MouseArea { id: pressMa;
+                    hoverEnabled: true
                     anchors.fill: parent
                     cursorShape: Qt.PointingHandCursor
                     onClicked: root.stopRequested()

@@ -93,7 +93,9 @@ PanelWindow {
             anchors.top: appsWin.atB ? undefined : parent.top
             anchors.rightMargin: 4; anchors.leftMargin: 4; anchors.bottomMargin: 4; anchors.topMargin: 4
             width: 12; height: 12; radius: 6
-            color: Qt.alpha(pal.accent, 0.35)
+            color: Qt.alpha(pal.accent, dotTap.pressed ? 0.85 : (dotHov.hovered ? 0.65 : 0.35))
+            transform: PressShrink { pal: pal; area: dotTap }
+            Behavior on color { ColorAnimation { duration: pal.dFast } }
         }
         Item {
             anchors.right: appsWin.atR ? parent.right : undefined
@@ -101,7 +103,9 @@ PanelWindow {
             anchors.bottom: appsWin.atB ? parent.bottom : undefined
             anchors.top: appsWin.atB ? undefined : parent.top
             width: 32; height: 32
+            HoverHandler { id: dotHov; enabled: root.appsClick }
             TapHandler {
+                id: dotTap
                 enabled: root.appsClick
                 gesturePolicy: TapHandler.ReleaseWithinBounds
                 onTapped: { aClose.stop(); appsWin.hovering = !appsWin.hovering }

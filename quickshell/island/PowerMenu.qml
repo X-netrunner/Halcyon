@@ -82,7 +82,7 @@ Scope {
                 spacing: 32
                 Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                     anchors.horizontalCenter: parent.horizontalCenter
-                    text: root.clock
+                    font.features: ({ "zero": 1 }); text: root.clock
                     color: root.pal.text
                     font.family: root.pal.uiFont
                     font.pixelSize: 54
@@ -135,7 +135,7 @@ Scope {
                                 color: sure ? root.pal.accent : root.pal.muted
                                 font.family: root.pal.uiFont
                                 font.pixelSize: root.pal.tBody
-                                font.weight: sure ? Font.Medium : Font.Normal
+                                font.weight: Font.Medium
                             }
                             QtObject { id: held; property real progress: 0 }
                             NumberAnimation { id: fill; target: held; property: "progress"; from: 0; to: 1; duration: 900

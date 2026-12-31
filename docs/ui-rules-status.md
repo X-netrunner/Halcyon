@@ -39,3 +39,7 @@ The column above is out of date; a name search misses behaviour that lives in a 
 - Not rechecked: the other parts' file lists beyond this column.
 
 Update: the Wi-Fi / Bluetooth checkmark, BbSlide rubber band and menu growth listed as open above are now patched (not tested on screen). Settings groups now grow from their row and the game options sheet from its button (game tiles do not expand). Still open: a file-by-file visual check of parts 1, 6, 7, 8 and 9.
+
+## Parts 3 to 9 checked again (2026-12-30)
+
+The gaps found then are closed; see the changelog entry of the same day. The table at the top is from before that pass. `greeter/shell.qml` followed the same day. Not covered: `lumen/`, a separate project.

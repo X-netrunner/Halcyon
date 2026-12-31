@@ -402,7 +402,7 @@ Scope {
                                 width: menuCol.width
                                 height: 36
                                 radius: 12
-                                color: mi.cur ? Qt.alpha(root.pal.accent, 0.16) : (mma.containsMouse ? Qt.alpha(root.pal.surfaceHi, 0.8) : "transparent")
+                                color: mi.cur ? (mma.pressed ? Qt.alpha(root.pal.accent, 0.24) : Qt.alpha(root.pal.accent, 0.16)) : (mma.pressed ? root.pal.surfaceHi : (mma.containsMouse ? Qt.alpha(root.pal.surfaceHi, 0.8) : "transparent"))
                                 border.width: mi.cur ? 1 : 0
                                 border.color: root.pal.calm ? root.pal.line : Qt.alpha(root.pal.accent, 0.45)
                                 Behavior on color { ColorAnimation { duration: root.pal.dFast; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
@@ -619,7 +619,8 @@ Scope {
                                                         height: root.roomy ? 42 : 30
                                                         radius: root.roomy ? root.pal.rMd : 9
                                                         color: leaf.editing ? Qt.alpha(root.pal.accent, 0.12)
-                                                             : (ma.containsMouse && leaf.modelData.editable ? (root.roomy ? root.pal.fillHover : Qt.alpha(root.pal.surfaceHi, 0.8)) : (root.roomy ? root.pal.group : "transparent"))
+                                                             : (ma.pressed && leaf.modelData.editable ? (root.roomy ? root.pal.wash3 : root.pal.surfaceHi)
+                                                             : (ma.containsMouse && leaf.modelData.editable ? (root.roomy ? root.pal.fillHover : Qt.alpha(root.pal.surfaceHi, 0.8)) : (root.roomy ? root.pal.group : "transparent")))
                                                         Behavior on color { ColorAnimation { duration: root.pal.dFast; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
 
                                                         Row {
@@ -757,9 +758,11 @@ Scope {
                                                                     Rectangle {
                                                                         id: capBox
                                                                         width: 170; height: 30; radius: 15
-                                                                        color: root.capturing ? Qt.alpha(root.pal.accent, 0.2) : Qt.alpha(root.pal.surfaceHi, 0.9)
+                                                                        color: root.capturing ? Qt.alpha(root.pal.accent, 0.2) : (capMa.containsMouse ? root.pal.surfaceHi : Qt.alpha(root.pal.surfaceHi, 0.9))
+                                                                        transform: PressShrink { pal: root.pal; area: capMa }
                                                                         border.width: root.pal.zen && !(root.capturing) ? 0 : 1
-                                                                        border.color: root.capturing ? root.pal.accent : root.pal.line
+                                                                        border.color: root.capturing || capMa.containsMouse ? root.pal.accent : root.pal.line
+                                                                        Behavior on color { ColorAnimation { duration: root.pal.dFast } }
                                                                         focus: root.capturing
                                                                         Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                                                             anchors.centerIn: parent
@@ -770,7 +773,10 @@ Scope {
                                                                             font.weight: root.editKey !== "" && !root.capturing ? Font.Medium : Font.Normal
                                                                         }
                                                                         MouseArea {
+                                                                            id: capMa
                                                                             anchors.fill: parent
+                                                                            hoverEnabled: true
+                                                                            cursorShape: Qt.PointingHandCursor
                                                                             onClicked: { root.capturing = true; root.editError = ""; capBox.forceActiveFocus() }
                                                                         }
                                                                         Keys.onPressed: e => {
@@ -811,26 +817,29 @@ Scope {
                                                                     font.pixelSize: root.pal.tCap
                                                                 }
 
-                                                                Flow {
+                                                                ActionRow {
                                                                     Layout.fillWidth: true
-                                                                    spacing: 6
-                                                                    Chip { pal: root.pal; implicitHeight: 30; label: "Save  (Enter)"; primary: true; onClicked: root.saveEdit() }
-                                                                    Chip {
-                                                                        visible: !leaf.isCustom && root.editId !== "custom:new"
-                                                                        pal: root.pal; implicitHeight: 30; label: "Default"
-                                                                        onClicked: { root.rebind(root.editId, ""); root.cancelEdit() }
-                                                                    }
-                                                                    Chip {
-                                                                        visible: !leaf.isCustom && root.editId !== "custom:new"
-                                                                        pal: root.pal; implicitHeight: 30; label: "Turn off"
-                                                                        onClicked: { root.rebind(root.editId, "none"); root.cancelEdit() }
-                                                                    }
-                                                                    Chip {
-                                                                        visible: leaf.isCustom
-                                                                        pal: root.pal; implicitHeight: 30; label: "Delete"
-                                                                        onClicked: { var i = leaf.modelData.custom; root.cancelEdit(); root.customRemoved(i) }
-                                                                    }
-                                                                    Chip { pal: root.pal; implicitHeight: 30; label: "Cancel"; onClicked: root.cancelEdit() }
+                                                                    gap: 6
+                                                                    pal: root.pal
+                                                                    controls: [
+                                                                        Chip { pal: root.pal; implicitHeight: 30; label: "Save  (Enter)"; primary: true; onClicked: root.saveEdit() },
+                                                                        Chip {
+                                                                            property bool offered: !leaf.isCustom && root.editId !== "custom:new"
+                                                                            pal: root.pal; implicitHeight: 30; label: "Default"
+                                                                            onClicked: { root.rebind(root.editId, ""); root.cancelEdit() }
+                                                                        },
+                                                                        Chip {
+                                                                            property bool offered: !leaf.isCustom && root.editId !== "custom:new"
+                                                                            pal: root.pal; implicitHeight: 30; label: "Turn off"
+                                                                            onClicked: { root.rebind(root.editId, "none"); root.cancelEdit() }
+                                                                        },
+                                                                        Chip {
+                                                                            property bool offered: leaf.isCustom
+                                                                            pal: root.pal; implicitHeight: 30; label: "Delete"
+                                                                            onClicked: { var i = leaf.modelData.custom; root.cancelEdit(); root.customRemoved(i) }
+                                                                        },
+                                                                        Chip { pal: root.pal; implicitHeight: 30; label: "Cancel"; onClicked: root.cancelEdit() }
+                                                                    ]
                                                                 }
                                                             }
                                                         }
@@ -850,7 +859,8 @@ Scope {
                                                 Rectangle { visible: !root.pagesMode; x: 50; y: 13; width: 6; height: 6; radius: 3; color: "transparent"; border.width: 1; border.color: root.pal.accent }
                                                 Rectangle {
                                                     x: root.lx; y: 1; width: leaves.width - root.lx; height: 30; radius: 9
-                                                    color: addMa.containsMouse || addLeaf.addEditing ? Qt.alpha(root.pal.surfaceHi, 0.8) : "transparent"
+                                                    color: addMa.pressed ? root.pal.surfaceHi : (addMa.containsMouse || addLeaf.addEditing ? Qt.alpha(root.pal.surfaceHi, 0.8) : "transparent")
+                                                    Behavior on color { ColorAnimation { duration: root.pal.dFast } }
                                                     Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                                         anchors.left: parent.left; anchors.leftMargin: 8; anchors.verticalCenter: parent.verticalCenter
                                                         text: "+  Add a shortcut"
@@ -939,9 +949,11 @@ Scope {
                                                                 Rectangle {
                                                                     id: capBox2
                                                                     width: 170; height: 30; radius: 15
-                                                                    color: root.capturing ? Qt.alpha(root.pal.accent, 0.2) : Qt.alpha(root.pal.surfaceHi, 0.9)
+                                                                    color: root.capturing ? Qt.alpha(root.pal.accent, 0.2) : (capMa2.containsMouse ? root.pal.surfaceHi : Qt.alpha(root.pal.surfaceHi, 0.9))
+                                                                    transform: PressShrink { pal: root.pal; area: capMa2 }
                                                                     border.width: root.pal.zen && !(root.capturing) ? 0 : 1
-                                                                    border.color: root.capturing ? root.pal.accent : root.pal.line
+                                                                    border.color: root.capturing || capMa2.containsMouse ? root.pal.accent : root.pal.line
+                                                                    Behavior on color { ColorAnimation { duration: root.pal.dFast } }
                                                                     focus: root.capturing
                                                                     Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                                                         anchors.centerIn: parent
@@ -950,7 +962,7 @@ Scope {
                                                                         font.family: root.pal.uiFont; font.pixelSize: root.pal.tBody
                                                                         font.weight: root.editKey !== "" && !root.capturing ? Font.Medium : Font.Normal
                                                                     }
-                                                                    MouseArea { anchors.fill: parent; anchors.margins: -1; onClicked: { root.capturing = true; root.editError = ""; capBox2.forceActiveFocus() } }
+                                                                    MouseArea { id: capMa2; anchors.fill: parent; anchors.margins: -1; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: { root.capturing = true; root.editError = ""; capBox2.forceActiveFocus() } }
                                                                     Keys.onPressed: e => {
                                                                         if (!root.capturing) return
                                                                         if (e.key === Qt.Key_Escape) { root.capturing = false; e.accepted = true; return }
@@ -976,11 +988,14 @@ Scope {
                                                                 color: root.editError !== "" ? root.pal.bad : root.pal.muted
                                                                 font.family: root.pal.uiFont; font.pixelSize: root.pal.tCap
                                                             }
-                                                            Flow {
+                                                            ActionRow {
                                                                 Layout.fillWidth: true
-                                                                spacing: 6
-                                                                Chip { pal: root.pal; implicitHeight: 30; label: "Save  (Enter)"; primary: true; onClicked: root.saveEdit() }
-                                                                Chip { pal: root.pal; implicitHeight: 30; label: "Cancel"; onClicked: root.cancelEdit() }
+                                                                gap: 6
+                                                                pal: root.pal
+                                                                controls: [
+                                                                    Chip { pal: root.pal; implicitHeight: 30; label: "Save  (Enter)"; primary: true; onClicked: root.saveEdit() },
+                                                                    Chip { pal: root.pal; implicitHeight: 30; label: "Cancel"; onClicked: root.cancelEdit() }
+                                                                ]
                                                             }
                                                         }
                                                     }

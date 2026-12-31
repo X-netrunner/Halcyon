@@ -64,7 +64,8 @@ Item {
         height: ap.pal.hitMin
         radius: width / 2
         color: ap.open || btnMa.containsMouse ? ap.pal.fillHover : "transparent"
-        border.width: ap.activeFocus && !ap.open ? ap.pal.focusRing : 0
+        transform: PressShrink { pal: ap.pal; area: btnMa }
+        border.width: ap.activeFocus && (!ap.open || ap.cursor < 0) ? ap.pal.focusRing : 0
         border.color: ap.pal.lineFocus
         Behavior on color { ColorAnimation { duration: ap.pal.dFast } }
         GlyphFade { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
@@ -143,8 +144,9 @@ Item {
                     opacity: modelData.disabled ? 0.4 : 1
                     color: modelData.primary ? (lit && !modelData.disabled ? Qt.lighter(ap.pal.accent, 1.08) : ap.pal.accent)
                                              : (lit && !modelData.disabled ? ap.pal.fillHover : "transparent")
+                    transform: PressShrink { pal: ap.pal; area: itemMa; on: !modelData.disabled }
                     border.width: ap.cursor === index ? ap.pal.focusRing : 0
-                    border.color: ap.pal.lineFocus
+                    border.color: act.modelData.primary ? ap.pal.primaryText : ap.pal.lineFocus
                     Behavior on color { ColorAnimation { duration: ap.pal.dFast } }
                     Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                         id: lbl

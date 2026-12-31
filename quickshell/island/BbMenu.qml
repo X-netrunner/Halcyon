@@ -32,6 +32,7 @@ Item {
         anchors.fill: parent
         radius: 10
         color: m.open ? Qt.alpha(bb.pal.accent, 0.17) : (hma.containsMouse ? Qt.alpha(bb.pal.surfaceHi, 0.9) : (bb.pal.zen ? bb.pal.fill : Qt.alpha(bb.pal.surface, 0.8)))
+        transform: PressShrink { pal: bb.pal; area: hma }
         border.width: bb.pal.calm ? 0 : 1
         border.color: m.open ? Qt.alpha(bb.pal.accent, 0.4) : bb.pal.lineSoft
         Behavior on color { ColorAnimation { duration: bb.pal.dFast; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
@@ -92,6 +93,7 @@ Item {
         border.color: bb.pal.lineSoft
         Behavior on height { NumberAnimation { duration: bb.pal.dMed; easing.type: Easing.BezierSpline; easing.bezierCurve: bb.pal.curve } }
         Column {
+            id: col
             x: 6; y: 6
             width: parent.width - 12
             Repeater {
@@ -101,9 +103,10 @@ Item {
                     required property var modelData
                     width: parent.width
                     height: m.rowH
-                    radius: 9
+                    radius: list.radius - col.x
                     readonly property bool on: modelData.k === m.current
-                    color: on ? Qt.alpha(bb.pal.accent, 0.16) : (rma.containsMouse ? Qt.alpha(bb.pal.surfaceHi, 0.9) : "transparent")
+                    color: on ? (rma.pressed ? Qt.alpha(bb.pal.accent, 0.24) : Qt.alpha(bb.pal.accent, 0.16)) : (rma.pressed ? bb.pal.surfaceHi : (rma.containsMouse ? Qt.alpha(bb.pal.surfaceHi, 0.9) : "transparent"))
+                    Behavior on color { ColorAnimation { duration: bb.pal.dFast } }
                     Rectangle {
                         x: 11
                         anchors.verticalCenter: parent.verticalCenter

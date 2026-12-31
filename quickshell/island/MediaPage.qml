@@ -108,19 +108,25 @@ Item {
                 Rectangle {
                     anchors.verticalCenter: parent.verticalCenter
                     width: parent.width
-                    height: 5
-                    radius: 2.5
-                    color: root.pal.surface
+                    height: seekMa.pressed ? 8 : (seekMa.containsMouse && seekMa.enabled ? 7 : 5)
+                    radius: height / 2
+                    color: seekMa.pressed ? root.pal.fillHover : root.pal.surface
+                    Behavior on height { NumberAnimation { duration: root.pal.dFast; easing.type: Easing.BezierSpline; easing.bezierCurve: root.pal.curve } }
+                    Behavior on color { ColorAnimation { duration: root.pal.dFast } }
                     Rectangle {
                         width: parent.width * root.frac
                         height: parent.height
-                        radius: 2.5
+                        radius: parent.radius
                         color: root.pal.accent
                         Behavior on width { NumberAnimation { duration: 480; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.88, 0.34, 1, 1, 1] } }
                     }
                 }
                 MouseArea {
+                    id: seekMa
                     anchors.fill: parent
+                    anchors.topMargin: -7; anchors.bottomMargin: -7
+                    hoverEnabled: true
+                    cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
                     enabled: root.has && root.player.canSeek && root.player.lengthSupported
                     onClicked: m => root.player.position = (m.x / width) * root.player.length
                 }

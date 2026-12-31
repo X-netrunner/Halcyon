@@ -30,30 +30,36 @@ Item {
             Rectangle {
                 width: 26; height: 24; radius: 12
                 color: prevM.containsMouse ? Qt.alpha(pg.pal.surfaceHi, 0.95) : Qt.alpha(pg.pal.surface, 0.8)
+                transform: PressShrink { pal: pg.pal; area: prevM }
+                Behavior on color { ColorAnimation { duration: pg.pal.dFast } }
                 border.width: pg.pal.calm ? 0 : 1; border.color: pg.pal.line
                 Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; anchors.centerIn: parent; text: "‹"; color: pg.pal.text; font.family: pg.pal.uiFont; font.pixelSize: pg.pal.tCap + 4 }
                 MouseArea {
-                    id: prevM; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+                    id: prevM; anchors.fill: parent; anchors.topMargin: -4; anchors.bottomMargin: -4; anchors.leftMargin: -4; anchors.rightMargin: -2; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
                     onClicked: pg.cal.moveMonth(-1)
                 }
             }
             Rectangle {
                 width: 26; height: 24; radius: 12
                 color: nextM.containsMouse ? Qt.alpha(pg.pal.surfaceHi, 0.95) : Qt.alpha(pg.pal.surface, 0.8)
+                transform: PressShrink { pal: pg.pal; area: nextM }
+                Behavior on color { ColorAnimation { duration: pg.pal.dFast } }
                 border.width: pg.pal.calm ? 0 : 1; border.color: pg.pal.line
                 Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; anchors.centerIn: parent; text: "›"; color: pg.pal.text; font.family: pg.pal.uiFont; font.pixelSize: pg.pal.tCap + 4 }
                 MouseArea {
-                    id: nextM; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+                    id: nextM; anchors.fill: parent; anchors.topMargin: -4; anchors.bottomMargin: -4; anchors.leftMargin: -2; anchors.rightMargin: -2; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
                     onClicked: pg.cal.moveMonth(1)
                 }
             }
             Rectangle {
                 width: 48; height: 24; radius: 12
                 color: todayM.containsMouse ? Qt.alpha(pg.pal.accent, 0.25) : Qt.alpha(pg.pal.surface, 0.8)
+                transform: PressShrink { pal: pg.pal; area: todayM }
+                Behavior on color { ColorAnimation { duration: pg.pal.dFast } }
                 border.width: 1; border.color: todayM.containsMouse ? pg.pal.accent : pg.pal.line
                 Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; anchors.centerIn: parent; text: "Today"; color: todayM.containsMouse ? pg.pal.accent : pg.pal.text; font.family: pg.pal.uiFont; font.pixelSize: pg.pal.tCap; font.weight: Font.Medium }
                 MouseArea {
-                    id: todayM; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+                    id: todayM; anchors.fill: parent; anchors.topMargin: -4; anchors.bottomMargin: -4; anchors.leftMargin: -2; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
                     onClicked: pg.cal.gotoDay(new Date())
                 }
             }
@@ -89,6 +95,8 @@ Item {
                     Rectangle {
                         anchors.centerIn: parent; width: 30; height: 32; radius: 10
                         color: cell.isSel ? (pg.pal.zen ? pg.pal.chosenFill : Qt.alpha(pg.pal.accent, 0.22)) : (cm.containsMouse ? (pg.pal.zen ? pg.pal.fillHover : Qt.alpha(pg.pal.surfaceHi, 0.7)) : "transparent")
+                        transform: PressShrink { pal: pg.pal; area: cm }
+                        Behavior on color { ColorAnimation { duration: pg.pal.dFast } }
                         border.width: pg.pal.zen ? 0 : cell.isSel ? 1.5 : (cell.isToday ? 1 : 0)      // new: a fill marks the chosen day, the accent number marks today
                         border.color: cell.isSel ? pg.pal.accent : Qt.alpha(pg.pal.accent, 0.6)
                     }
@@ -198,6 +206,8 @@ Item {
                 anchors { right: full.left; rightMargin: 6; verticalCenter: parent.verticalCenter }
                 width: bqTxt.implicitWidth + 18; height: 26; radius: 13
                 color: bqMa.containsMouse ? Qt.alpha(pg.pal.accent, 0.22) : Qt.alpha(pg.pal.surface, 0.8)
+                transform: PressShrink { pal: pg.pal; area: bqMa }
+                Behavior on color { ColorAnimation { duration: pg.pal.dFast } }
                 border.width: 1; border.color: bqMa.containsMouse ? pg.pal.accent : pg.pal.line
                 Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; id: bqTxt; anchors.centerIn: parent; text: "Birthdays"; color: pg.pal.text; font.family: pg.pal.uiFont; font.pixelSize: pg.pal.tCap }
                 MouseArea {
@@ -213,6 +223,8 @@ Item {
                 anchors { right: parent.right; verticalCenter: parent.verticalCenter }
                 width: fl2.implicitWidth + 22; height: 26; radius: 13
                 color: fm.containsMouse ? Qt.alpha(pg.pal.surfaceHi, 0.95) : Qt.alpha(pg.pal.surface, 0.8)
+                transform: PressShrink { pal: pg.pal; area: fm }
+                Behavior on color { ColorAnimation { duration: pg.pal.dFast } }
                 border.width: pg.pal.calm ? 0 : 1; border.color: pg.pal.line
                 Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; id: fl2; anchors.centerIn: parent; text: "Open full calendar"; color: pg.pal.text; font.family: pg.pal.uiFont; font.pixelSize: pg.pal.tCap }
                 MouseArea { id: fm; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: pg.openFull() }
@@ -238,6 +250,8 @@ Item {
         Rectangle {
             width: cl.implicitWidth + 28; height: 32; radius: 16
             color: Qt.alpha(pg.pal.accent, cmx.containsMouse ? 0.32 : 0.22); border.width: 1; border.color: pg.pal.accent
+            transform: PressShrink { pal: pg.pal; area: cmx }
+            Behavior on color { ColorAnimation { duration: pg.pal.dFast } }
             Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; id: cl; anchors.centerIn: parent; text: "Connect"; color: pg.pal.accent; font.family: pg.pal.uiFont; font.pixelSize: pg.pal.tBody }
             MouseArea { id: cmx; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: pg.openFull() }
         }

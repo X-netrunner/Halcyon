@@ -17,6 +17,7 @@ Row {
         visible: m.task
         width: 26; height: 26; radius: 13
         color: m.done ? m.pal.accent : (ca.containsMouse ? Qt.alpha(m.pal.surfaceHi, 0.95) : "transparent")
+        transform: PressShrink { pal: m.pal; area: ca }
         border.width: 1.5; border.color: m.done ? m.pal.accent : m.pal.textFaint
         Behavior on color { ColorAnimation { duration: m.pal.dFast; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
         Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
@@ -30,6 +31,7 @@ Row {
         visible: !m.cal.tasksAll
         height: 26; width: tl.implicitWidth + 18; radius: 13
         color: m.task ? Qt.alpha(m.pal.accent, 0.20) : (ta.containsMouse ? Qt.alpha(m.pal.surfaceHi, 0.95) : "transparent")
+        transform: PressShrink { pal: m.pal; area: ta }
         border.width: 1; border.color: m.task ? m.pal.accent : m.pal.line
         Behavior on color { ColorAnimation { duration: m.pal.dFast; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
         Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
@@ -37,6 +39,6 @@ Row {
             color: m.task ? m.pal.accent : m.pal.muted
             font.family: m.pal.uiFont; font.pixelSize: m.pal.tCap
         }
-        MouseArea { id: ta; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: m.cal.setTask(m.ev, !m.task) }
+        MouseArea { id: ta; anchors.fill: parent; anchors.topMargin: -3; anchors.bottomMargin: -3; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: m.cal.setTask(m.ev, !m.task) }
     }
 }

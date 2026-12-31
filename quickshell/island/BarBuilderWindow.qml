@@ -888,7 +888,10 @@ Item {
                         pal: root.pal
                         glyph: 0xF0450
                         tip: "Reset the layout"
-                        onClicked: root.edited(BL.defaults())
+                        onClicked: {
+                            if (root.apply(BL.defaults(), "Layout reset  ·  Ctrl+Z brings it back"))
+                                pend.ask("reset", "Layout reset", function () {}, function () { root.rewind(true) })
+                        }
                     }
                 ]
                 onClosed: root.closed()
@@ -1287,7 +1290,7 @@ Item {
                         radius: root.pal.rLg
                         readonly property bool hot: root.dragId !== "" && root.hoverZone === "tray" && root.dragFrom !== "tray"
                         color: hot ? Qt.alpha(root.pal.accent, 0.12) : Qt.alpha(root.pal.surface, 0.4)
-                        border.width: hot ? 1.5 : 1
+                        border.width: 1
                         border.color: hot ? Qt.alpha(root.pal.accent, 0.9) : root.pal.line
                         Behavior on color { ColorAnimation { duration: root.pal.dFast; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
                         Behavior on border.color { ColorAnimation { duration: root.pal.dFast; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
@@ -1354,7 +1357,7 @@ Item {
                 contentWidth: width
                 contentHeight: fineCol.implicitHeight
                 clip: true
-                boundsBehavior: Flickable.StopAtBounds
+                RubberBand { pal: root.pal }
                 flickableDirection: Flickable.VerticalFlick
                 interactive: contentHeight > height && root.dragId === ""
 
@@ -1389,7 +1392,7 @@ Item {
                     }
                     Column { visible: root.fineSec === "spacing"; width: parent.width; spacing: 4
                     // spacing
-                    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; text: root.pal.cap("SPACING"); color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: root.pal.calm ? 12 : 10; font.letterSpacing: root.pal.calm ? 0.2 : 0.8; bottomPadding: 2 }
+                    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; text: root.pal.cap("SPACING"); color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: 12; font.letterSpacing: root.pal.calm ? 0.2 : 0.8; bottomPadding: 2 }
                     BbRow { bb: root; labelW: 100; label: "From the edge"; BbNumBox { bb: root; value: root.cur.edge; shown: root.sp.edge; maxV: BL.padMax.edge; onCommit: v => root.edited(BL.setNum(root.cur, "edge", v)) } }
                     BbRow { bb: root; labelW: 100; label: "Between"; BbNumBox { bb: root; value: root.cur.gap; shown: root.sp.gap; maxV: BL.padMax.gap; onCommit: v => root.edited(BL.setNum(root.cur, "gap", v)) } }
                     BbRow { bb: root; labelW: 100; label: "Centre gap"; BbNumBox { bb: root; value: root.cur.clear; shown: root.sp.clear; maxV: BL.padMax.clear; onCommit: v => root.edited(BL.setNum(root.cur, "clear", v)) } }
@@ -1413,7 +1416,7 @@ Item {
                     }
                     Column { visible: root.fineSec === "balance"; width: parent.width; spacing: 4
                     // balance: the sizes of the three places and what would even the sides out
-                    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; text: root.pal.cap("BALANCE"); color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: root.pal.calm ? 12 : 10; font.letterSpacing: root.pal.calm ? 0.2 : 0.8; bottomPadding: 2 }
+                    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; text: root.pal.cap("BALANCE"); color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: 12; font.letterSpacing: root.pal.calm ? 0.2 : 0.8; bottomPadding: 2 }
                     Row {
                         width: parent.width
                         spacing: 8
@@ -1460,7 +1463,7 @@ Item {
                     Column { visible: root.fineSec === "element"; width: parent.width; spacing: 4
                     // the picked element: its room, per side
                     Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; visible: root.sel === ""; width: parent.width; wrapMode: Text.WordWrap; text: "Click an element on the grid, or press Tab to step through them."; color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: root.pal.tBody }
-                    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; visible: root.sel !== ""; text: root.sel !== "" ? root.pal.cap(BL.nameOf(root.sel).toUpperCase()) : ""; color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: root.pal.calm ? 12 : 10; font.letterSpacing: root.pal.calm ? 0.2 : 0.8; bottomPadding: 2; elide: Text.ElideRight; width: parent.width }
+                    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; visible: root.sel !== ""; text: root.sel !== "" ? root.pal.cap(BL.nameOf(root.sel).toUpperCase()) : ""; color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: 12; font.letterSpacing: root.pal.calm ? 0.2 : 0.8; bottomPadding: 2; elide: Text.ElideRight; width: parent.width }
                     BbRow {
                         visible: root.sel !== ""
                         bb: root; labelW: 100
@@ -1484,7 +1487,7 @@ Item {
                     BbAi { visible: root.fineSec === "ai"; width: parent.width; bb: root }
                     Column { visible: root.fineSec === "border"; width: parent.width; spacing: 4
                     // the border around the screen
-                    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; text: root.pal.cap("SCREEN BORDER"); color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: root.pal.calm ? 12 : 10; font.letterSpacing: root.pal.calm ? 0.2 : 0.8; bottomPadding: 2 }
+                    Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; text: root.pal.cap("SCREEN BORDER"); color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: 12; font.letterSpacing: root.pal.calm ? 0.2 : 0.8; bottomPadding: 2 }
                     BbRow { bb: root; labelW: 100; label: "Border"; Toggle { pal: root.pal; on: root.frameOn; onToggled: root.frameEdited("opt:frame", !root.frameOn) } }
                     BbRow { visible: root.frameOn; bb: root; labelW: 100; label: "Thickness"; BbNumBox { bb: root; value: root.frameW; shown: root.frameW; maxV: 28; onCommit: v => root.frameEdited("opt:frameW", v === null ? 12 : Math.max(4, v)) } }
                     BbRow { visible: root.frameOn; bb: root; labelW: 100; label: "Inner corners"; BbNumBox { bb: root; value: root.frameR; shown: root.frameR; maxV: 40; onCommit: v => root.frameEdited("opt:frameR", v === null ? 22 : v) } }

@@ -1338,7 +1338,7 @@ Item {
             Rectangle {
                 anchors.fill: tglBtn
                 anchors.margins: -5
-                radius: height / 2
+                radius: tglBtn.radius - anchors.margins
                 color: ov.pal.accent
                 opacity: ov.compactSpecial && !ov.pal.calm ? 0.16 : 0     // the halo is a classic-look extra; the fill already says it is on
                 Behavior on opacity { NumberAnimation { duration: 220; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
@@ -1362,6 +1362,7 @@ Item {
                     font.pixelSize: 12
                     font.weight: ov.compactSpecial ? Font.Medium : Font.Normal
                 }
+                transform: PressShrink { pal: ov.pal; area: tglMa }
                 MouseArea {
                     id: tglMa
                     anchors.fill: parent
@@ -1481,6 +1482,7 @@ Item {
                     border.color: Qt.alpha(ov.pal.accent, 0.45)
                     Behavior on color { ColorAnimation { duration: 120; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
                     Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; anchors.centerIn: parent; text: String.fromCodePoint(0xF024B) + "  Browse"; color: ov.pal.text; font.family: ov.pal.font; font.pixelSize: 12 }
+                    transform: PressShrink { pal: ov.pal; area: browseMa }
                     MouseArea { id: browseMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: ov.browseAvatar() }
                 }
             }
@@ -1494,6 +1496,7 @@ Item {
                     border.width: 1
                     border.color: ov.pal.mutedFaint
                     Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; anchors.centerIn: parent; text: "Cancel"; color: ov.pal.muted; font.family: ov.pal.uiFont; font.pixelSize: 12 }
+                    transform: PressShrink { pal: ov.pal; area: cancelMa }
                     MouseArea { id: cancelMa; anchors.fill: parent; hoverEnabled: true; onClicked: ov.editing = false }
                 }
                 Rectangle {
@@ -1501,6 +1504,7 @@ Item {
                     color: saveMa.containsMouse ? Qt.lighter(ov.pal.accent, 1.1) : ov.pal.accent
                     Behavior on color { ColorAnimation { duration: 120; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
                     Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; anchors.centerIn: parent; text: "Save"; color: ov.pal.bg; font.family: ov.pal.uiFont; font.pixelSize: 12; font.weight: Font.Medium }
+                    transform: PressShrink { pal: ov.pal; area: saveMa }
                     MouseArea { id: saveMa; anchors.fill: parent; hoverEnabled: true; onClicked: ov.saveProfile() }
                 }
             }

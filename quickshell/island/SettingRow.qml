@@ -61,11 +61,12 @@ ColumnLayout {
                     text: row.isDivider ? (row.st.pal.calm ? (row.m.label || "") : (row.m.label || "").toUpperCase()) : (row.m.label || "")
                     color: row.isDivider ? row.st.pal.muted : row.st.pal.text
                     font.family: row.st.pal.uiFont
-                    font.pixelSize: row.isDivider ? 11 : row.labelSize
+                    font.pixelSize: row.isDivider ? 12 : row.labelSize
                     font.weight: Font.Medium
                     font.letterSpacing: row.st.pal.calm ? 0.2 : (row.isDivider ? 1.6 : 0)
                     wrapMode: Text.WordWrap
-                    MouseArea { anchors.fill: parent; enabled: row.m.type === "toggle"; visible: enabled; cursorShape: Qt.PointingHandCursor; onClicked: row.flipIt() }      // the name flips it too
+                    PressTint { pal: row.st.pal; area: flipMa }
+                    MouseArea { id: flipMa; hoverEnabled: true; anchors.fill: parent; enabled: row.m.type === "toggle"; visible: enabled; cursorShape: Qt.PointingHandCursor; onClicked: row.flipIt() }      // the name flips it too
                 }
                 // the small "i" / "?" that opens a long explanation
                 Rectangle {
@@ -81,9 +82,10 @@ ColumnLayout {
                         color: row.descOpen ? row.st.pal.accent : row.st.pal.muted
                         font.family: row.st.pal.uiFont; font.pixelSize: 12; font.weight: Font.Medium
                     }
+                    transform: PressShrink { pal: row.st.pal; area: infoMa }
                     MouseArea {
                         id: infoMa
-                        anchors.fill: parent; anchors.margins: -4
+                        anchors.fill: parent; anchors.margins: -7
                         hoverEnabled: true; cursorShape: Qt.PointingHandCursor
                         onContainsMouseChanged: if (row.infoInline) row.descPeek = containsMouse
                         onClicked: row.showInfo()
@@ -102,7 +104,8 @@ ColumnLayout {
                 font.family: row.st.pal.uiFont; font.pixelSize: row.descSize
                 lineHeight: row.descLine
                 wrapMode: Text.WordWrap
-                MouseArea { anchors.fill: parent; enabled: row.longDesc; cursorShape: Qt.PointingHandCursor; onClicked: row.showInfo() }
+                PressTint { pal: row.st.pal; area: descMa }
+                MouseArea { id: descMa; hoverEnabled: true; anchors.fill: parent; enabled: row.longDesc; cursorShape: Qt.PointingHandCursor; onClicked: row.showInfo() }
             }
         }
 

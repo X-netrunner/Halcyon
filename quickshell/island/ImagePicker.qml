@@ -114,6 +114,8 @@ Item {
             anchors.right: parent.right; anchors.rightMargin: 20
             y: 16; width: 32; height: 32; radius: 16
             color: closeMa.containsMouse ? root.pal.surface : "transparent"
+            transform: PressShrink { pal: root.pal; area: closeMa }
+            Behavior on color { ColorAnimation { duration: root.pal.dFast; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
             Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; anchors.centerIn: parent; text: "✕"; color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: 13 }
             MouseArea { id: closeMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.cancelled() }
         }
@@ -130,6 +132,7 @@ Item {
                 width: 34; height: 34; radius: 17
                 color: upMa.containsMouse ? Qt.alpha(root.pal.accent, 0.28) : Qt.alpha(root.pal.accent, 0.14)
                 border.width: root.pal.bw; border.color: root.pal.calm ? root.pal.line : Qt.alpha(root.pal.accent, 0.4)
+                transform: PressShrink { pal: root.pal; area: upMa }
                 Behavior on color { ColorAnimation { duration: 120; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
                 Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; anchors.centerIn: parent; text: String.fromCodePoint(0xF005D); color: root.pal.text; font.family: root.pal.font; font.pixelSize: 14 }
                 MouseArea { id: upMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.goUp() }
@@ -160,6 +163,7 @@ Item {
                         height: 34; width: plTxt.implicitWidth + 24; radius: 17
                         color: here ? Qt.alpha(root.pal.accent, 0.30) : (plMa.containsMouse ? Qt.alpha(root.pal.accent, 0.18) : "transparent")
                         border.width: 1; border.color: Qt.alpha(root.pal.accent, here ? 0.6 : 0.3)
+                        transform: PressShrink { pal: root.pal; area: plMa }
                         Behavior on color { ColorAnimation { duration: 120; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
                         Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; id: plTxt; anchors.centerIn: parent; text: modelData.label; color: root.pal.text; font.family: root.pal.uiFont; font.pixelSize: 12 }
                         MouseArea { id: plMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.folderPath = modelData.path }
@@ -194,8 +198,9 @@ Item {
                     anchors.margins: 6
                     radius: root.pal.rMd
                     color: cellMa.containsMouse ? Qt.alpha(root.pal.accent, 0.16) : "transparent"
-                    border.width: cellMa.containsMouse ? 1 : 0
-                    border.color: Qt.alpha(root.pal.accent, 0.5)
+                    border.width: 1
+                    border.color: Qt.alpha(root.pal.accent, cellMa.containsMouse ? 0.5 : 0)
+                    transform: PressShrink { pal: root.pal; area: cellMa }
                     Behavior on color { ColorAnimation { duration: 120; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
 
                     // picture thumbnail (decoded small, so a big folder stays light)
@@ -260,7 +265,7 @@ Item {
 
         Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
             anchors.centerIn: grid
-            visible: fm.count === 0
+            visible: fm.count === 0 && fm.status !== FolderListModel.Loading
             text: "No pictures or folders here"
             color: root.pal.muted
             font.family: root.pal.uiFont

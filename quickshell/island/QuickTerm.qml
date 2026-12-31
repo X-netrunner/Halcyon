@@ -638,12 +638,13 @@ Scope {
             Rectangle {
                 visible: root.clickMode && !root.shown && !root.cornerOff
                 x: root.atRight ? parent.width - 15 : 3; y: root.atBottom ? parent.height - 15 : 3; width: 12; height: 12; radius: 6
-                color: Qt.alpha(root.pal.accent, 0.35)
+                color: Qt.alpha(root.pal.accent, cornerTapArea.pressed ? 0.9 : root.zoneHover ? 0.6 : 0.35)
             }
             Item {
                 x: root.atRight ? parent.width - width : 0; y: root.atBottom ? parent.height - height : 0
                 width: 20; height: 14
                 TapHandler {
+                    id: cornerTapArea
                     enabled: root.clickMode && !root.cornerOff
                     gesturePolicy: TapHandler.ReleaseWithinBounds
                     onTapped: { if (root.cornerMusic) root.musicTap(); else root.cornerTap() }
@@ -694,7 +695,7 @@ Scope {
             Rectangle {
                 visible: !root.pal.frameOn          // (the border's own colour is the backing there)
                 anchors.fill: parent
-                radius: root.pal.rLg
+                radius: box.radius
                 color: Qt.rgba(0, 0, 0, 0.45)
             }
 
@@ -883,6 +884,7 @@ Scope {
                                 color: hcopyMa.containsMouse ? root.pal.accent : root.pal.muted
                                 font.family: root.mono
                                 font.pixelSize: 12
+                                transform: PressShrink { pal: root.pal; area: hcopyMa }
                                 MouseArea { id: hcopyMa; anchors.fill: parent; anchors.margins: -4; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: { root.copyRun(ln.r); hcopy.text = "copied" } }
                             }
                             Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
@@ -902,6 +904,8 @@ Scope {
                                 font.pixelSize: 12
                             }
                             MouseArea {
+                                hoverEnabled: true
+                                PressTint { pal: root.pal; area: parent; radius: 6 }
                                 anchors.fill: parent
                                 enabled: !!ln.run && ln.run.end > 0 && ln.run.count > 4
                                 cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor

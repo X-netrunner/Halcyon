@@ -81,6 +81,9 @@ Scope {
                 if (root.orgApplied) root.loadNotes()
             }
         }
+        onExited: {
+            if (root.orgText === "") { root.orgOk = false; root.orgText = "No answer (is python3 there?)" }
+        }
     }
     // the groups Organise gave the notes, for the filter row
     readonly property var groups: {
@@ -89,6 +92,7 @@ Scope {
         return g.sort()
     }
 
+    property bool notesLoaded: false
     property bool reloadAgain: false
     property bool vlmOn: false                  // Settings > Notes > Describe pictures: shows the Describe button
     function loadNotes() {
@@ -110,11 +114,12 @@ Scope {
         command: ["python3", Quickshell.env("HOME") + "/.config/Halcyon/scripts/halcyon-notes.py", "json"]
         stdout: StdioCollector {
             onStreamFinished: {
-                try { root.notes = JSON.parse(text).filter(function (n) { return String(n.id) !== pend.key }) }
+                root.notesLoaded = true
+                try { root.notes = JSON.parse(text).filter(function (n) { return String(n.id) !== pend.key && !(pend.key === "clear" && n.done) }) }
                 catch (e) { /* a failed read keeps the list that is shown instead of emptying it */ }
             }
         }
-        onExited: { if (root.reloadAgain) { root.reloadAgain = false; root.loadNotes() } }
+        onExited: { root.notesLoaded = true; if (root.reloadAgain) { root.reloadAgain = false; root.loadNotes() } }
     }
 
     // every change (add, delete, pin, done) goes through one queue: a second one started while the first was still running
@@ -601,7 +606,7 @@ Scope {
                         radius: 6
                         color: root.pal.bad
                         SequentialAnimation on opacity {
-                            running: true
+                            running: root.isRecording && root.pal.motion > 0.3
                             loops: Animation.Infinite
                             NumberAnimation { to: 0.25; duration: 650; easing.type: Easing.InOutSine }
                             NumberAnimation { to: 1.0; duration: 650; easing.type: Easing.InOutSine }
@@ -736,12 +741,20 @@ Scope {
                         visible: root.stagedImage !== ""
                         Layout.fillWidth: true
                         Layout.preferredHeight: visible ? 96 : 0
-                        radius: root.pal.rMd
+                        radius: panel.radius - col.anchors.margins
                         color: Qt.alpha(root.pal.bg, 0.55)
                         border.width: root.pal.calm ? 0 : 1
                         border.color: root.pal.lineSoft
                         clip: true
+                        Skeleton {
+                            anchors.fill: parent
+                            anchors.margins: 6
+                            pal: root.pal
+                            loading: stagedImg.status === Image.Loading
+                            radius: Math.max(0, parent.radius - 4)
+                        }
                         Image {
+                            id: stagedImg
                             anchors.fill: parent
                             anchors.margins: 6
                             source: root.stagedImage !== "" ? "file://" + root.stagedImage : ""
@@ -845,15 +858,19 @@ Scope {
                             size: 36
                             glyph: 0xF036D
                             danger: root.isRecording
+                            enabledBtn: !recStartProc.running
                             tip: root.isRecording ? "Stop recording" : "Voice note"
                             onClicked: { root.toggleRecord(qin.text); if (root.isRecording) qin.text = "" }
+                            BusySweep { pal: root.pal; active: recStartProc.running; outerRadius: 18 }
                         }
                         Orb {
                             pal: root.pal
                             size: 36
                             glyph: 0xF0976
+                            enabledBtn: !pasteProc.running
                             tip: "Picture from the clipboard"
                             onClicked: root.pasteImage()
+                            BusySweep { pal: root.pal; active: pasteProc.running; outerRadius: 18 }
                         }
                         Item { implicitWidth: 4; implicitHeight: 1 }
                         Orb {
@@ -973,6 +990,7 @@ Scope {
                             glyph: 0xF06B0
                             visible: root.notes.length >= 2
                             active: root.orgOpen
+                            busy: orgProc.running
                             tip: root.orgOpen ? "Close Organise" : "Organise: tags, groups, duplicates"
                             onClicked: root.orgOpen ? (root.orgOpen = false) : root.organise()
                         }
@@ -981,7 +999,12 @@ Scope {
                             glyph: 0xF01B4
                             visible: root.doneCount > 0
                             tip: "Clear completed"
-                            onClicked: root.act(["clear"])
+                            onClicked: {
+                                pend.flush()
+                                var old = root.notes
+                                root.notes = old.filter(function (n) { return !n.done })
+                                pend.ask("clear", "Completed cleared", function () { root.act(["clear"]) }, function () { root.notes = old })
+                            }
                         }
                         CalmIconBtn {
                             pal: root.pal
@@ -1022,12 +1045,13 @@ Scope {
                             font.family: root.pal.font; font.pixelSize: 15
                         }
                         MouseArea {
+                            id: sClrMa
                             visible: sin.text !== ""
                             anchors { right: parent.right; verticalCenter: parent.verticalCenter }
                             width: 34; height: parent.height
                             cursorShape: Qt.PointingHandCursor
                             onClicked: { sin.text = ""; sin.forceActiveFocus() }
-                            Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; anchors.centerIn: parent; text: "\u2715"; color: parent.containsMouse ? root.pal.text : root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: 12 }
+                            Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering; anchors.centerIn: parent; text: "\u2715"; color: sClrMa.containsMouse ? root.pal.text : root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: 12; scale: sClrMa.pressed ? 0.94 : 1; Behavior on scale { NumberAnimation { duration: root.pal.dFast; easing.type: Easing.BezierSpline; easing.bezierCurve: root.pal.curve } } }
                             hoverEnabled: true
                         }
                         TextInput { font.hintingPreference: Font.PreferNoHinting;
@@ -1086,7 +1110,7 @@ Scope {
                                     color: root.pal.muted; font.family: root.pal.uiFont; font.pixelSize: 12; wrapMode: Text.Wrap
                                 }
                                 Item { Layout.fillWidth: true; visible: !root.orgChanges }
-                                ActionChip { pal: root.pal; label: "Apply"; doneLabel: "Applied"; primary: true; implicitHeight: 28; visible: root.orgChanges; disabled: orgProc.running; onClicked: root.organiseApply() }
+                                ActionChip { pal: root.pal; label: "Apply"; doneLabel: "Applied"; primary: true; implicitHeight: 28; visible: root.orgChanges; busy: orgProc.running && root.orgApplied; disabled: orgProc.running; onClicked: root.organiseApply() }
                                 ActionChip { pal: root.pal; label: root.orgChanges ? "Not now" : "Close"; implicitHeight: 28; onClicked: root.orgOpen = false }
                             }
                         }
@@ -1113,7 +1137,8 @@ Scope {
                                 width: flRow.implicitWidth + 22
                                 height: 28
                                 radius: 14
-                                color: on ? Qt.alpha(root.pal.accent, 0.18) : (fma.containsMouse ? root.pal.wash2 : "transparent")
+                                color: fma.pressed ? root.pal.wash3 : (on ? Qt.alpha(root.pal.accent, 0.18) : (fma.containsMouse ? root.pal.wash2 : "transparent"))
+                                transform: PressShrink { pal: root.pal; area: fma }
                                 Behavior on color { ColorAnimation { duration: root.pal.dFast; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
                                 Row {
                                     id: flRow
@@ -1125,7 +1150,7 @@ Scope {
                                         color: on ? root.pal.accent : root.pal.text
                                         font.family: root.pal.uiFont
                                         font.pixelSize: root.pal.tCap + 1
-                                        font.weight: on ? Font.DemiBold : Font.Medium
+                                        font.weight: Font.DemiBold
                                     }
                                     Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                         anchors.verticalCenter: parent.verticalCenter
@@ -1158,8 +1183,6 @@ Scope {
                         model: rowModel
                         RubberBand { pal: root.pal }
                         reuseItems: false
-                        // rows move smoothly when one is added, removed or re-sorted (a pin), instead of jumping
-                        displaced: Transition { NumberAnimation { properties: "y"; duration: root.pal.dMed; easing.type: Easing.BezierSpline; easing.bezierCurve: root.pal.curve } }
                         ScrollBar.vertical: ScrollBar { policy: ScrollBar.AsNeeded; width: 5 }
 
                         delegate: Item {
@@ -1183,7 +1206,7 @@ Scope {
                                 text: wrap.sec
                                 color: wrap.sec === "Pinned" ? root.pal.accent : root.pal.mutedHi
                                 font.family: root.pal.uiFont
-                                font.pixelSize: root.pal.calm ? 11 : 10
+                                font.pixelSize: 12
                                 font.weight: Font.Medium
                                 font.letterSpacing: root.pal.calm ? 0.2 : 1.0
                             }
@@ -1197,6 +1220,14 @@ Scope {
                         SwipeHint { pal: root.pal; swipe: sw; anchors.fill: noteRow }
                         Rectangle {
                             id: noteRow
+                            activeFocusOnTab: !editing && open === 1
+                            onActiveFocusChanged: if (activeFocus) listView.currentIndex = wrap.index
+                            Keys.onPressed: e => {
+                                if (editing || e.isAutoRepeat || open < 1) return
+                                if (e.key === Qt.Key_Delete && (e.modifiers & Qt.ShiftModifier)) { e.accepted = true; root.delNote(wrap.nid) }
+                                else if (e.key === Qt.Key_P && (e.modifiers & Qt.ControlModifier)) { e.accepted = true; root.pinNote(wrap.nid) }
+                                else if (e.key === Qt.Key_Escape) { e.accepted = true; sin.forceActiveFocus() }
+                            }
                             property real open: root.leavingNote === wrap.nid ? 0 : 1
                             Behavior on open { enabled: root.pal.motion > 0.05; NumberAnimation { duration: 160; easing.type: Easing.InOutCubic } }
                             opacity: open
@@ -1218,8 +1249,8 @@ Scope {
                             radius: root.pal.rMd
                             color: modelData.pinned ? Qt.alpha(root.pal.accent, hot ? 0.15 : 0.10)
                                    : (hot ? Qt.alpha(root.pal.surfaceHi, 0.60) : Qt.alpha(root.pal.bg, 0.42))
-                            border.width: root.pal.zen && !(modelData.pinned) && !hot ? 0 : 1
-                            border.color: modelData.pinned ? Qt.alpha(root.pal.accent, 0.38) : (hot ? Qt.alpha(root.pal.accent, 0.22) : root.pal.lineSoft)
+                            border.width: activeFocus ? root.pal.focusRing : 1
+                            border.color: activeFocus ? root.pal.lineFocus : modelData.pinned ? Qt.alpha(root.pal.accent, 0.38) : (hot ? Qt.alpha(root.pal.accent, 0.22) : root.pal.zen ? "transparent" : root.pal.lineSoft)
                             clip: true
                             Behavior on color { ColorAnimation { duration: root.pal.dFast; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
                             Behavior on border.color { ColorAnimation { duration: root.pal.dFast; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
@@ -1242,19 +1273,23 @@ Scope {
 
                                 // done box
                                 MouseArea {
+                                    id: doneMa
                                     Layout.preferredWidth: 26
                                     Layout.preferredHeight: 26
                                     Layout.alignment: Qt.AlignTop
                                     Layout.topMargin: 14
+                                    hoverEnabled: true
                                     cursorShape: Qt.PointingHandCursor
                                     onClicked: root.toggleDone(noteRow.modelData.id)
                                     Rectangle {
                                         anchors.centerIn: parent
                                         width: 20; height: 20; radius: 10
-                                        color: noteRow.modelData.done ? root.pal.accent : "transparent"
+                                        color: noteRow.modelData.done ? root.pal.accent : (doneMa.pressed ? root.pal.wash2 : "transparent")
                                         border.width: 1.5
-                                        border.color: noteRow.modelData.done ? root.pal.accent : root.pal.muted
+                                        border.color: noteRow.modelData.done || doneMa.containsMouse ? root.pal.accent : root.pal.muted
+                                        transform: PressShrink { pal: root.pal; area: doneMa }
                                         Behavior on color { ColorAnimation { duration: root.pal.dFast; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
+                                        Behavior on border.color { ColorAnimation { duration: root.pal.dFast } }
                                         Loader {
                                             anchors.fill: parent
                                             active: !!noteRow.modelData.done
@@ -1355,7 +1390,7 @@ Scope {
                                             font.weight: Font.Medium
                                         }
                                         Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
-                                            id: noteTitle
+                                            id: noteTitle; leftPadding: -opening.advanceWidth; TextMetrics { id: opening; font: noteTitle.font; text: /^["\u201c\u2018\u00ab]/.test(noteTitle.text) ? noteTitle.text.charAt(0) : "" }
                                             visible: !noteRow.editing
                                             Layout.fillWidth: true
                                             text: root.titleOf(noteRow.modelData)
@@ -1426,7 +1461,9 @@ Scope {
                                                     delegate: Rectangle {
                                                         required property var modelData
                                                         width: bt.implicitWidth + 20; height: 24; radius: 12
-                                                        color: modelData.k === "save" ? Qt.alpha(root.pal.accent, bma.containsMouse ? 0.30 : 0.20) : (bma.containsMouse ? Qt.alpha(root.pal.accent, 0.12) : "transparent")
+                                                        color: modelData.k === "save" ? Qt.alpha(root.pal.accent, bma.pressed ? 0.42 : (bma.containsMouse ? 0.30 : 0.20)) : (bma.pressed ? Qt.alpha(root.pal.accent, 0.22) : (bma.containsMouse ? Qt.alpha(root.pal.accent, 0.12) : "transparent"))
+                                                        transform: PressShrink { pal: root.pal; area: bma }
+                                                        Behavior on color { ColorAnimation { duration: root.pal.dFast } }
                                                         Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                                             id: bt
                                                             anchors.centerIn: parent
@@ -1454,6 +1491,8 @@ Scope {
                                             font.family: root.pal.uiFont
                                             font.pixelSize: 12
                                             font.weight: Font.Medium
+                                            transform: PressShrink { pal: root.pal; area: moreMa2 }
+                                            Behavior on color { ColorAnimation { duration: root.pal.dFast } }
                                             MouseArea {
                                                 id: moreMa2
                                                 anchors.fill: parent
@@ -1509,9 +1548,18 @@ Scope {
                                         radius: root.pal.rSm
                                         clip: true
                                         color: Qt.alpha(root.pal.bg, 0.45)
-                                        border.width: root.pal.zen && !(imgMa.containsMouse) ? 0 : 1
-                                        border.color: imgMa.containsMouse ? root.pal.accent : root.pal.lineSoft
+                                        border.width: 1
+                                        border.color: imgMa.containsMouse ? root.pal.accent : root.pal.zen ? "transparent" : root.pal.lineSoft
+                                        transform: PressShrink { pal: root.pal; area: imgMa }
+                                        Behavior on border.color { ColorAnimation { duration: root.pal.dFast } }
+                                        Skeleton {
+                                            anchors.fill: parent
+                                            pal: root.pal
+                                            loading: noteImg.status === Image.Loading
+                                            radius: parent.radius
+                                        }
                                         Image {
+                                            id: noteImg
                                             anchors.fill: parent
                                             source: noteRow.modelData.image ? (noteRow.modelData.image.indexOf("://") >= 0 ? noteRow.modelData.image : "file://" + noteRow.modelData.image) : ""
                                             fillMode: Image.PreserveAspectCrop
@@ -1581,12 +1629,14 @@ Scope {
                                                 label: "Picture description"
                                                 body: root.descText(noteRow.modelData) !== "" ? root.descText(noteRow.modelData) : root.descLine(noteRow.modelData)
                                                 italic: root.descText(noteRow.modelData) === ""
+                                                pulse: root.descBusy(noteRow.modelData) && root.open
                                             }
                                             NoteSection {
                                                 pal: root.pal
                                                 label: "Text in picture"
                                                 body: root.ocrText(noteRow.modelData) !== "" ? root.ocrText(noteRow.modelData) : (noteRow.modelData.image ? root.ocrLine(noteRow.modelData) : "")
                                                 italic: root.ocrText(noteRow.modelData) === ""
+                                                pulse: root.ocrBusy(noteRow.modelData) && root.open
                                                 collapsedLines: root.ocrText(noteRow.modelData) !== "" ? 6 : 0
                                             }
                                         }
@@ -1611,22 +1661,21 @@ Scope {
                                     }
 
                                     // the AI and picture actions: only while "AI" is open (the main actions float at the top right of the note)
-                                    Flow {
+                                    ActionRow {
+                                        pal: root.pal
                                         visible: noteRow.aiOpen
                                         Layout.fillWidth: true
                                         Layout.preferredWidth: 0
-                                        spacing: 2
-                                        Repeater {
-                                            model: [
+                                        gap: 2
+                                        button: actDel
+                                        actions: [
                                                 { k: "stt", t: root.sttBusy(noteRow.modelData) ? "Writing" : "To text", hide: !noteRow.modelData.audio },
                                                 { k: "think", t: root.aiThinking(noteRow.modelData) ? "Thinking" : "Overview", hide: false },
                                                 { k: "summary", t: root.summaryBusy(noteRow.modelData) ? "Writing" : (noteRow.modelData.summary && noteRow.modelData.summary.state === "done" ? "Summarise again" : "Summarise"), hide: false },
                                                 { k: "describe", t: root.descBusy(noteRow.modelData) ? "Looking" : (noteRow.modelData.describe && noteRow.modelData.describe.state === "done" ? "Describe again" : "Describe"), hide: !noteRow.modelData.image || !root.vlmOn },
                                                 { k: "ocr", t: root.ocrBusy(noteRow.modelData) ? "Reading" : "Read text", hide: !noteRow.modelData.image || root.ocrText(noteRow.modelData) !== "" },
                                                 { k: "copyocr", t: noteRow.copiedOcr ? "Copied" : "Copy text", hide: root.ocrText(noteRow.modelData) === "" }
-                                            ]
-                                            delegate: actDel
-                                        }
+                                        ].filter(a => !a.hide)
                                     }
                                 }
 
@@ -1659,7 +1708,12 @@ Scope {
                                             { k: "del", t: "Delete", hide: false },
                                             { k: "ai", t: noteRow.aiOpen ? "AI  \u25B4" : "AI  \u25BE", hide: false }
                                         ]
-                                        delegate: actDel
+                                        delegate: Loader {
+                                            required property var modelData
+                                            property var action: modelData
+                                            visible: !action.hide
+                                            sourceComponent: actDel
+                                        }
                                     }
                                 }
                             }
@@ -1668,21 +1722,32 @@ Scope {
                             Component {
                                 id: actDel
                                 Item {
-                                    required property var modelData
+                                    id: actIt
+                                    property var modelData: parent.action
+                                    signal clicked()
+                                    readonly property bool isBusy: (modelData.k === "stt" && root.sttBusy(noteRow.modelData))
+                                        || (modelData.k === "think" && root.aiThinking(noteRow.modelData))
+                                        || (modelData.k === "summary" && root.summaryBusy(noteRow.modelData))
+                                        || (modelData.k === "describe" && root.descBusy(noteRow.modelData))
+                                        || (modelData.k === "ocr" && root.ocrBusy(noteRow.modelData))
                                     visible: !modelData.hide
-                                    width: visible ? at.implicitWidth + 16 : 0
-                                    height: 26
+                                    implicitWidth: at.implicitWidth + 16
+                                    implicitHeight: 26
                                     Rectangle {
                                         anchors.fill: parent
                                         anchors.margins: 0
                                         radius: 13
-                                        color: ama.containsMouse ? Qt.alpha(modelData.k === "del" ? root.pal.bad : root.pal.accent, 0.16) : "transparent"
+                                        color: ama.pressed && !actIt.isBusy ? Qt.alpha(modelData.k === "del" ? root.pal.bad : root.pal.accent, 0.28) : (ama.containsMouse ? Qt.alpha(modelData.k === "del" ? root.pal.bad : root.pal.accent, 0.16) : "transparent")
+                                        transform: PressShrink { pal: root.pal; area: ama; on: !actIt.isBusy }
                                         Behavior on color { ColorAnimation { duration: root.pal.dFast; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 0.8, 0.34, 1, 1, 1] } }
+                                        BusySweep { pal: root.pal; active: actIt.isBusy; outerRadius: 13 }
+                                        CheckDraw { anchors.centerIn: parent; pal: root.pal; color: root.pal.good; visible: actIt.modelData.t === "Copied" }
                                         Text { font.hintingPreference: Font.PreferNoHinting; renderType: Text.QtRendering;
                                             id: at
+                                            visible: actIt.modelData.t !== "Copied"
                                             anchors.centerIn: parent
-                                            text: modelData.t || ""
-                                            color: ama.containsMouse || (modelData.k === "ai" && noteRow.aiOpen) ? (modelData.k === "del" ? root.pal.bad : root.pal.accent) : root.pal.muted
+                                            text: modelData.t || modelData.text || ""
+                                            color: ama.containsMouse || actIt.isBusy || (modelData.k === "ai" && noteRow.aiOpen) ? (modelData.k === "del" ? root.pal.bad : root.pal.accent) : root.pal.muted
                                             font.family: root.pal.uiFont
                                             font.pixelSize: 12
                                             font.weight: Font.Medium
@@ -1691,10 +1756,11 @@ Scope {
                                             id: ama
                                             anchors.fill: parent
                                             hoverEnabled: true
-                                            cursorShape: Qt.PointingHandCursor
+                                            cursorShape: actIt.isBusy ? Qt.BusyCursor : Qt.PointingHandCursor
                                             onClicked: {
                                                 var n = noteRow.modelData
-                                                if (modelData.k === "edit") root.startEdit(n)
+                                                if (!modelData.k) actIt.clicked()
+                                                else if (modelData.k === "edit") root.startEdit(n)
                                                 else if (modelData.k === "pin") root.pinNote(n.id)
                                                 else if (modelData.k === "del") root.delNote(n.id)
                                                 else if (modelData.k === "task") root.toggleTask(n.id)
@@ -1720,10 +1786,19 @@ Scope {
 
                     }
 
+                        SkeletonRows {
+                            anchors.fill: parent
+                            pal: root.pal
+                            loading: !root.notesLoaded && fetchProc.running && root.notes.length === 0
+                            count: 5
+                            rowHeight: 62
+                            spacing: 8
+                        }
+
                         // empty state
                         Item {
                             anchors.fill: parent
-                            visible: root.filteredNotes.length === 0
+                            visible: root.filteredNotes.length === 0 && (root.notesLoaded || !fetchProc.running)
                             Column {
                                 anchors.centerIn: parent
                                 spacing: 10

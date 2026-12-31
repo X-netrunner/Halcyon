@@ -16,7 +16,8 @@ Rectangle {
     Column {
         x: tr.b ? tr.b.sz(46) : 46; anchors.verticalCenter: parent.verticalCenter; width: parent.width - (tr.b ? tr.b.sz(60) : 60)
         WLbl { b: tr.b; text: tr.t.n || ""; font.pixelSize: tr.b ? tr.b.sz(13) : 13; font.weight: Font.Medium; elide: Text.ElideRight; width: parent.width }
-        WLbl { b: tr.b; visible: (tr.t.sub || "") !== ""; text: tr.t.sub || ""; color: tr.b ? tr.b.dim : "transparent"; font.pixelSize: tr.b ? tr.b.sz(10.5) : 10.5; elide: Text.ElideRight; width: parent.width }
+        WLbl { b: tr.b; visible: (tr.t.sub || "") !== ""; text: tr.t.sub || ""; color: tr.b ? tr.b.dim : "transparent"; font.pixelSize: tr.b ? tr.b.fz(12) : 12; elide: Text.ElideRight; width: parent.width }
     }
+    Rectangle { anchors.fill: parent; radius: parent.radius; color: Qt.alpha(tr.b ? tr.b.accent : "transparent", tm.pressed ? 0.22 : tm.containsMouse ? 0.09 : 0) }
     MouseArea { id: tm; anchors.fill: parent; hoverEnabled: true; enabled: tr.b && !tr.b.editing; cursorShape: Qt.PointingHandCursor; onClicked: tr.b.press(tr.t.id) }
 }
