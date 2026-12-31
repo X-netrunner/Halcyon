@@ -402,7 +402,7 @@ def run(picture, override, force):
 
 
 def motion_base(picture):
-    return CACHE / (key_for(picture) + ".motion3")
+    return CACHE / (key_for(picture) + ".motion4")
 
 
 def motion_done(base, how):

@@ -12,6 +12,7 @@ WORDS = {"hair": "hair", "dress": "clothing", "skirt": "clothing", "cape": "clot
          "jacket": "clothing", "coat": "clothing", "leaves": "leaves", "foliage": "leaves", "grass": "grass", "water": "water", "waves": "water",
          "cloud": "clouds", "smoke": "smoke"}
 PROTECT = ["face", "hand", "car", "building"]                 # never deformed; bodies stay still as nothing names them
+EDGED = ("hair", "clothing")          # only the outline and loose ends of these move
 ANCHOR = {"hair": "top", "clothing": "top", "leaves": "bottom", "grass": "bottom", "smoke": "bottom"}
 MIN_SCORE, PROTECT_SCORE, MIN_AREA = 0.30, 0.25, 0.003
 COLOURS = [(255, 90, 90), (255, 180, 60), (90, 220, 90), (190, 230, 60), (60, 150, 255), (230, 230, 255), (190, 110, 255)]
@@ -52,7 +53,7 @@ def suggest(image, counts, person):
     flame = ((h < 0.11) & (s > 0.7) & (v > 0.75)).mean()
     white = ((s < 0.15) & (v > 0.75)).mean()
     out = {"deskAlive%s" % k: False for k in ("Rain", "Fire", "Snow", "Petals", "Flies", "Fog", "Stars", "Drift", "Breath")}
-    out.update(deskAliveStrength=40 if person else 55, deskAliveBehind=bool(person))
+    out.update(deskAliveBehind=bool(person))
     pick = None
     if flame > 0.04 and light < 0.5:
         pick = "Fire"
@@ -69,7 +70,7 @@ def suggest(image, counts, person):
     return out
 
 
-def compose(things, protect, size, faces=()):
+def compose(things, protect, size, faces=(), image=None):
     """things: [(type name, bool mask)], protect: [bool mask], size (w, h) -> (RGB array, {type: count})."""
     import numpy as np
     from PIL import Image, ImageFilter
@@ -86,9 +87,29 @@ def compose(things, protect, size, faces=()):
         blocked = filt(blocked, ImageFilter.MaxFilter(edge * 2 + 1)) > 127
     out = np.zeros((h, w, 3), np.uint8)
     counts, n = {}, 0
+    if image is not None:                       # SAM's outline stops short of loose strands and hems
+        things = [(k, wisps(image, m, blocked) if k in EDGED else m) for k, m in things]
+    body = blocked.copy()                       # hair over a coat is not an outer edge
+    for k, m in things:
+        if k in EDGED:
+            body |= m
+    edged = []
     for kind, mask in sorted(things, key=lambda t: TYPES.index(t[0])):
         m = mask & ~blocked & (out[..., 0] == 0)
         if m.sum() < MIN_AREA * w * h:
+            continue
+        if kind in EDGED:
+            far = from_faces(m, faces)
+            if far is not None:                 # the face itself is blocked already
+                ramp = 0.75 + 0.25 * np.clip(far * 1.6, 0, 1)    # every loose end, the far ones most
+            else:                               # hangs from the top, but every outline may stir
+                ys = np.nonzero(m.any(axis=1))[0]
+                ramp = 0.75 + 0.25 * np.clip((np.arange(h) - ys[0]) / max(1, ys[-1] - ys[0]), 0, 1)[:, None]
+            out[m, 0] = (TYPES.index(kind) + 1) * 32
+            out[m, 2] = int((n * 0.618 % 1) * 255)
+            edged.append((kind, m, np.broadcast_to(ramp, (h, w)).copy(), out[..., 2][m][0]))
+            counts[kind] = counts.get(kind, 0) + 1
+            n += 1
             continue
         inner = filt(m, ImageFilter.MinFilter(edge | 1))
         soft = np.asarray(Image.fromarray(inner).filter(ImageFilter.GaussianBlur(edge))).astype(float) * m
@@ -111,7 +132,80 @@ def compose(things, protect, size, faces=()):
         counts[kind] = counts.get(kind, 0) + 1
         n += 1
     spread(out, blocked, edge)
+    rims(out, edged, body, blocked)
     return out, counts
+
+
+def grow(m):
+    """One pixel wider on every side."""
+    g = m.copy()
+    g[1:] |= m[:-1]
+    g[:-1] |= m[1:]
+    g[:, 1:] |= g[:, :-1].copy()
+    g[:, :-1] |= g[:, 1:].copy()
+    return g
+
+
+def wisps(image, m, blocked):
+    """Add what is joined to the mask and coloured like it rather than like what is behind: strands, ribbons, hems."""
+    import numpy as np
+    from PIL import Image, ImageFilter
+    h, w = m.shape
+    reach = max(8, w // 24)
+    rgb = np.asarray(image.convert("RGB").resize((w, h))).astype(float)
+    near = m.copy()
+    for _ in range(reach):
+        near = grow(near)
+
+    def local(sel):      # mean colour of the selected pixels around each pixel
+        blur = ImageFilter.BoxBlur(reach)
+        weight = np.asarray(Image.fromarray(sel.astype(np.uint8) * 255).filter(blur)).astype(float)
+        total = [np.asarray(Image.fromarray((rgb[..., c] * sel).astype(np.uint8)).filter(blur)) for c in range(3)]
+        return np.stack(total, -1) * 255.0 / np.maximum(weight, 1)[..., None], weight > 2
+
+    fg, has_fg = local(m)
+    bg, has_bg = local(~near & ~blocked)
+    to_fg = np.linalg.norm(rgb - fg, axis=-1)
+    to_bg = np.linalg.norm(rgb - bg, axis=-1)
+    like = near & ~blocked & has_fg & has_bg & (to_fg < 0.6 * to_bg) & (np.linalg.norm(fg - bg, axis=-1) > 40)
+    out = m.copy()
+    for _ in range(reach):
+        out = out | (grow(out) & like)
+    return out
+
+
+def rims(out, edged, body, blocked):
+    """Movement only in a band along the outline, and a little past it so the silhouette itself can change."""
+    import numpy as np
+    h, w = body.shape
+    inward, outward = max(6, w // 50), max(6, w // 45)
+
+    def fade(start, allowed, reach):      # 1 next to `start`, falling to 0 `reach` pixels away
+        level = np.zeros((h, w))
+        seen = start.copy()
+        for i in range(reach):
+            wider = grow(seen)
+            level[wider & ~seen & allowed] = min(1.0, 2.0 * (reach - i) / reach)
+            seen = wider
+        return level
+
+    inside = fade(~body, body, inward)
+    for kind, m, ramp, phase in edged:
+        out[m, 1] = (255 * inside * ramp)[m].astype(np.uint8)
+    for kind, m, ramp, phase in edged:      # halos last, so one never takes another thing's pixels
+        level = fade(m, ~body & ~blocked & (out[..., 0] == 0), outward)
+        halo = level > 0
+        tip = ramp.copy()                   # carry the ramp just outside the mask
+        known = m.copy()
+        for _ in range(outward):
+            for axis in (0, 1):
+                for step in (1, -1):
+                    new = np.roll(known, step, axis) & ~known
+                    tip[new] = np.roll(tip, step, axis)[new]
+                    known |= new
+        out[halo, 0] = (TYPES.index(kind) + 1) * 32
+        out[halo, 1] = (255 * level * tip)[halo].astype(np.uint8)
+        out[halo, 2] = phase
 
 
 def from_faces(mask, faces):
@@ -149,14 +243,15 @@ def spread(out, blocked, edge):
     reach = max(3, out.shape[1] // 80)
     taken = out[..., 0] > 0
     wide = [np.asarray(Image.fromarray(out[..., c]).filter(ImageFilter.MaxFilter(reach * 2 + 1))) for c in range(3)]
-    band = (wide[0] > 0) & ~taken & ~blocked
+    soft = np.isin(wide[0], [(TYPES.index(k) + 1) * 32 for k in EDGED])
+    band = (wide[0] > 0) & ~taken & ~blocked & ~soft
     # the strength just inside the old edge is eroded to nothing, so take it from a little further in
     inside = Image.fromarray(out[..., 1]).filter(ImageFilter.MaxFilter((reach + edge) * 2 + 1))
     inside = np.where(out[..., 0] == (TYPES.index("leaves") + 1) * 32, out[..., 1], np.asarray(inside))
     inside = np.where(wide[0] == (TYPES.index("leaves") + 1) * 32, np.maximum(wide[1], out[..., 1]), inside)
     for c in (0, 2):
         out[..., c] = np.where(band, wide[c], out[..., c])
-    out[..., 1] = np.where(band | (taken & (out[..., 1] < inside)), inside, out[..., 1])
+    out[..., 1] = np.where(band | (taken & ~np.isin(out[..., 0], [(TYPES.index(k) + 1) * 32 for k in EDGED]) & (out[..., 1] < inside)), inside, out[..., 1])
 
 
 def free(torch):
@@ -248,7 +343,7 @@ def detect_to(picture, base, level, models, emit, partial, size=1280):
     emit("Saving", "", 0, 0)
     things = [(f[0], m) for f, m in zip(found, masks) if f[0] in TYPES]
     protect = [m for f, m in zip(found, masks) if f[0] in PROTECT]
-    rgb, counts = compose(things, protect, image.size, [m for f, m in zip(found, masks) if f[0] == "face"])
+    rgb, counts = compose(things, protect, image.size, [m for f, m in zip(found, masks) if f[0] == "face"], image)
     people = [m for f, m in zip(found, masks) if f[0] == "person"]
     subject = str(base) + ".subject.png"
     if people:

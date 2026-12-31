@@ -95,10 +95,10 @@ PanelWindow {
         }
     }
 
-    // the picture and its change animation breathe together (opt.deskBreathe), so nothing jumps when a new wallpaper takes over
+    // the picture and its change animation zoom together (opt.deskZoom), so nothing jumps when a new wallpaper takes over
     BreathingPicture {
         anchors.fill: parent
-        strength: wallpaper.wpOn && wallpaper.shown ? Math.max(0, Math.min(1, (wallpaper.opt && wallpaper.opt.deskBreathe !== undefined ? Number(wallpaper.opt.deskBreathe) : 40) / 100)) : 0
+        strength: wallpaper.wpOn && wallpaper.shown ? Math.max(0, Math.min(1, (wallpaper.opt && wallpaper.opt.deskZoom !== undefined ? Number(wallpaper.opt.deskZoom) : 0) / 100)) : 0
         running: wallpaper.liveRun
 
         // ---- the wallpaper currently on screen
@@ -129,7 +129,7 @@ PanelWindow {
             strength: {
                 if (!wallpaper.wpOn) return 0
                 var o = wallpaper.aliveOpt || ({})
-                var v = wallpaper.aliveReady ? (o.deskAliveStrength !== undefined ? o.deskAliveStrength : 50) : (o.deskDepth || 0)
+                var v = wallpaper.aliveReady ? (o.deskAliveStrength !== undefined ? o.deskAliveStrength : 35) : (o.deskDepth || 0)
                 return Math.max(0, Math.min(1, Number(v) / 100))
             }
             running: wallpaper.visible && wallpaper.liveRun && !(wallpaper.pal && wallpaper.pal.motion <= 0.05)
@@ -144,10 +144,11 @@ PanelWindow {
             breath: wallpaper.aliveReady && !!wallpaper.aliveOpt && wallpaper.aliveOpt.deskAliveBreath === true
             shoot: wallpaper.aliveReady && !!wallpaper.aliveOpt && wallpaper.aliveOpt.deskAliveStars === true
             beat: wallpaper.beat
+            sparkle: wallpaper.aliveReady && !!wallpaper.aliveOpt && wallpaper.aliveOpt.deskAliveSparkle === true
             drift: !wallpaper.aliveReady || (!!wallpaper.aliveOpt && wallpaper.aliveOpt.deskAliveDrift === true) ? 1 : 0
             behind: wallpaper.aliveReady && !!wallpaper.aliveOpt && wallpaper.aliveOpt.deskAliveBehind === true
             subjectUrl: aliveJob.motionFor === wallpaper.currentPath && aliveJob.subjectPath !== "" ? "file://" + aliveJob.subjectPath : ""
-            life: wallpaper.aliveReady ? (wallpaper.aliveOpt && wallpaper.aliveOpt.deskAliveStrength !== undefined ? wallpaper.aliveOpt.deskAliveStrength : 50) / 100 : 0
+            life: wallpaper.aliveReady ? (wallpaper.aliveOpt && wallpaper.aliveOpt.deskAliveStrength !== undefined ? wallpaper.aliveOpt.deskAliveStrength : 35) / 100 : 0
             // people who may blink: found, and not rejected in the card
             lids: {
                 if (!wallpaper.aliveReady || !aliveJob.blinkOn || aliveJob.blinkFor !== wallpaper.currentPath) return []

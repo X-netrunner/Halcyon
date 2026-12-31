@@ -18,6 +18,9 @@ Item {
     property bool breath: false
     property bool shoot: false
     property real beat: 0
+    property bool sparkle: false
+    // slow sway looks the same at 20 fps; only quick things need 30
+    readonly property int tick: rain || shoot || sky.x > 0 || lids.length > 0 || drift > 0 || beat > 0 ? 33 : 50
     property real drift: 1              // 0 holds the picture still: no parallax
     property bool behind: false          // weather behind the subject
     property url subjectUrl              // where the people are ("" = guess from depth)
@@ -41,7 +44,7 @@ Item {
     function tiltOf(i) { var p = lids[i >> 1], e = p && p[i & 1]; return e ? e[4] : 0 }
     function ease(x) { return x * x * (3 - 2 * x) }
     function blinkStep() {
-        clock += 0.033
+        clock += tick / 1000
         var k = [0, 0, 0, 0]
         for (var i = 0; i < Math.min(4, lids.length); i++) {
             if (due[i] === undefined) due[i] = clock + 1 + Math.random() * 4
@@ -60,10 +63,10 @@ Item {
     property real py: 0
 
     Timer {
-        interval: 33; repeat: true
+        interval: root.tick; repeat: true
         running: root.running && root.on
         onTriggered: {
-            root.time = (root.time + 0.033) % 1001       // 1001 = 7 * 11 * 13, so wrapping never jumps
+            root.time = (root.time + root.tick / 1000) % 1001       // 1001 = 7 * 11 * 13, so wrapping never jumps
             root.blinkStep()
             var tx = hover.hovered ? hover.point.position.x / Math.max(1, root.width) * 2 - 1 : 0.6 * Math.sin(2 * Math.PI * root.time / 11)
             var ty = hover.hovered ? hover.point.position.y / Math.max(1, root.height) * 2 - 1 : 0.4 * Math.sin(2 * Math.PI * root.time / 7)
@@ -136,6 +139,7 @@ Item {
         property real rain: root.rain ? 1 : 0
         property real shoot: root.shoot ? 1 : 0
         property real beat: root.beat
+        property real sparkle: root.sparkle ? 1 : 0
         property point res: Qt.point(width, height)
         property vector4d e0: root.eyeOf(0)
         property vector4d e1: root.eyeOf(1)

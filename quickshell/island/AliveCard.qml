@@ -124,9 +124,9 @@ ColumnLayout {
     AliveSwitch { visible: card.sec === "move" && card.on && !card.auto; label: "Sway the tips"; note: "Hair, clothing, grass and leaves; water and clouds drift"; pal: card.pal; set: !!card.opt && card.opt.deskAliveMotion === true; onFlip: card.put("deskAliveMotion", !set) }
     NbSlider {
         Layout.fillWidth: true
-        visible: card.sec === "move" && card.on && !card.auto
+        visible: card.sec === "move" && card.on
         pal: card.pal; label: "Strength"; from: 0; to: 100; unit: " %"; zeroText: "Still"
-        value: card.opt && card.opt.deskAliveStrength !== undefined ? Number(card.opt.deskAliveStrength) : 50
+        value: card.opt && card.opt.deskAliveStrength !== undefined ? Number(card.opt.deskAliveStrength) : 35
         onPicked: v => card.putLive("deskAliveStrength", v)
     }
     readonly property var offList: (opt && opt.deskAliveOff ? String(opt.deskAliveOff) : "").split(",").filter(s => s !== "")
@@ -209,6 +209,8 @@ ColumnLayout {
     AliveSwitch { visible: card.sec === "weather" && card.on && !card.auto; label: "Keep weather behind the person"; note: "Exact with Sway on; otherwise judged from depth"; pal: card.pal; set: !!card.opt && card.opt.deskAliveBehind === true; onFlip: card.put("deskAliveBehind", !set) }
     AliveSwitch { visible: card.sec === "weather" && card.on; label: "React to music"; pal: card.pal; set: !!card.opt && card.opt.deskAliveMusic === true; onFlip: card.put("deskAliveMusic", !set) }
 
+    AliveSwitch { visible: card.sec === "weather" && card.on; label: "Sparkle"; note: "Floating dust and twinkling lights. Uses more GPU"; pal: card.pal; set: !!card.opt && card.opt.deskAliveSparkle === true; onFlip: card.put("deskAliveSparkle", !set) }
+
     AliveHead {
         pal: card.pal; visible: card.on; text: "Quality"
         open: card.sec === "quality"; onToggled: card.sec = open ? "" : "quality"
@@ -236,7 +238,8 @@ ColumnLayout {
         Item {
             id: track
             Layout.fillWidth: true
-            Layout.preferredHeight: 32
+            Layout.preferredHeight: 48
+            readonly property real mid: 14          // centre line of the bar; the names sit under it
             activeFocusOnTab: true
             Accessible.role: Accessible.Slider
             Accessible.name: "Quality"
@@ -251,11 +254,38 @@ ColumnLayout {
             Keys.onReturnPressed: qual.apply()
             Keys.onSpacePressed: qual.apply()
             function at(x) { return 1 + Math.round(Math.max(0, Math.min(1, (x - 9) / (width - 18))) * 3) }
-            Rectangle { anchors.verticalCenter: parent.verticalCenter; width: parent.width; height: 6; radius: 3; color: card.pal.lineSoft }
-            Rectangle { anchors.verticalCenter: parent.verticalCenter; width: knob.x + 9; height: 6; radius: 3; color: card.pal.accent }
+            Rectangle { y: track.mid - 3; width: parent.width; height: 6; radius: 3; color: card.pal.lineSoft }
+            Rectangle { y: track.mid - 3; width: knob.x + 9; height: 6; radius: 3; color: card.pal.accent }
+            // one point per level, its name below; the ring marks the best one for this computer
+            Repeater {
+                model: 4
+                delegate: Item {
+                    id: stop
+                    required property int index
+                    readonly property real cx: 9 + index / 3 * (track.width - 18)
+                    readonly property bool best: !!qual.info && qual.info.recommended === index + 1
+                    Rectangle {
+                        x: stop.cx - width / 2; y: track.mid - height / 2
+                        width: stop.best ? 14 : 10; height: width; radius: width / 2
+                        color: index < qual.shown ? card.pal.accent : card.pal.lineSoft
+                        border.width: stop.best ? 2 : 0
+                        border.color: card.pal.text
+                    }
+                    Text {
+                        x: Math.max(0, Math.min(track.width - width, stop.cx - width / 2))
+                        y: track.mid + 14
+                        text: qual.info ? qual.info.levels[stop.index].name : ""
+                        color: card.pal.text
+                        opacity: qual.shown === stop.index + 1 ? 1 : 0.6
+                        font.family: card.pal.uiFont
+                        font.pixelSize: card.pal.tBody
+                        font.bold: qual.shown === stop.index + 1
+                    }
+                }
+            }
             Rectangle {
                 id: knob
-                anchors.verticalCenter: parent.verticalCenter
+                y: track.mid - height / 2
                 x: (qual.shown - 1) / 3 * (track.width - 18)
                 width: 18; height: 18; radius: 9; color: card.pal.accent
                 border.width: track.activeFocus ? card.pal.focusRing : 0
@@ -301,36 +331,28 @@ ColumnLayout {
     AliveHead {
         pal: card.pal; visible: card.on; text: "More"
         open: card.sec === "more"; onToggled: card.sec = open ? "" : "more"
-        summary: "Experimental, storage"
+        summary: "Breathing, blinking, storage"
     }
     readonly property bool blinkOn: !!opt && opt.deskAliveBlink === true
     readonly property var eyesOff: (opt && opt.deskAliveEyesOff ? String(opt.deskAliveEyesOff) : "").split(",").filter(s => s !== "")
-    property bool showExperimental: false
-    AliveBtn {
-        pal: card.pal
-        visible: card.sec === "more" && card.on
-        label: card.showExperimental ? "Hide experimental" : "Experimental"
-        onClicked: card.showExperimental = !card.showExperimental
-    }
-    AliveText { pal: card.pal; visible: card.sec === "more" && card.on && card.showExperimental; text: "Not tested yet. It may look wrong, for example the two eyes not matching."; color: card.pal.warn }
     RowLayout {
-        visible: card.sec === "more" && card.on && card.showExperimental
+        visible: card.sec === "more" && card.on
         Layout.fillWidth: true
         spacing: 8
         readonly property bool set: !!card.opt && card.opt.deskAliveBreath === true
-        AliveText { pal: card.pal; text: "Breathing" }
+        AliveText { pal: card.pal; text: "Breathing (experimental)" }
         Toggle { pal: card.pal; on: parent.set; onToggled: card.put("deskAliveBreath", !parent.set) }
     }
     RowLayout {
-        visible: card.sec === "more" && card.on && card.showExperimental
+        visible: card.sec === "more" && card.on
         Layout.fillWidth: true
         spacing: 8
-        AliveText { pal: card.pal; text: "Blinking (needs a GPU)" }
+        AliveText { pal: card.pal; text: "Blinking (experimental, needs a GPU)" }
         Toggle { pal: card.pal; on: card.blinkOn; onToggled: card.put("deskAliveBlink", !card.blinkOn) }
     }
-    AliveText { pal: card.pal; visible: card.sec === "more" && card.on && card.showExperimental && card.blinkOn && !!card.alive && card.alive.blinkNote !== ""; text: card.alive ? card.alive.blinkNote : ""; color: card.pal.warn }
+    AliveText { pal: card.pal; visible: card.sec === "more" && card.on && card.blinkOn && !!card.alive && card.alive.blinkNote !== ""; text: card.alive ? card.alive.blinkNote : ""; color: card.pal.warn }
     Repeater {
-        model: card.sec === "more" && card.on && card.showExperimental && card.blinkOn && card.alive ? card.alive.people : []
+        model: card.sec === "more" && card.on && card.blinkOn && card.alive ? card.alive.people : []
         delegate: ColumnLayout {
             id: who
             required property var modelData
@@ -361,6 +383,7 @@ ColumnLayout {
             }
         }
     }
+    AliveText { pal: card.pal; visible: card.sec === "more" && card.on; Layout.fillWidth: true; wrapMode: Text.WordWrap; text: "Experimental means not tested yet. It may look wrong, for example the two eyes not matching."; color: card.pal.warn }
     // ---- clean-up (also reachable after switching off, while there is something to remove)
     Pending { id: cachePend }
     UndoBar { Layout.fillWidth: true; pal: card.pal; pending: cachePend }

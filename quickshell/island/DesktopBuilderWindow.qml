@@ -465,9 +465,9 @@ Item {
             NbSlider {
                 Layout.fillWidth: true
                 visible: root.wallOn
-                pal: root.pal; label: "Breathing"; from: 0; to: 100; unit: " %"; zeroText: "Off"
-                value: root.num("deskBreathe", 40)
-                onPicked: v => root.putLive("deskBreathe", v)
+                pal: root.pal; label: "Screen zoom (dizzying)"; from: 0; to: 100; unit: " %"; zeroText: "Off"
+                value: root.num("deskZoom", 0)
+                onPicked: v => root.putLive("deskZoom", v)
             }
             NbSlider {
                 Layout.fillWidth: true

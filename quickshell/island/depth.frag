@@ -26,6 +26,7 @@ layout(std140, binding = 0) uniform buf {
     float fire;      // 0 or 1
     vec4 sky;        // snow, petals, fireflies, fog: 0 or 1
     float behind;    // weather goes behind the subject: 0 off, 1 guess from depth, 2 use subjectMap
+    float sparkle;   // dust and twinkle, 0 or 1
 };
 layout(binding = 1) uniform sampler2D source;
 layout(binding = 2) uniform sampler2D depthMap;
@@ -57,6 +58,7 @@ float wave(float k, float phase) { return sin(6.2831853 * k * time / 1001.0 + ph
 vec2 sway(vec2 uv) {
     vec4 m = texture(motionMap, uv);
     int t = int(m.r * 255.0 / 32.0 + 0.5);
+    if (t == 0) return uv;                   // most of the picture: nothing to work out
     float p = m.b * 6.2831853;
     vec2 d = vec2(0.0);
     // m.g grows from root to tip, so "- m.g * n" makes the wave run down the strand instead of rocking it whole
@@ -156,7 +158,7 @@ float fireflies(vec2 px) {
 void main() {
     vec2 base = qt_TexCoord0 * (1.0 - 2.0 * margin) + margin;
     vec2 uv = base;
-    for (int i = 0; i < 3; ++i)      // look up the depth where the pixel comes from: less tearing at outlines
+    if (shift != vec2(0.0)) for (int i = 0; i < 3; ++i)      // look up the depth where the pixel comes from: less tearing at outlines
         uv = base + shift * (texture(depthMap, uv).r - 0.5);
     if (amp > 0.0) uv = sway(uv);
     // near things rise a little and settle, one breath in about 4.5 s; the bottom edge stays put
@@ -178,11 +180,11 @@ void main() {
     c = shut(c, uv, e5, t1.y, blink.z);
     c = shut(c, uv, e6, t1.z, blink.w);
     c = shut(c, uv, e7, t1.w, blink.w);
-    if (life > 0.0) c.rgb = glow(c.rgb, uv);
+    if (life > 0.0 && sparkle > 0.0) c.rgb = glow(c.rgb, uv);
     if (life > 0.0 && beat > 0.0)      // coloured lights jump with the music
         c.rgb = min(c.rgb * (1.0 + 0.3 * life * beat * smoothstep(0.55, 0.9, max(c.r, max(c.g, c.b)))), vec3(1.0));
     vec3 bare = c.rgb;    // the picture before anything falls or floats over it
-    if (life > 0.0) {      // in screen space: they float in front of the picture
+    if (life > 0.0 && sparkle > 0.0) {      // in screen space: they float in front of the picture
         vec2 px = qt_TexCoord0 * res;
         c.rgb += vec3(0.85, 0.8, 1.0) * life * (0.45 * specks(px, 90.0, 128.0) + 0.25 * specks(px + 37.0, 55.0, 64.0)) * (1.0 - c.rgb);
     }
